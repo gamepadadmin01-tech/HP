@@ -548,7 +548,7 @@ export default function CamOSApp() {
       if (st.state === "error") { setScanning(false); setRoute((r) => (r === "live" ? "dashboard" : r)); showToast(st.message); return; }
       // Direct 60 fps can't switch lens on the fly: the phone asks for a fresh stream.
       if (st.state === "restart") { restartAfterStop.current = true; setLive((l) => ({ ...l, state: "connecting", message: st.message })); bridge()?.stop(); return; }
-      if (st.state === "live" && st.direct && !toldDirect.current) { toldDirect.current = true; showToast("Real 60 fps on your PC. Filters pause in this mode."); }
+      if (st.state === "live" && st.direct && !toldDirect.current) { toldDirect.current = true; showToast("60 fps uses this phone's slow-motion camera mode: best in bright light. Indoors, 30 fps looks cleaner."); }
       if (st.state === "connecting" && !restartAfterStop.current) toldDirect.current = false;
       setLive({ state: st.state, message: st.message, fps: st.fps, kbps: st.kbps, portrait: st.portrait, height: st.height,
         tempC: st.tempC, heat: st.heat, charging: st.charging, minutesLeft: st.minutesLeft });
@@ -921,7 +921,7 @@ function TabSettings(p: DashProps) {
         <ChoiceBar label="Frame rate" value={String(s.fps)} onChoose={(v) => (v === "60" && lock60 ? lockedTap("60 fps on this phone") : set({ fps: Number(v) as Settings["fps"] }))}
           choices={fpsChoices.map((f) => ({ value: String(f), label: f === 60 && lock60 ? <>{f} fps<span className="camos-hd"><Lock size={9} /></span></> : `${f} fps`, testId: `s-fps-${f}` }))} />
         <SwapIn swapKey={`${s.fps}-${can60}-${lock60}`}><p>{s.fps >= 60 ? (!can60 ? "This lens can't film 60 fps, so CamOS uses 30. Try another lens."
-            : lens.direct60 ? "Uses the camera's fast mode for real 60 fps on your PC. Filters pause while streaming at 60."
+            : lens.direct60 ? "On this phone, 60 fps uses the slow-motion camera mode: best in bright light. Indoors, 30 fps looks cleaner. Filters and stabilisation pause at 60."
             : "Smoothest motion. Uses more Wi-Fi and battery.")
           : s.fps <= 15 ? "Saves Wi-Fi and battery. Motion looks choppy." : "30 fps is what most webcams use."}</p></SwapIn>
       </div>

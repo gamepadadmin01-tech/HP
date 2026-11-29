@@ -189,6 +189,10 @@ class CamStreamer(
 
         fun autoBitrate(quality: Int, fps: Int): Int {
             val base = when (quality) { 480 -> 1_200_000; 1080 -> 5_000_000; else -> 3_000_000 }
+            // Above 30 fps every picture gets as many bits as at 30 (owner, 2026-11-29: "60 fps looks like shit compared
+            // to 30" — 720p60 had 75 kbit per picture against 100 at 30). 720p60 = 6 Mbit/s, 1080p60 = 10 Mbit/s; home
+            // Wi-Fi carries that easily, and the adaptive control still steps down when the Wi-Fi struggles.
+            if (fps > 30) return (base * fps / 30.0).toInt()
             return (base * (0.5 + 0.5 * fps / 30.0)).toInt()
         }
     }
