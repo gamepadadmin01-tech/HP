@@ -115,7 +115,7 @@ const blurAvailable = (): boolean => { try { return bridge()?.blurAvailable?.() 
 /** Lenses to show in the browser preview (the phone reports its real ones). */
 const PREVIEW_LENSES: Lens[] = [
   { id: "0", front: false, label: "Back · main", zoomMin: 0.6, zoomMax: 8, evMin: -12, evMax: 12, evStep: 1 / 6, flash: true, manualFocus: true, stabilize: true, fps: [15, 24, 30, 60] },
-  { id: "1", front: true, label: "Front", zoomMin: 1, zoomMax: 4, evMin: -12, evMax: 12, evStep: 1 / 6, flash: false, manualFocus: false, stabilize: true, fps: [15, 24, 30] },
+  { id: "1", front: true, label: "Front", zoomMin: 1, zoomMax: 1, evMin: -12, evMax: 12, evStep: 1 / 6, flash: false, manualFocus: false, stabilize: true, fps: [15, 24, 30] },
 ];
 
 const store = {

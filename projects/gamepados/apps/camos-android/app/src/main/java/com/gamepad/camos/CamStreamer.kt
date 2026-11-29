@@ -172,6 +172,21 @@ class CamStreamer(
 
         /** Starting bitrate. Lower than before (1080p was 8 Mbit/s, more than many home Wi-Fi links carry steadily);
          *  the adaptive control below lowers it further when Wi-Fi struggles and climbs back when it is healthy. */
+        /**
+         * The zoom the app offers for a lens (owner, 2026-11-29: "my phone gives only 1x" on the front camera).
+         * Phones report a large DIGITAL zoom for every lens (often 8-10x), which only crops and enlarges the picture;
+         * their own camera apps keep the front camera at 1x. So: the front camera has no zoom (it keeps a below-1x
+         * wide setting if the phone has one); back cameras keep the phone's range, at most 10x.
+         */
+        fun usableZoom(ch: CameraCharacteristics): Range<Float> {
+            val zr: Range<Float> = if (Build.VERSION.SDK_INT >= 30 && ch.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE) != null)
+                ch.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE)!!
+                else Range(1f, ch.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM) ?: 1f)
+            val front = ch.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_FRONT
+            val lower = minOf(zr.lower, 1f)
+            return Range(lower, if (front) 1f else maxOf(lower, minOf(zr.upper, 10f)))
+        }
+
         fun autoBitrate(quality: Int, fps: Int): Int {
             val base = when (quality) { 480 -> 1_200_000; 1080 -> 5_000_000; else -> 3_000_000 }
             return (base * (0.5 + 0.5 * fps / 30.0)).toInt()
@@ -1409,14 +1424,13 @@ class CamStreamer(
             (if (hfps) Range(60, 60) else if (highSpeed) hsRange else range)?.let { b.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it); aeRange = it }
             if (hfps) HFPS_MODE?.let { b.set(it, 1) }
 
-            // Zoom.
+            // Zoom, within the range the app offers for this lens (usableZoom: the front camera stays at 1×).
+            val uz = usableZoom(ch)
             if (Build.VERSION.SDK_INT >= 30 && ch.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE) != null) {
-                val zr = ch.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE)!!
-                b.set(CaptureRequest.CONTROL_ZOOM_RATIO, st.zoom.coerceIn(zr.lower, zr.upper))
+                b.set(CaptureRequest.CONTROL_ZOOM_RATIO, st.zoom.coerceIn(uz.lower, uz.upper))
             } else {
                 val active = ch.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
-                val maxZ = ch.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM) ?: 1f
-                val z = st.zoom.coerceIn(1f, maxZ)
+                val z = st.zoom.coerceIn(1f, uz.upper)
                 if (active != null && z > 1f) {
                     val w = (active.width() / z).toInt(); val h = (active.height() / z).toInt()
                     val l = (active.width() - w) / 2; val t = (active.height() - h) / 2
@@ -1568,9 +1582,7 @@ object CameraCatalog {
                     else -> "Back · lens $backN"
                 }
             }
-            val zr: Range<Float> = if (Build.VERSION.SDK_INT >= 30 && ch.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE) != null)
-                ch.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE)!!
-                else Range(1f, ch.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM) ?: 1f)
+            val zr: Range<Float> = CamStreamer.usableZoom(ch)
             val ev = ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE) ?: Range(0, 0)
             val evStep = ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_STEP)?.toFloat() ?: 0f
             val fpsRanges = ch.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES) ?: emptyArray()
@@ -1596,7 +1608,7 @@ object CameraCatalog {
             val ois = ch.get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION) ?: intArrayOf()
             list.put(JSONObject()
                 .put("id", id).put("front", front).put("label", label)
-                .put("zoomMin", zr.lower.toDouble()).put("zoomMax", minOf(zr.upper, 10f).toDouble())
+                .put("zoomMin", zr.lower.toDouble()).put("zoomMax", zr.upper.toDouble())
                 .put("evMin", ev.lower).put("evMax", ev.upper).put("evStep", evStep.toDouble())
                 .put("flash", ch.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true)
                 .put("manualFocus", (ch.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f) > 0f)

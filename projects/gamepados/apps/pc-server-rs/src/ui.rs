@@ -914,11 +914,12 @@ impl App {
         };
 
         let mut locked_tap: Option<&str> = None;
-        row(ui, "Zoom", &mut |ui| {
+        // No zoom row for a lens with nothing to zoom (the front camera stays at 1×, 2026-11-29).
+        if p.zoom_max > p.zoom_min + 0.01 { row(ui, "Zoom", &mut |ui| {
             let (dec, inc) = stepper(ui, &format!("{:.1}×", p.zoom), p.zoom > p.zoom_min + 0.01, p.zoom < p.zoom_max - 0.01);
             if dec { ask(cmd_set("zoom", json!(((p.zoom - 0.5).max(p.zoom_min) * 10.0).round() / 10.0))); }
             if inc { ask(cmd_set("zoom", json!(((p.zoom + 0.5).min(p.zoom_max) * 10.0).round() / 10.0))); }
-        });
+        }); }
         row(ui, "Light", &mut |ui| {
             let ev = p.ev as f32 * p.ev_step;
             let (dec, inc) = stepper(ui, &format!("{}{:.1}", if ev > 0.0 { "+" } else { "" }, ev), p.ev > p.ev_min, p.ev < p.ev_max);
