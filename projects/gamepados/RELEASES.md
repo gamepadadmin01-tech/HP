@@ -13,4 +13,5 @@ Code: the git tag (in git). Made by `tools/archive-release.py`.
 | Date | Version | Code | Status | Folder | App tag | Server tag |
 |---|---|---|---|---|---|---|
 | 2026-11-29 | 1.0.0 | 100 | Superseded by 1.0.1 (101) before upload — never uploaded | `2026-11-29_CamOS-1.0.0_code100` | `camos-v1.0.0-code100` | — (website commits 72d1e1b + 8b6f765 not pushed yet) |
-| 2026-11-29 | 1.0.1 | 101 | Built (Google test ads); to be uploaded to Google Play by the owner | `2026-11-29_CamOS-1.0.1_code101` | `camos-v1.0.1-code101` | — (website commits not pushed yet) |
+| 2026-11-29 | 1.0.1 | 101 | Superseded by 1.0.2 (102) before upload — never uploaded | `2026-11-29_CamOS-1.0.1_code101` | `camos-v1.0.1-code101` | — (website commits not pushed yet) |
+| 2026-11-29 | 1.0.2 | 102 | Built (Google test ads); to be uploaded to Google Play by the owner | `2026-11-29_CamOS-1.0.2_code102` | `camos-v1.0.2-code102` | — (website commits not pushed yet) |
