@@ -168,8 +168,16 @@ pub struct App {
     win_size: egui::Vec2,
     /// The pairing QR needs redrawing (the Wi-Fi address changed).
     qr_dirty: bool,
-    /// Full-screen camera view (owner, 2026-11-22).
+    /// Full-screen camera view (owner, 2026-11-22). Windowed full screen since 2026-11-29 (`windowed_full_screen`).
     fullscreen: bool,
+    /// Diagnostic only: `GAMEPAD_FS_TEST=windowed` (or `exclusive`, the old way; `none` = measure only) makes the camera screen go full screen
+    /// and back by itself, twice, and writes the longest frame stall after each switch to camos.log. Unset = off.
+    fs_test: Option<(String, Option<std::time::Instant>, u8)>,
+    /// The window's Windows handle (0 until the first frame), and its style and place before full screen.
+    hwnd: isize,
+    fs_saved: Option<(isize, [i32; 4])>,
+    frame_prev: std::time::Instant,
+    stall_watch: Option<(String, std::time::Instant, f32)>,
     /// Which screen was drawn last frame, and since when (for the fade-in when it changes).
     screen_kind: u8,
     screen_since: std::time::Instant,
@@ -220,6 +228,11 @@ impl App {
             win_size: QR_WINDOW,
             qr_dirty: false,
             fullscreen: false,
+            fs_test: std::env::var("GAMEPAD_FS_TEST").ok().filter(|m| m == "windowed" || m == "exclusive" || m == "none").map(|m| (m, None, 0)),
+            frame_prev: std::time::Instant::now(),
+            stall_watch: None,
+            hwnd: 0,
+            fs_saved: None,
             screen_kind: 0,
             screen_since: std::time::Instant::now(),
             win_h_anim: QR_WINDOW.y,
@@ -443,7 +456,16 @@ impl eframe::App for App {
     // phone's controls, based on the phone's plan; no scrolling"):
     //   • waiting  — the QR fills the window; one short line; address + key small; update / feedback as small links
     //   • CamOS    — the live picture, the phone's camera buttons, and its picture controls (locked ones greyed)
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        #[cfg(windows)]
+        if self.hwnd == 0 {
+            use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+            if let Ok(h) = frame.window_handle() {
+                if let RawWindowHandle::Win32(w) = h.as_raw() { self.hwnd = w.hwnd.get(); }
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = frame;
         let ctx = ui.ctx().clone();
         self.drain_messages();
         if self.qr_dirty {
@@ -462,11 +484,12 @@ impl eframe::App for App {
             self.preview_tex = None;
         }
         let camera_screen = self.last_live.is_some() && !self.show_qr;
+        self.full_screen_test(&ctx, camera_screen);
         // Live: repaint at up to 60 Hz so the preview is as smooth as the phone (it was 15 Hz before).
         ctx.request_repaint_after(if self.last_live.is_some() { Duration::from_millis(16) } else { REPAINT_EVERY });
         if self.fullscreen && (!camera_screen || ctx.input(|i| i.key_pressed(egui::Key::Escape))) {
             self.fullscreen = false;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(false));
+            self.windowed_full_screen(&ctx, false);
         }
         let kind = if self.feedback_open { 2 } else if camera_screen { 1 } else { 0 };
         if kind != self.screen_kind {
@@ -498,7 +521,10 @@ impl eframe::App for App {
         // The window hugs what it shows (no empty bands): measured each frame, resized when it changes by more than
         // a few pixels — compact around the QR, taller while the CamOS controls show, a row taller when chips wrap.
         let want = egui::vec2(QR_WINDOW.x, (used.max.y - full.min.y + 12.0 + footer_h).clamp(400.0, 820.0).round());
-        if !self.fullscreen {
+        // Just back from full screen, the window can still be wide for a frame or two: its layout then asks for a wrong
+        // height, and the window wobbled 20-odd pixels. Wait until it is its normal width again.
+        let still_wide = ctx.input(|i| i.viewport().inner_rect).is_some_and(|r| r.width() > want.x + 8.0);
+        if !self.fullscreen && !still_wide {
             // Grow / shrink smoothly toward the size this screen needs (about a quarter second), instead of a jump.
             let gap = want.y - self.win_h_anim;
             if gap.abs() > 1.0 {
@@ -523,6 +549,102 @@ impl eframe::App for App {
             self.footer(ui, &ctx);
         });
 
+    }
+}
+
+impl App {
+    /// See `fs_test`. Steps at 3, 8, 13 and 18 s after the camera screen first shows: on, off, on, off.
+    fn full_screen_test(&mut self, ctx: &egui::Context, camera_screen: bool) {
+        let frame_ms = self.frame_prev.elapsed().as_secs_f32() * 1000.0;
+        self.frame_prev = std::time::Instant::now();
+        if let Some((label, since, worst)) = &mut self.stall_watch {
+            *worst = worst.max(frame_ms);
+            if since.elapsed() > Duration::from_secs(2) {
+                let line = format!("full screen test: {label}: longest frame in the 2 s after = {worst:.0} ms");
+                #[cfg(windows)]
+                crate::camera::stream::log(&line);
+                eprintln!("{line}");
+                self.stall_watch = None;
+            }
+        }
+        let Some((mode, start, step)) = &mut self.fs_test else { return };
+        if !camera_screen || *step >= 4 { return; }
+        let t = start.get_or_insert_with(std::time::Instant::now).elapsed().as_secs_f32();
+        if t < 3.0 + 5.0 * *step as f32 { return; }
+        let on = *step % 2 == 0;
+        *step += 1;
+        let mode = mode.clone();
+        if mode == "none" { // control run: measure at the same moments without switching
+        } else if mode == "exclusive" { ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(on)); } else { self.windowed_full_screen(ctx, on); }
+        if mode != "none" { self.fullscreen = on; }
+        self.stall_watch = Some((format!("{mode} {}", if on { "enter" } else { "leave" }), std::time::Instant::now(), 0.0));
+        ctx.request_repaint();
+    }
+}
+
+/// "Full screen" = WINDOWED full screen (owner, 2026-11-29): no title bar, maximised over the screen ABOVE the taskbar.
+///
+/// Not the system's real full screen (`ViewportCommand::Fullscreen`): this window is drawn with OpenGL, and Windows'
+/// graphics drivers treat a borderless OpenGL window that covers the WHOLE monitor as exclusive full screen. Going in and
+/// out was a display-mode switch: the screen blanked and stalled for a moment each way (the "lot of lag" he reported).
+/// So the window is moved and sized to the screen area ABOVE the taskbar of the monitor it is on: it never covers the
+/// whole monitor, and the taskbar stays visible. It is done in ONE step (title bar off + one move-and-resize), because
+/// every change of the window's size makes the graphics card rebuild the window's drawing surface, and doing it in
+/// three steps (egui's title bar, position and size commands) sometimes froze the window for over half a second.
+/// Measured 2026-11-29 with GAMEPAD_FS_TEST: old way 110-175 ms per switch; three steps 50 ms, sometimes 565 ms.
+/// Not Windows' "maximise": a window with no title bar maximises over the taskbar too.
+impl App {
+    fn windowed_full_screen(&mut self, ctx: &egui::Context, on: bool) {
+        #[cfg(windows)]
+        if self.hwnd != 0 {
+            if on {
+                if self.fs_saved.is_none() { self.fs_saved = win_full::enter(self.hwnd); }
+            } else if let Some(saved) = self.fs_saved.take() {
+                win_full::leave(self.hwnd, saved);
+            }
+            ctx.request_repaint();
+            return;
+        }
+        // No window handle (not Windows): the system's own full screen.
+        ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(on));
+    }
+}
+
+/// Windowed full screen with Windows' own calls (see `windowed_full_screen`).
+#[cfg(windows)]
+mod win_full {
+    use windows::Win32::Foundation::{HWND, RECT};
+    use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetWindowLongPtrW, GetWindowRect, SetWindowLongPtrW, SetWindowPos, GWL_STYLE, SWP_FRAMECHANGED, SWP_NOACTIVATE,
+        SWP_NOZORDER, WS_CAPTION, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU, WS_THICKFRAME,
+    };
+
+    /// Title bar off, then fill the screen above the taskbar. Returns the old style and place, for `leave`.
+    pub fn enter(hwnd: isize) -> Option<(isize, [i32; 4])> {
+        unsafe {
+            let h = HWND(hwnd as *mut core::ffi::c_void);
+            let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+            if !GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mut info).as_bool() { return None; }
+            let mut r = RECT::default();
+            GetWindowRect(h, &mut r).ok()?;
+            let style = GetWindowLongPtrW(h, GWL_STYLE);
+            let frame = (WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX).0 as isize;
+            SetWindowLongPtrW(h, GWL_STYLE, style & !frame);
+            let w = info.rcWork;
+            SetWindowPos(h, None, w.left, w.top, w.right - w.left, w.bottom - w.top,
+                SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED).ok()?;
+            Some((style, [r.left, r.top, r.right, r.bottom]))
+        }
+    }
+
+    /// The old style and place back, in one step.
+    pub fn leave(hwnd: isize, (style, [l, t, r, b]): (isize, [i32; 4])) {
+        unsafe {
+            let h = HWND(hwnd as *mut core::ffi::c_void);
+            SetWindowLongPtrW(h, GWL_STYLE, style);
+            let _ = SetWindowPos(h, None, l, t, r - l, b - t, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+        }
     }
 }
 
@@ -600,7 +722,7 @@ impl App {
                 let (icon, tip) = if self.fullscreen { (Icon::Shrink, "Leave full screen (Esc)") } else { (Icon::Expand, "Full screen") };
                 if icon_button(ui, icon, self.fullscreen, 30.0).on_hover_text(tip).clicked() {
                     self.fullscreen = !self.fullscreen;
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(self.fullscreen));
+                    self.windowed_full_screen(ctx, self.fullscreen);
                 }
                 let players = self.status.players();
                 if !players.is_empty() {

@@ -1935,6 +1935,7 @@ dependencies = [
  "hmac",
  "image",
  "qrcode",
+ "raw-window-handle",
  "serde_json",
  "sha2",
  "subtle",

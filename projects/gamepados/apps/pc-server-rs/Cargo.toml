@@ -47,6 +47,8 @@ image = { version = "0.25.10", default-features = false, features = ["png"] }
 # `unstable_xtarget_notification` is what exposes force-feedback (rumble) from
 # the game back to us. Without it the pad works but the phone never vibrates.
 vigem-client = { version = "0.1", features = ["unstable_xtarget_notification"] }
+# The window's own Windows handle (already part of eframe), for windowed full screen in one step (ui.rs).
+raw-window-handle = "0.6"
 
 # CamOS phone webcam (src/camera/): Windows 11's built-in virtual camera, the
 # built-in H.264 decoder, and the named pipe that feeds the camera DLL (vcam/).
@@ -55,6 +57,8 @@ vigem-client = { version = "0.1", features = ["unstable_xtarget_notification"] }
 version = "0.61"
 features = [
     "Win32_Foundation",
+    "Win32_Graphics_Gdi",   # the screen area above the taskbar, for windowed full screen (ui.rs)
+    "Win32_UI_WindowsAndMessaging",
     "Win32_Security",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
