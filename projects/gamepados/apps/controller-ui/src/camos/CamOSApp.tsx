@@ -96,6 +96,9 @@ const HEAT_RULES: { value: HeatRule; label: string; detail: string }[] = [
   { value: "coolest", label: "Coolest", detail: "When the phone is about to overheat, lowers bitrate, then 60 → 30 fps, then 1080p → 720p. Each comes back once the phone has cooled." },
 ];
 const HD_MINUTES = 45;
+/** The website people download Gamepad Server from. One place, because the domain is moving (owner, 2026-11-29:
+ *  the shared account is called the "OS account" for now, and a new company name and domain will follow). */
+const SITE_HOST = "gamepad.space";
 
 /** Lenses to show in the browser preview (the phone reports its real ones). */
 const PREVIEW_LENSES: Lens[] = [
@@ -606,7 +609,7 @@ export default function CamOSApp() {
   function buyLifetime() {
     if (!account.session) {
       setTab("system"); setSettingsPage("account");
-      showToast("Sign in first, so Premium works in CamOS and GamepadOS.");
+      showToast("Sign in to OS first, so Premium works in CamOS and GamepadOS.");
       return;
     }
     const b = bridge();
@@ -771,7 +774,7 @@ function TabCamera(p: DashProps & { openSettings: () => void; openHeat: () => vo
       <div className="camos-notice" role="status">
         <p>{p.pcStatus.message}</p>
         {(p.pcStatus.status === "old" || (p.pcStatus.status === "unreachable" && p.pc?.via !== "usb")) &&
-          <p className="camos-pc-hint"><Download size={14} aria-hidden="true" />On your PC, go to <b>gamepad.space</b> and download the PC server.</p>}
+          <p className="camos-pc-hint"><Download size={14} aria-hidden="true" />On your PC, go to <b>{SITE_HOST}</b> and download the PC server.</p>}
       </div>
     </Collapse>
 
@@ -862,7 +865,7 @@ function TabSettings(p: DashProps) {
   const q = s.quality === 1080 && !p.hdAllowed ? 720 : s.quality;
 
   const pages: { id: Exclude<SettingsPage, "menu">; title: string; Icon: typeof Video; tone?: string; summary: string; badge?: boolean; body: () => React.ReactNode }[] = [
-    { id: "account", title: "Account", Icon: UserRound, summary: p.account.session ? `${p.account.session.user.email}${p.account.lifetime ? " · Lifetime" : ""}` : "Sign in to use your Premium",
+    { id: "account", title: "Account", Icon: UserRound, summary: p.account.session ? `${p.account.session.user.email}${p.account.lifetime ? " · Lifetime" : ""}` : "Sign in to OS",
       body: () => p.account.session
         ? <div className="space-y-2">{panel(<>
             <div className="calm-setting-detail camos-first"><h3>{p.account.session.user.displayName || "Signed in"}</h3>
@@ -872,7 +875,7 @@ function TabSettings(p: DashProps) {
             <button className="calm-text-button" onClick={() => p.account.refresh()} disabled={p.account.checking}>{p.account.checking ? "Checking…" : "Check again"}</button>
             <button className="calm-text-button" onClick={() => p.account.signOut()}>Sign out</button>
           </>)}</div>
-        : <div className="space-y-2"><AccountAuth copy={{ eyebrow: "YOUR GAMEPADOS ACCOUNT", signin: "The same account as GamepadOS. One Lifetime purchase covers both apps.", create: "One account for CamOS and GamepadOS. Premium bought in either app works in both." }} /></div> },
+        : <div className="space-y-2"><AccountAuth copy={{ eyebrow: "YOUR OS ACCOUNT", signin: "Sign in to OS. One Lifetime purchase covers CamOS and GamepadOS.", create: "One OS account for all our apps. Premium bought in CamOS or GamepadOS works in both." }} /></div> },
     { id: "premium", title: "Premium", Icon: Crown, summary: p.premium ? "Active · HD, no watermark, filters" : "₹19 Lifetime · HD, no watermark, filters",
       body: () => <div className="space-y-2">
       <div className="space-y-2">
@@ -885,7 +888,7 @@ function TabSettings(p: DashProps) {
           </div>
           <button className="console-plan-buy mt-3 w-full py-3 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60" disabled={p.premium} onClick={p.onBuy}>{p.premium ? "Active" : p.account.session ? "Get Premium" : "Sign in to get Premium"}</button>
         </div>
-        {!p.premium && <p className="calm-inline-note">One purchase covers both CamOS and GamepadOS. Already bought it? Sign in with that account.</p>}
+        {!p.premium && <p className="calm-inline-note">One purchase covers both CamOS and GamepadOS. Already bought it? Sign in to OS with that account.</p>}
         {p.testBuild && <div className="calm-settings-panel"><CalmSwitch label="Test build: pretend Premium" detail="Only in test builds, so every Premium screen and filter can be tried." on={p.premium} onChange={p.setPremium} /></div>}
       </div>
       </div> },
@@ -1080,7 +1083,7 @@ function ConnectScreen({ scanning, setScanning, onBack, onManual, usbSearch, onU
             <SwapIn swapKey={method}>
               {method === "wireless" ? <>
                 <ol className="calm-steps">
-                  {step(1, "Open Gamepad Server", <>Same Wi-Fi as this phone. No server yet? On your PC, go to <b>gamepad.space</b> and download it.</>)}
+                  {step(1, "Open Gamepad Server", <>Same Wi-Fi as this phone. No server yet? On your PC, go to <b>{SITE_HOST}</b> and download it.</>)}
                   {step(2, "Scan the code on your PC", "The code appears in the Gamepad Server window. It is the same code GamepadOS uses.")}
                 </ol>
                 <button className="calm-primary" data-testid="scan-qr-button" onClick={scan}><ScanLine size={20} aria-hidden="true" />Scan PC QR code</button>

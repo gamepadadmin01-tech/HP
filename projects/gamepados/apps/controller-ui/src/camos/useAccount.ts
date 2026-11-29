@@ -4,7 +4,8 @@ import { getMe } from "../app/api/billing";
 import { ApiError } from "../app/api/account";
 
 /**
- * CamOS's account (owner, 2026-11-26: payments "same as GamepadOS"). The same GamepadOS account signs in here, and
+ * CamOS's account (owner, 2026-11-26: payments "same as GamepadOS"). The shared account (called the "OS account"
+ * from 2026-11-29; the same one GamepadOS uses) signs in here, and
  * Premium is simply "this account owns Lifetime" — bought in either app (or on the website), decided by the server.
  *
  * The last answer is kept on the phone, so Premium keeps working offline or when the server is slow; it is asked
