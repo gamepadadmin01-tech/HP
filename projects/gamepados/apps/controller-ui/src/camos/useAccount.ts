@@ -13,27 +13,31 @@ import { ApiError } from "../app/api/account";
  */
 const CACHE = "camos.lifetime";
 
-type Cached = { userId: string; lifetime: boolean };
+type Cached = { userId: string; lifetime: boolean; pack?: boolean };
 
-function readCache(session: Session): boolean {
-  if (!session) return false;
+function readCache(session: Session): { lifetime: boolean; pack: boolean } {
+  if (!session) return { lifetime: false, pack: false };
   try {
     const c = JSON.parse(localStorage.getItem(CACHE) || "null") as Cached | null;
-    return !!c && c.userId === session.user.id && c.lifetime === true;
-  } catch { return false; }
+    const mine = !!c && c.userId === session.user.id;
+    return { lifetime: mine && c!.lifetime === true, pack: mine && c!.pack === true };
+  } catch { return { lifetime: false, pack: false }; }
 }
 
-function writeCache(userId: string | null, lifetime: boolean) {
+function writeCache(userId: string | null, lifetime: boolean, pack = false) {
   try {
-    if (userId) localStorage.setItem(CACHE, JSON.stringify({ userId, lifetime }));
+    if (userId) localStorage.setItem(CACHE, JSON.stringify({ userId, lifetime, pack }));
     else localStorage.removeItem(CACHE);
   } catch { /* storage refused: the next check asks the server again */ }
 }
 
 export type Account = {
   session: Session;
-  /** The account owns Lifetime (CamOS Premium). */
+  /** The account owns CamOS Premium: CamOS "App only" or the Pack (owner, 2026-11-29: GamepadOS Lifetime alone
+   *  does NOT include CamOS). */
   lifetime: boolean;
+  /** Owned through the Pack (every app). */
+  pack: boolean;
   checking: boolean;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -41,7 +45,8 @@ export type Account = {
 
 export function useAccount(): Account {
   const [session, setSession] = useState<Session>(() => getSession());
-  const [lifetime, setLifetime] = useState<boolean>(() => readCache(getSession()));
+  const [lifetime, setLifetime] = useState<boolean>(() => readCache(getSession()).lifetime);
+  const [pack, setPack] = useState<boolean>(() => readCache(getSession()).pack);
   const [checking, setChecking] = useState(false);
 
   useEffect(() => onSessionChange(() => setSession(getSession())), []);
@@ -49,28 +54,30 @@ export function useAccount(): Account {
 
   const refresh = async () => {
     const s = getSession();
-    if (!s) { setLifetime(false); writeCache(null, false); return; }
+    if (!s) { setLifetime(false); setPack(false); writeCache(null, false); return; }
     setChecking(true);
     try {
       const me = await getMe(s.token);
-      const lt = me.plan === "LIFETIME";
-      setLifetime(lt);
-      writeCache(s.user.id, lt);
+      // Only the server's per-app answer counts. An older server (no `apps`) can't tell CamOS apart: no Premium.
+      const lt = me.apps?.camos === true;
+      const pk = me.pack === true;
+      setLifetime(lt); setPack(pk);
+      writeCache(s.user.id, lt, pk);
     } catch (e) {
       // Signed out on the server (token expired): the account store notices on revalidate; keep the last answer
       // for anything else (no network), so a Premium user isn't locked out on a train.
-      if (e instanceof ApiError && e.code === "unauthenticated") { setLifetime(false); writeCache(null, false); }
+      if (e instanceof ApiError && e.code === "unauthenticated") { setLifetime(false); setPack(false); writeCache(null, false); }
     } finally {
       setChecking(false);
     }
   };
 
-  useEffect(() => { setLifetime(readCache(session)); refresh(); }, [session?.token]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const c = readCache(session); setLifetime(c.lifetime); setPack(c.pack); refresh(); }, [session?.token]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const onShow = () => { if (document.visibilityState === "visible") refresh(); };
     document.addEventListener("visibilitychange", onShow);
     return () => document.removeEventListener("visibilitychange", onShow);
   }, [session?.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { session, lifetime, checking, refresh, signOut: async () => { await signOut(); setLifetime(false); writeCache(null, false); } };
+  return { session, lifetime, pack, checking, refresh, signOut: async () => { await signOut(); setLifetime(false); setPack(false); writeCache(null, false); } };
 }

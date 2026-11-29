@@ -72,7 +72,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var streamer: CamStreamer
     /** Google Play purchases (Get Premium). Created on first use; answers go to window.camosOnPurchase. */
     private val billing by lazy {
-        CamBilling(this) { json -> js("window.camosOnPurchase && window.camosOnPurchase(${JSONObject.quote(json.toString())})") }
+        CamBilling(this,
+            post = { json -> js("window.camosOnPurchase && window.camosOnPurchase(${JSONObject.quote(json.toString())})") },
+            postPrices = { json -> js("window.camosOnPrices && window.camosOnPrices(${JSONObject.quote(json.toString())})") })
     }
     private var billingUsed = false
     /** "Watch an ad → 45 min HD". Answers go to window.camosOnAd. */
@@ -570,9 +572,15 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun isTestBuild(): Boolean = BuildConfig.DEBUG
         /** Get Premium: Google Play's purchase sheet for camos_lifetime, stamped with this account. */
         @JavascriptInterface fun startPlayPurchase(userId: String) { billingUsed = true; billing.buy(userId) }
+        /** Two plans (2026-11-29): camos_lifetime (CamOS only) or camos_pack (every app). */
+        @JavascriptInterface fun buyPlay(userId: String, productId: String) { billingUsed = true; billing.buy(userId, productId) }
+        /** Google Play's prices for both plans → window.camosOnPrices({productId: "₹19.00"}). */
+        @JavascriptInterface fun queryPlayPrices() { billingUsed = true; billing.queryPrices() }
         /** Anything this phone already bought, handed back to the page (restored: true). */
         @JavascriptInterface fun restorePurchases() { billingUsed = true; billing.restore() }
         @JavascriptInterface fun acknowledgeIfServerCredited(purchaseToken: String) { billingUsed = true; billing.acknowledge(purchaseToken) }
+        /** Background blur's model (MediaPipe) exists for 64-bit phones only (16 KB page build, 0.10.26+). */
+        @JavascriptInterface fun blurAvailable(): Boolean = Build.SUPPORTED_ABIS.contains("arm64-v8a")
         /** Heat Manager phone savings (bit mask, see applySaver). */
         @JavascriptInterface fun previewSaver(mask: Int) = runOnUiThread { applySaver(mask) }
         /** Play a rewarded ad (Google's consent form first, where the law needs it). */

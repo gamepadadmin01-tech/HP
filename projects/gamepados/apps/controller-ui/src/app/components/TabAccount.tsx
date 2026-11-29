@@ -280,7 +280,8 @@ function SignOutRow() {
  * It also states plainly that local layouts survive — someone deleting an
  * account usually wants their data off our servers, not their work destroyed.
  */
-function DeleteAccountRow({ email }: { email: string }) {
+/** `note`: another app (CamOS) says in its own words what is erased; GamepadOS passes nothing (its layout wording). */
+export function DeleteAccountRow({ email, note }: { email: string; note?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -329,7 +330,7 @@ function DeleteAccountRow({ email }: { email: string }) {
           style={{ overflow: "hidden" }}
         >
           <ConfirmBody
-            email={email} password={password} setPassword={setPassword}
+            email={email} note={note} password={password} setPassword={setPassword}
             busy={busy} error={error} confirm={confirm}
             cancel={() => { setOpen(false); setPassword(""); setError(""); }}
           />
@@ -339,18 +340,20 @@ function DeleteAccountRow({ email }: { email: string }) {
   );
 }
 
-function ConfirmBody({ email, password, setPassword, busy, error, confirm, cancel }: {
-  email: string; password: string; setPassword: (v: string) => void;
+function ConfirmBody({ email, note, password, setPassword, busy, error, confirm, cancel }: {
+  email: string; note?: React.ReactNode; password: string; setPassword: (v: string) => void;
   busy: boolean; error: string; confirm: () => void; cancel: () => void;
 }) {
   return (
     <div className="p-4 space-y-3">
       <p className="text-sm font-bold" style={{ color: "var(--calm-error, #ffaba6)" }}>Delete this account permanently?</p>
       <p className="text-xs leading-relaxed" style={{ color: "var(--calm-muted, #a6b0b3)" }}>
+        {note ?? <>
         {email} and every layout backed up to it will be erased. This cannot be undone.
         <br /><br />
         <span style={{ color: "var(--calm-muted, #a6b0b3)" }}>Layouts saved on this phone are kept</span> — the app
         keeps working without an account.
+        </>}
       </p>
       {error && (
         <div className="p-2.5 rounded-lg text-xs text-center"

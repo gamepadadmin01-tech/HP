@@ -56,6 +56,10 @@ export type Catalogue = {
 export type Entitlement = {
   plan: PlanCode;
   unlimited: boolean;
+  /** Two plans per app (server 2026-11-29+): which apps this account owns, and whether through the Pack.
+   *  Absent on older servers. */
+  apps?: { gamepados: boolean; camos: boolean };
+  pack?: boolean;
   startsAt: string | null;
   endsAt: string | null;
   autoRenew: boolean;

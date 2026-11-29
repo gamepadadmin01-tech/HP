@@ -11,6 +11,7 @@ import { ShellScreenTransition } from "../app/components/ShellScreenTransition";
 import { CalmSwitch } from "../app/components/CalmSettings";
 import { FADE, SPRING, backdropIn, cardIn, toastIn } from "../app/motion";
 import { AccountAuth } from "../app/components/AccountAuth";
+import { DeleteAccountRow } from "../app/components/TabAccount";
 import { useAccount, type Account } from "./useAccount";
 import { verifyGoogle } from "../app/api/billing";
 import { getSession } from "../app/store/account";
@@ -32,8 +33,13 @@ type Bridge = {
   startPlayPurchase?(userId: string): void;
   /** Ask Google Play for anything already bought; each arrives at window.camosOnPurchase with `restored: true`. */
   restorePurchases?(): void;
+  /** Two plans (2026-11-29): camos_lifetime (CamOS only) or camos_pack (every app); and Play's prices for both. */
+  buyPlay?(userId: string, productId: string): void;
+  queryPlayPrices?(): void;
   /** Heat Manager phone savings (bit mask: 1 preview at half speed, 2 screen dimmed, 4 preview hidden). */
   previewSaver?(mask: number): void;
+  /** False on 32-bit phones: background blur's model has no 32-bit version. */
+  blurAvailable?(): boolean;
   /** "Watch an ad → 45 min HD" (AdMob). The answer arrives at window.camosOnAd. */
   showRewardedAd?(): void; preloadRewardedAd?(): void;
   adPrivacyOptionsRequired?(): boolean; showAdPrivacyOptions?(): void;
@@ -96,9 +102,14 @@ const HEAT_RULES: { value: HeatRule; label: string; detail: string }[] = [
   { value: "coolest", label: "Coolest", detail: "When the phone is about to overheat, lowers bitrate, then 60 → 30 fps, then 1080p → 720p. Each comes back once the phone has cooled." },
 ];
 const HD_MINUTES = 45;
+/** CamOS's two plans on Google Play (owner, 2026-11-29), both paid once: this app only, or the Pack (every app). */
+type PlanId = "camos_lifetime" | "camos_pack";
 /** The website people download Gamepad Server from. One place, because the domain is moving (owner, 2026-11-29:
  *  the shared account is called the "OS account" for now, and a new company name and domain will follow). */
 const SITE_HOST = "gamepad.space";
+/** Background blur's person model (MediaPipe 0.10.26+, needed for Google Play's 16 KB page rule) ships for 64-bit
+ *  phones only. Older phone sides don't say: assume yes. */
+const blurAvailable = (): boolean => { try { return bridge()?.blurAvailable?.() ?? true; } catch { return true; } };
 
 /** Lenses to show in the browser preview (the phone reports its real ones). */
 const PREVIEW_LENSES: Lens[] = [
@@ -163,6 +174,12 @@ export default function CamOSApp() {
   /** A real ad was asked for and hasn't opened yet (loading, or Google's consent form). */
   const [adLoading, setAdLoading] = useState(false);
   const [buying, setBuying] = useState(false);
+  /** Google Play's own prices (Play requires them next to a Play product, never our own numbers). */
+  const [playPrices, setPlayPrices] = useState<Partial<Record<PlanId, string>>>({});
+  useEffect(() => {
+    (window as any).camosOnPrices = (json: string) => { try { setPlayPrices(JSON.parse(json)); } catch { /* ignore */ } };
+    try { bridge()?.queryPlayPrices?.(); } catch { /* not the Play build */ }
+  }, []);
   const toastTimer = useRef<number>(0);
   const restartAfterStop = useRef(false);
   /** When this phone's own stream last ended, and whether the PC check after it was already retried. */
@@ -234,7 +251,7 @@ export default function CamOSApp() {
     watermark: !premium,
     look: premium ? st.look : "none",
     smooth: premium ? st.smooth : 0,
-    blur: premium ? st.blur : false,
+    blur: premium && blurAvailable() ? st.blur : false,
     autoFrame: premium ? st.autoFrame : false,
     lowLight: premium ? st.lowLight : false,
   });
@@ -605,17 +622,17 @@ export default function CamOSApp() {
 
   const goPremium = () => { setTab("system"); setSettingsPage("premium"); };
 
-  /** Get Premium: sign in first (the purchase belongs to the account, so it works in both apps), then Google Play. */
-  function buyLifetime() {
+  /** Get Premium: sign in first (the purchase belongs to the account), then Google Play — CamOS only or the Pack. */
+  function buyLifetime(product: PlanId = "camos_lifetime") {
     if (!account.session) {
       setTab("system"); setSettingsPage("account");
       showToast("Sign in to OS first, so Premium works in CamOS and GamepadOS.");
       return;
     }
     const b = bridge();
-    if (!b?.startPlayPurchase) { showToast("Buying arrives with the Play Store release."); return; }
+    if (!b?.buyPlay && !(b?.startPlayPurchase && product === "camos_lifetime")) { showToast("Buying arrives with the Play Store release."); return; }
     setBuying(true);
-    b.startPlayPurchase(account.session.user.id);
+    if (b.buyPlay) b.buyPlay(account.session.user.id, product); else b.startPlayPurchase!(account.session.user.id);
   }
 
   return <>
@@ -623,7 +640,7 @@ export default function CamOSApp() {
     {route === "dashboard" && <ShellScreenTransition key="dashboard" direction={1} className="absolute inset-0">
       <Dashboard tab={tab} setTab={setTab} page={settingsPage} setPage={setSettingsPage} pc={pc} pcStatus={pcStatus} s={s} set={set} lenses={lenses} lens={lens}
         premium={premium} setPremium={setPremiumTest} testBuild={testBuild} adHd={adHd} hdUntil={hdUntil} hdAllowed={hdAllowed} account={account}
-        onBuy={buyLifetime}
+        onBuy={buyLifetime} prices={playPrices}
         onStart={() => start()} onConnect={() => setRoute("connect")} onCheck={() => { refinding.current = null; if (usbOn) findUsb(); else checkPc(); }} onWatchAd={watchAd} adLoading={adLoading} goPremium={goPremium}
         showToast={showToast}
         onForget={() => { setPc(null); setPcStatus({ status: "unknown", message: "" }); showToast("This phone forgot the PC. Scan its QR code to pair again."); }} />
@@ -683,7 +700,7 @@ function TestAd({ onDone, onCancel }: { onDone: () => void; onCancel: () => void
 type DashProps = {
   tab: Tab; setTab: (t: Tab) => void; page: SettingsPage; setPage: (p: SettingsPage) => void; pc: PC | null; pcStatus: PcStatus; s: Settings; set: (p: Partial<Settings>) => void;
   lenses: Lens[]; lens: Lens; premium: boolean; setPremium: (v: boolean) => void; testBuild: boolean;
-  account: Account; onBuy: () => void;
+  account: Account; onBuy: (product: PlanId) => void; prices: Partial<Record<PlanId, string>>;
   adHd: boolean; hdUntil: number; hdAllowed: boolean;
   onStart: () => void; onConnect: () => void; onCheck: () => void; onWatchAd: () => void; adLoading: boolean; goPremium: () => void;
   onForget: () => void; showToast: (m: string) => void;
@@ -865,30 +882,34 @@ function TabSettings(p: DashProps) {
   const q = s.quality === 1080 && !p.hdAllowed ? 720 : s.quality;
 
   const pages: { id: Exclude<SettingsPage, "menu">; title: string; Icon: typeof Video; tone?: string; summary: string; badge?: boolean; body: () => React.ReactNode }[] = [
-    { id: "account", title: "Account", Icon: UserRound, summary: p.account.session ? `${p.account.session.user.email}${p.account.lifetime ? " · Lifetime" : ""}` : "Sign in to OS",
+    { id: "account", title: "Account", Icon: UserRound, summary: p.account.session ? `${p.account.session.user.email}${p.account.pack ? " · Pack" : p.account.lifetime ? " · Premium" : ""}` : "Sign in to OS",
       body: () => p.account.session
         ? <div className="space-y-2">{panel(<>
             <div className="calm-setting-detail camos-first"><h3>{p.account.session.user.displayName || "Signed in"}</h3>
               <p>{p.account.session.user.email}</p>
-              <p>{p.account.lifetime ? "Lifetime is active on this account: Premium in CamOS and GamepadOS." : "No Lifetime on this account yet."}</p>
+              <p>{p.account.pack ? "The Pack is active on this account: every app, CamOS and GamepadOS." : p.account.lifetime ? "CamOS Premium is active on this account." : "No CamOS Premium on this account yet."}</p>
             </div>
             <button className="calm-text-button" onClick={() => p.account.refresh()} disabled={p.account.checking}>{p.account.checking ? "Checking…" : "Check again"}</button>
             <button className="calm-text-button" onClick={() => p.account.signOut()}>Sign out</button>
-          </>)}</div>
+          </>)}
+          {/* Google Play: an app where you can make an account must let you delete it in the app. */}
+          {panel(<DeleteAccountRow email={p.account.session.user.email}
+            note={<>{p.account.session.user.email} and everything on it will be erased: your OS account, and any Premium or
+              Pack bought with it, in every app. This cannot be undone. CamOS keeps working without an account.</>} />)}
+          </div>
         : <div className="space-y-2"><AccountAuth copy={{ eyebrow: "YOUR OS ACCOUNT", signin: "Sign in to OS. One Lifetime purchase covers CamOS and GamepadOS.", create: "One OS account for all our apps. Premium bought in CamOS or GamepadOS works in both." }} /></div> },
-    { id: "premium", title: "Premium", Icon: Crown, summary: p.premium ? "Active · HD, no watermark, filters" : "₹19 Lifetime · HD, no watermark, filters",
+    { id: "premium", title: "Premium", Icon: Crown, summary: p.account.pack ? "The Pack · every app" : p.premium ? "Active · HD, no watermark, filters" : "Pay once · HD, no watermark, filters",
       body: () => <div className="space-y-2">
       <div className="space-y-2">
-        <div className="console-plan-card" data-plan="LIFETIME">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0"><p className="text-sm font-bold calm-ink">{p.premium ? "Premium is on" : "CamOS Premium · Lifetime"}</p>
-              <ul className="mt-1.5 space-y-0.5">{["1080p HD, always", "No watermark", "Filters: colour looks, face smoothing, low-light boost", "Background blur and auto-framing", "No ads", "Also unlocks GamepadOS"].map((b) =>
-                <li key={b} className="text-xs calm-muted"><Check size={12} aria-hidden="true" />{b}</li>)}</ul></div>
-            <p className="console-plan-price text-xl font-bold shrink-0">₹19</p>
-          </div>
-          <button className="console-plan-buy mt-3 w-full py-3 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60" disabled={p.premium} onClick={p.onBuy}>{p.premium ? "Active" : p.account.session ? "Get Premium" : "Sign in to get Premium"}</button>
-        </div>
-        {!p.premium && <p className="calm-inline-note">One purchase covers both CamOS and GamepadOS. Already bought it? Sign in to OS with that account.</p>}
+        {/* Two plans, both paid once (owner, 2026-11-29). Prices come from Google Play (its rule); in a copy that
+            wasn't installed from Play they don't load, and the card says so. */}
+        <PlanCard title="CamOS Premium" tag="This app" price={p.prices.camos_lifetime}
+          perks={["1080p HD, always", "No watermark", "Filters: colour looks, face smoothing, low-light boost", "Background blur and auto-framing", "No ads"]}
+          state={p.account.pack ? "included" : p.premium ? "active" : "buy"} signedIn={!!p.account.session} onBuy={() => p.onBuy("camos_lifetime")} />
+        <PlanCard title="The Pack" tag="Every app" price={p.prices.camos_pack} highlight
+          perks={["Everything in CamOS Premium", "GamepadOS: unlimited play, no ads", "Every app we make next"]}
+          state={p.account.pack ? "active" : "buy"} signedIn={!!p.account.session} onBuy={() => p.onBuy("camos_pack")} />
+        {!p.account.pack && <p className="calm-inline-note">Both are paid once, yours to keep. Already bought one? Sign in to OS with that account.</p>}
         {p.testBuild && <div className="calm-settings-panel"><CalmSwitch label="Test build: pretend Premium" detail="Only in test builds, so every Premium screen and filter can be tried." on={p.premium} onChange={p.setPremium} /></div>}
       </div>
       </div> },
@@ -971,8 +992,8 @@ function TabSettings(p: DashProps) {
       <CamRange label="Face smoothing" min={0} max={100} step={5} value={p.premium ? Math.round(s.smooth * 100) : 0} shown={!p.premium || s.smooth === 0 ? "Off" : `${Math.round(s.smooth * 100)}%`}
         detail="Softens skin, keeps eyes and outlines sharp." onChange={(v) => p.premium ? set({ smooth: v / 100 }) : lockedTap("Face smoothing")} testId="s-smooth" />
       <CalmSwitch label="Low-light boost" detail="Brightens a dark room. The camera may drop to 15 fps in the dark to gather more light." on={p.premium && s.lowLight} onChange={(v) => p.premium ? set({ lowLight: v }) : lockedTap("Low-light boost")} />
-      <CalmSwitch label="Background blur" detail="Blurs the room behind you and keeps you sharp. Works at 30 fps, and at 60 on phones with a normal 60 fps mode."
-        on={p.premium && s.blur} onChange={(v) => p.premium ? set({ blur: v }) : lockedTap("Background blur")} />
+      <CalmSwitch label="Background blur" detail={blurAvailable() ? "Blurs the room behind you and keeps you sharp. Works at 30 fps, and at 60 on phones with a normal 60 fps mode." : "Needs a 64-bit phone. This phone can't run it."}
+        on={p.premium && s.blur && blurAvailable()} onChange={(v) => !blurAvailable() ? p.showToast("Background blur needs a 64-bit phone.") : p.premium ? set({ blur: v }) : lockedTap("Background blur")} />
       <Collapse open={p.premium && s.blur}>
         <CamRange label="Blur strength" min={0} max={100} step={10} value={Math.round(s.blurStrength * 100)} shown={s.blurStrength < 0.35 ? "Light" : s.blurStrength > 0.7 ? "Strong" : "Medium"}
           onChange={(v) => set({ blurStrength: v / 100 })} testId="s-blur-strength" />
@@ -1162,6 +1183,23 @@ function Scanner({ onClose }: { onClose: () => void }) {
 
 const HEAT_WORD: Record<Heat, string> = { cool: "Cool", warm: "Warm", hot: "Hot", veryhot: "Very hot" };
 
+/** One of CamOS's two plans on the Premium page. `price` is Google Play's own text (e.g. "₹19.00"). */
+function PlanCard({ title, tag, price, perks, state, signedIn, onBuy, highlight }: {
+  title: string; tag: string; price?: string; perks: string[]; state: "buy" | "active" | "included"; signedIn: boolean; onBuy: () => void; highlight?: boolean;
+}) {
+  const inPreview = !bridge();
+  return <div className="console-plan-card" data-plan={highlight ? "LIFETIME" : "AD"}>
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0"><p className="text-sm font-bold calm-ink">{title} <span className="camos-plan-tag">{tag}</span></p>
+        <ul className="mt-1.5 space-y-0.5">{perks.map((b) => <li key={b} className="text-xs calm-muted"><Check size={12} aria-hidden="true" />{b}</li>)}</ul></div>
+      <p className="console-plan-price text-xl font-bold shrink-0">{price ?? (inPreview ? (highlight ? "₹29" : "₹19") : "")}</p>
+    </div>
+    <button className="console-plan-buy mt-3 w-full py-3 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60" disabled={state !== "buy"} onClick={onBuy}>
+      {state === "active" ? "Active" : state === "included" ? "Included in your Pack" : signedIn ? `Get ${title}` : "Sign in to buy"}</button>
+    {state === "buy" && !price && !inPreview && <p className="text-xs calm-muted mt-2">Price from Google Play. Buying works in the copy installed from Google Play.</p>}
+  </div>;
+}
+
 /** The Heat Manager rule: three choices and what the chosen one does (main page and Settings → Heat). */
 function HeatRulePicker({ s, set }: { s: Settings; set: (p: Partial<Settings>) => void }) {
   const rule = HEAT_RULES.find((r) => r.value === s.heatRule) ?? HEAT_RULES[0];
@@ -1217,7 +1255,7 @@ function LiveScreen({ live, s, set, lens, lenses, premium, hdAllowed, goPremium,
         </div>
         <CamRange label="Face smoothing" min={0} max={100} step={5} value={premium ? Math.round(s.smooth * 100) : 0} shown={!premium || s.smooth === 0 ? "Off" : `${Math.round(s.smooth * 100)}%`}
           onChange={(v) => premium ? set({ smooth: v / 100 }) : showToast("Face smoothing is part of Premium.")} testId="live-smooth" />
-        <CalmSwitch label="Background blur" on={premium && s.blur} onChange={(v) => premium ? set({ blur: v }) : showToast("Background blur is part of Premium.")} />
+        <CalmSwitch label="Background blur" on={premium && s.blur && blurAvailable()} onChange={(v) => !blurAvailable() ? showToast("Background blur needs a 64-bit phone.") : premium ? set({ blur: v }) : showToast("Background blur is part of Premium.")} />
         <div className="calm-setting-detail"><h3><Thermometer size={13} aria-hidden="true" /> When the phone gets hot</h3>
           <ChoiceBar label="When the phone gets hot" value={s.heatRule} onChoose={(v) => set({ heatRule: v as HeatRule })}
             choices={HEAT_RULES.map((r) => ({ value: r.value, label: r.label, testId: `live-heat-${r.value}` }))} />

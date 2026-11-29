@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
 }
@@ -14,6 +16,15 @@ val admobLiveRewardedId = ""   // ca-app-pub-5878015482565093/NNNNNNNNNN  (AdMob
 val admobLive = admobLiveAppId.isNotBlank() && admobLiveRewardedId.isNotBlank() &&
     (findProperty("testAds") ?: "false").toString() != "true"
 
+// ── Release signing (owner, 2026-11-29: "reuse GamepadOS's key") ─────────────────
+// The SAME upload key as GamepadOS, read from where GamepadOS keeps it: apps/android-client/app/release.keystore and
+// its passwords in apps/android-client/local.properties (both git-ignored, never copied). Google Play App Signing
+// re-signs the app with its own key for users; this one only proves the upload is ours.
+val gposSigning = Properties().apply {
+    val f = rootProject.file("../android-client/local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
 android {
     namespace = "com.gamepad.camos"
     compileSdk = 36
@@ -25,8 +36,10 @@ android {
         // 26 = Android 8. Adaptive icons and every Camera2/MediaCodec feature we use exist from here.
         minSdk = 26
         targetSdk = 36
-        versionCode = 33
-        versionName = "0.6.11-test"
+        // 1.0.0 = the first Google Play release (2026-11-29). 100 sits above every test build (≤ 33), so a phone with a
+        // test build can still update to the store one. Test (debug) builds show "-test" after the name.
+        versionCode = 100
+        versionName = "1.0.0"
         // Real phones only (64- and 32-bit ARM). The x86 copies of the native libraries exist only for PC
         // emulators and doubled the app's size once TensorFlow Lite was added.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
@@ -38,8 +51,23 @@ android {
         noCompress += "tflite"   // the person model is memory-mapped straight from the APK
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file("../android-client/app/release.keystore")
+            storePassword = gposSigning.getProperty("keystore.password")
+            keyAlias = gposSigning.getProperty("key.alias")
+            keyPassword = gposSigning.getProperty("key.password")
+        }
+    }
+
     buildTypes {
+        getByName("debug") {
+            versionNameSuffix = "-test"
+        }
         getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            // Not shrunk yet: MediaPipe, ML Kit and Play Billing all load code by name, and shrinking was never tested
+            // on the phone. Bigger download, nothing that can break at launch.
             isMinifyEnabled = false
             if (admobLive) {
                 buildConfigField("String", "ADMOB_REWARDED_ID", "\"$admobLiveRewardedId\"")
@@ -78,7 +106,7 @@ dependencies {
     //  - auto-framing: ML Kit face detection from Google Play services (model lives in Play services, ~0 MB here).
     // MediaPipe Tasks runs the model: it carries MediaPipe's own Convolution2DTransposeBias operation, which plain
     // TensorFlow Lite refuses even with its GPU runner (tried on the owner's phone, 2026-11-23).
-    implementation("com.google.mediapipe:tasks-vision:0.10.14")
+    implementation("com.google.mediapipe:tasks-vision:0.10.26")
     implementation("com.google.android.gms:play-services-mlkit-face-detection:17.1.0")
     // Get Premium through Google Play (CamBilling.kt), the same library and version as GamepadOS's Play build.
     // Adds the BILLING permission by itself.

@@ -28,9 +28,14 @@ import org.json.JSONObject
  *
  * Every answer goes to window.camosOnPurchase({state, purchaseToken?, message?, restored?}) through [post].
  */
-class CamBilling(private val activity: Activity, private val post: (JSONObject) -> Unit) {
+class CamBilling(private val activity: Activity, private val post: (JSONObject) -> Unit, private val postPrices: (JSONObject) -> Unit = {}) {
 
-    companion object { const val PRODUCT = "camos_lifetime" }
+    companion object {
+        /** Two plans, both paid once (owner, 2026-11-29): CamOS only, and the Pack (every app). */
+        const val PRODUCT = "camos_lifetime"
+        const val PACK = "camos_pack"
+        val PRODUCTS = setOf(PRODUCT, PACK)
+    }
 
     private val purchasesUpdated = PurchasesUpdatedListener { result, purchases ->
         when (result.responseCode) {
@@ -63,12 +68,14 @@ class CamBilling(private val activity: Activity, private val post: (JSONObject) 
         })
     }
 
-    /** Open Google Play's purchase sheet. [userId] is the raw account id; it is hashed here. */
-    fun buy(userId: String) {
+    /** Open Google Play's purchase sheet for [productId] (camos_lifetime or camos_pack). [userId] is the raw account
+     *  id; it is hashed here. */
+    fun buy(userId: String, productId: String = PRODUCT) {
+        if (productId !in PRODUCTS) { post(error("That plan isn't sold in CamOS.")); return }
         connected({ post(error(readable(it))) }) {
             val params = QueryProductDetailsParams.newBuilder()
                 .setProductList(listOf(QueryProductDetailsParams.Product.newBuilder()
-                    .setProductId(PRODUCT).setProductType(BillingClient.ProductType.INAPP).build()))
+                    .setProductId(productId).setProductType(BillingClient.ProductType.INAPP).build()))
                 .build()
             client.queryProductDetailsAsync(params) { result, query ->
                 val product = query.productDetailsList.firstOrNull()
@@ -95,9 +102,31 @@ class CamBilling(private val activity: Activity, private val post: (JSONObject) 
             client.queryPurchasesAsync(
                 QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
             ) { _, purchases ->
-                val mine = purchases.filter { PRODUCT in it.products }
+                val mine = purchases.filter { p -> p.products.any { it in PRODUCTS } }
                 if (mine.isEmpty() && !restored) post(error("Google Play says Premium is already bought, but couldn't hand it back. Try again in a minute."))
                 mine.forEach { report(it, restored) }
+            }
+        }
+    }
+
+    /** Google Play's own prices for both plans, in the buyer's currency: {"camos_lifetime":"₹19.00", ...}.
+     *  Google Play requires these (not our own numbers) next to a Play product. A product Play doesn't know for this
+     *  install (installed from a file) is simply left out. */
+    fun queryPrices() {
+        connected({ }) {
+            val params = QueryProductDetailsParams.newBuilder()
+                .setProductList(PRODUCTS.map {
+                    QueryProductDetailsParams.Product.newBuilder().setProductId(it).setProductType(BillingClient.ProductType.INAPP).build()
+                })
+                .build()
+            client.queryProductDetailsAsync(params) { result, query ->
+                val out = JSONObject()
+                if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                    for (p in query.productDetailsList) {
+                        p.oneTimePurchaseOfferDetails?.formattedPrice?.takeIf { it.isNotBlank() }?.let { out.put(p.productId, it) }
+                    }
+                }
+                postPrices(out)
             }
         }
     }

@@ -38,6 +38,9 @@
   display: inline-flex; align-items: center; gap: 9px; padding: 9px 15px; border-radius: 999px; background: rgba(9, 6, 5, .66); border: 1px solid rgba(255, 255, 255, .08);
   color: var(--calm-ink); font-size: 13px; font-weight: 600; }
 .gp-shell .camos-pill-text { white-space: nowrap; }
+/* Premium page: small tag beside a plan's name ("This app" / "Every app"). */
+.gp-shell .camos-plan-tag { margin-left: 6px; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .02em;
+  background: var(--calm-tint); color: var(--calm-accent); vertical-align: middle; }
 /* Heat Manager card (main page + Settings → Heat). */
 .gp-shell .camos-heat-card { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .gp-shell .camos-heat-detail { margin: 0; font-size: 13px; line-height: 1.45; color: var(--calm-muted); }
