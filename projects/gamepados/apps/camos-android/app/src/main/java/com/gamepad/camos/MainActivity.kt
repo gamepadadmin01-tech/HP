@@ -182,6 +182,23 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {}
     }
 
+    /**
+     * While streaming the screen runs at 60 Hz instead of the phone's fastest (120 Hz on many phones): the preview only
+     * changes 30 or 60 times a second, so the other redraws were heat for nothing (owner, 2026-11-29: "phone is highly
+     * overheating"). The PC's picture is not touched. Back to the fastest when the stream stops.
+     */
+    private fun preferStreamingRefreshRate() {
+        try {
+            val d = if (Build.VERSION.SDK_INT >= 30) display else @Suppress("DEPRECATION") windowManager.defaultDisplay
+            val cur = d?.mode ?: return
+            val same = d.supportedModes.filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
+            val calm = same.filter { it.refreshRate >= 59f }.minByOrNull { it.refreshRate } ?: return
+            val lp = window.attributes
+            lp.preferredDisplayModeId = calm.modeId
+            window.attributes = lp
+        } catch (_: Exception) {}
+    }
+
     // ───────────────────────── USB: connect by itself ─────────────────────────
 
     @Volatile private var usbWatch = true
@@ -321,12 +338,18 @@ class MainActivity : AppCompatActivity() {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             setDim(false)
             releaseWifiLock()
+            preferHighestRefreshRate()
             CamService.stop(this)
             orphanPreview?.let { o -> if (o !== cameraView.surfaceTexture) o.release() }
             orphanPreview = null
         }
         val json = JSONObject().put("state", state).put("message", message).put("fps", fps).put("kbps", kbps)
             .put("front", streamer.facingFront).put("portrait", streamer.portrait).put("direct", streamer.direct).put("height", streamer.sentShortSide)
+        // The temperature indicator (Thermo.kt): once a second while live.
+        if (state == "live") Thermo.read(this, streamer.heatHeadroom).let { t ->
+            if (!t.tempC.isNaN()) json.put("tempC", Math.round(t.tempC * 10) / 10.0)
+            json.put("heat", t.level).put("charging", t.charging)
+        }
         js("window.camosOnState && window.camosOnState(${JSONObject.quote(json.toString())})")
     }
 
@@ -350,6 +373,7 @@ class MainActivity : AppCompatActivity() {
         webView.setBackgroundColor(Color.TRANSPARENT)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         acquireWifiLock()
+        preferStreamingRefreshRate()
         streamer.start(ip, key, s, portrait)
         // Keep the camera when the screen goes off or another app comes in front (CamService.kt). Its notification
         // needs Android 13's notification permission; asked once, the stream works either way.

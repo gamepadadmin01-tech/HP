@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft, ArrowRight, Camera, Check, ChevronRight, Crown, Download, Flashlight, FlashlightOff, Info, Lock, Monitor, Moon,
   MonitorSmartphone, Palette, Play, QrCode, RefreshCw, ScanLine, Settings as SettingsIcon, SlidersHorizontal, Smartphone, Sparkles, RectangleHorizontal, RectangleVertical,
-  Square, Sun, SwitchCamera, Timer, Usb, UserRound, Video, Wifi, X,
+  Square, Sun, SwitchCamera, Thermometer, Timer, Usb, UserRound, Video, Wifi, X,
 } from "lucide-react";
 import { ChoiceBar, Collapse, SwapIn } from "../app/components/Motion";
 import { ShellMotion } from "../app/components/ShellMotion";
@@ -51,7 +51,10 @@ const bridge = (): Bridge | undefined => (window as any).CamOSBridge;
 type PC = { ip: string; key: string; via?: "usb" | "wifi" };
 type Route = "dashboard" | "connect" | "live";
 type Tab = "home" | "system";
-type LiveState = { state: "connecting" | "live"; message: string; fps: number; kbps: number; portrait?: boolean; height?: number };
+type Heat = "cool" | "warm" | "hot" | "veryhot";
+type LiveState = { state: "connecting" | "live"; message: string; fps: number; kbps: number; portrait?: boolean; height?: number;
+  /** The phone's temperature (battery, °C) and how warm Android says it is (Thermo.kt), once a second while live. */
+  tempC?: number; heat?: Heat; charging?: boolean };
 type PcStatus = { status: "unknown" | "checking" | "ready" | "old" | "unreachable" | "badkey" | "busy" | "error"; message: string };
 type Lens = { id: string; front: boolean; label: string; zoomMin: number; zoomMax: number; evMin: number; evMax: number; evStep: number;
   flash: boolean; manualFocus: boolean; stabilize: boolean; fps: number[];
@@ -420,7 +423,8 @@ export default function CamOSApp() {
       if (st.state === "restart") { restartAfterStop.current = true; setLive((l) => ({ ...l, state: "connecting", message: st.message })); bridge()?.stop(); return; }
       if (st.state === "live" && st.direct && !toldDirect.current) { toldDirect.current = true; showToast("Real 60 fps on your PC. Filters pause in this mode."); }
       if (st.state === "connecting" && !restartAfterStop.current) toldDirect.current = false;
-      setLive({ state: st.state, message: st.message, fps: st.fps, kbps: st.kbps, portrait: st.portrait, height: st.height });
+      setLive({ state: st.state, message: st.message, fps: st.fps, kbps: st.kbps, portrait: st.portrait, height: st.height,
+        tempC: st.tempC, heat: st.heat, charging: st.charging });
       if (st.state === "live" && st.fps > 0) {
         // Only when this stream really asked for 60 (a lens without 60, or 60 locked to Premium, streams 30 by design).
         const asked60 = s.fps === 60 && lens.fps.includes(60);
@@ -1014,6 +1018,8 @@ function Scanner({ onClose }: { onClose: () => void }) {
   );
 }
 
+const HEAT_WORD: Record<Heat, string> = { cool: "Cool", warm: "Warm", hot: "Hot", veryhot: "Very hot" };
+
 // ─── Live: the picture fills the screen; the camera controls float over it ─────────────────────────────────────
 function LiveScreen({ live, s, set, lens, lenses, premium, hdAllowed, goPremium, showToast, onReshape }: {
   live: LiveState; s: Settings; set: (p: Partial<Settings>) => void; lens: Lens; lenses: Lens[]; premium: boolean; hdAllowed: boolean;
@@ -1024,6 +1030,20 @@ function LiveScreen({ live, s, set, lens, lenses, premium, hdAllowed, goPremium,
   const isLive = live.state === "live";
   const q = s.quality === 1080 && !hdAllowed ? 720 : s.quality;
   const other = lenses.find((l) => l.front !== lens.front);
+  // Temperature tips: once per stream when the phone first gets hot, and again if it gets very hot.
+  const toldHeat = useRef<Heat | null>(null);
+  useEffect(() => {
+    if (!isLive) { if (live.state === "connecting") toldHeat.current = null; return; }
+    const h = live.heat;
+    if (h !== "hot" && h !== "veryhot") return;
+    if (toldHeat.current === "veryhot" || toldHeat.current === h) return;
+    toldHeat.current = h;
+    const charger = live.charging ? " Unplugging the charger helps a lot too." : "";
+    showToast(h === "veryhot"
+      ? `Your phone is very hot. Android may slow it down soon: take it out of its case, keep it out of the sun, or point a fan at it.${charger}`
+      : `Your phone is getting hot. Taking it out of its case helps it cool down.${charger}`);
+  }, [live.heat, isLive]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Auto-dim (Settings → While streaming): 30 s after going live, and again 30 s after each touch.
   useEffect(() => {
     if (!s.autoDim || !isLive) return;
@@ -1041,6 +1061,13 @@ function LiveScreen({ live, s, set, lens, lenses, premium, hdAllowed, goPremium,
         {isLive ? <>Live · {live.height || q}p · {live.fps || "…"} fps{live.kbps ? ` · ${(live.kbps / 1000).toFixed(1)} Mbit/s` : ""}</> : live.message || "Connecting…"}
       </SwapIn>
     </motion.div>
+
+    {isLive && live.tempC !== undefined && <motion.button className="camos-temp" data-heat={live.heat ?? "cool"} {...cardIn} transition={SPRING}
+      aria-label={`Phone temperature ${live.tempC.toFixed(1)} degrees, ${HEAT_WORD[live.heat ?? "cool"]}`}
+      onClick={() => showToast(`Phone temperature: ${live.tempC!.toFixed(1)} °C (${HEAT_WORD[live.heat ?? "cool"].toLowerCase()}). Under 38 °C is cool; over 42 °C is hot.${live.charging ? " It's charging, which adds heat." : ""}`)}>
+      <Thermometer size={14} aria-hidden="true" />
+      <span>{live.tempC.toFixed(0)}°</span>
+    </motion.button>}
 
     <AnimatePresence>
       {panel && <motion.div key="panel" className="camos-panel" {...cardIn} transition={SPRING} role="dialog" aria-label="Camera adjustments">

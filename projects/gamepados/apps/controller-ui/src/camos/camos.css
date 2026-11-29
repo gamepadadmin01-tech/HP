@@ -38,6 +38,13 @@
   display: inline-flex; align-items: center; gap: 9px; padding: 9px 15px; border-radius: 999px; background: rgba(9, 6, 5, .66); border: 1px solid rgba(255, 255, 255, .08);
   color: var(--calm-ink); font-size: 13px; font-weight: 600; }
 .gp-shell .camos-pill-text { white-space: nowrap; }
+/* Temperature indicator (top right while live): green cool, amber warm, orange hot, red very hot. */
+.gp-shell .camos-temp { position: absolute; top: calc(var(--android-safe-top, env(safe-area-inset-top, 0px)) + 16px); right: calc(env(safe-area-inset-right, 0px) + 18px);
+  display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 999px; background: rgba(9, 6, 5, .66); border: 1px solid rgba(255, 255, 255, .08);
+  font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--calm-good); transition: color var(--dur-ui) var(--ease-out); }
+.gp-shell .camos-temp[data-heat='warm'] { color: var(--calm-warning); }
+.gp-shell .camos-temp[data-heat='hot'] { color: var(--calm-accent); }
+.gp-shell .camos-temp[data-heat='veryhot'] { color: var(--calm-error); }
 .gp-shell .camos-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--calm-warning); flex-shrink: 0; transition: background-color var(--dur-ui) var(--ease-out), box-shadow var(--dur-ui) var(--ease-out); }
 .gp-shell .camos-pill[data-state='live'] .camos-dot { background: var(--calm-accent); box-shadow: 0 0 0 4px var(--calm-tint); }
 .gp-shell .camos-bar { position: absolute; bottom: calc(var(--android-safe-bottom, env(safe-area-inset-bottom, 0px)) + 16px); left: 0; right: 0; margin: 0 auto; width: max-content;

@@ -280,6 +280,8 @@ class CamStreamer(
     @Volatile private var videoCallRefused = false
     /** Thermal headroom 0..1 (1 = about to throttle), -1 = unknown; and the bitrate before any heat cap. */
     @Volatile private var heat = -1f
+    /** Android's "how close to slowing the phone down" (0..1, -1 unknown), for the temperature indicator (Thermo). */
+    val heatHeadroom: Float get() = heat
     private var baseBitrate = 0
     private var lastHeatCheck = 0L
 
@@ -321,7 +323,8 @@ class CamStreamer(
             "${if (gl?.blurActive == true) ", background blur" else if (settings.blur) ", blur waiting" else ""}" +
             "${if (settings.autoFrame && gl != null) ", auto-framing zoom ${"%.2f".format(gl?.frameZoom ?: 1f)}x" else ""}" +
             "${(gl?.visionCostMs ?: 0f).let { if (it > 0f) ", vision ${it.roundToInt()} ms${if (gl?.visionOnGpu == true) " on GPU" else ""}" else "" }}" +
-            ", ${curBitrate / 1000} kbit/s${if (heat >= 0f) ", heat ${"%.2f".format(heat)}" else ""}"
+            ", ${curBitrate / 1000} kbit/s${if (heat >= 0f) ", heat ${"%.2f".format(heat)}" else ""}" +
+            Thermo.read(context, heat).let { r -> if (r.tempC.isNaN()) "" else ", battery ${"%.1f".format(r.tempC)} °C${if (r.charging) " charging" else ""}" }
 
     /**
      * Called once a second while streaming. Asked for 60 but the camera gives under 45 for 3 seconds in the regular

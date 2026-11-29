@@ -46,6 +46,9 @@ class UdpLink(
     private val recent = arrayOfNulls<Array<ByteArray>>(KEEP)
     private val recentFrame = IntArray(KEEP) { -1 }
     private val sendLock = Any()
+    /** Every packet goes out through this one buffer (under sendLock): the socket copies it on send, so it can be
+     *  reused at once. Before, every packet was copied once more just to stamp its number (heat work, 2026-11-29). */
+    private val sendBuf = ByteArray(HEADER + MAX_CHUNK)
     @Volatile private var closed = false
     /** When the PC's last report arrived (0 = none yet): no report means the PC isn't getting our packets. */
     @Volatile var lastReportAt = 0L; private set
@@ -114,7 +117,7 @@ class UdpLink(
                 paced += p.size
             }
             sent++
-            send(p.copyOf())
+            send(p)
         }
         for ((i, p) in pkts.withIndex()) {
             sendPaced(p)
@@ -122,11 +125,16 @@ class UdpLink(
         }
     }
 
-    /** Every packet on the air gets the next number (resends too), so the PC can count what the air lost. */
+    /** Every packet on the air gets the next number (resends too), so the PC can count what the air lost. The stored
+     *  packet is never changed: it is copied into the send buffer and numbered there. */
     private fun send(p: ByteArray) {
-        putInt(p, 26, seq.getAndIncrement())
         try {
-            synchronized(sendLock) { sock.send(DatagramPacket(p, p.size)) }
+            synchronized(sendLock) {
+                val out = if (p.size <= sendBuf.size) sendBuf else ByteArray(p.size)
+                System.arraycopy(p, 0, out, 0, p.size)
+                putInt(out, 26, seq.getAndIncrement())
+                sock.send(DatagramPacket(out, p.size))
+            }
         } catch (e: Exception) {
             if (!closed) Log.w(TAG, "udp send: ${e.message}")
         }
@@ -148,7 +156,7 @@ class UdpLink(
                     } ?: continue
                     val list = if (cnt == 255) pkts.indices.toList()
                         else (0 until cnt).filter { 14 + 2 * it + 1 < n }.map { getShort(buf, 14 + 2 * it) }
-                    for (i in list) if (i in pkts.indices) { resent++; send(pkts[i].copyOf()) }
+                    for (i in list) if (i in pkts.indices) { resent++; send(pkts[i]) }
                 }
                 KIND_REPORT -> if (n >= 19) {
                     lastReportAt = SystemClock.elapsedRealtime()
