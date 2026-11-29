@@ -14,6 +14,7 @@ import { AccountAuth } from "../app/components/AccountAuth";
 import { useAccount, type Account } from "./useAccount";
 import { verifyGoogle } from "../app/api/billing";
 import { getSession } from "../app/store/account";
+import { govern, startGov, saverMask, SAVER_BIT, type Gov, type HeatRule } from "./heat";
 
 // ─── CamOS ──────────────────────────────────────────────────────────────────────────────────────────────────────
 // Phone as a webcam for Windows, built from GamepadOS's OWN pieces (shell, tabs, settings rows, plan cards, Connect
@@ -31,6 +32,8 @@ type Bridge = {
   startPlayPurchase?(userId: string): void;
   /** Ask Google Play for anything already bought; each arrives at window.camosOnPurchase with `restored: true`. */
   restorePurchases?(): void;
+  /** Heat Manager phone savings (bit mask: 1 preview at half speed, 2 screen dimmed, 4 preview hidden). */
+  previewSaver?(mask: number): void;
   /** "Watch an ad → 45 min HD" (AdMob). The answer arrives at window.camosOnAd. */
   showRewardedAd?(): void; preloadRewardedAd?(): void;
   adPrivacyOptionsRequired?(): boolean; showAdPrivacyOptions?(): void;
@@ -54,7 +57,9 @@ type Tab = "home" | "system";
 type Heat = "cool" | "warm" | "hot" | "veryhot";
 type LiveState = { state: "connecting" | "live"; message: string; fps: number; kbps: number; portrait?: boolean; height?: number;
   /** The phone's temperature (battery, °C) and how warm Android says it is (Thermo.kt), once a second while live. */
-  tempC?: number; heat?: Heat; charging?: boolean };
+  tempC?: number; heat?: Heat; charging?: boolean;
+  /** Heat Manager: estimated minutes until Android starts slowing the phone (absent = unknown / not rising). */
+  minutesLeft?: number };
 type PcStatus = { status: "unknown" | "checking" | "ready" | "old" | "unreachable" | "badkey" | "busy" | "error"; message: string };
 type Lens = { id: string; front: boolean; label: string; zoomMin: number; zoomMax: number; evMin: number; evMax: number; evStep: number;
   flash: boolean; manualFocus: boolean; stabilize: boolean; fps: number[];
@@ -74,12 +79,22 @@ type Settings = {
   blur: boolean; blurStrength: number; autoFrame: boolean;
   /** Smooth Wi-Fi mode: video over UDP like a video call (pc-server-rs/src/camera/udp.rs). The USB cable ignores it. */
   udp: boolean;
+  /** Heat Manager (owner, 2026-11-29; heat.ts): the rule, and which phone-only savings it may use, in this order. */
+  heatRule: HeatRule; heatPreview: boolean; heatDim: boolean; heatHide: boolean;
 };
 const DEFAULTS: Settings = {
   quality: 720, fps: 30, bitrate: 0, shape: "auto", cameraId: "", front: false, zoom: 1, focus: "auto", focusDistance: 0,
   stabilize: true, ev: 0, wb: "auto", antiband: "auto", nr: "normal", torch: false, mirror: true,
   lowLight: false, look: "none", smooth: 0, autoDim: false, udp: true, faceExposure: true, blur: false, blurStrength: 0.6, autoFrame: false,
+  heatRule: "quality", heatPreview: true, heatDim: true, heatHide: true,
 };
+
+/** The three Heat Manager rules, as the user sees them (main page, Settings → Heat, live panel). */
+const HEAT_RULES: { value: HeatRule; label: string; detail: string }[] = [
+  { value: "quality", label: "Keep quality", detail: "Your resolution, frame rate and bitrate never change. Only the phone's own screen saves heat, then CamOS warns you before the phone slows down." },
+  { value: "balanced", label: "Balanced", detail: "Keeps your quality, and also makes changes your call can't see: the camera films at the frame rate your PC app really takes." },
+  { value: "coolest", label: "Coolest", detail: "When the phone is about to overheat, lowers bitrate, then 60 → 30 fps, then 1080p → 720p. Each comes back once the phone has cooled." },
+];
 const HD_MINUTES = 45;
 
 /** Lenses to show in the browser preview (the phone reports its real ones). */
@@ -168,6 +183,13 @@ export default function CamOSApp() {
   // Test builds also have a "pretend Premium" switch so every Premium screen can be tried.
   const account = useAccount();
   const premium = (testBuild && premiumTest) || account.lifetime;
+  /** Heat Manager governor state (heat.ts); a ref so nativeSettings reads the newest one. */
+  const govRef = useRef<Gov>(startGov(Date.now()));
+  /** Heat Manager "Balanced": what the app using "CamOS Camera" on the PC takes (the PC's camera DLL reports it), and
+   *  the PCs (by pairing key) known to report it, so a stream can start at the right frame rate straight away. */
+  const [pcApp, setPcApp] = useState<{ active: boolean; fps: number; w: number; h: number } | null>(null);
+  const [appPcs, setAppPcs] = useSaved<string[]>("camos.pcAppPcs", []);
+  const startedFps = useRef(0);
   // A purchase can finish while CamOS is closed, or the server's answer can get lost: once per sign-in, when the
   // server says "no Lifetime", ask Google Play what this phone already bought (each answer goes to camosOnPurchase).
   const restoredFor = useRef<string | null>(null);
@@ -187,11 +209,23 @@ export default function CamOSApp() {
   const hdAllowed = premium || adHd;
   useEffect(() => { if (!adHd) return; const t = window.setInterval(() => setNow(Date.now()), 15_000); return () => clearInterval(t); }, [adHd]);
 
+  /** The frame rate to stream: the user's choice, then "Balanced" (only as fast as the PC app takes, once this PC is
+   *  known to say), then "Coolest" (30 for now while the phone cools). */
+  function streamFps(st: Settings = s): number {
+    const user = st.fps <= 30 ? st.fps : lens.fps.includes(60) ? 60 : 30;
+    if (user <= 30) return user;
+    let f = user;
+    if (st.heatRule === "balanced" && pc && appPcs.includes(pc.key)) f = pcApp?.active && pcApp.fps >= 50 ? 60 : 30;
+    if (govRef.current.fpsDown) f = 30;
+    return f;
+  }
+
   /** What the phone actually streams: locked extras fall back to what this user has. */
   const nativeSettings = (st: Settings = s) => JSON.stringify({
     ...st,
-    quality: st.quality === 1080 && !hdAllowed ? 720 : st.quality,
-    fps: st.fps <= 30 ? st.fps : lens.fps.includes(60) ? 60 : 30,
+    // Heat Manager "Coolest": 720p / 30 fps for now while the phone cools (govRef, heat.ts).
+    quality: st.quality === 1080 && (!hdAllowed || govRef.current.qualityDown) ? 720 : st.quality,
+    fps: streamFps(st),
     cameraId: lens.id,
     front: lens.front,
     watermark: !premium,
@@ -230,14 +264,16 @@ export default function CamOSApp() {
     return () => clearTimeout(t);
   }, [route, pc?.ip, pc?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function start(target: PC | null = pc) {
+  function start(target: PC | null = pc, again = false) {
     if (!target) { setRoute("connect"); return; }
     const b = bridge();
     if (!b) { showToast("Open CamOS on your Android phone to stream."); return; }
-    if (s.quality === 1080 && !hdAllowed) showToast("1080p HD needs Premium or an ad unlock. Streaming in 720p.");
+    if (!again && s.quality === 1080 && !hdAllowed) showToast("1080p HD needs Premium or an ad unlock. Streaming in 720p.");
     setLive({ state: "connecting", message: `Connecting to ${target.ip}…`, fps: 0, kbps: 0 });
     setRoute("live");
-    b.start(target.ip, target.key, nativeSettings());
+    const ns = nativeSettings();
+    try { startedFps.current = JSON.parse(ns).fps; } catch { startedFps.current = 0; }
+    b.start(target.ip, target.key, ns);
   }
 
   // While live, every change applies straight away (camera, lens, flashlight, filters).
@@ -259,6 +295,77 @@ export default function CamOSApp() {
     }, Math.max(0, hdUntil - Date.now()));
     return () => clearTimeout(t);
   }, [route, premium, adHd, hdUntil, s.quality]);
+
+  // ── Heat Manager (owner, 2026-11-29; heat.ts) ──────────────────────────────────────────────────────────────
+  // Once a second while live: the phone's heat → the governor → phone-only savings (and, on Coolest, the stream).
+  const heatSteps = { preview: s.heatPreview, dim: s.heatDim, hide: s.heatHide };
+  const lastMask = useRef(-1);
+  const peekUntil = useRef(0);
+  const heatTold = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (route !== "live") {
+      govRef.current = startGov(Date.now()); heatTold.current.clear(); peekUntil.current = 0;
+      lastMask.current = -1;
+      return;
+    }
+    if (live.state !== "live") return;
+    const now = Date.now();
+    const prev = govRef.current;
+    const wantFps = s.fps <= 30 ? s.fps : lens.fps.includes(60) ? 60 : 30;
+    const wantQuality = s.quality === 1080 && !hdAllowed ? 720 : s.quality;
+    const next = govern(prev, { heat: live.heat, minutesLeft: live.minutesLeft }, s.heatRule, heatSteps, { fps: wantFps, quality: wantQuality }, now);
+    govRef.current = next;
+    const tell = (key: string, msg: string) => { if (heatTold.current.has(key)) return; heatTold.current.add(key); showToast(msg); };
+    const charger = live.charging ? " Unplugging the charger helps a lot too." : "";
+
+    // Phone-only savings.
+    let mask = saverMask(next.phone, heatSteps);
+    if (now < peekUntil.current) mask &= ~SAVER_BIT.hide;
+    if (mask !== lastMask.current) {
+      const added = mask & ~(lastMask.current < 0 ? 0 : lastMask.current);
+      lastMask.current = mask;
+      try { bridge()?.previewSaver?.(mask); } catch { /* older phone side */ }
+      if (added & SAVER_BIT.preview) tell("preview", `Phone warming up: its own preview now runs at half speed to save heat. Your PC picture is unchanged.${charger}`);
+      if (added & SAVER_BIT.dim) tell("dim", `Phone getting hot: the screen is dimmed to save heat. Your PC picture is unchanged. Taking it out of its case helps too.${charger}`);
+      if (added & SAVER_BIT.hide) tell("hide", `Phone very hot: the preview is hidden to save heat. Tap the screen to look. Your PC picture is unchanged.${charger}`);
+    }
+    // Nothing left to save on the phone and it is still heating: say so early, with the time left.
+    const m = live.minutesLeft;
+    if (s.heatRule !== "coolest" && (live.heat === "hot" || live.heat === "veryhot" || (m !== undefined && m <= 5)) && next.phone >= [s.heatPreview, s.heatDim, s.heatHide].filter(Boolean).length) {
+      tell("warn", `${m !== undefined && m >= 0 ? `About ${Math.max(1, Math.round(m))} min before Android slows your phone down. ` : "Your phone is hot. "}Take it out of its case and point a fan at it, or choose Coolest on the main page.${charger}`);
+    }
+
+    // Coolest: the stream itself.
+    if (next.fpsDown !== prev.fpsDown || next.qualityDown !== prev.qualityDown) {
+      const msg = next.qualityDown && !prev.qualityDown ? "Phone too hot: 720p for now (Coolest). 1080p comes back once it has cooled."
+        : next.fpsDown && !prev.fpsDown ? "Phone too hot: 30 fps for now (Coolest). 60 fps comes back once it has cooled."
+        : !next.qualityDown && prev.qualityDown ? "Phone cooled down: back to 1080p."
+        : "Phone cooled down: back to 60 fps.";
+      showToast(msg);
+      restartAfterStop.current = true;
+      setLive((l) => ({ ...l, state: "connecting", message: msg.split(":")[0] + "…" }));
+      bridge()?.stop();
+    }
+  }, [route, live]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // "Balanced": when the frame rate to stream changes (an app opened or closed "CamOS Camera" on the PC, or the user
+  // picked another rule), restart at the new rate. Waits 3 s: Teams and others open and close the camera a few times
+  // while starting.
+  const wantStreamFps = streamFps();
+  useEffect(() => {
+    if (route !== "live") { setPcApp(null); return; }
+    if (live.state !== "live" || !startedFps.current || wantStreamFps === startedFps.current) return;
+    const t = window.setTimeout(() => {
+      const down = wantStreamFps < startedFps.current;
+      if (s.heatRule === "balanced") showToast(down
+        ? "Balanced: your PC app takes 30 fps, so the phone films at 30. Cooler, and the same picture in your call."
+        : "Your PC app takes 60 fps: the phone films at 60 now.");
+      restartAfterStop.current = true;
+      setLive((l) => ({ ...l, state: "connecting", message: down ? "Matching your PC app (30 fps)…" : "Switching to 60 fps…" }));
+      bridge()?.stop();
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [route, live.state, wantStreamFps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Some changes (picture shape, quality) need a new stream: stop, then start again with them. */
   function restartWith(patch: Partial<Settings>, message: string) {
@@ -295,6 +402,14 @@ export default function CamOSApp() {
   function onRemote(json: string) {
     let m: { set?: Record<string, unknown>; action?: string };
     try { m = JSON.parse(json); } catch { return; }
+    // Heat Manager "Balanced": the PC says which app uses the camera and how fast (also: this PC can say it).
+    const app = (m as { pcApp?: { active?: unknown; fps?: unknown; w?: unknown; h?: unknown } }).pcApp;
+    if (app && typeof app === "object") {
+      const fps = typeof app.fps === "number" ? app.fps : 0;
+      setPcApp({ active: app.active === true, fps, w: typeof app.w === "number" ? app.w : 0, h: typeof app.h === "number" ? app.h : 0 });
+      if (pc && !appPcs.includes(pc.key)) setAppPcs((l) => [...l.filter((k) => k !== pc.key), pc.key].slice(-8));
+      return;
+    }
     if (route !== "live") return;
     const b = bridge();
     switch (m.action) {
@@ -415,7 +530,7 @@ export default function CamOSApp() {
       const st = JSON.parse(json);
       if (st.state === "stopped" || st.state === "error") { streamEndedAt.current = Date.now(); lowFpsSeconds.current = 0; }
       if (st.state === "stopped") {
-        if (restartAfterStop.current) { restartAfterStop.current = false; setTimeout(() => start(), 400); return; }
+        if (restartAfterStop.current) { restartAfterStop.current = false; setTimeout(() => start(pc, true), 400); return; }
         setRoute("dashboard"); return;
       }
       if (st.state === "error") { setScanning(false); setRoute((r) => (r === "live" ? "dashboard" : r)); showToast(st.message); return; }
@@ -424,7 +539,7 @@ export default function CamOSApp() {
       if (st.state === "live" && st.direct && !toldDirect.current) { toldDirect.current = true; showToast("Real 60 fps on your PC. Filters pause in this mode."); }
       if (st.state === "connecting" && !restartAfterStop.current) toldDirect.current = false;
       setLive({ state: st.state, message: st.message, fps: st.fps, kbps: st.kbps, portrait: st.portrait, height: st.height,
-        tempC: st.tempC, heat: st.heat, charging: st.charging });
+        tempC: st.tempC, heat: st.heat, charging: st.charging, minutesLeft: st.minutesLeft });
       if (st.state === "live" && st.fps > 0) {
         // Only when this stream really asked for 60 (a lens without 60, or 60 locked to Premium, streams 30 by design).
         const asked60 = s.fps === 60 && lens.fps.includes(60);
@@ -464,6 +579,13 @@ export default function CamOSApp() {
       if (r.status === "rewarded") unlockHd();
       else if (r.status === "closed") showToast("Watch the whole ad to unlock HD.");
       else showToast(r.message || "No ad is available right now. Try again in a minute.");
+    };
+    // Heat Manager: the preview is hidden to save heat and the user tapped the screen: show it for a minute.
+    (window as any).camosOnPeek = () => {
+      peekUntil.current = Date.now() + 60_000;
+      const m = saverMask(govRef.current.phone, heatSteps) & ~SAVER_BIT.hide;
+      lastMask.current = m;
+      try { bridge()?.previewSaver?.(m); } catch { /* older phone side */ }
     };
     (window as any).camosOnPermission = (ok: boolean) => { if (!ok) showToast("CamOS needs the camera permission to work as a webcam."); };
     // Android back button: the native side asks us first (true = handled here).
@@ -589,7 +711,7 @@ function Dashboard(p: DashProps) {
     <main ref={mainRef} className="calm-main">
       <div className={p.tab === "home" ? "calm-home-content" : "calm-legacy-content"}>
         <TabFade key={p.tab} animate={!reduced && entered.current}>
-          {p.tab === "home" && <TabCamera {...p} openSettings={() => { p.setPage("video"); change("system"); }} />}
+          {p.tab === "home" && <TabCamera {...p} openSettings={() => { p.setPage("video"); change("system"); }} openHeat={() => { p.setPage("heat"); change("system"); }} />}
           {p.tab === "system" && <TabSettings {...p} />}
         </TabFade>
       </div>
@@ -627,7 +749,7 @@ function statusLine(pc: PC | null, st: PcStatus): { text: string; tone: "ok" | "
   }
 }
 
-function TabCamera(p: DashProps & { openSettings: () => void }) {
+function TabCamera(p: DashProps & { openSettings: () => void; openHeat: () => void }) {
   const line = statusLine(p.pc, p.pcStatus);
   const left = minutesLeft(p.hdUntil);
 
@@ -653,7 +775,12 @@ function TabCamera(p: DashProps & { openSettings: () => void }) {
       </div>
     </Collapse>
 
-    <div className="calm-section-heading"><h2>On your PC</h2></div>
+    {/* Heat Manager on the main page (owner, 2026-11-29). */}
+    <div className="calm-section-heading"><h2>When the phone gets hot</h2></div>
+    <HeatRulePicker s={p.s} set={p.set} />
+    <button className="camos-link camos-heat-more" onClick={p.openHeat}><Thermometer size={14} aria-hidden="true" />Choose what the phone may do</button>
+
+    <div className="calm-section-heading camos-gap"><h2>On your PC</h2></div>
     <ol className="calm-steps">
       <li className="calm-step"><span className="calm-step-number" aria-hidden="true">1</span><div><h2>Open Gamepad Server</h2><p>Same Wi-Fi as this phone.</p></div></li>
       <li className="calm-step"><span className="calm-step-number" aria-hidden="true">2</span><div><h2>Pick “CamOS Camera”</h2><p>In Zoom, Meet, Teams or any app.</p></div></li>
@@ -708,7 +835,7 @@ function CameraReport() {
 
 const premiumBadge = <span className="camos-badge"><Crown size={11} aria-hidden="true" />Premium</span>;
 
-export type SettingsPage = "menu" | "account" | "premium" | "video" | "camera" | "light" | "filters" | "screen" | "pc" | "about";
+export type SettingsPage = "menu" | "heat" | "account" | "premium" | "video" | "camera" | "light" | "filters" | "screen" | "pc" | "about";
 
 /** Settings = a short list of categories (GamepadOS's chevron rows); each opens its own page (owner, 2026-11-21:
  *  "divide the settings based on the category and type, so that users can handle easily"). */
@@ -850,6 +977,18 @@ function TabSettings(p: DashProps) {
       <CalmSwitch label="Auto-framing" detail="Zooms in gently and keeps your face centred as you move. Zooms back out when you leave."
         on={p.premium && s.autoFrame} onChange={(v) => p.premium ? set({ autoFrame: v }) : lockedTap("Auto-framing")} />
       </>, p.premium ? "" : "camos-locked") },
+    { id: "heat", title: "Heat", Icon: Thermometer, summary: `${HEAT_RULES.find((r) => r.value === s.heatRule)?.label ?? "Keep quality"} · ${[s.heatPreview, s.heatDim, s.heatHide].filter(Boolean).length} phone savings on`,
+      body: () => <div className="space-y-2">
+        <HeatRulePicker s={s} set={set} />
+        {panel(<>
+        <div className="calm-setting-detail camos-first"><h3>Savings on the phone itself</h3>
+          <p>Used one after another while the phone heats up, and switched off again once it has cooled. They never change what your PC gets.</p></div>
+        <CalmSwitch label="Preview at half speed" detail="The phone's own preview updates less often. Your PC still gets every frame." on={s.heatPreview} onChange={(v) => set({ heatPreview: v })} />
+        <CalmSwitch label="Dim the screen" detail="The screen is one of the biggest heat sources." on={s.heatDim} onChange={(v) => set({ heatDim: v })} />
+        <CalmSwitch label="Hide the preview until tapped" detail="The screen goes dark; tap it to look for a minute." on={s.heatHide} onChange={(v) => set({ heatHide: v })} />
+        </>)}
+        <p className="calm-inline-note">Biggest helps without touching quality: start fully charged and unplug the charger, take the phone out of its case, stand it up, and point a fan at it.</p>
+      </div> },
     { id: "screen", title: "Phone screen", Icon: Smartphone, summary: `${s.autoDim ? "Dims after 30 s" : "Stays bright"}${lens.front || p.lenses.some((l) => l.front) ? ` · ${s.mirror ? "Mirrored" : "Not mirrored"} front preview` : ""}`,
       body: () => panel(<>
       {p.lenses.some((l) => l.front) && <CalmSwitch label="Mirror the preview on this phone" detail="Only the phone's preview. Your PC always gets the true picture." on={s.mirror} onChange={(v) => set({ mirror: v })} />}
@@ -1020,6 +1159,16 @@ function Scanner({ onClose }: { onClose: () => void }) {
 
 const HEAT_WORD: Record<Heat, string> = { cool: "Cool", warm: "Warm", hot: "Hot", veryhot: "Very hot" };
 
+/** The Heat Manager rule: three choices and what the chosen one does (main page and Settings → Heat). */
+function HeatRulePicker({ s, set }: { s: Settings; set: (p: Partial<Settings>) => void }) {
+  const rule = HEAT_RULES.find((r) => r.value === s.heatRule) ?? HEAT_RULES[0];
+  return <div className="console-plan-card camos-heat-card">
+    <ChoiceBar label="When the phone gets hot" value={rule.value} onChoose={(v) => set({ heatRule: v as HeatRule })}
+      choices={HEAT_RULES.map((r) => ({ value: r.value, label: r.label, testId: `heat-${r.value}` }))} />
+    <SwapIn swapKey={rule.value}><p className="camos-heat-detail">{rule.detail}</p></SwapIn>
+  </div>;
+}
+
 // ─── Live: the picture fills the screen; the camera controls float over it ─────────────────────────────────────
 function LiveScreen({ live, s, set, lens, lenses, premium, hdAllowed, goPremium, showToast, onReshape }: {
   live: LiveState; s: Settings; set: (p: Partial<Settings>) => void; lens: Lens; lenses: Lens[]; premium: boolean; hdAllowed: boolean;
@@ -1030,20 +1179,6 @@ function LiveScreen({ live, s, set, lens, lenses, premium, hdAllowed, goPremium,
   const isLive = live.state === "live";
   const q = s.quality === 1080 && !hdAllowed ? 720 : s.quality;
   const other = lenses.find((l) => l.front !== lens.front);
-  // Temperature tips: once per stream when the phone first gets hot, and again if it gets very hot.
-  const toldHeat = useRef<Heat | null>(null);
-  useEffect(() => {
-    if (!isLive) { if (live.state === "connecting") toldHeat.current = null; return; }
-    const h = live.heat;
-    if (h !== "hot" && h !== "veryhot") return;
-    if (toldHeat.current === "veryhot" || toldHeat.current === h) return;
-    toldHeat.current = h;
-    const charger = live.charging ? " Unplugging the charger helps a lot too." : "";
-    showToast(h === "veryhot"
-      ? `Your phone is very hot. Android may slow it down soon: take it out of its case, keep it out of the sun, or point a fan at it.${charger}`
-      : `Your phone is getting hot. Taking it out of its case helps it cool down.${charger}`);
-  }, [live.heat, isLive]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // Auto-dim (Settings → While streaming): 30 s after going live, and again 30 s after each touch.
   useEffect(() => {
     if (!s.autoDim || !isLive) return;
@@ -1064,9 +1199,9 @@ function LiveScreen({ live, s, set, lens, lenses, premium, hdAllowed, goPremium,
 
     {isLive && live.tempC !== undefined && <motion.button className="camos-temp" data-heat={live.heat ?? "cool"} {...cardIn} transition={SPRING}
       aria-label={`Phone temperature ${live.tempC.toFixed(1)} degrees, ${HEAT_WORD[live.heat ?? "cool"]}`}
-      onClick={() => showToast(`Phone temperature: ${live.tempC!.toFixed(1)} °C (${HEAT_WORD[live.heat ?? "cool"].toLowerCase()}). Under 38 °C is cool; over 42 °C is hot.${live.charging ? " It's charging, which adds heat." : ""}`)}>
+      onClick={() => showToast(`Phone temperature: ${live.tempC!.toFixed(1)} °C (${HEAT_WORD[live.heat ?? "cool"].toLowerCase()}).${live.minutesLeft !== undefined ? ` About ${Math.max(1, Math.round(live.minutesLeft))} min before Android slows the phone down at this pace.` : ""} Under 38 °C is cool; over 42 °C is hot.${live.charging ? " It's charging, which adds heat." : ""}`)}>
       <Thermometer size={14} aria-hidden="true" />
-      <span>{live.tempC.toFixed(0)}°</span>
+      <span>{live.tempC.toFixed(0)}°{live.minutesLeft !== undefined && live.minutesLeft <= 30 && live.heat !== "cool" ? ` · ${Math.max(1, Math.round(live.minutesLeft))} min` : ""}</span>
     </motion.button>}
 
     <AnimatePresence>
@@ -1080,6 +1215,10 @@ function LiveScreen({ live, s, set, lens, lenses, premium, hdAllowed, goPremium,
         <CamRange label="Face smoothing" min={0} max={100} step={5} value={premium ? Math.round(s.smooth * 100) : 0} shown={!premium || s.smooth === 0 ? "Off" : `${Math.round(s.smooth * 100)}%`}
           onChange={(v) => premium ? set({ smooth: v / 100 }) : showToast("Face smoothing is part of Premium.")} testId="live-smooth" />
         <CalmSwitch label="Background blur" on={premium && s.blur} onChange={(v) => premium ? set({ blur: v }) : showToast("Background blur is part of Premium.")} />
+        <div className="calm-setting-detail"><h3><Thermometer size={13} aria-hidden="true" /> When the phone gets hot</h3>
+          <ChoiceBar label="When the phone gets hot" value={s.heatRule} onChoose={(v) => set({ heatRule: v as HeatRule })}
+            choices={HEAT_RULES.map((r) => ({ value: r.value, label: r.label, testId: `live-heat-${r.value}` }))} />
+        </div>
         <CalmSwitch label="Auto-framing" on={premium && s.autoFrame} onChange={(v) => premium ? set({ autoFrame: v }) : showToast("Auto-framing is part of Premium.")} />
         {!premium && <button className="calm-text-button camos-premium-link" onClick={goPremium}><Crown size={14} aria-hidden="true" />See Premium</button>}
       </motion.div>}

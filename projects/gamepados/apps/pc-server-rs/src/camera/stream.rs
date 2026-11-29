@@ -245,6 +245,9 @@ fn serve(c: &mut TcpStream, key: &str) -> Result<(), String> {
         *g = Some((peer.ip(), handle));
     }
     remote::write_raw(&[proto::REQUEST_KEYFRAME]);
+    // Heat Manager "Balanced": tell the phone straight away whether an app is using the camera, and at what frame
+    // rate (it also learns that this PC can tell it).
+    let _ = remote::send(&super::vcam::app_json());
     let (w, h) = (hello.width as u32, hello.height as u32);
     let started = Instant::now();
     let Some((sock, token)) = udp else {

@@ -65,7 +65,9 @@ class MainActivity : AppCompatActivity() {
     private var orphanPreview: SurfaceTexture? = null
     private lateinit var qrView: PreviewView
     private lateinit var webView: WebView
-    private lateinit var dimCover: View
+    private lateinit var dimCover: FrameLayout
+    /** Heat Manager: the preview is hidden to save heat (the cover shows; a tap peeks). */
+    private var saverHidden = false
 
     private lateinit var streamer: CamStreamer
     /** Google Play purchases (Get Premium). Created on first use; answers go to window.camosOnPurchase. */
@@ -115,10 +117,19 @@ class MainActivity : AppCompatActivity() {
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE   // TextureView inside, no window hole
             visibility = View.INVISIBLE
         }
-        dimCover = View(this).apply {
+        dimCover = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
             visibility = View.GONE
-            setOnClickListener { setDim(false) }
+            // A tap wakes the screen. When the Heat Manager hid the preview, the page decides how long it stays shown.
+            setOnClickListener {
+                if (saverHidden) js("window.camosOnPeek && window.camosOnPeek()") else setDim(false)
+            }
+            addView(android.widget.TextView(this@MainActivity).apply {
+                text = "CamOS is streaming · tap to show the camera"
+                setTextColor(Color.parseColor("#6B5C56"))
+                textSize = 13f
+                gravity = android.view.Gravity.CENTER
+            }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER))
         }
 
         streamer = CamStreamer(this, ::displayRotationDegrees) { state, message, fps, kbps -> runOnUiThread { onStreamState(state, message, fps, kbps) } }
@@ -161,7 +172,10 @@ class MainActivity : AppCompatActivity() {
         // exactly like GamepadOS; only when it has nothing to close does Back leave the app.
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (dimCover.visibility == View.VISIBLE) { setDim(false); return }
+                if (dimCover.visibility == View.VISIBLE) {
+                    if (saverHidden) js("window.camosOnPeek && window.camosOnPeek()") else setDim(false)
+                    return
+                }
                 webView.evaluateJavascript("(window.camosBack && window.camosBack()) ? 'y' : 'n'") { r ->
                     if (r?.contains("y") != true) { isEnabled = false; onBackPressedDispatcher.onBackPressed(); isEnabled = true }
                 }
@@ -179,6 +193,50 @@ class MainActivity : AppCompatActivity() {
             val lp = window.attributes
             lp.preferredDisplayModeId = best.modeId
             window.attributes = lp
+        } catch (_: Exception) {}
+    }
+
+    /**
+     * Heat Manager phone savings, decided by the page (src/camos/heat.ts) and never touching the PC's picture:
+     *   1 = the phone's preview at half its frame rate, 2 = the screen dimmed, 4 = the preview hidden behind a dark
+     *   cover ("tap to show the camera"). A bit mask: the page switches steps on and off in the order the user allows.
+     */
+    private var saverMask = 0
+    /** The user's own "dim screen" (the moon button / auto-dim): kept apart, so the two never undo each other. */
+    private var manualDim = false
+
+    private fun applySaver(mask: Int) {
+        saverMask = mask
+        streamer.phoneSaver(half = mask and 1 != 0, off = mask and 4 != 0)
+        refreshScreen()
+    }
+
+    /** One place decides the cover and the brightness, from the Heat Manager's steps and the user's own dim. */
+    private fun refreshScreen() {
+        val hide = saverMask and 4 != 0
+        saverHidden = hide && !manualDim
+        dimCover.visibility = if (hide || manualDim) View.VISIBLE else View.GONE
+        // Direct 60 fps mode draws the camera straight into the view: hiding the view stops that drawing too.
+        if (streamer.isRunning()) cameraView.visibility = if (hide) View.INVISIBLE else View.VISIBLE
+        val lp = window.attributes
+        lp.screenBrightness = when {
+            hide || manualDim -> 0.01f
+            saverMask and 2 != 0 -> 0.2f
+            else -> WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+        window.attributes = lp
+    }
+
+    /** Android's "sustained performance" mode while streaming, on phones that have it: steady speeds the phone can
+     *  hold for a long time instead of bursts that heat it up and then throttle. */
+    private var sustainedOn = false
+    private fun setSustained(on: Boolean) {
+        try {
+            val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
+            if (!pm.isSustainedPerformanceModeSupported) return
+            if (on == sustainedOn) return
+            window.setSustainedPerformanceMode(on)
+            sustainedOn = on
         } catch (_: Exception) {}
     }
 
@@ -336,9 +394,11 @@ class MainActivity : AppCompatActivity() {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_USER
             webView.setBackgroundColor(page)
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            applySaver(0)
             setDim(false)
             releaseWifiLock()
             preferHighestRefreshRate()
+            setSustained(false)
             CamService.stop(this)
             orphanPreview?.let { o -> if (o !== cameraView.surfaceTexture) o.release() }
             orphanPreview = null
@@ -349,6 +409,8 @@ class MainActivity : AppCompatActivity() {
         if (state == "live") Thermo.read(this, streamer.heatHeadroom).let { t ->
             if (!t.tempC.isNaN()) json.put("tempC", Math.round(t.tempC * 10) / 10.0)
             json.put("heat", t.level).put("charging", t.charging)
+            val m = streamer.minutesLeft
+            if (m >= 0f) json.put("minutesLeft", Math.round(m * 10) / 10.0)
         }
         js("window.camosOnState && window.camosOnState(${JSONObject.quote(json.toString())})")
     }
@@ -374,6 +436,7 @@ class MainActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         acquireWifiLock()
         preferStreamingRefreshRate()
+        setSustained(true)
         streamer.start(ip, key, s, portrait)
         // Keep the camera when the screen goes off or another app comes in front (CamService.kt). Its notification
         // needs Android 13's notification permission; asked once, the stream works either way.
@@ -386,10 +449,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setDim(on: Boolean) {
-        dimCover.visibility = if (on) View.VISIBLE else View.GONE
-        val lp = window.attributes
-        lp.screenBrightness = if (on) 0.01f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-        window.attributes = lp
+        manualDim = on
+        refreshScreen()
     }
 
     private fun acquireWifiLock() {
@@ -512,6 +573,8 @@ class MainActivity : AppCompatActivity() {
         /** Anything this phone already bought, handed back to the page (restored: true). */
         @JavascriptInterface fun restorePurchases() { billingUsed = true; billing.restore() }
         @JavascriptInterface fun acknowledgeIfServerCredited(purchaseToken: String) { billingUsed = true; billing.acknowledge(purchaseToken) }
+        /** Heat Manager phone savings (bit mask, see applySaver). */
+        @JavascriptInterface fun previewSaver(mask: Int) = runOnUiThread { applySaver(mask) }
         /** Play a rewarded ad (Google's consent form first, where the law needs it). */
         @JavascriptInterface fun showRewardedAd() = ads.show()
         /** Load an ad while the HD card is on screen, so the tap is instant (only after consent was given once). */

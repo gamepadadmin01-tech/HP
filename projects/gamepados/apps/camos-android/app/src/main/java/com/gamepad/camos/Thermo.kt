@@ -40,4 +40,32 @@ object Thermo {
         }
         return Reading(tempC, charging, level)
     }
+
+    /**
+     * Heat Manager (owner, 2026-11-29): minutes until the phone reaches `limit`, from recent samples (time in ms,
+     * value). The value is Android's headroom (limit 1.0 = Android starts slowing the phone down) or, on phones without
+     * it, the battery temperature (limit 45 °C). A straight line through the samples (least squares) gives how fast it
+     * is rising. Returns -1 when unknown, not rising, or too few samples (at least 6 over 25 s); 0 when already there;
+     * at most 99.
+     */
+    fun minutesUntil(samples: List<Pair<Long, Float>>, limit: Float): Float {
+        if (samples.size < 6) return -1f
+        val t0 = samples.first().first
+        if (samples.last().first - t0 < 25_000) return -1f
+        val last = samples.last().second
+        if (last >= limit) return 0f
+        val n = samples.size.toDouble()
+        var sx = 0.0; var sy = 0.0; var sxx = 0.0; var sxy = 0.0
+        for ((t, v) in samples) {
+            val x = (t - t0) / 60_000.0   // minutes
+            sx += x; sy += v; sxx += x * x; sxy += x * v
+        }
+        val den = n * sxx - sx * sx
+        if (den <= 1e-9) return -1f
+        val slope = (n * sxy - sx * sy) / den   // per minute
+        // Barely rising (or falling): no useful estimate. 0.004 headroom/min ≈ the limit in over 2 hours.
+        val tiny = if (limit <= 1.5f) 0.004 else 0.05
+        if (slope <= tiny) return -1f
+        return ((limit - last) / slope).toFloat().coerceIn(0f, 99f)
+    }
 }

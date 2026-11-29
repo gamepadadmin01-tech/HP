@@ -38,6 +38,10 @@
   display: inline-flex; align-items: center; gap: 9px; padding: 9px 15px; border-radius: 999px; background: rgba(9, 6, 5, .66); border: 1px solid rgba(255, 255, 255, .08);
   color: var(--calm-ink); font-size: 13px; font-weight: 600; }
 .gp-shell .camos-pill-text { white-space: nowrap; }
+/* Heat Manager card (main page + Settings → Heat). */
+.gp-shell .camos-heat-card { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.gp-shell .camos-heat-detail { margin: 0; font-size: 13px; line-height: 1.45; color: var(--calm-muted); }
+.gp-shell .camos-heat-more { margin-top: 8px; }
 /* Temperature indicator (top right while live): green cool, amber warm, orange hot, red very hot. */
 .gp-shell .camos-temp { position: absolute; top: calc(var(--android-safe-top, env(safe-area-inset-top, 0px)) + 16px); right: calc(env(safe-area-inset-right, 0px) + 18px);
   display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 999px; background: rgba(9, 6, 5, .66); border: 1px solid rgba(255, 255, 255, .08);

@@ -71,6 +71,11 @@ class GlPipeline(private val appContext: android.content.Context, private val di
     @Volatile var watermark = true
     @Volatile var mirrorPreview = true
     @Volatile var fpsLimit = 30
+    /** Heat Manager phone savings (they never touch the picture sent to the PC): draw the phone's preview on every
+     *  other frame only, or not at all (the screen is covered and dark). */
+    @Volatile var previewHalf = false
+    @Volatile var previewOff = false
+    private var previewTick = 0
     /** Pictures the camera has delivered so far (counted on the picture engine's thread). */
     @Volatile var camFrames = 0
     /** Premium: blur everything that isn't a person (strength 0…1 = how soft). */
@@ -103,6 +108,10 @@ class GlPipeline(private val appContext: android.content.Context, private val di
 
     private val thread = HandlerThread("camos-gl").also { it.start() }
     private val handler = Handler(thread.looper)
+    /** Heat Manager layer 1: performance hints for this thread (PerfHint.kt). */
+    private val perf = PerfHint(appContext)
+    /** For the log: Android's performance hints are on for the picture engine. */
+    val perfHintActive: Boolean get() = perf.active
 
     private var display: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var context: EGLContext = EGL14.EGL_NO_CONTEXT
@@ -196,6 +205,7 @@ class GlPipeline(private val appContext: android.content.Context, private val di
         val done = CountDownLatch(1)
         handler.post {
             released = true
+            perf.close()
             try {
                 cameraTexture?.setOnFrameAvailableListener(null)
                 cameraTexture?.release()
@@ -234,6 +244,8 @@ class GlPipeline(private val appContext: android.content.Context, private val di
             val interval = 1_000_000_000L / max(1, fpsLimit)
             if (lastSentNs != 0L && ts - lastSentNs < interval * 3 / 4) return
             lastSentNs = ts
+            val workStart = System.nanoTime()
+            perf.start(interval)
 
             // Auto-framing: glide toward the latest face framing before drawing this frame.
             val nowNs = System.nanoTime()
@@ -267,7 +279,9 @@ class GlPipeline(private val appContext: android.content.Context, private val di
             EGL14.eglSwapBuffers(display, encSurface)
 
             // [3] finished frame → phone screen, fitted inside the view with the same shape the PC gets
-            if (prevSurface != EGL14.EGL_NO_SURFACE && prevW > 0 && prevH > 0) {
+            previewTick++
+            val drawPreview = !previewOff && (!previewHalf || previewTick % 2 == 0)
+            if (drawPreview && prevSurface != EGL14.EGL_NO_SURFACE && prevW > 0 && prevH > 0) {
                 makeCurrent(prevSurface)
                 EGL14.eglSwapInterval(display, 0)
                 GLES20.glViewport(0, 0, prevW, prevH)
@@ -280,6 +294,7 @@ class GlPipeline(private val appContext: android.content.Context, private val di
                 if (watermark) drawMark(-hx, -hy, hx, hy, (outH * k).toInt())
                 EGL14.eglSwapBuffers(display, prevSurface)
             }
+            perf.report(System.nanoTime() - workStart, interval)
         } catch (e: Throwable) {
             Log.w(TAG, "frame failed", e)
         }

@@ -107,6 +107,44 @@ fn follow_phone(phone_live: bool, phone_interval: Duration, period: Duration) ->
     phone_live && phone_interval > period * 23 / 20
 }
 
+/// Heat Manager "Balanced" (owner, 2026-11-29): tell Gamepad Server when an app starts or stops taking pictures, and
+/// the size and frame rate it chose, so the phone films only as fast as the app really takes.
+/// `"CAMA" | active u8 | w u32 | h u32 | fps u32` on `\\.\pipe\CamOSApps` (pc-server-rs/src/camera/vcam.rs). One worker
+/// thread sends them in order (an app opening and closing quickly must not arrive backwards), never blocking Windows'
+/// calls into this DLL. An older Gamepad Server has no such pipe: the report is simply dropped.
+const APPS_PIPE: PCWSTR = w!(r"\\.\pipe\CamOSApps");
+static APP_REPORTS: Mutex<Option<std::sync::mpsc::Sender<[u8; 17]>>> = Mutex::new(None);
+
+fn report_app(active: bool, w: u32, h: u32, fps: u32) {
+    let mut m = [0u8; 17];
+    m[0..4].copy_from_slice(b"CAMA");
+    m[4] = active as u8;
+    m[5..9].copy_from_slice(&w.to_le_bytes());
+    m[9..13].copy_from_slice(&h.to_le_bytes());
+    m[13..17].copy_from_slice(&fps.to_le_bytes());
+    let Ok(mut g) = APP_REPORTS.lock() else { return };
+    if g.is_none() {
+        let (tx, rx) = std::sync::mpsc::channel::<[u8; 17]>();
+        let spawned = std::thread::Builder::new().name("camos-app-report".into()).spawn(move || {
+            for msg in rx {
+                for _ in 0..3 {
+                    let h = unsafe { CreateFileW(APPS_PIPE, GENERIC_WRITE.0, FILE_SHARE_NONE, None, OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES(0), None) };
+                    if let Ok(h) = h {
+                        let mut n = 0u32;
+                        let _ = unsafe { WriteFile(h, Some(&msg), Some(&mut n), None) };
+                        unsafe { let _ = CloseHandle(h); }
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(300));
+                }
+            }
+        });
+        if spawned.is_err() { return; }
+        *g = Some(tx);
+    }
+    if let Some(tx) = g.as_ref() { let _ = tx.send(m); }
+}
+
 /// One background thread per process: connect to the server's pipe, read
 /// `"CAMF" | w u32 | h u32 | len u32 | NV12 bytes`, keep only the newest.
 fn start_reader() {
@@ -605,6 +643,7 @@ impl IMFMediaSource_Impl for MediaSource_Impl {
         };
         log(&format!("source Start {w}x{h} @{fps}"));
         start_reader();
+        report_app(true, w, h, fps);
 
         let (stream, first) = {
             let mut s = self.st.lock().map_err(|_| Error::from(E_FAIL))?;
@@ -633,6 +672,7 @@ impl IMFMediaSource_Impl for MediaSource_Impl {
     fn Stop(&self) -> Result<()> {
         self.check()?;
         log("source Stop");
+        report_app(false, 0, 0, 0);
         let stream = self.st.lock().ok().and_then(|s| s.stream.clone());
         if let Some(st) = stream {
             st.set_stopped()?;
@@ -645,6 +685,7 @@ impl IMFMediaSource_Impl for MediaSource_Impl {
     }
     fn Shutdown(&self) -> Result<()> {
         log("source Shutdown");
+        report_app(false, 0, 0, 0);
         let stream = {
             let mut s = self.st.lock().map_err(|_| Error::from(E_FAIL))?;
             if s.shutdown {

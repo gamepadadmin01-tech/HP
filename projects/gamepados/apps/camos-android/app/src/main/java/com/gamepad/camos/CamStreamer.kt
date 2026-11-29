@@ -65,6 +65,9 @@ data class CamSettings(
     val blur: Boolean = false,       // Premium: background blur (Vision.kt + GlPipeline)
     val blurStrength: Float = 0.6f,  // 0 = light … 1 = strong
     val autoFrame: Boolean = false,  // Premium: keep the face framed with a gentle zoom
+    /** Heat Manager rule (owner, 2026-11-29): "quality" / "balanced" never lower the stream; only "coolest" lets the
+     *  phone lower the bitrate when it is about to overheat. */
+    val heatRule: String = "quality",
 ) {
     companion object {
         fun from(json: String): CamSettings = try {
@@ -81,6 +84,7 @@ data class CamSettings(
                 udp = o.optBoolean("udp", true), faceExposure = o.optBoolean("faceExposure", true),
                 blur = o.optBoolean("blur", false), blurStrength = o.optDouble("blurStrength", 0.6).toFloat(),
                 autoFrame = o.optBoolean("autoFrame", false),
+                heatRule = o.optString("heatRule", "quality"),
             )
         } catch (_: Exception) { CamSettings() }
 
@@ -185,6 +189,15 @@ class CamStreamer(
     private var codec: MediaCodec? = null
     private var encoderSurface: Surface? = null
     private var gl: GlPipeline? = null
+    /** Heat Manager phone savings, kept so a new picture engine (lens change, restart) gets them too. */
+    @Volatile private var saverHalf = false
+    @Volatile private var saverOff = false
+
+    /** Phone-only heat savings: the preview at half its frame rate, or not drawn at all. The PC's picture is untouched. */
+    fun phoneSaver(half: Boolean, off: Boolean) {
+        saverHalf = half; saverOff = off
+        gl?.previewHalf = half; gl?.previewOff = off
+    }
     private var camSurface: Surface? = null
     private var socket: Socket? = null
     private val queue = ArrayBlockingQueue<Packet>(45)
@@ -284,6 +297,11 @@ class CamStreamer(
     val heatHeadroom: Float get() = heat
     private var baseBitrate = 0
     private var lastHeatCheck = 0L
+    /** Recent headroom and battery-temperature samples (3 minutes), for the "minutes until hot" estimate. */
+    private val headroomHist = ArrayDeque<Pair<Long, Float>>()
+    private val tempHist = ArrayDeque<Pair<Long, Float>>()
+    /** Heat Manager: estimated minutes until Android starts slowing the phone (-1 = unknown / not rising). */
+    @Volatile var minutesLeft = -1f; private set
 
     /**
      * Heat watch (quality research A5): every 10 s ask Android how close the phone is to throttling (Android 11+).
@@ -291,15 +309,28 @@ class CamStreamer(
      * long calls; it climbs back once the phone has cooled. Phones without the API: nothing changes.
      */
     private fun heatWatch() {
-        if (Build.VERSION.SDK_INT < 30) return
         val now = android.os.SystemClock.elapsedRealtime()
-        if (now - lastHeatCheck < 10_000) return
+        if (now - lastHeatCheck < 5_000) return
         lastHeatCheck = now
-        val pm = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
-        val h = try { pm.getThermalHeadroom(10) } catch (_: Exception) { Float.NaN }
+        // Heat Manager (2026-11-29): a sample every 5 s; a straight line through the last 3 minutes says how many
+        // minutes are left before Android slows the phone (Thermo.minutesUntil). Headroom where Android has it
+        // (limit 1.0), else the battery temperature (limit 45 °C).
+        val h = if (Build.VERSION.SDK_INT >= 30) {
+            val pm = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+            try { pm.getThermalHeadroom(10) } catch (_: Exception) { Float.NaN }
+        } else Float.NaN
+        if (!h.isNaN() && h > 0f) {
+            heat = h
+            headroomHist.addLast(now to h); while (headroomHist.size > 36) headroomHist.removeFirst()
+        }
+        val t = Thermo.read(context, heat).tempC
+        if (!t.isNaN()) { tempHist.addLast(now to t); while (tempHist.size > 36) tempHist.removeFirst() }
+        minutesLeft = if (headroomHist.size >= 6) Thermo.minutesUntil(headroomHist.toList(), 1.0f)
+            else Thermo.minutesUntil(tempHist.toList(), 45f)
         if (h.isNaN() || h <= 0f) return
-        heat = h
+        // Only the "Coolest" rule may lower the bitrate (owner: quality must not drop unless the user chose so).
         val factor = when {
+            settings.heatRule != "coolest" -> 1.0
             h >= 0.95f -> 0.5
             h >= 0.85f -> 0.7
             h <= 0.75f -> 1.0
@@ -323,6 +354,8 @@ class CamStreamer(
             "${if (gl?.blurActive == true) ", background blur" else if (settings.blur) ", blur waiting" else ""}" +
             "${if (settings.autoFrame && gl != null) ", auto-framing zoom ${"%.2f".format(gl?.frameZoom ?: 1f)}x" else ""}" +
             "${(gl?.visionCostMs ?: 0f).let { if (it > 0f) ", vision ${it.roundToInt()} ms${if (gl?.visionOnGpu == true) " on GPU" else ""}" else "" }}" +
+            "${if (gl?.perfHintActive == true) ", performance hints" else ""}, heat rule ${settings.heatRule}" +
+            "${if (minutesLeft >= 0f) ", about ${minutesLeft.roundToInt()} min to hot" else ""}" +
             ", ${curBitrate / 1000} kbit/s${if (heat >= 0f) ", heat ${"%.2f".format(heat)}" else ""}" +
             Thermo.read(context, heat).let { r -> if (r.tempC.isNaN()) "" else ", battery ${"%.1f".format(r.tempC)} °C${if (r.charging) " charging" else ""}" }
 
@@ -383,6 +416,7 @@ class CamStreamer(
         bitrate = if (s.bitrateKbps > 0) s.bitrateKbps * 1000 else autoBitrate(s.quality, s.fps)
         baseBitrate = bitrate
         heat = -1f
+        headroomHist.clear(); tempHist.clear(); minutesLeft = -1f
         lastHeatCheck = 0L
         curBitrate = bitrate
         lastKeyAsk = 0L
@@ -966,6 +1000,7 @@ class CamStreamer(
         g.watermark = s.watermark
         g.mirrorPreview = s.mirror
         g.fpsLimit = s.fps
+        g.previewHalf = saverHalf; g.previewOff = saverOff
         g.blur = s.blur
         g.blurStrength = s.blurStrength.coerceIn(0f, 1f)
         g.autoFrame = s.autoFrame
