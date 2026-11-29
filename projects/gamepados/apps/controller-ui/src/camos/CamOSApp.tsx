@@ -9,7 +9,7 @@ import { ChoiceBar, Collapse, SwapIn } from "../app/components/Motion";
 import { ShellMotion } from "../app/components/ShellMotion";
 import { ShellScreenTransition } from "../app/components/ShellScreenTransition";
 import { CalmSwitch } from "../app/components/CalmSettings";
-import { FADE, SPRING, backdropIn, cardIn, toastIn } from "../app/motion";
+import { FADE, SPRING, backdropIn, cardIn, toastUpIn } from "../app/motion";
 import { AccountAuth } from "../app/components/AccountAuth";
 import { DeleteAccountRow } from "../app/components/TabAccount";
 import { useAccount, type Account } from "./useAccount";
@@ -89,7 +89,8 @@ type Settings = {
   heatRule: HeatRule; heatPreview: boolean; heatDim: boolean; heatHide: boolean;
 };
 const DEFAULTS: Settings = {
-  quality: 720, fps: 30, bitrate: 0, shape: "auto", cameraId: "", front: false, zoom: 1, focus: "auto", focusDistance: 0,
+  // Owner, 2026-11-29: new installs start at 720p · 24 fps.
+  quality: 720, fps: 24, bitrate: 0, shape: "auto", cameraId: "", front: false, zoom: 1, focus: "auto", focusDistance: 0,
   stabilize: true, ev: 0, wb: "auto", antiband: "auto", nr: "normal", torch: false, mirror: true,
   lowLight: false, look: "none", smooth: 0, autoDim: false, udp: true, faceExposure: true, blur: false, blurStrength: 0.6, autoFrame: false,
   heatRule: "quality", heatPreview: true, heatDim: true, heatHide: true,
@@ -97,7 +98,7 @@ const DEFAULTS: Settings = {
 
 /** The three Heat Manager rules, as the user sees them (main page, Settings → Heat, live panel). */
 const HEAT_RULES: { value: HeatRule; label: string; detail: string }[] = [
-  { value: "quality", label: "Keep quality", detail: "Your resolution, frame rate and bitrate never change. Only the phone's own screen saves heat, then CamOS warns you before the phone slows down." },
+  { value: "quality", label: "Keep quality", detail: "Your resolution, frame rate and bitrate never change. Only the phone's own screen saves heat, quietly, as it warms up." },
   { value: "balanced", label: "Balanced", detail: "Keeps your quality, and also makes changes your call can't see: the camera films at the frame rate your PC app really takes." },
   { value: "coolest", label: "Coolest", detail: "When the phone is about to overheat, lowers bitrate, then 60 → 30 fps, then 1080p → 720p. Each comes back once the phone has cooled." },
 ];
@@ -321,10 +322,9 @@ export default function CamOSApp() {
   const heatSteps = { preview: s.heatPreview, dim: s.heatDim, hide: s.heatHide };
   const lastMask = useRef(-1);
   const peekUntil = useRef(0);
-  const heatTold = useRef<Set<string>>(new Set());
   useEffect(() => {
     if (route !== "live") {
-      govRef.current = startGov(Date.now()); heatTold.current.clear(); peekUntil.current = 0;
+      govRef.current = startGov(Date.now()); peekUntil.current = 0;
       lastMask.current = -1;
       return;
     }
@@ -335,35 +335,22 @@ export default function CamOSApp() {
     const wantQuality = s.quality === 1080 && !hdAllowed ? 720 : s.quality;
     const next = govern(prev, { heat: live.heat, minutesLeft: live.minutesLeft }, s.heatRule, heatSteps, { fps: wantFps, quality: wantQuality }, now);
     govRef.current = next;
-    const tell = (key: string, msg: string) => { if (heatTold.current.has(key)) return; heatTold.current.add(key); showToast(msg); };
-    const charger = live.charging ? " Unplugging the charger helps a lot too." : "";
+    // Owner, 2026-11-29: no heat warnings at all (they would only worry people). The savings happen quietly; the
+    // temperature pill on the live screen shows how warm the phone is.
 
     // Phone-only savings.
     let mask = saverMask(next.phone, heatSteps);
     if (now < peekUntil.current) mask &= ~SAVER_BIT.hide;
     if (mask !== lastMask.current) {
-      const added = mask & ~(lastMask.current < 0 ? 0 : lastMask.current);
       lastMask.current = mask;
       try { bridge()?.previewSaver?.(mask); } catch { /* older phone side */ }
-      if (added & SAVER_BIT.preview) tell("preview", `Phone warming up: its own preview now runs at half speed to save heat. Your PC picture is unchanged.${charger}`);
-      if (added & SAVER_BIT.dim) tell("dim", `Phone getting hot: the screen is dimmed to save heat. Your PC picture is unchanged. Taking it out of its case helps too.${charger}`);
-      if (added & SAVER_BIT.hide) tell("hide", `Phone very hot: the preview is hidden to save heat. Tap the screen to look. Your PC picture is unchanged.${charger}`);
-    }
-    // Nothing left to save on the phone and it is still heating: say so early, with the time left.
-    const m = live.minutesLeft;
-    if (s.heatRule !== "coolest" && (live.heat === "hot" || live.heat === "veryhot" || (m !== undefined && m <= 5)) && next.phone >= [s.heatPreview, s.heatDim, s.heatHide].filter(Boolean).length) {
-      tell("warn", `${m !== undefined && m >= 0 ? `About ${Math.max(1, Math.round(m))} min before Android slows your phone down. ` : "Your phone is hot. "}Take it out of its case and point a fan at it, or choose Coolest on the main page.${charger}`);
     }
 
-    // Coolest: the stream itself.
+    // Coolest: the stream itself (a quiet restart; the live pill shows the new quality / frame rate).
     if (next.fpsDown !== prev.fpsDown || next.qualityDown !== prev.qualityDown) {
-      const msg = next.qualityDown && !prev.qualityDown ? "Phone too hot: 720p for now (Coolest). 1080p comes back once it has cooled."
-        : next.fpsDown && !prev.fpsDown ? "Phone too hot: 30 fps for now (Coolest). 60 fps comes back once it has cooled."
-        : !next.qualityDown && prev.qualityDown ? "Phone cooled down: back to 1080p."
-        : "Phone cooled down: back to 60 fps.";
-      showToast(msg);
+      const msg = next.qualityDown !== prev.qualityDown ? `Switching to ${next.qualityDown ? "720p" : "1080p"}…` : `Switching to ${next.fpsDown ? 30 : 60} fps…`;
       restartAfterStop.current = true;
-      setLive((l) => ({ ...l, state: "connecting", message: msg.split(":")[0] + "…" }));
+      setLive((l) => ({ ...l, state: "connecting", message: msg }));
       bridge()?.stop();
     }
   }, [route, live]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -408,6 +395,8 @@ export default function CamOSApp() {
     look: premium ? s.look : "none", smooth: premium ? s.smooth : 0, lowLight: premium && s.lowLight,
     blur: premium && s.blur, autoFrame: premium && s.autoFrame,
     torch: lens.flash && s.torch, premium, hd: hdAllowed, flash: lens.flash, otherLens: !!other,
+    // The PC window's frame-rate row (2026-11-29): only rates this lens can film.
+    fpsOptions: [15, 24, 30, 60].filter((f) => f <= 30 || lens.fps.includes(60)),
   });
   const pushState = () => { try { bridge()?.sendState?.(phoneState()); } catch { /* older native side */ } };
   const stateKey = route === "live" && live.state === "live" ? phoneState() : "";
@@ -450,6 +439,9 @@ export default function CamOSApp() {
       else if (k === "autoFrame" && typeof v === "boolean" && premium) set({ autoFrame: v });
       else if (k === "quality" && (num === 480 || num === 720 || num === 1080) && (num !== 1080 || hdAllowed) && num !== effQuality)
         restartWith({ quality: num as Settings["quality"] }, `Switching to ${num}p…`);
+      // Frame rate from the PC window (owner, 2026-11-29); 60 only where this lens films it.
+      else if (k === "fps" && (num === 15 || num === 24 || num === 30 || num === 60) && (num !== 60 || lens.fps.includes(60)) && num !== s.fps)
+        restartWith({ fps: num as Settings["fps"] }, `Switching to ${num} fps…`);
       // Anything else (locked, unknown, out of range) is ignored; the state below shows the PC the truth.
     }
     pushState();
@@ -660,18 +652,22 @@ export default function CamOSApp() {
     {adPlaying && <TestAd key="ad" onDone={() => { setAdPlaying(false); unlockHd(); }}
       onCancel={() => setAdPlaying(false)} />}
   </AnimatePresence>
-  <Toast message={toast} onClose={() => setToast("")} />
+  <Toast message={toast} onClose={() => setToast("")} above={route === "live" ? "bar" : route === "dashboard" ? "nav" : "edge"} />
   </>;
 }
 
 // ─── Toast (same preset as GamepadOS's toasts: toastIn) ─────────────────────────────────────────────────────────
-function Toast({ message, onClose }: { message: string; onClose: () => void }) {
-  return <div className="camos-toast-layer" aria-live="polite">
+/** CamOS's messages (owner, 2026-11-29: the old ones covered the main button and looked like errors): a calm warm
+ *  card rising from the bottom, just above the tab bar (`nav`), the live camera bar (`bar`) or the screen edge;
+ *  never over the main button. Tap it to dismiss; it also goes by itself after a few seconds. */
+function Toast({ message, onClose, above }: { message: string; onClose: () => void; above: "nav" | "bar" | "edge" }) {
+  return <div className="camos-toast-layer" data-above={above} aria-live="polite">
     <AnimatePresence>
-      {message && <motion.div key={message} className="gp-shell camos-toast" role="status" {...toastIn} transition={SPRING}>
-        <Info size={16} aria-hidden="true" /><span>{message}</span>
-        <button className="camos-toast-close" onClick={onClose} aria-label="Dismiss"><X size={14} /></button>
-      </motion.div>}
+      {message && <motion.button type="button" key={message} className="gp-shell camos-toast" role="status" onClick={onClose}
+        aria-label={`${message} (tap to dismiss)`} {...toastUpIn} transition={SPRING}>
+        <span className="camos-toast-icon" aria-hidden="true"><Info size={15} /></span>
+        <span className="camos-toast-text">{message}</span>
+      </motion.button>}
     </AnimatePresence>
   </div>;
 }

@@ -185,6 +185,13 @@ pub struct App {
     win_h_anim: f32,
     /// Where the QR button is, for the first-time tip that points at it.
     qr_btn: Option<egui::Rect>,
+    /// CamOS connected: a normal, resizable window (owner, 2026-11-29); the QR window stays small and fixed.
+    cam_mode: bool,
+    /// Full screen: the controls panel is open, its slide (0..1), the top bar's fade, and the last mouse move.
+    ctl_open: bool,
+    ctl_anim: f32,
+    bar_alpha: f32,
+    last_mouse: std::time::Instant,
     /// The first-time tip ("show the QR again here") was dismissed (kept on disk).
     tip_seen: bool,
 
@@ -237,6 +244,11 @@ impl App {
             screen_since: std::time::Instant::now(),
             win_h_anim: QR_WINDOW.y,
             qr_btn: None,
+            cam_mode: false,
+            ctl_open: false,
+            ctl_anim: 0.0,
+            bar_alpha: 1.0,
+            last_mouse: std::time::Instant::now(),
             tip_seen: tip_file().map(|p| p.exists()).unwrap_or(false),
             tx,
             rx,
@@ -488,10 +500,15 @@ impl eframe::App for App {
         // Live: repaint at up to 60 Hz so the preview is as smooth as the phone (it was 15 Hz before).
         ctx.request_repaint_after(if self.last_live.is_some() { Duration::from_millis(16) } else { REPAINT_EVERY });
         if self.fullscreen && (!camera_screen || ctx.input(|i| i.key_pressed(egui::Key::Escape))) {
-            self.fullscreen = false;
-            self.windowed_full_screen(&ctx, false);
+            self.set_fullscreen(&ctx, false);
         }
-        let kind = if self.feedback_open { 2 } else if camera_screen { 1 } else { 0 };
+        // CamOS connected: a normal, resizable window; back to the small fixed QR window when it ends.
+        let cam_mode = camera_screen && !self.feedback_open;
+        if cam_mode != self.cam_mode {
+            self.cam_mode = cam_mode;
+            self.cam_window(&ctx, cam_mode);
+        }
+        let kind = if self.feedback_open { 2 } else if camera_screen && self.fullscreen { 3 } else if camera_screen { 1 } else { 0 };
         if kind != self.screen_kind {
             self.screen_kind = kind;
             self.screen_since = std::time::Instant::now();
@@ -501,6 +518,11 @@ impl eframe::App for App {
         let fade = 1.0 - (1.0 - t) * (1.0 - t);
         if t < 1.0 {
             ctx.request_repaint();
+        }
+
+        if self.fullscreen && camera_screen {
+            self.fullscreen_view(ui, &ctx, preview.as_ref(), phone.as_ref(), fade);
+            return;
         }
 
         let full = ui.max_rect();
@@ -524,7 +546,7 @@ impl eframe::App for App {
         // Just back from full screen, the window can still be wide for a frame or two: its layout then asks for a wrong
         // height, and the window wobbled 20-odd pixels. Wait until it is its normal width again.
         let still_wide = ctx.input(|i| i.viewport().inner_rect).is_some_and(|r| r.width() > want.x + 8.0);
-        if !self.fullscreen && !still_wide {
+        if !self.fullscreen && !self.cam_mode && !still_wide {
             // Grow / shrink smoothly toward the size this screen needs (about a quarter second), instead of a jump.
             let gap = want.y - self.win_h_anim;
             if gap.abs() > 1.0 {
@@ -578,6 +600,44 @@ impl App {
         } else if mode == "exclusive" { ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(on)); } else { self.windowed_full_screen(ctx, on); }
         if mode != "none" { self.fullscreen = on; }
         self.stall_watch = Some((format!("{mode} {}", if on { "enter" } else { "leave" }), std::time::Instant::now(), 0.0));
+        ctx.request_repaint();
+    }
+}
+
+impl App {
+    /// The window for each screen (owner, 2026-11-29). CamOS connected: resizable with a maximise button, opened at a
+    /// normal size (CAM_WINDOW, at most 85 % of the screen) in one step, moved only as far as needed to fit on the
+    /// screen; the content fades in. Back to the QR: the small fixed window again.
+    fn cam_window(&mut self, ctx: &egui::Context, on: bool) {
+        use egui::ViewportCommand as V;
+        if on {
+            let (ppp, outer, inner) = ctx.input(|i| (i.viewport().native_pixels_per_point.unwrap_or(1.0), i.viewport().outer_rect, i.viewport().inner_rect));
+            #[cfg(windows)]
+            let work = if self.hwnd != 0 { win_full::work_area(self.hwnd) } else { None }
+                .map(|[l, t, r, b]| egui::Rect::from_min_max(egui::pos2(l as f32 / ppp, t as f32 / ppp), egui::pos2(r as f32 / ppp, b as f32 / ppp)));
+            #[cfg(not(windows))]
+            let work: Option<egui::Rect> = None;
+            let mut size = CAM_WINDOW;
+            if let Some(w) = work { size = egui::vec2(size.x.min(w.width() * 0.85), size.y.min(w.height() * 0.88)).round(); }
+            ctx.send_viewport_cmd(V::Resizable(true));
+            ctx.send_viewport_cmd(V::EnableButtons { close: true, minimized: true, maximize: true });
+            ctx.send_viewport_cmd(V::MinInnerSize(CAM_MIN));
+            ctx.send_viewport_cmd(V::InnerSize(size));
+            if let (Some(w), Some(o), Some(i)) = (work, outer, inner) {
+                let frame = o.size() - i.size();
+                let mut pos = o.min;
+                if pos.x + size.x + frame.x > w.max.x { pos.x = (w.max.x - size.x - frame.x).max(w.min.x); }
+                if pos.y + size.y + frame.y > w.max.y { pos.y = (w.max.y - size.y - frame.y).max(w.min.y); }
+                if pos != o.min { ctx.send_viewport_cmd(V::OuterPosition(pos)); }
+            }
+        } else {
+            ctx.send_viewport_cmd(V::Maximized(false));
+            ctx.send_viewport_cmd(V::MinInnerSize(egui::vec2(QR_WINDOW.x, 380.0)));
+            ctx.send_viewport_cmd(V::InnerSize(self.win_size));
+            ctx.send_viewport_cmd(V::Resizable(false));
+            ctx.send_viewport_cmd(V::EnableButtons { close: true, minimized: true, maximize: false });
+        }
+        self.screen_since = std::time::Instant::now();   // fade the new layout in
         ctx.request_repaint();
     }
 }
@@ -638,6 +698,17 @@ mod win_full {
         }
     }
 
+    /// The screen area above the taskbar of the monitor the window is on (physical pixels).
+    pub fn work_area(hwnd: isize) -> Option<[i32; 4]> {
+        unsafe {
+            let h = HWND(hwnd as *mut core::ffi::c_void);
+            let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+            if !GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mut info).as_bool() { return None; }
+            let w = info.rcWork;
+            Some([w.left, w.top, w.right, w.bottom])
+        }
+    }
+
     /// The old style and place back, in one step.
     pub fn leave(hwnd: isize, (style, [l, t, r, b]): (isize, [i32; 4])) {
         unsafe {
@@ -650,6 +721,9 @@ mod win_full {
 
 /// Starting window size (logical pixels): the QR + two lines + footer. After that the window sizes itself to fit.
 const QR_WINDOW: egui::Vec2 = egui::vec2(430.0, 474.0);
+/// The window while CamOS is connected: a normal desktop window (owner, 2026-11-29), and the smallest it may go.
+const CAM_WINDOW: egui::Vec2 = egui::vec2(1180.0, 800.0);
+const CAM_MIN: egui::Vec2 = egui::vec2(720.0, 520.0);
 
 /// How long the camera screen stays up after the picture stops, so a quick restart (new quality or shape)
 /// doesn't flash the QR screen.
@@ -698,15 +772,38 @@ impl App {
     }
 
     // ── CamOS connected: the picture and the phone's controls ────────────────────────────────────────────────
+    // Owner, 2026-11-29: while CamOS is connected the window is a normal-sized, resizable window (the QR window stays
+    // small and fixed). The picture fills the left and the phone's controls sit in a column on the right when there
+    // is room; on a narrow window they stack. Full screen shows only the picture (`fullscreen_view`).
     fn camera_screen(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, preview: Option<&crate::camera::preview::Preview>, phone: Option<&crate::camera::remote::PhoneState>) {
-        use crate::camera::remote::{self, LOOKS, cmd_action, cmd_set};
-        use serde_json::json;
-
         ui.add_space(10.0);
-        // Top line: which phone, and a way back to the QR (to pair another phone).
+        self.camera_top_line(ui, ctx, preview.is_some());
+        ui.add_space(8.0);
+        let avail = ui.available_rect_before_wrap();
+        let (pic, ctl) = if avail.width() >= 860.0 {
+            let panel_w = 360.0;
+            let gap = 18.0;
+            (egui::Rect::from_min_max(avail.min, egui::pos2(avail.max.x - panel_w - gap, avail.max.y - 10.0)),
+             egui::Rect::from_min_max(egui::pos2(avail.max.x - panel_w, avail.min.y), avail.max))
+        } else {
+            let pic_h = (avail.width() * 9.0 / 16.0).min(avail.height() * 0.55).round();
+            let pic = egui::Rect::from_min_size(avail.min, egui::vec2(avail.width(), pic_h));
+            (pic, egui::Rect::from_min_max(egui::pos2(avail.min.x, pic.max.y + 12.0), avail.max))
+        };
+        self.draw_picture(ui, ctx, pic, preview, phone, 14.0);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(ctl), |ui| {
+            egui::ScrollArea::vertical().id_salt("camos-controls").auto_shrink([false, false]).show(ui, |ui| {
+                self.phone_controls(ui, phone);
+            });
+        });
+        ui.allocate_rect(avail, egui::Sense::hover());
+    }
+
+    /// Which phone, a way back to the QR (to pair another phone), and full screen.
+    fn camera_top_line(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, live: bool) {
         ui.horizontal(|ui| {
             let (dot, _) = ui.allocate_exact_size(egui::vec2(10.0, 18.0), egui::Sense::hover());
-            ui.painter().circle_filled(dot.center(), 4.0, if preview.is_some() { ORANGE } else { MUTED });
+            ui.painter().circle_filled(dot.center(), 4.0, if live { ORANGE } else { MUTED });
             #[cfg(windows)]
             let device = { let c = crate::camera::stream::status(); if c.device.is_empty() { "Phone".to_string() } else { c.device } };
             #[cfg(not(windows))]
@@ -719,10 +816,8 @@ impl App {
                     self.show_qr = true;
                     self.dismiss_tip();
                 }
-                let (icon, tip) = if self.fullscreen { (Icon::Shrink, "Leave full screen (Esc)") } else { (Icon::Expand, "Full screen") };
-                if icon_button(ui, icon, self.fullscreen, 30.0).on_hover_text(tip).clicked() {
-                    self.fullscreen = !self.fullscreen;
-                    self.windowed_full_screen(ctx, self.fullscreen);
+                if icon_button(ui, Icon::Expand, false, 30.0).on_hover_text("Full screen (Esc to leave)").clicked() {
+                    self.set_fullscreen(ctx, true);
                 }
                 let players = self.status.players();
                 if !players.is_empty() {
@@ -730,91 +825,80 @@ impl App {
                 }
             });
         });
-        ui.add_space(8.0);
+    }
 
-        // The picture, fitted (never cropped) in a dark rounded box.
-        let w = ui.available_width();
-        // Full screen: the picture takes all the height the controls leave (they need about 300 px).
-        let box_size = if self.fullscreen {
-            let h = (ui.available_height() - 300.0).max(200.0);
-            egui::vec2(w, h)
-        } else {
-            egui::vec2(w, (w * 9.0 / 16.0).round())
+    fn set_fullscreen(&mut self, ctx: &egui::Context, on: bool) {
+        if on == self.fullscreen { return; }
+        self.fullscreen = on;
+        self.ctl_open = false;
+        self.ctl_anim = 0.0;
+        self.last_mouse = std::time::Instant::now();
+        self.windowed_full_screen(ctx, on);
+    }
+
+    /// The picture, fitted (never cropped) in `rect`, with the LIVE pill. `radius` 0 = edge to edge (full screen).
+    fn draw_picture(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, rect: egui::Rect, preview: Option<&crate::camera::preview::Preview>, phone: Option<&crate::camera::remote::PhoneState>, radius: f32) {
+        let painter = ui.painter_at(rect);
+        painter.rect_filled(rect, radius, if radius > 0.0 { ART } else { egui::Color32::BLACK });
+        let Some(pv) = preview else {
+            painter.text(rect.center(), egui::Align2::CENTER_CENTER, "Switching…", egui::FontId::proportional(14.0), MUTED);
+            return;
         };
-        let (box_rect, _) = ui.allocate_exact_size(box_size, egui::Sense::hover());
-        let painter = ui.painter_at(box_rect);
-        painter.rect_filled(box_rect, 14.0, ART);
-        if let Some(pv) = preview {
-            if self.preview_tex.is_none() || self.preview_seq != pv.seq {
-                let img = egui::ColorImage::from_rgba_unmultiplied([pv.width as usize, pv.height as usize], &pv.rgba);
-                match &mut self.preview_tex {
-                    Some(t) => t.set(img, egui::TextureOptions::LINEAR),
-                    None => self.preview_tex = Some(ctx.load_texture("camos-preview", img, egui::TextureOptions::LINEAR)),
-                }
-                self.preview_seq = pv.seq;
+        if self.preview_tex.is_none() || self.preview_seq != pv.seq {
+            let img = egui::ColorImage::from_rgba_unmultiplied([pv.width as usize, pv.height as usize], &pv.rgba);
+            match &mut self.preview_tex {
+                Some(t) => t.set(img, egui::TextureOptions::LINEAR),
+                None => self.preview_tex = Some(ctx.load_texture("camos-preview", img, egui::TextureOptions::LINEAR)),
             }
-            if let Some(tex) = &self.preview_tex {
-                let k = (box_rect.width() / pv.width as f32).min(box_rect.height() / pv.height as f32);
-                let r = egui::Rect::from_center_size(box_rect.center(), egui::vec2(pv.width as f32 * k, pv.height as f32 * k));
-                egui::Image::new(tex).corner_radius(14.0).paint_at(ui, r);
-            }
-            // LIVE pill over the picture.
-            if let Some(p) = phone {
-                // The frame rate the PC actually RECEIVES (measured), not the one asked for: phone and PC agree.
-                #[cfg(windows)]
-                let got = crate::camera::stream::status().fps.round() as u32;
-                #[cfg(not(windows))]
-                let got = p.fps;
-                let text = format!("LIVE  {}p · {} fps", p.quality, if got > 0 { got } else { p.fps });
-                let font = egui::FontId::proportional(11.0);
-                let g = painter.layout_no_wrap(text, font, INK);
-                let pill = egui::Rect::from_min_size(box_rect.min + egui::vec2(10.0, 10.0), g.size() + egui::vec2(26.0, 10.0));
-                painter.rect_filled(pill, 999.0, egui::Color32::from_rgba_unmultiplied(9, 6, 5, 190));
-                painter.circle_filled(pill.left_center() + egui::vec2(10.0, 0.0), 3.5, ORANGE);
-                painter.galley(pill.min + egui::vec2(18.0, 5.0), g, INK);
-            }
-        } else {
-            painter.text(box_rect.center(), egui::Align2::CENTER_CENTER, "Switching…", egui::FontId::proportional(14.0), MUTED);
+            self.preview_seq = pv.seq;
         }
-        ui.add_space(12.0);
+        if let Some(tex) = &self.preview_tex {
+            let k = (rect.width() / pv.width as f32).min(rect.height() / pv.height as f32);
+            let r = egui::Rect::from_center_size(rect.center(), egui::vec2(pv.width as f32 * k, pv.height as f32 * k));
+            egui::Image::new(tex).corner_radius(radius).paint_at(ui, r);
+        }
+        if radius > 0.0 {
+            if let Some(p) = phone { live_pill(&painter, rect.min + egui::vec2(10.0, 10.0), p, 1.0); }
+        }
+    }
+
+    /// All the phone's controls: the main buttons, then one row per setting. Locked items (the phone's plan) show a
+    /// lock and do nothing but say why.
+    fn phone_controls(&mut self, ui: &mut egui::Ui, phone: Option<&crate::camera::remote::PhoneState>) {
+        use crate::camera::remote::{self, LOOKS, cmd_action, cmd_set};
+        use serde_json::json;
 
         let Some(p) = phone else {
             // A phone app from before remote control: picture only.
-            ui.vertical_centered(|ui| {
-                ui.label(egui::RichText::new("Update CamOS on your phone for controls here").size(12.0).color(MUTED));
-            });
+            ui.label(egui::RichText::new("Update CamOS on your phone for controls here").size(12.0).color(MUTED));
             return;
         };
         let ask = |json: String| { remote::send(&json); };
 
         // Main buttons, like the phone's control bar.
         ui.horizontal(|ui| {
-            let n = 3.0 + if p.other_lens { 1.0 } else { 0.0 } + if p.flash { 1.0 } else { 0.0 };
-            let used = n * 44.0 + (n - 1.0) * 10.0 + 10.0 + 90.0;
-            ui.add_space(((ui.available_width() - used) / 2.0).max(0.0));
-            ui.spacing_mut().item_spacing.x = 10.0;
-            if p.other_lens && icon_button(ui, Icon::Switch, false, 44.0).on_hover_text("Switch camera").clicked() {
+            ui.spacing_mut().item_spacing.x = 8.0;
+            if p.other_lens && icon_button(ui, Icon::Switch, false, 42.0).on_hover_text("Switch camera").clicked() {
                 ask(cmd_action("flip"));
             }
-            if p.flash && icon_button(ui, Icon::Flash, p.torch, 44.0).on_hover_text(if p.torch { "Flashlight off" } else { "Flashlight on" }).clicked() {
+            if p.flash && icon_button(ui, Icon::Flash, p.torch, 42.0).on_hover_text(if p.torch { "Flashlight off" } else { "Flashlight on" }).clicked() {
                 ask(cmd_set("torch", json!(!p.torch)));
             }
             let (icon, tip) = if p.portrait { (Icon::Wide, "Switch to a wide picture") } else { (Icon::Tall, "Switch to a tall picture") };
-            if icon_button(ui, icon, false, 44.0).on_hover_text(tip).clicked() {
+            if icon_button(ui, icon, false, 42.0).on_hover_text(tip).clicked() {
                 ask(cmd_action("reshape"));
             }
-            if icon_button(ui, Icon::Moon, false, 44.0).on_hover_text("Dim the phone screen (keeps streaming)").clicked() {
+            if icon_button(ui, Icon::Moon, false, 42.0).on_hover_text("Dim the phone screen (keeps streaming)").clicked() {
                 ask(cmd_action("dim"));
             }
-            ui.add_space(10.0);
-            if ui.add_sized([90.0, 44.0], egui::Button::new(egui::RichText::new("Stop").color(PAPER).strong()).fill(ORANGE).corner_radius(14.0)).clicked() {
+            ui.add_space(6.0);
+            if ui.add_sized([86.0, 42.0], egui::Button::new(egui::RichText::new("Stop").color(PAPER).strong()).fill(ORANGE).corner_radius(14.0)).clicked() {
                 ask(cmd_action("stop"));
             }
         });
-        ui.add_space(12.0);
+        ui.add_space(14.0);
 
-        // Picture controls. Labels are one word; locked items (the phone's plan) show a lock and do nothing.
-        let label_w = 78.0;
+        let label_w = 82.0;
         let row = |ui: &mut egui::Ui, label: &str, add: &mut dyn FnMut(&mut egui::Ui)| {
             ui.horizontal_top(|ui| {
                 ui.allocate_ui_with_layout(egui::vec2(label_w, 30.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
@@ -826,7 +910,7 @@ impl App {
                     add(ui);
                 });
             });
-            ui.add_space(4.0);
+            ui.add_space(6.0);
         };
 
         let mut locked_tap: Option<&str> = None;
@@ -834,8 +918,8 @@ impl App {
             let (dec, inc) = stepper(ui, &format!("{:.1}×", p.zoom), p.zoom > p.zoom_min + 0.01, p.zoom < p.zoom_max - 0.01);
             if dec { ask(cmd_set("zoom", json!(((p.zoom - 0.5).max(p.zoom_min) * 10.0).round() / 10.0))); }
             if inc { ask(cmd_set("zoom", json!(((p.zoom + 0.5).min(p.zoom_max) * 10.0).round() / 10.0))); }
-            ui.add_space(14.0);
-            ui.label(egui::RichText::new("Light").size(13.0).color(MUTED));
+        });
+        row(ui, "Light", &mut |ui| {
             let ev = p.ev as f32 * p.ev_step;
             let (dec, inc) = stepper(ui, &format!("{}{:.1}", if ev > 0.0 { "+" } else { "" }, ev), p.ev > p.ev_min, p.ev < p.ev_max);
             let step = if p.ev_step > 0.0 { (0.34 / p.ev_step).round().max(1.0) as i32 } else { 1 };
@@ -847,6 +931,15 @@ impl App {
                 let locked = q == 1080 && !p.hd;
                 if chip(ui, &format!("{q}p"), p.quality == q, locked).clicked() {
                     if locked { locked_tap = Some("1080p HD"); } else if p.quality != q { ask(cmd_set("quality", json!(q))); }
+                }
+            }
+        });
+        // Frame rate from the PC (owner, 2026-11-29): the rates this lens can film; the phone restarts the stream.
+        row(ui, "Frame rate", &mut |ui| {
+            let opts: Vec<u32> = if p.fps_options.is_empty() { vec![15, 24, 30, 60] } else { p.fps_options.clone() };
+            for f in opts {
+                if chip(ui, &format!("{f} fps"), p.fps == f, false).clicked() && p.fps != f {
+                    ask(cmd_set("fps", json!(f)));
                 }
             }
         });
@@ -866,20 +959,15 @@ impl App {
                     if locked { locked_tap = Some("Face smoothing"); } else { ask(cmd_set("smooth", json!(v))); }
                 }
             }
-            ui.add_space(10.0);
+        });
+        row(ui, "Effects", &mut |ui| {
             let locked = !p.premium;
             if chip(ui, "Low light", p.low_light, locked).clicked() {
                 if locked { locked_tap = Some("Low-light boost"); } else { ask(cmd_set("lowLight", json!(!p.low_light))); }
             }
-        });
-        // Background blur and auto-framing (2026-11-23): the phone applies them, and only with Premium.
-        row(ui, "Effects", &mut |ui| {
-            let locked = !p.premium;
+            // (Auto-framing stays on the phone; its chip left the PC window on 2026-11-29, owner's call.)
             if chip(ui, "Blur background", p.blur, locked).clicked() {
                 if locked { locked_tap = Some("Background blur"); } else { ask(cmd_set("blur", json!(!p.blur))); }
-            }
-            if chip(ui, "Auto-frame", p.auto_frame, locked).clicked() {
-                if locked { locked_tap = Some("Auto-framing"); } else { ask(cmd_set("autoFrame", json!(!p.auto_frame))); }
             }
         });
 
@@ -888,10 +976,75 @@ impl App {
         }
         if let Some((msg, at)) = &self.notice {
             if at.elapsed() < Duration::from_secs(3) {
-                ui.vertical_centered(|ui| { ui.label(egui::RichText::new(msg).size(12.0).color(ORANGE)); });
+                ui.add_space(4.0);
+                ui.label(egui::RichText::new(msg).size(12.0).color(ORANGE));
             } else {
                 self.notice = None;
             }
+        }
+    }
+
+    /// Full screen (owner, 2026-11-29): only the picture, edge to edge. A small bar at the top (Controls / leave full
+    /// screen) fades in when the mouse moves and out after 2.5 s still, with the pointer hidden; "Controls" slides a
+    /// panel with every control in from the right. Esc leaves full screen.
+    fn fullscreen_view(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, preview: Option<&crate::camera::preview::Preview>, phone: Option<&crate::camera::remote::PhoneState>, fade: f32) {
+        let full = ui.max_rect();
+        ui.painter().rect_filled(full, 0.0, egui::Color32::BLACK);
+        if fade < 1.0 { ui.multiply_opacity(fade.max(0.01)); }
+        self.draw_picture(ui, ctx, full, preview, phone, 0.0);
+
+        let dt = ctx.input(|i| i.stable_dt).clamp(0.0, 0.05);
+        let moved = ctx.input(|i| i.pointer.delta() != egui::Vec2::ZERO || i.pointer.any_down());
+        if moved { self.last_mouse = std::time::Instant::now(); }
+        let show_bar = self.ctl_open || self.last_mouse.elapsed() < Duration::from_millis(2500);
+        let step = dt / 0.18;
+        self.bar_alpha = if show_bar { (self.bar_alpha + step).min(1.0) } else { (self.bar_alpha - step).max(0.0) };
+        self.ctl_anim = if self.ctl_open { (self.ctl_anim + dt / 0.22).min(1.0) } else { (self.ctl_anim - dt / 0.18).max(0.0) };
+        if (self.bar_alpha > 0.0 && self.bar_alpha < 1.0) || (self.ctl_anim > 0.0 && self.ctl_anim < 1.0) { ctx.request_repaint(); }
+        if self.bar_alpha <= 0.0 { ctx.set_cursor_icon(egui::CursorIcon::None); }
+        else if !show_bar { ctx.request_repaint_after(Duration::from_millis(30)); }
+
+        // LIVE pill, top left (with the bar).
+        if self.bar_alpha > 0.0 {
+            if let Some(p) = phone { live_pill(ui.painter(), full.min + egui::vec2(18.0, 18.0), p, self.bar_alpha); }
+        }
+
+        // The bar: Controls · Leave full screen.
+        if self.bar_alpha > 0.0 {
+            let bar = egui::Rect::from_center_size(egui::pos2(full.center().x, full.min.y + 34.0), egui::vec2(220.0, 46.0));
+            ui.scope_builder(egui::UiBuilder::new().max_rect(bar), |ui| {
+                ui.multiply_opacity(self.bar_alpha);
+                egui::Frame::new().fill(egui::Color32::from_rgba_unmultiplied(20, 13, 11, 225)).corner_radius(999.0)
+                    .inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 8.0;
+                            if pill_button(ui, if self.ctl_open { "Hide controls" } else { "Controls" }, self.ctl_open).clicked() {
+                                self.ctl_open = !self.ctl_open;
+                            }
+                            if icon_button(ui, Icon::Shrink, false, 34.0).on_hover_text("Exit full screen (Esc)").clicked() {
+                                self.set_fullscreen(ctx, false);
+                            }
+                        });
+                    });
+            });
+        }
+
+        // The controls panel, sliding in from the right.
+        if self.ctl_anim > 0.0 {
+            let e = 1.0 - (1.0 - self.ctl_anim).powi(3);
+            let w = 380.0_f32.min(full.width() * 0.9);
+            let panel = egui::Rect::from_min_max(egui::pos2(full.max.x - w * e, full.min.y + 72.0), egui::pos2(full.max.x - w * e + w, full.max.y - 16.0));
+            ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
+                ui.multiply_opacity(e.max(0.01));
+                egui::Frame::new().fill(egui::Color32::from_rgba_unmultiplied(26, 18, 16, 240))
+                    .corner_radius(egui::CornerRadius { nw: 16, sw: 16, ne: 0, se: 0 })
+                    .inner_margin(egui::Margin::same(16)).show(ui, |ui| {
+                        ui.set_min_size(panel.size() - egui::vec2(32.0, 32.0));
+                        egui::ScrollArea::vertical().id_salt("camos-fs-controls").auto_shrink([false, false]).show(ui, |ui| {
+                            self.phone_controls(ui, phone);
+                        });
+                    });
+            });
         }
     }
 
@@ -997,6 +1150,21 @@ fn players_line(ui: &mut egui::Ui, players: &[crate::player::PlayerRow]) {
 }
 
 /// Plain small link text (no underline until hovered).
+/// "LIVE 1080p · 30 fps" over the picture, at `at`; the frame rate is what the PC actually receives.
+fn live_pill(painter: &egui::Painter, at: egui::Pos2, p: &crate::camera::remote::PhoneState, alpha: f32) {
+    #[cfg(windows)]
+    let got = crate::camera::stream::status().fps.round() as u32;
+    #[cfg(not(windows))]
+    let got = p.fps;
+    let text = format!("LIVE  {}p · {} fps", p.quality, if got > 0 { got } else { p.fps });
+    let ink = INK.gamma_multiply(alpha);
+    let g = painter.layout_no_wrap(text, egui::FontId::proportional(11.0), ink);
+    let pill = egui::Rect::from_min_size(at, g.size() + egui::vec2(26.0, 10.0));
+    painter.rect_filled(pill, 999.0, egui::Color32::from_rgba_unmultiplied(9, 6, 5, (190.0 * alpha) as u8));
+    painter.circle_filled(pill.left_center() + egui::vec2(10.0, 0.0), 3.5, ORANGE.gamma_multiply(alpha));
+    painter.galley(pill.min + egui::vec2(18.0, 5.0), g, ink);
+}
+
 fn link(ui: &mut egui::Ui, text: &str) -> egui::Response {
     let r = ui.add(egui::Label::new(egui::RichText::new(text).size(12.0).color(MUTED)).sense(egui::Sense::click()));
     if r.hovered() {

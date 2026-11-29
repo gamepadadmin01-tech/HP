@@ -40,6 +40,8 @@ pub struct PhoneState {
     pub hd: bool,
     pub flash: bool,
     pub other_lens: bool,
+    /// Frame rates the phone's current lens can film (2026-11-29). Empty from older phone apps.
+    pub fps_options: Vec<u32>,
 }
 
 impl Default for PhoneState {
@@ -47,7 +49,7 @@ impl Default for PhoneState {
         Self {
             quality: 720, fps: 30, portrait: false, front: false, zoom: 1.0, zoom_min: 1.0, zoom_max: 1.0,
             ev: 0, ev_min: 0, ev_max: 0, ev_step: 0.0, look: "none".into(), smooth: 0.0, low_light: false, blur: false, auto_frame: false,
-            torch: false, premium: false, hd: false, flash: false, other_lens: false,
+            torch: false, premium: false, hd: false, flash: false, other_lens: false, fps_options: Vec::new(),
         }
     }
 }
@@ -86,6 +88,9 @@ pub fn parse_state(bytes: &[u8]) -> Option<PhoneState> {
         hd: b("hd", d.hd),
         flash: b("flash", d.flash),
         other_lens: b("otherLens", d.other_lens),
+        fps_options: v.get("fpsOptions").and_then(Value::as_array).map(|a| {
+            a.iter().filter_map(Value::as_u64).filter(|f| (1..=120).contains(f)).map(|f| f as u32).take(8).collect()
+        }).unwrap_or_default(),
     })
 }
 

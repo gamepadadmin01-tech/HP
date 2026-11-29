@@ -77,6 +77,14 @@ export const toastIn = {
   exit: { opacity: 0, y: -8, transition: EXIT },
 };
 
+/** A small message that rises from just below where it sits (CamOS's messages above the bottom bar, 2026-11-29),
+ *  with a touch of scale so it feels placed rather than slid; leaves the way it came, quicker. */
+export const toastUpIn = {
+  initial: { opacity: 0, y: 14, scale: 0.97 },
+  animate: { opacity: 1, y: 0, scale: 1 },
+  exit: { opacity: 0, y: 10, scale: 0.98, transition: EXIT },
+};
+
 /** A small drop-down menu under the button that opened it (the ⋯ menu on a layout card): it unfolds DOWN from
  *  its top-right corner (the button) with the quick spring, and folds back up quicker. */
 export const menuIn = {
