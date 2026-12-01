@@ -14,9 +14,14 @@
 //! delay a gamepad packet.
 
 #[cfg(windows)]
+pub mod alert;
+#[cfg(windows)]
 pub mod decode;
+pub mod motion;
+pub mod mp4;
 pub mod preview;
 pub mod proto;
+pub mod record;
 pub mod remote;
 pub mod turn;
 pub mod udp;

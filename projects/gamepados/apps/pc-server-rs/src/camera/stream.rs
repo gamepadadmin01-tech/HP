@@ -135,6 +135,7 @@ pub fn start(key: String) -> Result<(), String> {
                         s.fps = 0.0;
                     }
                     preview::clear();
+                    super::record::stream_end();
                     remote::detach();
                     if let Ok(mut g) = CURRENT.lock() {
                         *g = None;
@@ -245,6 +246,8 @@ fn serve(c: &mut TcpStream, key: &str) -> Result<(), String> {
         *g = Some((peer.ip(), handle));
     }
     remote::write_raw(&[proto::REQUEST_KEYFRAME]);
+    // CCTV recording / motion (record.rs): a new stream, its encoded size and the turn it needs.
+    super::record::stream_start(hello.width as u32, hello.height as u32, hello.rotate);
     // Heat Manager "Balanced": tell the phone straight away whether an app is using the camera, and at what frame
     // rate (it also learns that this PC can tell it).
     let _ = remote::send(&super::vcam::app_json());
@@ -351,8 +354,11 @@ impl Sink {
             *frames += 1;
             let (fw, fh, nv12) = if post.is_nothing() { (fw, fh, nv12) } else { post.apply(fw, fh, nv12) };
             preview::offer(fw, fh, &nv12);
+            super::record::on_picture(fw, fh, &nv12);
             vcam::publish(fw, fh, nv12);
         };
+        // CCTV recording gets the picture exactly as the phone sent it (no re-compressing; record.rs).
+        super::record::on_frame(data, pts_us);
         if let Err(e) = dec.decode(data, pts_us, w, h, &mut on_frame) {
             self.errors += 1;
             eprintln!("camos: decode error {e} (#{})", self.errors);

@@ -23,7 +23,7 @@
 #define AppName        "OSapp Server"
 ; ⚠️ Must equal http.rs APP_VERSION and the backend's pc.version at release —
 ; a skew makes the in-app updater loop forever (install → "update available").
-#define AppVersion      "2.2.1"
+#define AppVersion      "2.2.2"
 #define AppPublisher    "GamepadOS"
 #define AppURL          "https://gamepad.space"
 #define ExeName         "GamepadServer.exe"
@@ -68,7 +68,7 @@ AppMutex=RemoteGamepadServerSingleton
 ; the normal user) — RM-restart + [Run] would launch it twice.
 CloseApplications=force
 RestartApplications=no
-VersionInfoVersion=2.2.1.0
+VersionInfoVersion=2.2.2.0
 VersionInfoCompany={#AppPublisher}
 VersionInfoProductName={#AppName}
 VersionInfoDescription={#AppName} Setup

@@ -68,6 +68,8 @@ const ART: egui::Color32 = egui::Color32::from_rgb(0x14, 0x0D, 0x0B);       // -
 /// Problems and success, readable on the brown page (the old #c0392b / #1e8e3e were too dark on it).
 const BAD: egui::Color32 = egui::Color32::from_rgb(0xFF, 0x6B, 0x5B);
 const GOOD: egui::Color32 = egui::Color32::from_rgb(0x4C, 0xD9, 0x7B);
+/// CCTV recording (2026-12-01): the red of a camera's REC light.
+const REC_RED: egui::Color32 = egui::Color32::from_rgb(0xF0, 0x44, 0x3A);
 /// Rounded like the phone app's buttons and cards.
 const ROUND: egui::CornerRadius = egui::CornerRadius::same(12);
 
@@ -194,6 +196,8 @@ pub struct App {
     last_mouse: std::time::Instant,
     /// The first-time tip ("show the QR again here") was dismissed (kept on disk).
     tip_seen: bool,
+    /// CCTV: the recordings folder as typed in the box (applied when the box is left).
+    cctv_folder: Option<String>,
 
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
@@ -250,6 +254,7 @@ impl App {
             bar_alpha: 1.0,
             last_mouse: std::time::Instant::now(),
             tip_seen: tip_file().map(|p| p.exists()).unwrap_or(false),
+            cctv_folder: None,
             tx,
             rx,
             update_state: UpdateState::Idle,
@@ -458,6 +463,12 @@ impl App {
 }
 
 impl eframe::App for App {
+    /// The motion-alert icon leaves the notification area with the server (camera/alert.rs).
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        #[cfg(windows)]
+        crate::camera::alert::remove();
+    }
+
     /// The page colour. eframe 0.35 draws straight onto the window (there is no panel to paint `panel_fill`), so
     /// without this the window showed eframe's own near-black (12,12,12) instead of the theme (2026-11-13).
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
@@ -473,7 +484,7 @@ impl eframe::App for App {
         if self.hwnd == 0 {
             use raw_window_handle::{HasWindowHandle, RawWindowHandle};
             if let Ok(h) = frame.window_handle() {
-                if let RawWindowHandle::Win32(w) = h.as_raw() { self.hwnd = w.hwnd.get(); }
+                if let RawWindowHandle::Win32(w) = h.as_raw() { self.hwnd = w.hwnd.get(); crate::camera::alert::set_window(self.hwnd); }
             }
         }
         #[cfg(not(windows))]
@@ -809,6 +820,22 @@ impl App {
             #[cfg(not(windows))]
             let device = "Phone".to_string();
             ui.label(egui::RichText::new(format!("CamOS  ·  {device}")).size(13.0).color(INK));
+            #[cfg(windows)]
+            {
+                let rec = crate::camera::record::status();
+                if let (true, Some(since)) = (rec.writing, rec.since) {
+                    ui.add_space(6.0);
+                    let (dot, _) = ui.allocate_exact_size(egui::vec2(10.0, 18.0), egui::Sense::hover());
+                    // A slow blink, like a camera's REC light.
+                    let on = (since.elapsed().as_millis() / 700) % 2 == 0;
+                    ui.painter().circle_filled(dot.center(), 4.5, if on { REC_RED } else { REC_RED.gamma_multiply(0.35) });
+                    ui.label(egui::RichText::new(format!("{} {}", if rec.motion_clip { "MOTION REC" } else { "REC" }, hms(since.elapsed()))).size(12.5).strong().color(REC_RED));
+                    ctx.request_repaint_after(Duration::from_millis(350));
+                }
+                if rec.motion_now {
+                    ui.label(egui::RichText::new("Motion").size(12.0).strong().color(ORANGE));
+                }
+            }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let qr = icon_button(ui, Icon::Qr, false, 30.0).on_hover_text("Show the pairing QR");
                 self.qr_btn = Some(qr.rect);
@@ -892,10 +919,35 @@ impl App {
                 ask(cmd_action("dim"));
             }
             ui.add_space(6.0);
+            // CCTV recording (free, 2026-12-01): saved on this PC, exactly the video the phone sends.
+            #[cfg(windows)]
+            {
+                let rec = crate::camera::record::status();
+                let (text, fill, ink) = if rec.manual { ("■  Stop rec", REC_RED, INK) } else { ("●  Record", SURFACE, REC_RED) };
+                let b = egui::Button::new(egui::RichText::new(text).color(ink).strong()).fill(fill)
+                    .stroke(egui::Stroke::new(1.0, REC_RED.gamma_multiply(0.6))).corner_radius(14.0);
+                if ui.add_sized([104.0, 42.0], b).on_hover_text(if rec.manual { "Stop recording" } else { "Record to this PC (free). Saved in 10-minute files." }).clicked() {
+                    crate::camera::record::set_manual(!rec.manual);
+                }
+            }
             if ui.add_sized([86.0, 42.0], egui::Button::new(egui::RichText::new("Stop").color(PAPER).strong()).fill(ORANGE).corner_radius(14.0)).clicked() {
                 ask(cmd_action("stop"));
             }
         });
+        #[cfg(windows)]
+        {
+            let rec = crate::camera::record::status();
+            if !rec.error.is_empty() {
+                ui.add_space(4.0);
+                ui.label(egui::RichText::new(&rec.error).size(12.0).color(BAD));
+            } else if rec.writing {
+                ui.add_space(4.0);
+                ui.label(egui::RichText::new(format!("Saving {}", rec.file)).size(12.0).color(MUTED));
+            } else if rec.manual {
+                ui.add_space(4.0);
+                ui.label(egui::RichText::new("Recording starts with the next picture…").size(12.0).color(MUTED));
+            }
+        }
         ui.add_space(14.0);
 
         let label_w = 82.0;
@@ -972,6 +1024,68 @@ impl App {
             }
         });
 
+        // ── Security camera (CCTV, owner 2026-12-01): recording is free; motion alerts and recording on motion are
+        // Pro. Motion is detected here on the PC (camera/motion.rs), so the phone does no extra work. ──
+        #[cfg(windows)]
+        {
+            use crate::camera::{motion::Sensitivity, record};
+            let mut st = record::settings();
+            let before = st.clone();
+            ui.add_space(10.0);
+            ui.label(egui::RichText::new("Security camera").size(13.0).strong().color(INK));
+            ui.add_space(6.0);
+            let pro = p.premium;
+            row(ui, "Motion", &mut |ui| {
+                if chip(ui, "Alert me", st.alerts && pro, !pro)
+                    .on_hover_text("A Windows notification with a sound when something moves (at most one every 30 s)").clicked() {
+                    if pro { st.alerts = !st.alerts; } else { locked_tap = Some("Motion alerts"); }
+                }
+                if chip(ui, "Record on motion", st.motion_record && pro, !pro)
+                    .on_hover_text("Saves a clip whenever something moves, starting a few seconds before it").clicked() {
+                    if pro { st.motion_record = !st.motion_record; } else { locked_tap = Some("Recording on motion"); }
+                }
+            });
+            if pro && (st.alerts || st.motion_record) {
+                row(ui, "Sensitivity", &mut |ui| {
+                    for (v, label) in [(Sensitivity::Low, "Low"), (Sensitivity::Medium, "Medium"), (Sensitivity::High, "High")] {
+                        if chip(ui, label, st.sensitivity == v, false).clicked() { st.sensitivity = v; }
+                    }
+                });
+                if let Some(at) = record::status().last_alert {
+                    ui.label(egui::RichText::new(format!("Last motion alert {} ago", ago(at.elapsed()))).size(12.0).color(MUTED));
+                    ui.add_space(6.0);
+                }
+            }
+            row(ui, "Keep", &mut |ui| {
+                const DAYS: [u32; 10] = [1, 2, 3, 7, 14, 30, 60, 90, 180, 365];
+                const GBS: [u32; 9] = [5, 10, 20, 50, 100, 200, 500, 1000, 2000];
+                let (dec, inc) = stepper(ui, &format!("{} day{}", st.keep_days, if st.keep_days == 1 { "" } else { "s" }), st.keep_days > DAYS[0], st.keep_days < DAYS[DAYS.len() - 1]);
+                if dec { st.keep_days = DAYS.iter().rev().copied().find(|&d| d < st.keep_days).unwrap_or(DAYS[0]); }
+                if inc { st.keep_days = DAYS.iter().copied().find(|&d| d > st.keep_days).unwrap_or(DAYS[DAYS.len() - 1]); }
+                let (dec, inc) = stepper(ui, &format!("max {} GB", st.max_gb), st.max_gb > GBS[0], st.max_gb < GBS[GBS.len() - 1]);
+                if dec { st.max_gb = GBS.iter().rev().copied().find(|&g| g < st.max_gb).unwrap_or(GBS[0]); }
+                if inc { st.max_gb = GBS.iter().copied().find(|&g| g > st.max_gb).unwrap_or(GBS[GBS.len() - 1]); }
+            });
+            let folder = self.cctv_folder.get_or_insert_with(|| st.dir().display().to_string());
+            row(ui, "Folder", &mut |ui| {
+                let r = ui.add(egui::TextEdit::singleline(folder).desired_width(190.0).font(egui::FontId::proportional(12.0)));
+                if r.lost_focus() {
+                    let typed = folder.trim().to_string();
+                    st.folder = if typed.is_empty() || std::path::Path::new(&typed) == record::default_dir() { String::new() } else { typed };
+                    *folder = st.dir().display().to_string();
+                }
+                if chip(ui, "Open folder", false, false).on_hover_text("Open the recordings in Explorer").clicked() {
+                    record::set_settings(st.clone());
+                    record::open_folder();
+                }
+            });
+            ui.label(egui::RichText::new("Older recordings are deleted automatically. Only CamOS's own files are touched.").size(11.5).color(MUTED));
+            if st != before {
+                if !st.alerts { crate::camera::alert::remove(); }
+                record::set_settings(st);
+            }
+        }
+
         if let Some(what) = locked_tap {
             self.notice = Some((format!("{what} needs Premium on the phone"), std::time::Instant::now()));
         }
@@ -1008,6 +1122,21 @@ impl App {
         // LIVE pill, top left (with the bar).
         if self.bar_alpha > 0.0 {
             if let Some(p) = phone { live_pill(ui.painter(), full.min + egui::vec2(18.0, 18.0), p, self.bar_alpha); }
+        }
+        // Recording stays visible in full screen even when the bar has faded (it must never look like it stopped).
+        #[cfg(windows)]
+        {
+            let rec = crate::camera::record::status();
+            if let (true, Some(since)) = (rec.writing, rec.since) {
+                let text = format!("{} {}", if rec.motion_clip { "MOTION REC" } else { "REC" }, hms(since.elapsed()));
+                let g = ui.painter().layout_no_wrap(text, egui::FontId::proportional(11.0), INK);
+                let at = full.min + egui::vec2(18.0, if self.bar_alpha > 0.0 { 50.0 } else { 18.0 });
+                let pill = egui::Rect::from_min_size(at, g.size() + egui::vec2(26.0, 10.0));
+                ui.painter().rect_filled(pill, 999.0, egui::Color32::from_rgba_unmultiplied(9, 6, 5, 190));
+                ui.painter().circle_filled(pill.left_center() + egui::vec2(10.0, 0.0), 3.5, REC_RED);
+                ui.painter().galley(pill.min + egui::vec2(18.0, 5.0), g, INK);
+                ctx.request_repaint_after(Duration::from_millis(500));
+            }
         }
 
         // The bar: Controls · Leave full screen.
@@ -1164,6 +1293,18 @@ fn live_pill(painter: &egui::Painter, at: egui::Pos2, p: &crate::camera::remote:
     painter.rect_filled(pill, 999.0, egui::Color32::from_rgba_unmultiplied(9, 6, 5, (190.0 * alpha) as u8));
     painter.circle_filled(pill.left_center() + egui::vec2(10.0, 0.0), 3.5, ORANGE.gamma_multiply(alpha));
     painter.galley(pill.min + egui::vec2(18.0, 5.0), g, ink);
+}
+
+/// "4:05" or "1:02:03".
+fn hms(d: Duration) -> String {
+    let s = d.as_secs();
+    if s >= 3600 { format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60) } else { format!("{}:{:02}", s / 60, s % 60) }
+}
+
+/// "12 s", "3 min", "2 h".
+fn ago(d: Duration) -> String {
+    let s = d.as_secs();
+    if s < 60 { format!("{s} s") } else if s < 3600 { format!("{} min", s / 60) } else { format!("{} h", s / 3600) }
 }
 
 fn link(ui: &mut egui::Ui, text: &str) -> egui::Response {
