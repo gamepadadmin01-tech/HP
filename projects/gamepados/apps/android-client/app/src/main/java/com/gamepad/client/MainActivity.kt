@@ -1976,38 +1976,18 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     private fun applyLetterboxing(config: android.content.res.Configuration) {
         runOnUiThread {
             try {
-                val parent = gameContainer.parent as? android.widget.FrameLayout ?: return@runOnUiThread
+                if (gameContainer.parent !is android.widget.FrameLayout) return@runOnUiThread
                 val lp = gameContainer.layoutParams as? android.widget.FrameLayout.LayoutParams ?: return@runOnUiThread
-                
-                if (config.smallestScreenWidthDp >= 600) {
-                    val displayMetrics = resources.displayMetrics
-                    val screenW = displayMetrics.widthPixels
-                    val screenH = displayMetrics.heightPixels
-                    
-                    // Determine target phone aspect ratio based on active orientation
-                    val isLandscape = config.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                    val targetRatio = if (isLandscape) 20.0 / 9.0 else 9.0 / 20.0
-                    
-                    var targetW = screenW
-                    var targetH = (targetW / targetRatio).toInt()
-                    
-                    // Constrain so it doesn't overflow the screen bounds
-                    if (targetH > screenH) {
-                        targetH = screenH
-                        targetW = (targetH * targetRatio).toInt()
-                    }
-                    
-                    lp.width = targetW
-                    lp.height = targetH
-                    lp.gravity = android.view.Gravity.CENTER
-                    gameContainer.layoutParams = lp
-                    parent.setBackgroundColor(Color.parseColor("#1A1210"))
-                } else {
-                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT
-                    lp.height = ViewGroup.LayoutParams.MATCH_PARENT
-                    lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
-                    gameContainer.layoutParams = lp
-                }
+                // Tablets used to get a phone-shaped box (20:9 / 9:20) in the middle of the screen
+                // (smallestScreenWidthDp >= 600). Seen on the owner's Lenovo Tab M10 (2026-12-01): the
+                // home screen was a narrow strip with its bottom bar not reaching the edges, and the
+                // controller had empty bands above and below. The pages are already built for any width
+                // (centred content, the controller scales to fill), so every device now gets the whole
+                // screen. The touch layer sits in this same container, so it always lines up.
+                lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+                lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
+                gameContainer.layoutParams = lp
             } catch (e: Exception) {
                 e.printStackTrace()
             }
