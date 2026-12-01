@@ -1,0 +1,109 @@
+GamepadOS portal notification - CamOS launch (15 Dec 2026) - translations written by hand, no Google key needed.
+English (paste this into the notification box exactly):
+CamOS is coming on 15 December 📸 Turn your phone into a webcam for your PC: built for the lowest delay and the sharpest picture, over Wi-Fi or USB. Same OSapp Server, same pairing as GamepadOS.
+Button: Open a website link, text: I'm in, link: https://gamepad.space/
+
+How to use: Portal -> App control -> Notification in the app -> paste the English above -> button "Open a website link",
+text "I'm in", link https://gamepad.space/ -> "Upload translations file" -> choose this file -> check the 19 boxes ->
+Notifications list: tick GamepadOS + CamOS + Pinned, "Remove at" 15 Dec 2026 18:00 -> "Add to the list".
+(Once the website push is live, uploading this file also fills the English box and the button text by itself.)
+
+<en>
+CamOS is coming on 15 December 📸 Turn your phone into a webcam for your PC: built for the lowest delay and the sharpest picture, over Wi-Fi or USB. Same OSapp Server, same pairing as GamepadOS.
+Button: I'm in
+</en>
+
+<zh-CN>
+CamOS 将于 12 月 15 日推出 📸 把你的手机变成电脑摄像头：专为最低延迟和最清晰的画面打造，支持 Wi-Fi 或 USB。同样的 OSapp Server，与 GamepadOS 相同的配对方式。
+Button: 算我一个
+</zh-CN>
+
+<zh-TW>
+CamOS 將於 12 月 15 日推出 📸 把你的手機變成電腦的網路攝影機：專為最低延遲與最清晰的畫面打造，支援 Wi-Fi 或 USB。同樣的 OSapp Server，與 GamepadOS 相同的配對方式。
+Button: 算我一份
+</zh-TW>
+
+<ja-JP>
+CamOS は 12 月 15 日に登場 📸 スマホを PC のウェブカメラに：最小の遅延と最高にくっきりした映像のために作られ、Wi-Fi でも USB でも使えます。同じ OSapp Server、GamepadOS と同じペアリング方法です。
+Button: 参加する
+</ja-JP>
+
+<ko-KR>
+CamOS가 12월 15일에 출시됩니다 📸 휴대폰을 PC용 웹캠으로 바꿔 보세요: 가장 낮은 지연과 가장 선명한 화면을 위해 만들었으며, Wi-Fi나 USB로 연결됩니다. 같은 OSapp Server, GamepadOS와 같은 페어링 방식입니다.
+Button: 참여할게요
+</ko-KR>
+
+<hi-IN>
+CamOS 15 दिसंबर को आ रहा है 📸 अपने फ़ोन को अपने PC का वेबकैम बनाइए: सबसे कम देरी और सबसे साफ़ तस्वीर के लिए बनाया गया, Wi-Fi या USB पर। वही OSapp Server, GamepadOS जैसी ही पेयरिंग।
+Button: मैं तैयार हूँ
+</hi-IN>
+
+<id>
+CamOS hadir pada 15 Desember 📸 Ubah ponselmu menjadi webcam untuk PC: dibuat untuk jeda paling rendah dan gambar paling tajam, lewat Wi-Fi atau USB. OSapp Server yang sama, cara pairing yang sama seperti GamepadOS.
+Button: Saya ikut
+</id>
+
+<vi>
+CamOS ra mắt ngày 15 tháng 12 📸 Biến điện thoại thành webcam cho PC: được tạo ra để có độ trễ thấp nhất và hình ảnh sắc nét nhất, qua Wi-Fi hoặc USB. Vẫn OSapp Server, vẫn cách ghép nối như GamepadOS.
+Button: Tôi tham gia
+</vi>
+
+<th>
+CamOS จะมาในวันที่ 15 ธันวาคม 📸 เปลี่ยนมือถือของคุณให้เป็นเว็บแคมสำหรับ PC: สร้างมาเพื่อดีเลย์ต่ำที่สุดและภาพคมชัดที่สุด ผ่าน Wi-Fi หรือ USB ใช้ OSapp Server ตัวเดิม และจับคู่แบบเดียวกับ GamepadOS
+Button: ฉันพร้อม
+</th>
+
+<ru-RU>
+CamOS выходит 15 декабря 📸 Превратите телефон в веб-камеру для ПК: создано для минимальной задержки и самой чёткой картинки, по Wi-Fi или USB. Тот же OSapp Server, то же сопряжение, что и в GamepadOS.
+Button: Я в деле
+</ru-RU>
+
+<uk>
+CamOS виходить 15 грудня 📸 Перетворіть телефон на вебкамеру для ПК: створено для найменшої затримки та найчіткішого зображення, через Wi-Fi або USB. Той самий OSapp Server, те саме з'єднання, що й у GamepadOS.
+Button: Я з вами
+</uk>
+
+<tr-TR>
+CamOS 15 Aralık'ta geliyor 📸 Telefonunu PC'n için bir web kamerasına dönüştür: en düşük gecikme ve en net görüntü için tasarlandı, Wi-Fi veya USB ile. Aynı OSapp Server, GamepadOS ile aynı eşleştirme.
+Button: Ben varım
+</tr-TR>
+
+<de-DE>
+CamOS kommt am 15. Dezember 📸 Mach dein Handy zur Webcam für deinen PC: gebaut für die geringste Verzögerung und das schärfste Bild, über WLAN oder USB. Derselbe OSapp Server, dieselbe Kopplung wie bei GamepadOS.
+Button: Ich bin dabei
+</de-DE>
+
+<fr-FR>
+CamOS arrive le 15 décembre 📸 Transformez votre téléphone en webcam pour votre PC : conçu pour le plus faible délai et l'image la plus nette, en Wi-Fi ou en USB. Le même OSapp Server, le même appairage que GamepadOS.
+Button: J'en suis
+</fr-FR>
+
+<it-IT>
+CamOS arriva il 15 dicembre 📸 Trasforma il tuo telefono in una webcam per il PC: pensato per il ritardo più basso e l'immagine più nitida, via Wi-Fi o USB. Stesso OSapp Server, stesso abbinamento di GamepadOS.
+Button: Ci sono
+</it-IT>
+
+<pl-PL>
+CamOS pojawi się 15 grudnia 📸 Zamień telefon w kamerę internetową do komputera: stworzony z myślą o najmniejszym opóźnieniu i najostrzejszym obrazie, przez Wi-Fi lub USB. Ten sam OSapp Server, to samo parowanie co w GamepadOS.
+Button: Wchodzę w to
+</pl-PL>
+
+<es-ES>
+CamOS llega el 15 de diciembre 📸 Convierte tu móvil en una webcam para tu PC: pensado para el menor retraso y la imagen más nítida, por Wi-Fi o USB. El mismo OSapp Server, el mismo emparejamiento que GamepadOS.
+Button: Me apunto
+</es-ES>
+
+<es-419>
+CamOS llega el 15 de diciembre 📸 Convierte tu celular en una webcam para tu PC: diseñado para el menor retraso y la imagen más nítida, por Wi-Fi o USB. El mismo OSapp Server, el mismo emparejamiento que GamepadOS.
+Button: Cuenta conmigo
+</es-419>
+
+<pt-BR>
+O CamOS chega em 15 de dezembro 📸 Transforme seu celular em uma webcam para o seu PC: feito para o menor atraso e a imagem mais nítida, por Wi-Fi ou USB. O mesmo OSapp Server, o mesmo pareamento do GamepadOS.
+Button: Estou dentro
+</pt-BR>
+
+<pt-PT>
+O CamOS chega a 15 de dezembro 📸 Transforme o seu telemóvel numa webcam para o seu PC: feito para o menor atraso e a imagem mais nítida, por Wi-Fi ou USB. O mesmo OSapp Server, o mesmo emparelhamento do GamepadOS.
+Button: Conte comigo
+</pt-PT>

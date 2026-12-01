@@ -1,0 +1,126 @@
+GamepadOS portal notification - TEMPLATE for the 'Upload translations file' button (20 languages).
+Copy this file, rename it (notice-<topic>-<yyyy-mm>-translations.txt), and replace each block's text.
+Rules: keep the <code> and </code> lines exactly; the text goes between them (several lines are fine);
+the LAST line may be 'Button: <button text>' (30 letters max) - leave it out if the notification has no button.
+A block you don't have: delete it, and players in that language see the English.
+Upload: Portal -> App control -> Notification in the app -> choose the button type -> 'Upload translations file'.
+
+# English (fills the English box)
+<en>
+(write the English text here)
+Button: (button text, or delete this line)
+</en>
+
+# Chinese (Simplified)
+<zh-CN>
+(write the Chinese text here)
+Button: (button text, or delete this line)
+</zh-CN>
+
+# Chinese (Traditional)
+<zh-TW>
+(write the Chinese text here)
+Button: (button text, or delete this line)
+</zh-TW>
+
+# Japanese
+<ja-JP>
+(write the Japanese text here)
+Button: (button text, or delete this line)
+</ja-JP>
+
+# Korean
+<ko-KR>
+(write the Korean text here)
+Button: (button text, or delete this line)
+</ko-KR>
+
+# Hindi
+<hi-IN>
+(write the Hindi text here)
+Button: (button text, or delete this line)
+</hi-IN>
+
+# Indonesian
+<id>
+(write the Indonesian text here)
+Button: (button text, or delete this line)
+</id>
+
+# Vietnamese
+<vi>
+(write the Vietnamese text here)
+Button: (button text, or delete this line)
+</vi>
+
+# Thai
+<th>
+(write the Thai text here)
+Button: (button text, or delete this line)
+</th>
+
+# Russian
+<ru-RU>
+(write the Russian text here)
+Button: (button text, or delete this line)
+</ru-RU>
+
+# Ukrainian
+<uk>
+(write the Ukrainian text here)
+Button: (button text, or delete this line)
+</uk>
+
+# Turkish
+<tr-TR>
+(write the Turkish text here)
+Button: (button text, or delete this line)
+</tr-TR>
+
+# German
+<de-DE>
+(write the German text here)
+Button: (button text, or delete this line)
+</de-DE>
+
+# French
+<fr-FR>
+(write the French text here)
+Button: (button text, or delete this line)
+</fr-FR>
+
+# Italian
+<it-IT>
+(write the Italian text here)
+Button: (button text, or delete this line)
+</it-IT>
+
+# Polish
+<pl-PL>
+(write the Polish text here)
+Button: (button text, or delete this line)
+</pl-PL>
+
+# Spanish (Spain)
+<es-ES>
+(write the Spanish text here)
+Button: (button text, or delete this line)
+</es-ES>
+
+# Spanish (Latin America)
+<es-419>
+(write the Spanish text here)
+Button: (button text, or delete this line)
+</es-419>
+
+# Portuguese (Brazil)
+<pt-BR>
+(write the Portuguese text here)
+Button: (button text, or delete this line)
+</pt-BR>
+
+# Portuguese (Portugal)
+<pt-PT>
+(write the Portuguese text here)
+Button: (button text, or delete this line)
+</pt-PT>
