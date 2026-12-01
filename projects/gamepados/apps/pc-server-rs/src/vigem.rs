@@ -160,7 +160,7 @@ impl ViGEmSink {
                     "the ViGEmBus controller driver is not installed on this PC.\n\n\
                      Install ViGEmBus 1.22.0 from\n\
                      https://github.com/nefarius/ViGEmBus/releases\n\
-                     then start Gamepad Server again.\n\n\
+                     then start OSapp Server again.\n\n\
                      (driver error: {e:?})"
                 )
             } else {

@@ -20,8 +20,8 @@ fn main() {
     {
         let mut res = winresource::WindowsResource::new();
         res.set_icon("assets/app_icon.ico");
-        res.set("FileDescription", "Gamepad Server");
-        res.set("ProductName", "Gamepad Server");
+        res.set("FileDescription", "OSapp Server");
+        res.set("ProductName", "OSapp Server");
         res.set("CompanyName", "GamepadOS");
         // Keep in step with http::APP_VERSION and the installer's AppVersion.
         // `installer/build-installer.ps1` now FAILS the build if these three

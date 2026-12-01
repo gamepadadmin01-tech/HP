@@ -1452,12 +1452,12 @@ pub fn run(
             // leaving the QR marooned in a large empty window. Disable the button
             // itself so the affordance matches what the window can actually do.
             .with_maximize_button(false)
-            .with_title("Gamepad Server")
+            .with_title("OSapp Server")
             .with_icon(load_window_icon()),
         ..Default::default()
     };
     let r = eframe::run_native(
-        "Gamepad Server",
+        "OSapp Server",
         options,
         Box::new(move |cc| Ok(Box::new(App::new(cc, status, qr_payload, pairing_key, lan_ip)))),
     )

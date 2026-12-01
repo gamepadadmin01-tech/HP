@@ -20,7 +20,7 @@
 ;          then "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" GamepadServer.iss)
 ; ============================================================================
 
-#define AppName        "Gamepad Server"
+#define AppName        "OSapp Server"
 ; ⚠️ Must equal http.rs APP_VERSION and the backend's pc.version at release —
 ; a skew makes the in-app updater loop forever (install → "update available").
 #define AppVersion      "2.2.1"
@@ -40,6 +40,9 @@ AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}/support
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
+; Renamed from "Gamepad Server" to "OSapp Server" (owner, 2026-12-01): upgrades get the new Start-menu folder too
+; (the old one is removed in [InstallDelete]); the install folder itself stays where it was.
+UsePreviousGroup=no
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 UninstallDisplayName={#AppName}
@@ -103,6 +106,11 @@ Source: "drivers\ViGEmBus_1.22.0_x64_x86_arm64.exe"; DestDir: "{app}"; Flags: ig
 ; file at the next restart if it is still busy. Harmless on Windows 10 (the server only offers the camera on 11).
 Source: "staging\camos_vcam.dll"; DestDir: "{app}"; Flags: ignoreversion regserver restartreplace uninsrestartdelete
 
+[InstallDelete]
+; The old name's shortcuts and Start-menu folder (before 2026-12-01 the server was "Gamepad Server").
+Type: files; Name: "{autodesktop}\Gamepad Server.lnk"
+Type: filesandordirs; Name: "{autoprograms}\Gamepad Server"
+
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#ExeName}"
 Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
@@ -115,20 +123,23 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#ExeName}"; Tasks: desktopic
 ; version fixes. See InstallVigem below.
 ; 2) Firewall: delete stale copies, then add program-scoped allow rules
 ; (UDP+TCP, any profile). Same rule names as 1.1.17 → upgrades stay clean.
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""OSapp Server (UDP)"""; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""OSapp Server (TCP)"""; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""RemoteGamepad Server UDP"""; Flags: runhidden
+; The rules from before the rename to "OSapp Server" (2026-12-01).
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Gamepad Server (UDP)"""; Flags: runhidden
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Gamepad Server (TCP)"""; Flags: runhidden
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""RemoteGamepad Server UDP"""; Flags: runhidden
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Gamepad Server (UDP)"" dir=in action=allow program=""{app}\{#ExeName}"" protocol=UDP profile=any enable=yes"; \
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""OSapp Server (UDP)"" dir=in action=allow program=""{app}\{#ExeName}"" protocol=UDP profile=any enable=yes"; \
   StatusMsg: "Adding firewall rule..."; Flags: runhidden
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Gamepad Server (TCP)"" dir=in action=allow program=""{app}\{#ExeName}"" protocol=TCP profile=any enable=yes"; \
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""OSapp Server (TCP)"" dir=in action=allow program=""{app}\{#ExeName}"" protocol=TCP profile=any enable=yes"; \
   StatusMsg: "Adding firewall rule..."; Flags: runhidden
 ; 3) Launch after install. runasoriginaluser → starts NON-elevated. No
 ; skipifsilent → also relaunches after the in-app silent update.
 Filename: "{app}\{#ExeName}"; Description: "Launch {#AppName} now"; Flags: nowait postinstall runasoriginaluser
 
 [UninstallRun]
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Gamepad Server (UDP)"""; Flags: runhidden; RunOnceId: "DelFwUDP"
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Gamepad Server (TCP)"""; Flags: runhidden; RunOnceId: "DelFwTCP"
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""OSapp Server (UDP)"""; Flags: runhidden; RunOnceId: "DelFwUDP"
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""OSapp Server (TCP)"""; Flags: runhidden; RunOnceId: "DelFwTCP"
 
 [Code]
 // ── CamOS camera DLL: free it before replacing it ───────────────────────────
@@ -305,7 +316,7 @@ begin
   if rc = 3010 then begin
     MsgBox('The controller driver was installed, but Windows needs to restart' + #13#10 +
            'before it can finish setting it up.' + #13#10 + #13#10 +
-           'Please restart this PC, then start Gamepad Server.',
+           'Please restart this PC, then start OSapp Server.',
            mbInformation, MB_OK);
     Result := True;
     exit;
@@ -322,11 +333,11 @@ begin
       // Tell the user NOW, while they are still in setup and can act, instead of
       // letting them discover it later as a server that will not launch.
       MsgBox('Setup could not install the controller driver (ViGEmBus).' + #13#10 + #13#10 +
-             'Gamepad Server needs it to create a virtual gamepad, and will not' + #13#10 +
+             'OSapp Server needs it to create a virtual gamepad, and will not' + #13#10 +
              'start without it. Everything else has been installed.' + #13#10 + #13#10 +
              'To fix it: install ViGEmBus 1.22.0 yourself from' + #13#10 +
              'https://github.com/nefarius/ViGEmBus/releases' + #13#10 +
-             'then start Gamepad Server again.' + #13#10 + #13#10 +
+             'then start OSapp Server again.' + #13#10 + #13#10 +
              'If Windows blocked the driver, restarting the PC first often helps.',
              mbError, MB_OK);
     end;

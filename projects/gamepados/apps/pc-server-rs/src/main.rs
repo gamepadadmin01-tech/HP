@@ -360,14 +360,14 @@ fn main() -> std::io::Result<()> {
     if !args.dry_run
         && pc_server_rs::singleton::claim() == pc_server_rs::singleton::Claim::AlreadyRunning
     {
-        let msg = "Gamepad Server is already running.\n\n\
+        let msg = "OSapp Server is already running.\n\n\
                    Find its existing window (the one showing the QR code) — there's \
                    no need to open it a second time.";
         eprintln!("{msg}");
         // A shortcut launch has no console, so the eprintln above is invisible
         // there — without this box a second double-click looks like the app
         // silently refusing to open.
-        message_box("Gamepad Server", msg);
+        message_box("OSapp Server", msg);
         // Exit 0, not an error: this is the guard working as designed, and a
         // non-zero code would make the installer's post-install launch look
         // like a failed install.
@@ -589,9 +589,9 @@ fn start_server(
                     eprintln!("FATAL: {e}");
                     let repaired = match bundled_driver_path() {
                         Some(installer) => ask_yes_no(
-                            "Gamepad Server",
+                            "OSapp Server",
                             "The controller driver needs to be installed or repaired before \
-                             Gamepad Server can create a virtual gamepad.\n\n\
+                             OSapp Server can create a virtual gamepad.\n\n\
                              Fix this now? Windows will ask for permission.",
                         ) && repair_driver(&installer),
                         None => false,
@@ -619,7 +619,7 @@ fn start_server(
                                 status.set_fatal_error(msg);
                                 return Err(std::io::Error::other("ViGEmBus failed to connect"));
                             } else {
-                                message_box("Gamepad Server", &msg);
+                                message_box("OSapp Server", &msg);
                                 std::process::exit(1);
                             }
                         }

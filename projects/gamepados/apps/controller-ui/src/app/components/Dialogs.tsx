@@ -278,7 +278,7 @@ export function QRScanOverlay({ onClose, onConnect }: { onClose: () => void; onC
         </div>
       </div>
       
-      {!(window as any).AndroidBridge?.startCameraScan && <div className="console-browser-camera"><p>Camera pairing is available in the Android app. Open GamepadServer on your PC, then scan its QR code with your phone.</p><button data-testid="scanner-return-button" className="calm-text-button" onClick={onClose}>Back to connection options</button></div>}
+      {!(window as any).AndroidBridge?.startCameraScan && <div className="console-browser-camera"><p>Camera pairing is available in the Android app. Open OSapp Server on your PC, then scan its QR code with your phone.</p><button data-testid="scanner-return-button" className="calm-text-button" onClick={onClose}>Back to connection options</button></div>}
       <div className="console-scanner-bottom absolute bottom-0 left-0 right-0 p-8 bg-black/60 backdrop-blur-sm text-center z-10">
         <p className="text-xs font-mono text-primary/70">Align the PC Server QR Code within the frame</p>
       </div>

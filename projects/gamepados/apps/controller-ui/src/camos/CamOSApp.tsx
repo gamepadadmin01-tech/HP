@@ -482,7 +482,7 @@ export default function CamOSApp() {
     (window as any).camosOnQR = (text: string) => {
       setScanning(false);
       const found = parseQR(text);
-      if (!found) { showToast("That QR code is not from Gamepad Server. Scan the code in the Gamepad Server window."); return; }
+      if (!found) { showToast("That QR code is not from OSapp Server. Scan the code in the OSapp Server window."); return; }
       setPc(found);
       setRoute("dashboard");   // the home screen checks the PC as it opens
     };
@@ -769,7 +769,7 @@ function statusLine(pc: PC | null, st: PcStatus): { text: string; tone: "ok" | "
     case "checking": return { text: "Checking your PC…", tone: "wait" };
     case "ready": return { text: pc.via === "usb" ? "PC ready · USB" : `PC ready · ${pc.ip}`, tone: "ok" };
     case "unknown": return { text: `Paired with ${pc.ip}`, tone: "wait" };
-    case "old": return { text: "Update Gamepad Server", tone: "warn" };
+    case "old": return { text: "Update OSapp Server", tone: "warn" };
     case "badkey": return { text: "Pairing key changed", tone: "warn" };
     case "busy": return { text: "PC busy with another phone", tone: "warn" };
     case "unreachable": return { text: "PC not answering", tone: "warn" };
@@ -810,7 +810,7 @@ function TabCamera(p: DashProps & { openSettings: () => void; openHeat: () => vo
 
     <div className="calm-section-heading camos-gap"><h2>On your PC</h2></div>
     <ol className="calm-steps">
-      <li className="calm-step"><span className="calm-step-number" aria-hidden="true">1</span><div><h2>Open Gamepad Server</h2><p>Same Wi-Fi as this phone.</p></div></li>
+      <li className="calm-step"><span className="calm-step-number" aria-hidden="true">1</span><div><h2>Open OSapp Server</h2><p>Same Wi-Fi as this phone.</p></div></li>
       <li className="calm-step"><span className="calm-step-number" aria-hidden="true">2</span><div><h2>Pick “CamOS Camera”</h2><p>In Zoom, Meet, Teams or any app.</p></div></li>
     </ol>
 
@@ -1030,7 +1030,7 @@ function TabSettings(p: DashProps) {
     { id: "pc", title: "Your PC", Icon: MonitorSmartphone, summary: p.pc ? `Paired with ${p.pc.ip}` : "Not paired",
       body: () => panel(<>
       <div className="calm-setting-row"><div className="calm-grow"><span className="calm-setting-label">{p.pc ? `Paired with ${p.pc.ip}` : "No PC paired"}</span>
-        <p>{p.pc ? "Uses the same pairing as GamepadOS." : "Scan the QR code in the Gamepad Server window."}</p></div>
+        <p>{p.pc ? "Uses the same pairing as GamepadOS." : "Scan the QR code in the OSapp Server window."}</p></div>
         {p.pc ? <button className="calm-text-button" onClick={p.onForget}>Forget</button> : <button className="calm-text-button" onClick={p.onConnect}>Pair</button>}
       </div>
       </>) },
@@ -1086,7 +1086,7 @@ function ConnectScreen({ scanning, setScanning, onBack, onManual, usbSearch, onU
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const found = parseQR(`${ip.trim()},7777,${key.trim()}`);
-    if (!found) { setError("Enter the PC IP address and the 8-character pairing key shown in Gamepad Server."); return; }
+    if (!found) { setError("Enter the PC IP address and the 8-character pairing key shown in OSapp Server."); return; }
     setError(""); onManual(found);
   };
   const step = (n: number, title: string, body: React.ReactNode) =>
@@ -1113,8 +1113,8 @@ function ConnectScreen({ scanning, setScanning, onBack, onManual, usbSearch, onU
             <SwapIn swapKey={method}>
               {method === "wireless" ? <>
                 <ol className="calm-steps">
-                  {step(1, "Open Gamepad Server", <>Same Wi-Fi as this phone. No server yet? On your PC, go to <b>{SITE_HOST}</b> and download it.</>)}
-                  {step(2, "Scan the code on your PC", "The code appears in the Gamepad Server window. It is the same code GamepadOS uses.")}
+                  {step(1, "Open OSapp Server", <>Same Wi-Fi as this phone. No server yet? On your PC, go to <b>{SITE_HOST}</b> and download it.</>)}
+                  {step(2, "Scan the code on your PC", "The code appears in the OSapp Server window. It is the same code GamepadOS uses.")}
                 </ol>
                 <button className="calm-primary" data-testid="scan-qr-button" onClick={scan}><ScanLine size={20} aria-hidden="true" />Scan PC QR code</button>
                 <button className="calm-text-button calm-manual-toggle" aria-expanded={manual} onClick={() => { setManual((v) => !v); setError(""); }}>{manual ? "Hide manual entry" : "Connect manually instead"}</button>
@@ -1129,12 +1129,12 @@ function ConnectScreen({ scanning, setScanning, onBack, onManual, usbSearch, onU
                 </form></Collapse>
               </> : <>
                 <ol className="calm-steps">
-                  {step(1, "Plug in the USB cable", "Phone to PC. Keep Gamepad Server open.")}
+                  {step(1, "Plug in the USB cable", "Phone to PC. Keep OSapp Server open.")}
                   {step(2, "Turn on USB tethering", <>Or USB debugging, if you use it.<button className="calm-text-button" onClick={() => bridge()?.openTetherSettings?.()}>Open tethering settings</button></>)}
                 </ol>
                 <button className="calm-primary" data-testid="usb-connect-button" disabled={usbSearch === "searching"} onClick={onUsb}>
                   <Usb size={20} aria-hidden="true" />{usbSearch === "searching" ? "Looking for your PC…" : "Connect over USB"}</button>
-                {usbSearch === "failed" && <p className="calm-error" role="alert">No PC on the cable. Check that Gamepad Server is open and USB tethering is on.</p>}
+                {usbSearch === "failed" && <p className="calm-error" role="alert">No PC on the cable. Check that OSapp Server is open and USB tethering is on.</p>}
               </>}
             </SwapIn>
           </div></main>
@@ -1182,9 +1182,9 @@ function Scanner({ onClose }: { onClose: () => void }) {
         <div className="absolute inset-0 overflow-hidden rounded-[24px]"><div className="laser2" /></div>
         <div className="absolute inset-0 flex items-center justify-center"><QrCode size={56} style={{ color: "rgba(255,104,38,0.06)" }} /></div>
       </div>
-      {!bridge() && <div className="console-browser-camera"><p>Camera pairing works in the Android app. Open Gamepad Server on your PC, then scan its QR code with your phone.</p><button className="calm-text-button" onClick={onClose}>Back to connection options</button></div>}
+      {!bridge() && <div className="console-browser-camera"><p>Camera pairing works in the Android app. Open OSapp Server on your PC, then scan its QR code with your phone.</p><button className="calm-text-button" onClick={onClose}>Back to connection options</button></div>}
       <div className="console-scanner-bottom absolute bottom-0 left-0 right-0 p-8 bg-black/60 text-center z-10">
-        <p className="text-xs">Align the Gamepad Server QR code within the frame</p>
+        <p className="text-xs">Align the OSapp Server QR code within the frame</p>
       </div>
     </div>
   );

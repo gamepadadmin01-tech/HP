@@ -75,8 +75,8 @@ export function CalmConnect({ telemetry, onBack, onScan, onManual }: {
         <SwapIn swapKey={tab}>
           {tab === "wireless" ? <>
             <ol className="calm-steps">
-              {step(1, "Open GamepadServer", <>Keep your phone and PC on the same Wi-Fi network.<button className="calm-text-button" onClick={() => openUrl("https://gamepad.space/#download")}><Download size={16} aria-hidden="true" />Get the PC server</button></>)}
-              {step(2, "Scan the code on your PC", "The code appears in the GamepadServer window. Point your phone camera at it to pair.")}
+              {step(1, "Open OSapp Server", <>Keep your phone and PC on the same Wi-Fi network.<button className="calm-text-button" onClick={() => openUrl("https://gamepad.space/#download")}><Download size={16} aria-hidden="true" />Get the PC server</button></>)}
+              {step(2, "Scan the code on your PC", "The code appears in the OSapp Server window. Point your phone camera at it to pair.")}
             </ol>
             <button data-testid="scan-qr-button" className="calm-primary" onClick={onScan}><ScanLine size={20} aria-hidden="true" />Scan PC QR code</button>
             <button data-testid="manual-entry-toggle-button" className="calm-text-button calm-manual-toggle" aria-expanded={manual} aria-controls="calm-manual-form" onClick={() => { setManual(v => !v); setError(""); }}>{manual ? "Hide manual entry" : "Connect manually instead"}</button>
@@ -96,7 +96,7 @@ export function CalmConnect({ telemetry, onBack, onScan, onManual }: {
             <SwapIn swapKey={wired}>
               <p className="calm-mode-help">{wired === "auto" ? "Auto prefers USB tethering and can fall back to USB debugging." : wired === "tether" ? "Use your phone's USB tethering connection." : "Use the USB debugging connection to your PC."}</p>
               <ol className="calm-steps">
-                {step(1, "Connect a USB data cable", "Plug your phone into your PC and open GamepadServer.")}
+                {step(1, "Connect a USB data cable", "Plug your phone into your PC and open OSapp Server.")}
                 {wired === "usbdebug" ? step(2, "Allow USB debugging", "On your phone, open Developer options and enable USB debugging. Approve your PC when the authorization prompt appears.")
                   : step(2, "Turn on USB tethering", "On your phone, look under Settings → Hotspot & tethering → USB tethering. The setting name may vary by phone.")}
                 {step(3, "Wait for the connection", "GamepadOS connects automatically when the selected USB connection and PC server are ready.")}

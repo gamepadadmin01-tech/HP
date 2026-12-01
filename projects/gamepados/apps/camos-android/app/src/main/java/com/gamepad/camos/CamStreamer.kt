@@ -603,12 +603,12 @@ class CamStreamer(
                 input.readFully(hello, 0, 4)
                 if (String(hello, 0, 4, Charsets.US_ASCII) == "CAMA") {
                     if (input.read() == 2) done("busy", "Another phone is streaming to this PC right now.")
-                    else done("error", "Gamepad Server refused the check.")
+                    else done("error", "OSapp Server refused the check.")
                     return@Thread
                 }
                 input.readFully(hello, 4, 17)
                 if (String(hello, 0, 4, Charsets.US_ASCII) != "CAMS" || hello[4].toInt() != 1) {
-                    done("old", "Your PC's Gamepad Server needs updating for CamOS."); return@Thread
+                    done("old", "Your PC's OSapp Server needs updating for CamOS."); return@Thread
                 }
                 s.getOutputStream().write(buildHello(key, hello.copyOfRange(5, 21), 1280, 720, 30, deviceName(), checkOnly = true))
                 val ack = ByteArray(5)
@@ -617,7 +617,7 @@ class CamStreamer(
                     0 -> done("ready", "")
                     1 -> done("badkey", "Pairing changed. Scan the QR code again.")
                     2 -> done("busy", "Another phone is streaming to this PC right now.")
-                    else -> done("error", "Gamepad Server refused the check.")
+                    else -> done("error", "OSapp Server refused the check.")
                 }
             } catch (e: Exception) {
                 // Port 7780 did not answer. A "refused" means the PC is there but nothing listens: an older Gamepad
@@ -676,7 +676,7 @@ class CamStreamer(
                     if (e is BusyException && !busyRetried) { busyRetried = true; Thread.sleep(700); continue }
                     fail(firstConnectMessage(e)); return
                 }
-                if (e is FatalLinkException) { fail(e.message ?: "Gamepad Server refused the connection."); return }
+                if (e is FatalLinkException) { fail(e.message ?: "OSapp Server refused the connection."); return }
                 val now = android.os.SystemClock.elapsedRealtime()
                 if (downSince == 0L) downSince = now
                 if (now - downSince > 30_000) {
@@ -694,7 +694,7 @@ class CamStreamer(
     private fun firstConnectMessage(e: Exception): String {
         val network = e is java.net.SocketTimeoutException || e is java.net.ConnectException || e is java.net.NoRouteToHostException
         return when {
-            e is FatalLinkException -> e.message ?: "Gamepad Server refused the connection."
+            e is FatalLinkException -> e.message ?: "OSapp Server refused the connection."
             e is BusyException -> e.message ?: "Another phone is already streaming to this PC."
             e is java.net.ConnectException && (e.message ?: "").contains("refused", true) -> OLD_SERVER
             network -> NO_ANSWER
@@ -803,11 +803,11 @@ class CamStreamer(
             // A PC that is already busy answers straight away with "CAMA" + status, without a challenge.
             if (String(hello, 0, 4, Charsets.US_ASCII) == "CAMA") {
                 if (input.read() == 2) { s.close(); throw BusyException() }
-                throw FatalLinkException("Gamepad Server refused the connection.")
+                throw FatalLinkException("OSapp Server refused the connection.")
             }
             input.readFully(hello, 4, 17)
-            if (String(hello, 0, 4, Charsets.US_ASCII) != "CAMS") throw FatalLinkException("This is not Gamepad Server")
-            if (hello[4].toInt() != 1) throw FatalLinkException("Please update Gamepad Server on your PC")
+            if (String(hello, 0, 4, Charsets.US_ASCII) != "CAMS") throw FatalLinkException("This is not OSapp Server")
+            if (hello[4].toInt() != 1) throw FatalLinkException("Please update OSapp Server on your PC")
             // Ask for smooth Wi-Fi mode unless it is switched off, already failed on this Wi-Fi, or this is the adb
             // cable (127.0.0.1 can't carry UDP). The PC says no for a USB-tether cable too.
             val wantUdp = settings.udp && !udpBlocked && !java.net.InetAddress.getByName(ip).isLoopbackAddress
@@ -827,13 +827,13 @@ class CamStreamer(
                 0 -> {}
                 1 -> throw FatalLinkException("Wrong pairing key. Scan the QR code on your PC again.")
                 2 -> { s.close(); throw BusyException() }
-                else -> throw FatalLinkException("Gamepad Server refused the connection.")
+                else -> throw FatalLinkException("OSapp Server refused the connection.")
             }
             closeUdp()
             if (wantUdp) {
                 val g = ByteArray(15)
                 input.readFully(g)
-                if (String(g, 0, 4, Charsets.US_ASCII) != "CAMU") throw FatalLinkException("Please update Gamepad Server on your PC")
+                if (String(g, 0, 4, Charsets.US_ASCII) != "CAMU") throw FatalLinkException("Please update OSapp Server on your PC")
                 if (g[4].toInt() == 1) {
                     val port = ((g[5].toInt() and 0xff) shl 8) or (g[6].toInt() and 0xff)
                     val ds = java.net.DatagramSocket()
@@ -958,8 +958,8 @@ class CamStreamer(
         }
     }
 
-    private val OLD_SERVER = "Your Gamepad Server is too old for CamOS. Install the latest one."
-    private val NO_ANSWER = "No answer. Open the latest Gamepad Server, use the same Wi-Fi, and turn off any VPN on the PC."
+    private val OLD_SERVER = "Your OSapp Server is too old for CamOS. Install the latest one."
+    private val NO_ANSWER = "No answer. Open the latest OSapp Server, use the same Wi-Fi, and turn off any VPN on the PC."
 
     private class UdpBlockedException : java.net.SocketException("this Wi-Fi doesn't carry UDP")
 
