@@ -13,6 +13,7 @@ import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureRequest
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
+import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.os.Build
 import android.os.Bundle
@@ -189,6 +190,37 @@ class CamStreamer(
             return Range(lower, if (front) 1f else maxOf(lower, minOf(zr.upper, 10f)))
         }
 
+        /**
+         * Low-end phones (2026-12-01): the order CamOS tries when the phone's video chip can't do what was asked.
+         * Keep the size and drop to 30 fps first, then smaller sizes at 30 (or less, if less was asked):
+         * 1080p60 -> 1080p30 -> 720p30 -> 480p30. The first entry is what was asked.
+         */
+        fun stepLadder(quality: Int, fps: Int): List<Pair<Int, Int>> {
+            val out = mutableListOf(quality to fps)
+            if (fps > 30) out += quality to 30
+            for (q in listOf(1080, 720, 480)) if (q < quality) out += q to minOf(fps, 30)
+            return out.distinct()
+        }
+
+        /** Manual focus really works on this lens: it can focus at all, and the camera lets an app set the distance
+         *  (MANUAL_SENSOR; the cheapest "LEGACY" cameras report a focus range but ignore a set distance). */
+        fun manualFocusOk(ch: CameraCharacteristics): Boolean = try {
+            val caps = ch.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES) ?: intArrayOf()
+            val af = ch.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES) ?: intArrayOf()
+            (ch.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f) > 0f &&
+                caps.contains(CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) &&
+                af.contains(CameraMetadata.CONTROL_AF_MODE_OFF)
+        } catch (_: Exception) { false }
+
+        /** "1080p at 60 fps" for the messages. */
+        fun stepName(quality: Int, fps: Int) = "${quality}p at $fps fps"
+
+        /** Android's own "this is a low-memory phone" flag (Android Go and most 1-2 GB phones). Background blur and
+         *  auto-framing are not offered there: they need memory the camera and video chip can't spare. */
+        fun lowRam(context: Context): Boolean = try {
+            (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isLowRamDevice
+        } catch (_: Exception) { false }
+
         fun autoBitrate(quality: Int, fps: Int): Int {
             val base = when (quality) { 480 -> 1_200_000; 1080 -> 5_000_000; else -> 3_000_000 }
             // Above 30 fps every picture gets as many bits as at 30 (owner, 2026-11-29: "60 fps looks like shit compared
@@ -305,6 +337,19 @@ class CamStreamer(
         }
     }
 
+    // ── Low-end phones (main session's review, owner-approved 2026-12-01) ──
+    /** The hardware H.264 encoder (null = Android's default). Some cheap phones' default is the software one
+     *  (OMX.google.* / c2.android.*): slow, hot and short of frames. Picked once. */
+    private val encoderInfo: MediaCodecInfo? by lazy { pickEncoder() }
+    /** Size + frame rate the video chip refused at start ("1920x1080@60"), kept while the app runs. */
+    private val refusedEnc = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    /** What the video chip can do in this stream (quality, fps) when CamOS had to step down; null = what was asked. */
+    @Volatile private var encCap: Pair<Int, Int>? = null
+    /** Background blur / auto-framing were switched off in this stream because the phone couldn't keep up. */
+    @Volatile private var extrasOff = false
+    private var slowExtrasSeconds = 0
+    private var lastDrawnFrames = 0
+
     // ── Quality research 2026-11-23, items A1–A5 (what is active, for the PC log) ──
     @Volatile private var encHigh = false
     @Volatile private var encIr = false
@@ -385,6 +430,32 @@ class CamStreamer(
      * mode: many phones (Xiaomi, MediaTek) offer "30 to 60" and then pick 30 indoors for more light. Their
      * high-speed video mode runs at a fixed 60/120, so switch to it if the camera has one.
      */
+    /**
+     * Low-end phones: background blur and auto-framing are the heaviest work CamOS does. If the picture engine can't
+     * keep the chosen frame rate with them on (busy most of each frame, or the vision step far too slow) for 5 seconds
+     * in a row, switch them off for this stream and tell the user. Only these Premium extras: the resolution, frame
+     * rate and bitrate the user chose are never touched here.
+     */
+    private fun extrasDoctor(secs: Double) {
+        val g = gl
+        val s = settings
+        val drawn = g?.drawnFrames ?: 0
+        val drawnFps = ((drawn - lastDrawnFrames) / secs).toFloat()
+        lastDrawnFrames = drawn
+        if (g == null || direct || extrasOff || !(s.blur || s.autoFrame)) { slowExtrasSeconds = 0; return }
+        val short = drawnFps < s.fps * 0.8f
+        val overloaded = g.busyShare > 0.85f || g.visionCostMs > 250f
+        slowExtrasSeconds = if (short && overloaded) slowExtrasSeconds + 1 else 0
+        if (slowExtrasSeconds < 5) return
+        val both = s.blur && s.autoFrame
+        val what = if (both) "Background blur and auto-framing" else if (s.blur) "Background blur" else "Auto-framing"
+        Log.i(TAG, "extras off: drawn ${drawnFps.roundToInt()} of ${s.fps} fps, busy ${"%.2f".format(g.busyShare)}, vision ${g.visionCostMs.roundToInt()} ms")
+        extrasOff = true
+        settings = allowed(settings)
+        applyFilters()
+        onState("extras-off", "$what made this phone too slow, so CamOS turned ${if (both) "them" else "it"} off. Your picture quality stays the same.", 0, 0)
+    }
+
     private fun fpsDoctor() {
         if (settings.fps < 60 || highSpeed || preferHighSpeed) { lowCamSeconds = 0; return }
         if (camFps !in 1..44) { lowCamSeconds = 0; return }
@@ -431,10 +502,14 @@ class CamStreamer(
     /** Start streaming with these settings. `portrait` = the picture shape decided by the activity. */
     fun start(ip: String, key: String, s: CamSettings, portrait: Boolean) {
         if (!running.compareAndSet(false, true)) return
-        settings = s
+        encCap = null
+        extrasOff = false
+        slowExtrasSeconds = 0
+        lastDrawnFrames = 0
+        settings = allowed(s)
         this.portrait = portrait
-        out = outputSize(s.quality, portrait)
-        bitrate = if (s.bitrateKbps > 0) s.bitrateKbps * 1000 else autoBitrate(s.quality, s.fps)
+        out = outputSize(settings.quality, portrait)
+        bitrate = if (s.bitrateKbps > 0) s.bitrateKbps * 1000 else autoBitrate(settings.quality, settings.fps)
         baseBitrate = bitrate
         heat = -1f
         headroomHist.clear(); tempHist.clear(); minutesLeft = -1f
@@ -469,6 +544,18 @@ class CamStreamer(
 
     fun isRunning() = running.get()
 
+    /** What this phone can really do for this stream: the step-down (encCap), and no blur / auto-framing on a
+     *  low-memory phone or once they were switched off for being too slow. Never raises anything. */
+    private fun allowed(s: CamSettings): CamSettings {
+        var r = s
+        encCap?.let { (q, f) -> r = r.copy(quality = minOf(r.quality, q), fps = minOf(r.fps, f)) }
+        if ((extrasOff || lowRam(context)) && (r.blur || r.autoFrame)) r = r.copy(blur = false, autoFrame = false)
+        return r
+    }
+
+    /** The frame rate this stream really runs at (after any step-down), for the page. */
+    val plannedFps: Int get() = settings.fps
+
     /** The app is visible again: if Android took the camera away while it was hidden, open it again. */
     /** Requests from the PC window (JSON). Set by the activity; called on the network thread. */
     @Volatile var onRemote: ((String) -> Unit)? = null
@@ -500,8 +587,9 @@ class CamStreamer(
 
     /** Change settings while live. Camera and filter settings apply at once; quality / frame rate / bitrate / shape
      *  need a new stream, so the UI only offers those before Start. */
-    fun update(s: CamSettings) {
+    fun update(asked: CamSettings) {
         val old = settings
+        val s = allowed(asked)
         settings = s
         applyFilters()
         val h = camHandler ?: return
@@ -812,7 +900,7 @@ class CamStreamer(
             // cable (127.0.0.1 can't carry UDP). The PC says no for a USB-tether cable too.
             val wantUdp = settings.udp && !udpBlocked && !java.net.InetAddress.getByName(ip).isLoopbackAddress
             // Direct 60 fps is decided once, before the camera starts (a reconnect keeps it).
-            if (camThread == null) planDirect()
+            if (camThread == null) { planDirect(); planEncoder() }
             val (hw, hh) = if (direct) directSize.width to directSize.height else out.width to out.height
             // Direct mode can't draw or shrink on the phone: the free plan asks the PC to stamp the watermark and fit
             // the camera's 1080p into the chosen (plan-allowed) size.
@@ -948,6 +1036,7 @@ class CamStreamer(
                     lastCamFrames = frames
                     sentFps = (sentFrames / secs).roundToInt()
                     fpsDoctor()
+                    extrasDoctor(secs)
                     heatWatch()
                     val t = android.os.SystemClock.elapsedRealtime()
                     if (t - lastStateResend >= 2000) { lastStateResend = t; lastUiState?.let { sendState(it) } }
@@ -962,6 +1051,8 @@ class CamStreamer(
     private val NO_ANSWER = "No answer. Open the latest OSapp Server, use the same Wi-Fi, and turn off any VPN on the PC."
 
     private class UdpBlockedException : java.net.SocketException("this Wi-Fi doesn't carry UDP")
+    /** The video chip refused even the plain settings (startEncoder). */
+    private class EncoderRefusedException(cause: Exception) : Exception(cause.message, cause)
 
     private fun fail(message: String) {
         if (!running.getAndSet(false)) return
@@ -1004,7 +1095,8 @@ class CamStreamer(
                 openCamera()
             } catch (e: Exception) {
                 Log.e(TAG, "camera start failed", e)
-                fail(if (e is MediaCodec.CodecException || e is IllegalArgumentException)
+                if (e is EncoderRefusedException && encoderRefused()) return@post
+                fail(if (e is EncoderRefusedException || e is MediaCodec.CodecException || e is IllegalArgumentException)
                     "This phone's video chip can't do ${out.width}×${out.height} at ${settings.fps} fps. Try a lower quality or frame rate."
                     else "Camera failed to start: ${e.message}")
             }
@@ -1124,8 +1216,100 @@ class CamStreamer(
             ?: sizes.maxByOrNull { it.width * it.height }
     }
 
+    /** Prefer a hardware H.264 encoder; Android lists codecs best-first, so keep that order. */
+    private fun pickEncoder(): MediaCodecInfo? = try {
+        val all = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { i ->
+            i.isEncoder && i.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_AVC, ignoreCase = true) }
+        }
+        fun soft(i: MediaCodecInfo) = if (Build.VERSION.SDK_INT >= 29) i.isSoftwareOnly || !i.isHardwareAccelerated
+            else i.name.startsWith("OMX.google.", true) || i.name.startsWith("c2.android.", true) || i.name.contains(".sw.", true)
+        all.firstOrNull { !soft(it) }.also { Log.i(TAG, "video encoder: ${it?.name ?: "Android's default"} (of ${all.joinToString { e -> e.name }})") }
+    } catch (e: Exception) { Log.w(TAG, "encoder list failed: ${e.message}"); null }
+
+    private fun createEncoder(): MediaCodec =
+        encoderInfo?.let { info -> try { MediaCodec.createByCodecName(info.name) } catch (_: Exception) { null } }
+            ?: MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+
+    private fun encoderFormat(size: Size, fps: Int, bitRate: Int) =
+        MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, size.width, size.height).apply {
+            setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+            setInteger(MediaFormat.KEY_BIT_RATE, bitRate)
+            setInteger(MediaFormat.KEY_FRAME_RATE, fps)
+            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
+        }
+
+    /**
+     * Low-end phones: before the PC is told the picture size, check that this phone's video chip can really make it.
+     * Each step of stepLadder is checked against what the chip says it can do (VideoCapabilities) and by setting the
+     * chip up once for real (some chips only refuse there). The first step that passes is used; the user is told
+     * plainly when it is lower than what they chose. Nothing is lowered on a phone that can do what was asked.
+     */
+    private fun planEncoder() {
+        val vc = try {
+            val info = encoderInfo ?: MediaCodecList(MediaCodecList.REGULAR_CODECS).let { list ->
+                val n = list.findEncoderForFormat(MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, 1280, 720))
+                list.codecInfos.firstOrNull { it.name == n }
+            }
+            info?.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)?.videoCapabilities
+        } catch (_: Exception) { null }
+        val asked = settings.quality to settings.fps
+        fun bitsFor(q: Int, f: Int) = if (settings.bitrateKbps > 0) settings.bitrateKbps * 1000 else autoBitrate(q, f)
+        fun works(size: Size, fps: Int, bits: Int): Boolean {
+            val key = "${size.width}x${size.height}@$fps"
+            if (key in refusedEnc) return false
+            if (vc != null) {
+                val sizeOk = try { vc.isSizeSupported(size.width, size.height) } catch (_: Exception) { true }
+                if (!sizeOk) { Log.i(TAG, "encoder: $key not supported (size)"); return false }
+                // The chip's own top speed for this size; clearly short of what we need = step down.
+                val top = try { vc.getSupportedFrameRatesFor(size.width, size.height).upper } catch (_: Exception) { Double.MAX_VALUE }
+                if (top < fps * 0.75) { Log.i(TAG, "encoder: $key too fast for this chip (max ${top.roundToInt()} fps)"); return false }
+            }
+            // Set it up once for real, with the plain settings startEncoder falls back to.
+            var c: MediaCodec? = null
+            return try {
+                c = createEncoder()
+                c.configure(encoderFormat(size, fps, bits), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                true
+            } catch (e: Exception) {
+                Log.i(TAG, "encoder: $key refused (${e.javaClass.simpleName}: ${e.message})"); refusedEnc += key; false
+            } finally { try { c?.release() } catch (_: Exception) {} }
+        }
+        // Direct 60 fps sends the camera's own size; if the chip can't, drop to the normal way first.
+        if (direct && !works(directSize, settings.fps, bitsFor(1080, settings.fps))) {
+            Log.i(TAG, "encoder can't take direct ${directSize.width}x${directSize.height}@${settings.fps}: normal mode")
+            direct = false
+        }
+        if (direct) return
+        val ladder = stepLadder(asked.first, asked.second)
+        val pick = ladder.firstOrNull { (q, f) -> works(outputSize(q, portrait), f, bitsFor(q, f)) } ?: ladder.last()
+        if (pick == asked) return
+        // Step down: everything that depends on size and speed follows.
+        encCap = pick
+        settings = allowed(settings)
+        out = outputSize(settings.quality, portrait)
+        bitrate = bitsFor(settings.quality, settings.fps)
+        baseBitrate = bitrate
+        curBitrate = bitrate
+        val msg = "This phone's video chip can't do ${stepName(asked.first, asked.second)}, so CamOS is sending ${stepName(pick.first, pick.second)}."
+        Log.i(TAG, msg)
+        onState("note", msg, 0, 0)
+    }
+
+    /** startEncoder failed although planEncoder passed: remember the refusal, and ask for a fresh stream (which plans
+     *  one step lower) if there is a lower step left. True = a restart was asked for. */
+    private fun encoderRefused(): Boolean {
+        val size = if (direct) directSize else out
+        refusedEnc += "${size.width}x${size.height}@${settings.fps}"
+        val lower = stepLadder(settings.quality, settings.fps).drop(1).any { (q, f) ->
+            val o = outputSize(q, portrait); "${o.width}x${o.height}@$f" !in refusedEnc
+        }
+        if (!lower && !direct) return false
+        onState("restart", "Trying a lower quality for this phone…", 0, 0)
+        return true
+    }
+
     private fun startEncoder() {
-        val c = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        val c = createEncoder()
         val cbr = try {
             c.codecInfo.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC).encoderCapabilities
                 .isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)
@@ -1190,9 +1374,14 @@ class CamStreamer(
             Log.w(TAG, "encoder refused High profile / intra refresh (${e.message}); plain settings")
             encHigh = false
             encIr = false
-            c.reset()
-            c.setCallback(encCallback, camHandler)
-            c.configure(format(false, false), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            try {
+                c.reset()
+                c.setCallback(encCallback, camHandler)
+                c.configure(format(false, false), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            } catch (e2: Exception) {
+                try { c.release() } catch (_: Exception) {}
+                throw EncoderRefusedException(e2)
+            }
         }
         encoderSurface = c.createInputSurface()
         c.start()
@@ -1465,7 +1654,7 @@ class CamStreamer(
             // Focus.
             val afModes = ch.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES) ?: intArrayOf()
             val minFocus = ch.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
-            if (st.focus == "manual" && minFocus > 0f) {
+            if (st.focus == "manual" && minFocus > 0f && manualFocusOk(ch)) {
                 b.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
                 b.set(CaptureRequest.LENS_FOCUS_DISTANCE, st.focusDistance.coerceIn(0f, 1f) * minFocus)
             } else if (afModes.contains(CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO)) {
@@ -1619,7 +1808,8 @@ object CameraCatalog {
                 .put("zoomMin", zr.lower.toDouble()).put("zoomMax", zr.upper.toDouble())
                 .put("evMin", ev.lower).put("evMax", ev.upper).put("evStep", evStep.toDouble())
                 .put("flash", ch.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true)
-                .put("manualFocus", (ch.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f) > 0f)
+                .put("manualFocus", CamStreamer.manualFocusOk(ch))
+                .put("fixedFocus", (ch.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f) <= 0f)
                 .put("stabilize", vs.contains(CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON) || ois.contains(CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON))
                 .put("fps", fpsList)
                 // 60 only through the fast mode = direct 60 fps (Premium; CamStreamer.planDirect).

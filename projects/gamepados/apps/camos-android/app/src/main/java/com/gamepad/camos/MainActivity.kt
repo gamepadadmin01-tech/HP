@@ -42,6 +42,10 @@ import com.google.zxing.qrcode.QRCodeReader
 import org.json.JSONObject
 import java.util.concurrent.Executors
 
+// When the WebView's process died (SystemClock ms), newest last. At FILE level on purpose: recreate() builds a new
+// MainActivity, so a counter inside it would reset every time and never stop a crash loop (onRenderProcessGone).
+private val renderGoneTimes = mutableListOf<Long>()
+
 /**
  * CamOS shell — the same pattern as GamepadOS: a native window that holds a WebView showing the React UI
  * (built from apps/controller-ui with `npm run build:camos`), plus a small bridge (`window.CamOSBridge`) the UI
@@ -91,6 +95,8 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var scanning = false
 
     private val page = Color.parseColor("#1A1210")
+    /** The WebView's process died (onRenderProcessGone): the WebView must not be touched any more. */
+    private var webGone = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -152,6 +158,22 @@ class MainActivity : AppCompatActivity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                     assets.shouldInterceptRequest(request.url)
+
+                // The WebView's own process was killed (Android does this when RAM is short, mostly on 2-3 GB phones).
+                // Without this, Android closes CamOS ("CamOS has stopped"). Same as GamepadOS (low-end review
+                // 2026-12-01): keep the app, drop the dead WebView, and rebuild the screen. recreate() runs onDestroy,
+                // which stops the stream, the camera and the streaming notification cleanly, so the new screen starts
+                // from the home page with nothing half-open. 3 deaths within a minute: stop retrying and close.
+                override fun onRenderProcessGone(view: WebView?, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    renderGoneTimes.removeAll { now - it > 60_000L }
+                    renderGoneTimes.add(now)
+                    android.util.Log.w("CamOS", "WebView process gone (crashed=${detail?.didCrash()}) #${renderGoneTimes.size}")
+                    webGone = true
+                    try { (view?.parent as? android.view.ViewGroup)?.removeView(view); view?.destroy() } catch (_: Exception) {}
+                    runOnUiThread { if (renderGoneTimes.size <= 3) recreate() else finish() }
+                    return true
+                }
             }
             addJavascriptInterface(Bridge(), "CamOSBridge")
             loadUrl("https://appassets.androidplatform.net/assets/dist/index.html")
@@ -178,6 +200,7 @@ class MainActivity : AppCompatActivity() {
                     if (saverHidden) js("window.camosOnPeek && window.camosOnPeek()") else setDim(false)
                     return
                 }
+                if (webGone) { isEnabled = false; onBackPressedDispatcher.onBackPressed(); isEnabled = true; return }
                 webView.evaluateJavascript("(window.camosBack && window.camosBack()) ? 'y' : 'n'") { r ->
                     if (r?.contains("y") != true) { isEnabled = false; onBackPressedDispatcher.onBackPressed(); isEnabled = true }
                 }
@@ -348,7 +371,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun js(script: String) {
-        runOnUiThread { webView.evaluateJavascript(script, null) }
+        runOnUiThread { if (!webGone) webView.evaluateJavascript(script, null) }
     }
 
     private fun hasCamera() =
@@ -394,7 +417,7 @@ class MainActivity : AppCompatActivity() {
             cameraView.visibility = View.INVISIBLE
             // Free rotation again once the camera is off (owner: the app turns normally before Start).
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_USER
-            webView.setBackgroundColor(page)
+            if (!webGone) webView.setBackgroundColor(page)
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             applySaver(0)
             setDim(false)
@@ -406,7 +429,7 @@ class MainActivity : AppCompatActivity() {
             orphanPreview = null
         }
         val json = JSONObject().put("state", state).put("message", message).put("fps", fps).put("kbps", kbps)
-            .put("front", streamer.facingFront).put("portrait", streamer.portrait).put("direct", streamer.direct).put("height", streamer.sentShortSide)
+            .put("front", streamer.facingFront).put("portrait", streamer.portrait).put("direct", streamer.direct).put("height", streamer.sentShortSide).put("planFps", streamer.plannedFps)
         // The temperature indicator (Thermo.kt): once a second while live.
         if (state == "live") Thermo.read(this, streamer.heatHeadroom).let { t ->
             if (!t.tempC.isNaN()) json.put("tempC", Math.round(t.tempC * 10) / 10.0)
@@ -499,7 +522,7 @@ class MainActivity : AppCompatActivity() {
         scanning = false
         try { qrProvider?.unbindAll() } catch (_: Exception) {}
         qrView.visibility = View.INVISIBLE
-        if (!streamer.isRunning()) webView.setBackgroundColor(page)
+        if (!streamer.isRunning() && !webGone) webView.setBackgroundColor(page)
     }
 
     @androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
@@ -589,6 +612,8 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun acknowledgeIfServerCredited(purchaseToken: String) { billingUsed = true; billing.acknowledge(purchaseToken) }
         /** Background blur's model (MediaPipe) exists for 64-bit phones only (16 KB page build, 0.10.26+). */
         @JavascriptInterface fun blurAvailable(): Boolean = Build.SUPPORTED_ABIS.contains("arm64-v8a")
+        /** Android's low-memory flag: background blur and auto-framing are not offered (CamStreamer.allowed). */
+        @JavascriptInterface fun lowRamPhone(): Boolean = CamStreamer.lowRam(this@MainActivity)
         /** Heat Manager phone savings (bit mask, see applySaver). */
         @JavascriptInterface fun previewSaver(mask: Int) = runOnUiThread { applySaver(mask) }
         /** Play a rewarded ad (Google's consent form first, where the law needs it). */

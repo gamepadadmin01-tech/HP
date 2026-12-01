@@ -78,6 +78,11 @@ class GlPipeline(private val appContext: android.content.Context, private val di
     private var previewTick = 0
     /** Pictures the camera has delivered so far (counted on the picture engine's thread). */
     @Volatile var camFrames = 0
+    /** Frames actually drawn for the video chip (after the frame-rate limit). The streamer compares this with the
+     *  chosen frame rate (CamStreamer.extrasDoctor, low-end phones 2026-12-01). */
+    @Volatile var drawnFrames = 0
+    /** How much of each frame's time the drawing takes, smoothed (1 = all of it: the engine can't keep up). */
+    @Volatile var busyShare = 0f; private set
     /** Premium: blur everything that isn't a person (strength 0…1 = how soft). */
     @Volatile var blur = false
     @Volatile var blurStrength = 0.6f
@@ -294,7 +299,10 @@ class GlPipeline(private val appContext: android.content.Context, private val di
                 if (watermark) drawMark(-hx, -hy, hx, hy, (outH * k).toInt())
                 EGL14.eglSwapBuffers(display, prevSurface)
             }
-            perf.report(System.nanoTime() - workStart, interval)
+            val work = System.nanoTime() - workStart
+            drawnFrames++
+            busyShare += ((work.toFloat() / interval) - busyShare) * 0.1f
+            perf.report(work, interval)
         } catch (e: Throwable) {
             Log.w(TAG, "frame failed", e)
         }
@@ -321,18 +329,18 @@ class GlPipeline(private val appContext: android.content.Context, private val di
         val sx = rx * k / outW
         val sy = ry * k / outH
         coverX = sx; coverY = sy
-        GLES20.glUniform3f(GLES20.glGetUniformLocation(camProg, "uCrop"), cropX, cropY, cropZ)
-        GLES20.glUniformMatrix2fv(GLES20.glGetUniformLocation(camProg, "uRot"), 1, false, floatArrayOf(c, s, -s, c), 0)
-        GLES20.glUniform2f(GLES20.glGetUniformLocation(camProg, "uScale"), sx, sy)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(camProg, "uFlipX"), if (mirrored) -1f else 1f)
-        GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(camProg, "uSt"), 1, false, stMatrix, 0)
-        GLES20.glUniform1i(GLES20.glGetUniformLocation(camProg, "uLook"), look)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(camProg, "uSmooth"), smooth)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(camProg, "uLift"), lowLight)
-        GLES20.glUniform2f(GLES20.glGetUniformLocation(camProg, "uTexel"), 1f / capW, 1f / capH)
+        GLES20.glUniform3f(uni(camProg, "uCrop"), cropX, cropY, cropZ)
+        GLES20.glUniformMatrix2fv(uni(camProg, "uRot"), 1, false, floatArrayOf(c, s, -s, c), 0)
+        GLES20.glUniform2f(uni(camProg, "uScale"), sx, sy)
+        GLES20.glUniform1f(uni(camProg, "uFlipX"), if (mirrored) -1f else 1f)
+        GLES20.glUniformMatrix4fv(uni(camProg, "uSt"), 1, false, stMatrix, 0)
+        GLES20.glUniform1i(uni(camProg, "uLook"), look)
+        GLES20.glUniform1f(uni(camProg, "uSmooth"), smooth)
+        GLES20.glUniform1f(uni(camProg, "uLift"), lowLight)
+        GLES20.glUniform2f(uni(camProg, "uTexel"), 1f / capW, 1f / capH)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTex)
-        GLES20.glUniform1i(GLES20.glGetUniformLocation(camProg, "uTex"), 0)
+        GLES20.glUniform1i(uni(camProg, "uTex"), 0)
         drawQuad(camProg)
     }
 
@@ -356,18 +364,27 @@ class GlPipeline(private val appContext: android.content.Context, private val di
 
     private fun blit(tex: Int, x0: Float, y0: Float, x1: Float, y1: Float, flipX: Boolean, flipY: Boolean, alpha: Float) {
         GLES20.glUseProgram(blitProg)
-        GLES20.glUniform4f(GLES20.glGetUniformLocation(blitProg, "uRect"), x0, y0, x1, y1)
-        GLES20.glUniform2f(GLES20.glGetUniformLocation(blitProg, "uFlip"), if (flipX) 1f else 0f, if (flipY) 1f else 0f)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(blitProg, "uAlpha"), alpha)
+        GLES20.glUniform4f(uni(blitProg, "uRect"), x0, y0, x1, y1)
+        GLES20.glUniform2f(uni(blitProg, "uFlip"), if (flipX) 1f else 0f, if (flipY) 1f else 0f)
+        GLES20.glUniform1f(uni(blitProg, "uAlpha"), alpha)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
-        GLES20.glUniform1i(GLES20.glGetUniformLocation(blitProg, "uTex"), 0)
+        GLES20.glUniform1i(uni(blitProg, "uTex"), 0)
         drawQuad(blitProg)
     }
 
+    // Uniform / attribute locations, looked up once per program instead of every frame (low-end review 2026-12-01:
+    // ~20 driver calls a frame for names that never change). Program ids are only valid in this pipeline's context.
+    private val uniCache = HashMap<Int, HashMap<String, Int>>()
+    private val attrCache = HashMap<Int, HashMap<String, Int>>()
+    private fun uni(prog: Int, name: String): Int =
+        uniCache.getOrPut(prog) { HashMap() }.getOrPut(name) { GLES20.glGetUniformLocation(prog, name) }
+    private fun attr(prog: Int, name: String): Int =
+        attrCache.getOrPut(prog) { HashMap() }.getOrPut(name) { GLES20.glGetAttribLocation(prog, name) }
+
     private fun drawQuad(prog: Int) {
-        val aPos = GLES20.glGetAttribLocation(prog, "aPos")
-        val aTex = GLES20.glGetAttribLocation(prog, "aTex")
+        val aPos = attr(prog, "aPos")
+        val aTex = attr(prog, "aTex")
         GLES20.glEnableVertexAttribArray(aPos)
         GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, quad)
         GLES20.glEnableVertexAttribArray(aTex)
@@ -468,8 +485,8 @@ class GlPipeline(private val appContext: android.content.Context, private val di
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, compFbo)
         GLES20.glViewport(0, 0, outW, outH)
         GLES20.glUseProgram(compProg)
-        GLES20.glUniform4f(GLES20.glGetUniformLocation(compProg, "uRect"), -1f, -1f, 1f, 1f)
-        GLES20.glUniform2f(GLES20.glGetUniformLocation(compProg, "uFlip"), 0f, 0f)
+        GLES20.glUniform4f(uni(compProg, "uRect"), -1f, -1f, 1f, 1f)
+        GLES20.glUniform2f(uni(compProg, "uFlip"), 0f, 0f)
         bindTex(compProg, "uSharp", 0, fboTex)
         bindTex(compProg, "uBlur", 1, blurATex)
         bindTex(compProg, "uMask", 2, maskTex)
@@ -483,9 +500,9 @@ class GlPipeline(private val appContext: android.content.Context, private val di
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, dst)
         GLES20.glViewport(0, 0, blurW, blurH)
         GLES20.glUseProgram(blurProg)
-        GLES20.glUniform4f(GLES20.glGetUniformLocation(blurProg, "uRect"), -1f, -1f, 1f, 1f)
-        GLES20.glUniform2f(GLES20.glGetUniformLocation(blurProg, "uFlip"), 0f, 0f)
-        GLES20.glUniform2f(GLES20.glGetUniformLocation(blurProg, "uStep"), dx, dy)
+        GLES20.glUniform4f(uni(blurProg, "uRect"), -1f, -1f, 1f, 1f)
+        GLES20.glUniform2f(uni(blurProg, "uFlip"), 0f, 0f)
+        GLES20.glUniform2f(uni(blurProg, "uStep"), dx, dy)
         bindTex(blurProg, "uTex", 0, src)
         drawQuad(blurProg)
     }
@@ -493,7 +510,7 @@ class GlPipeline(private val appContext: android.content.Context, private val di
     private fun bindTex(prog: Int, name: String, unit: Int, tex: Int) {
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + unit)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
-        GLES20.glUniform1i(GLES20.glGetUniformLocation(prog, name), unit)
+        GLES20.glUniform1i(uni(prog, name), unit)
     }
 
     /** An off-screen picture of w×h to draw into: (framebuffer, texture). */

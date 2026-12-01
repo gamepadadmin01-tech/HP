@@ -43,6 +43,8 @@ type Bridge = {
   previewSaver?(mask: number): void;
   /** False on 32-bit phones: background blur's model has no 32-bit version. */
   blurAvailable?(): boolean;
+  /** Android's low-memory flag: no background blur or auto-framing on this phone (low-end review 2026-12-01). */
+  lowRamPhone?(): boolean;
   /** "Watch an ad → 45 min HD" (AdMob). The answer arrives at window.camosOnAd. */
   showRewardedAd?(): void; preloadRewardedAd?(): void;
   adPrivacyOptionsRequired?(): boolean; showAdPrivacyOptions?(): void;
@@ -73,7 +75,7 @@ type LiveState = { state: "connecting" | "live"; message: string; fps: number; k
   minutesLeft?: number };
 type PcStatus = { status: "unknown" | "checking" | "ready" | "old" | "unreachable" | "badkey" | "busy" | "error"; message: string };
 type Lens = { id: string; front: boolean; label: string; zoomMin: number; zoomMax: number; evMin: number; evMax: number; evStep: number;
-  flash: boolean; manualFocus: boolean; stabilize: boolean; fps: number[];
+  flash: boolean; manualFocus: boolean; stabilize: boolean; fps: number[]; fixedFocus?: boolean;
   /** 60 fps only exists in the camera's fast (high-speed) mode, which skips the picture engine: filters pause while
    *  it runs; on the free plan the PC stamps the watermark (owner, 2026-11-23: every phone that can film 60 shows 60). */
   direct60?: boolean };
@@ -120,7 +122,13 @@ type PlanId = "camos_lifetime" | "camos_pack";
 const SITE_HOST = "gamepad.space";
 /** Background blur's person model (MediaPipe 0.10.26+, needed for Google Play's 16 KB page rule) ships for 64-bit
  *  phones only. Older phone sides don't say: assume yes. */
-const blurAvailable = (): boolean => { try { return bridge()?.blurAvailable?.() ?? true; } catch { return true; } };
+const lowRamPhone = (): boolean => { try { return bridge()?.lowRamPhone?.() ?? false; } catch { return false; } };
+const blurAvailable = (): boolean => { try { return !lowRamPhone() && (bridge()?.blurAvailable?.() ?? true); } catch { return true; } };
+/** Auto-framing runs face detection on every few frames: not on low-memory phones (the phone side refuses it too). */
+const autoFrameAvailable = (): boolean => !lowRamPhone();
+/** Why background blur can't be used here, in plain words. */
+const blurBlockedWhy = () => lowRamPhone() ? "This phone doesn't have enough memory for background blur." : "Background blur needs a 64-bit phone.";
+const AUTOFRAME_BLOCKED = "This phone doesn't have enough memory for auto-framing.";
 
 /** Lenses to show in the browser preview (the phone reports its real ones). */
 const PREVIEW_LENSES: Lens[] = [
@@ -270,7 +278,7 @@ export default function CamOSApp() {
     look: premium ? st.look : "none",
     smooth: premium ? st.smooth : 0,
     blur: premium && blurAvailable() ? st.blur : false,
-    autoFrame: premium ? st.autoFrame : false,
+    autoFrame: premium && autoFrameAvailable() ? st.autoFrame : false,
     lowLight: premium ? st.lowLight : false,
   });
 
@@ -410,7 +418,7 @@ export default function CamOSApp() {
     zoom: Math.min(Math.max(s.zoom, lens.zoomMin), lens.zoomMax), zoomMin: lens.zoomMin, zoomMax: lens.zoomMax,
     ev: s.ev, evMin: lens.evMin, evMax: lens.evMax, evStep: lens.evStep,
     look: premium ? s.look : "none", smooth: premium ? s.smooth : 0, lowLight: premium && s.lowLight,
-    blur: premium && s.blur, autoFrame: premium && s.autoFrame,
+    blur: premium && s.blur && blurAvailable(), autoFrame: premium && s.autoFrame && autoFrameAvailable(),
     torch: lens.flash && s.torch, premium, hd: hdAllowed, flash: lens.flash, otherLens: !!other,
     // The PC window's frame-rate row (2026-11-29): only rates this lens can film.
     fpsOptions: [15, 24, 30, 60].filter((f) => f <= 30 || lens.fps.includes(60)),
@@ -452,8 +460,8 @@ export default function CamOSApp() {
       else if (k === "look" && typeof v === "string" && premium && LOOKS.some((l) => l.value === v)) set({ look: v });
       else if (k === "smooth" && num !== null && premium) set({ smooth: Math.min(Math.max(num, 0), 1) });
       else if (k === "lowLight" && typeof v === "boolean" && premium) set({ lowLight: v });
-      else if (k === "blur" && typeof v === "boolean" && premium) set({ blur: v });
-      else if (k === "autoFrame" && typeof v === "boolean" && premium) set({ autoFrame: v });
+      else if (k === "blur" && typeof v === "boolean" && premium && blurAvailable()) set({ blur: v });
+      else if (k === "autoFrame" && typeof v === "boolean" && premium && autoFrameAvailable()) set({ autoFrame: v });
       else if (k === "quality" && (num === 480 || num === 720 || num === 1080) && (num !== 1080 || hdAllowed) && num !== effQuality)
         restartWith({ quality: num as Settings["quality"] }, `Switching to ${num}p…`);
       // Frame rate from the PC window (owner, 2026-11-29); 60 only where this lens films it.
@@ -563,6 +571,10 @@ export default function CamOSApp() {
         setRoute("dashboard"); return;
       }
       if (st.state === "error") { setScanning(false); setRoute((r) => (r === "live" ? "dashboard" : r)); showToast(st.message); return; }
+      // Low-end phones (2026-12-01): the phone stepped the size or frame rate down to what its video chip can do,
+      // or switched off blur / auto-framing because it couldn't keep up. Tell the user; the stream goes on.
+      if (st.state === "note") { showToast(st.message); return; }
+      if (st.state === "extras-off") { showToast(st.message); set({ blur: false, autoFrame: false }); return; }
       // Direct 60 fps can't switch lens on the fly: the phone asks for a fresh stream.
       if (st.state === "restart") { restartAfterStop.current = true; setLive((l) => ({ ...l, state: "connecting", message: st.message })); bridge()?.stop(); return; }
       if (st.state === "live" && st.direct && !toldDirect.current) { toldDirect.current = true; showToast("60 fps uses this phone's slow-motion camera mode: best in bright light. Indoors, 30 fps looks cleaner."); }
@@ -571,7 +583,7 @@ export default function CamOSApp() {
         tempC: st.tempC, heat: st.heat, charging: st.charging, minutesLeft: st.minutesLeft });
       if (st.state === "live" && st.fps > 0) {
         // Only when this stream really asked for 60 (a lens without 60, or 60 locked to Premium, streams 30 by design).
-        const asked60 = s.fps === 60 && lens.fps.includes(60);
+        const asked60 = s.fps === 60 && lens.fps.includes(60) && (st.planFps ?? 60) >= 60;
         lowFpsSeconds.current = asked60 && st.fps < 45 ? lowFpsSeconds.current + 1 : 0;
         if (lowFpsSeconds.current === 8 && !told60.current) {
           told60.current = true;
@@ -976,7 +988,7 @@ function TabSettings(p: DashProps) {
       <div className="calm-setting-detail"><h3>Focus</h3>
         <ChoiceBar label="Focus" value={lens.manualFocus ? s.focus : "auto"} onChoose={(v) => set({ focus: v })}
           choices={[{ value: "auto", label: "Auto", testId: "s-focus-auto" }, ...(lens.manualFocus ? [{ value: "manual" as const, label: "Manual", testId: "s-focus-manual" }] : [])]} />
-        {!lens.manualFocus && <p>This lens has fixed focus.</p>}
+        {!lens.manualFocus && <p>{lens.fixedFocus === false ? "This lens focuses by itself; it has no manual focus." : "This lens has fixed focus."}</p>}
       </div>
       <Collapse open={lens.manualFocus && s.focus === "manual"}>
         <CamRange label="Focus distance" min={0} max={100} value={Math.round(s.focusDistance * 100)} shown={s.focusDistance < 0.05 ? "Far" : s.focusDistance > 0.9 ? "Closest" : `${Math.round(s.focusDistance * 100)}%`}
@@ -1016,14 +1028,14 @@ function TabSettings(p: DashProps) {
       <CamRange label="Face smoothing" min={0} max={100} step={5} value={p.premium ? Math.round(s.smooth * 100) : 0} shown={!p.premium || s.smooth === 0 ? "Off" : `${Math.round(s.smooth * 100)}%`}
         detail="Softens skin, keeps eyes and outlines sharp." onChange={(v) => p.premium ? set({ smooth: v / 100 }) : lockedTap("Face smoothing")} testId="s-smooth" />
       <CalmSwitch label="Low-light boost" detail="Brightens a dark room. The camera may drop to 15 fps in the dark to gather more light." on={p.premium && s.lowLight} onChange={(v) => p.premium ? set({ lowLight: v }) : lockedTap("Low-light boost")} />
-      <CalmSwitch label="Background blur" detail={blurAvailable() ? "Blurs the room behind you and keeps you sharp. Works at 30 fps, and at 60 on phones with a normal 60 fps mode." : "Needs a 64-bit phone. This phone can't run it."}
-        on={p.premium && s.blur && blurAvailable()} onChange={(v) => !blurAvailable() ? p.showToast("Background blur needs a 64-bit phone.") : p.premium ? set({ blur: v }) : lockedTap("Background blur")} />
+      <CalmSwitch label="Background blur" detail={blurAvailable() ? "Blurs the room behind you and keeps you sharp. Works at 30 fps, and at 60 on phones with a normal 60 fps mode." : blurBlockedWhy()}
+        on={p.premium && s.blur && blurAvailable()} onChange={(v) => !blurAvailable() ? p.showToast(blurBlockedWhy()) : p.premium ? set({ blur: v }) : lockedTap("Background blur")} />
       <Collapse open={p.premium && s.blur}>
         <CamRange label="Blur strength" min={0} max={100} step={10} value={Math.round(s.blurStrength * 100)} shown={s.blurStrength < 0.35 ? "Light" : s.blurStrength > 0.7 ? "Strong" : "Medium"}
           onChange={(v) => set({ blurStrength: v / 100 })} testId="s-blur-strength" />
       </Collapse>
       <CalmSwitch label="Auto-framing" detail="Zooms in gently and keeps your face centred as you move. Zooms back out when you leave."
-        on={p.premium && s.autoFrame} onChange={(v) => p.premium ? set({ autoFrame: v }) : lockedTap("Auto-framing")} />
+        on={p.premium && s.autoFrame && autoFrameAvailable()} onChange={(v) => !autoFrameAvailable() ? p.showToast(AUTOFRAME_BLOCKED) : p.premium ? set({ autoFrame: v }) : lockedTap("Auto-framing")} />
       </>, p.premium ? "" : "camos-locked") },
     { id: "heat", title: "Heat", Icon: Thermometer, summary: `${HEAT_RULES.find((r) => r.value === s.heatRule)?.label ?? "Keep quality"} · ${[s.heatPreview, s.heatDim, s.heatHide].filter(Boolean).length} phone savings on`,
       body: () => <div className="space-y-2">
@@ -1279,12 +1291,12 @@ function LiveScreen({ live, s, set, lens, lenses, premium, hdAllowed, goPremium,
         </div>
         <CamRange label="Face smoothing" min={0} max={100} step={5} value={premium ? Math.round(s.smooth * 100) : 0} shown={!premium || s.smooth === 0 ? "Off" : `${Math.round(s.smooth * 100)}%`}
           onChange={(v) => premium ? set({ smooth: v / 100 }) : showToast("Face smoothing is part of Premium.")} testId="live-smooth" />
-        <CalmSwitch label="Background blur" on={premium && s.blur && blurAvailable()} onChange={(v) => !blurAvailable() ? showToast("Background blur needs a 64-bit phone.") : premium ? set({ blur: v }) : showToast("Background blur is part of Premium.")} />
+        <CalmSwitch label="Background blur" on={premium && s.blur && blurAvailable()} onChange={(v) => !blurAvailable() ? showToast(blurBlockedWhy()) : premium ? set({ blur: v }) : showToast("Background blur is part of Premium.")} />
         <div className="calm-setting-detail"><h3><Thermometer size={13} aria-hidden="true" /> When the phone gets hot</h3>
           <ChoiceBar label="When the phone gets hot" value={s.heatRule} onChoose={(v) => set({ heatRule: v as HeatRule })}
             choices={HEAT_RULES.map((r) => ({ value: r.value, label: r.label, testId: `live-heat-${r.value}` }))} />
         </div>
-        <CalmSwitch label="Auto-framing" on={premium && s.autoFrame} onChange={(v) => premium ? set({ autoFrame: v }) : showToast("Auto-framing is part of Premium.")} />
+        <CalmSwitch label="Auto-framing" on={premium && s.autoFrame && autoFrameAvailable()} onChange={(v) => !autoFrameAvailable() ? showToast(AUTOFRAME_BLOCKED) : premium ? set({ autoFrame: v }) : showToast("Auto-framing is part of Premium.")} />
         {!premium && <button className="calm-text-button camos-premium-link" onClick={goPremium}><Crown size={14} aria-hidden="true" />See Premium</button>}
       </motion.div>}
     </AnimatePresence>
