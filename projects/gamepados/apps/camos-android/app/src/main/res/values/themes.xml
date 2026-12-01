@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Same warm dark page colour as GamepadOS (#1A1210), so the launch never flashes white or black. -->
     <color name="camos_page">#1A1210</color>
     <color name="camos_accent">#FF6826</color>
@@ -7,6 +7,7 @@
         <item name="android:windowBackground">@color/camos_page</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <!-- Android 9+ (phones with a notch); older versions simply ignore it. -->
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="27">shortEdges</item>
     </style>
 </resources>

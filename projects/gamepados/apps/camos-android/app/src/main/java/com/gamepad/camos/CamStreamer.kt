@@ -126,10 +126,11 @@ class CamStreamer(
         const val TRY_MTK60 = false
 
         /** MediaTek's vendor keys for its 60 fps mode (null where the class refuses to make them). */
-        val HFPS_MODE: CaptureRequest.Key<Int>? = try {
+        // Making a vendor key by name needs Android 10 (CamOS runs from Android 7 since 2026-12-01).
+        val HFPS_MODE: CaptureRequest.Key<Int>? = if (Build.VERSION.SDK_INT < 29) null else try {
             CaptureRequest.Key("com.mediatek.streamingfeature.hfpsMode", Int::class.javaPrimitiveType!!)
         } catch (_: Throwable) { null }
-        val HFPS_MAX: CameraCharacteristics.Key<IntArray>? = try {
+        val HFPS_MAX: CameraCharacteristics.Key<IntArray>? = if (Build.VERSION.SDK_INT < 29) null else try {
             CameraCharacteristics.Key("com.mediatek.streamingfeature.availableHfpsMaxResolutions", IntArray::class.java)
         } catch (_: Throwable) { null }
 

@@ -164,6 +164,8 @@ class MainActivity : AppCompatActivity() {
                 // 2026-12-01): keep the app, drop the dead WebView, and rebuild the screen. recreate() runs onDestroy,
                 // which stops the stream, the camera and the streaming notification cleanly, so the new screen starts
                 // from the home page with nothing half-open. 3 deaths within a minute: stop retrying and close.
+                // Android 8+ only (before that the page runs inside the app itself and Android never calls this).
+                @androidx.annotation.RequiresApi(26)
                 override fun onRenderProcessGone(view: WebView?, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
                     val now = android.os.SystemClock.elapsedRealtime()
                     renderGoneTimes.removeAll { now - it > 60_000L }
