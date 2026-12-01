@@ -81,6 +81,8 @@ type Settings = {
   lowLight: boolean; look: string; smooth: number; autoDim: boolean;
   /** Face priority: exposure, focus and colour follow faces (where the camera has it). */
   faceExposure: boolean;
+  /** The phone maker's "video call" camera tuning (Android 13+). Off by default: it can soften detail. */
+  callTuning: boolean;
   /** Premium: background blur (strength 0…1) and auto-framing (CamStreamer / GlPipeline / Vision.kt). */
   blur: boolean; blurStrength: number; autoFrame: boolean;
   /** Smooth Wi-Fi mode: video over UDP like a video call (pc-server-rs/src/camera/udp.rs). The USB cable ignores it. */
@@ -91,8 +93,11 @@ type Settings = {
 const DEFAULTS: Settings = {
   // Owner, 2026-11-29: new installs start at 720p · 24 fps.
   quality: 720, fps: 24, bitrate: 0, shape: "auto", cameraId: "", front: false, zoom: 1, focus: "auto", focusDistance: 0,
-  stabilize: true, ev: 0, wb: "auto", antiband: "auto", nr: "normal", torch: false, mirror: true,
-  lowLight: false, look: "none", smooth: 0, autoDim: false, udp: true, faceExposure: true, blur: false, blurStrength: 0.6, autoFrame: false,
+  // The raw camera by default (owner, 2026-12-01: in a KYC call the verifier kept asking "is your camera blurred?").
+  // No stabilisation crop, no face-priority focus (it kept focus on the face while an ID card was held up), no call
+  // tuning, the camera's own noise reduction; every extra stays a switch in Settings.
+  stabilize: false, ev: 0, wb: "auto", antiband: "auto", nr: "normal", torch: false, mirror: true,
+  lowLight: false, look: "none", smooth: 0, autoDim: false, udp: true, faceExposure: false, callTuning: false, blur: false, blurStrength: 0.6, autoFrame: false,
   heatRule: "quality", heatPreview: true, heatDim: true, heatHide: true,
 };
 
@@ -163,6 +168,13 @@ export default function CamOSApp() {
   const [settingsPage, setSettingsPage] = useState<SettingsPage>("menu");
   const [pc, setPc] = useSaved<PC | null>("camos.pc", null);
   const [settings, setSettingsRaw] = useSaved<Settings>("camos.settings", DEFAULTS);
+  // Once per install (2026-12-01): phones that already had CamOS move to the raw camera too (only testers so far).
+  useEffect(() => {
+    if (store.get("camos.rawDefaults", false)) return;
+    store.set("camos.rawDefaults", true);
+    setSettingsRaw((old) => ({ ...DEFAULTS, ...old, stabilize: false, faceExposure: false, callTuning: false, nr: "normal",
+      look: "none", smooth: 0, lowLight: false, blur: false, autoFrame: false }));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const s: Settings = { ...DEFAULTS, ...settings };
   const set = (patch: Partial<Settings>) => setSettingsRaw((old) => ({ ...DEFAULTS, ...old, ...patch }));
   const [premiumTest, setPremiumTest] = useSaved<boolean>("camos.premiumTest", false);
@@ -955,13 +967,14 @@ function TabSettings(p: DashProps) {
         <CamRange label="Focus distance" min={0} max={100} value={Math.round(s.focusDistance * 100)} shown={s.focusDistance < 0.05 ? "Far" : s.focusDistance > 0.9 ? "Closest" : `${Math.round(s.focusDistance * 100)}%`}
           detail="Locks focus so it doesn't hunt when you move your hands." onChange={(v) => set({ focusDistance: v / 100 })} testId="s-focus-distance" />
       </Collapse>
-      {lens.stabilize && <CalmSwitch label="Stabilisation" detail="Smooths out shaky hands. Turn off if the picture looks slightly zoomed." on={s.stabilize} onChange={(v) => set({ stabilize: v })} />}
+      {lens.stabilize && <CalmSwitch label="Stabilisation" detail="Smooths out shaky hands, but crops the picture a little, so it is a touch softer. Off gives the sharpest picture." on={s.stabilize} onChange={(v) => set({ stabilize: v })} />}
+      <CalmSwitch label="Phone's video-call tuning" detail="Uses your phone maker's camera tuning for calls. Smoother on weak Wi-Fi, but on many phones a little softer. Off gives the camera's full detail." on={s.callTuning} onChange={(v) => set({ callTuning: v })} />
       {lens.flash && <CalmSwitch label="Flashlight" detail="Lights you up in a dark room. Back camera only." on={s.torch} onChange={(v) => set({ torch: v })} />}
       </>) },
     { id: "light", title: "Light & colour", Icon: Sun, tone: "yellow", summary: `Brightness ${fmtEv(s.ev, lens.evStep)} · ${wbName[s.wb] ?? "Auto"} white balance`,
       body: () => panel(<>
       {lens.evMax > lens.evMin && <CamRange label="Brightness" min={lens.evMin} max={lens.evMax} value={s.ev} shown={fmtEv(s.ev, lens.evStep)} onChange={(v) => set({ ev: v })} testId="s-ev" />}
-      <CalmSwitch label="Light my face" detail="The camera sets brightness and focus for your face, so you aren't dark in front of a bright window." on={s.faceExposure} onChange={(v) => set({ faceExposure: v })} />
+      <CalmSwitch label="Light my face" detail="The camera sets brightness and focus for your face, so you aren't dark in front of a bright window. Keep it off when you show documents (KYC): focus then follows what you hold up." on={s.faceExposure} onChange={(v) => set({ faceExposure: v })} />
       <div className="calm-setting-detail"><h3>White balance</h3>
         <ChoiceBar label="White balance" value={s.wb} onChoose={(v) => set({ wb: v })}
           choices={[{ value: "auto", label: "Auto" }, { value: "daylight", label: "Sunny" }, { value: "cloudy", label: "Cloudy" }, { value: "incandescent", label: "Bulb" }, { value: "fluorescent", label: "Tube light" }].map((c) => ({ ...c, testId: `s-wb-${c.value}` }))} />

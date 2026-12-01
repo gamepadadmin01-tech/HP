@@ -49,7 +49,7 @@ data class CamSettings(
     val zoom: Float = 1f,
     val focus: String = "auto",      // auto / manual
     val focusDistance: Float = 0f,   // manual focus: 0 = far … 1 = closest the lens can do
-    val stabilize: Boolean = true,
+    val stabilize: Boolean = false,  // raw camera by default (2026-12-01): no stabilisation crop
     val ev: Int = 0,                 // brightness, in the camera's own exposure steps
     val wb: String = "auto",         // auto / daylight / cloudy / incandescent / fluorescent
     val antiband: String = "auto",   // auto / 50 / 60 / off
@@ -61,7 +61,9 @@ data class CamSettings(
     val torch: Boolean = false,
     val mirror: Boolean = true,
     val udp: Boolean = true,         // smooth Wi-Fi mode (UdpLink.kt); the USB cable always uses TCP
-    val faceExposure: Boolean = true, // face priority: exposure/focus/colour follow faces (where the camera has it)
+    val faceExposure: Boolean = false, // face priority: exposure/focus/colour follow faces (where the camera has it)
+    /** The phone maker's "video call" stream tuning (Android 13+); off by default (2026-12-01: it can soften detail). */
+    val callTuning: Boolean = false,
     val blur: Boolean = false,       // Premium: background blur (Vision.kt + GlPipeline)
     val blurStrength: Float = 0.6f,  // 0 = light … 1 = strong
     val autoFrame: Boolean = false,  // Premium: keep the face framed with a gentle zoom
@@ -76,12 +78,12 @@ data class CamSettings(
                 quality = o.optInt("quality", 720), fps = o.optInt("fps", 30), bitrateKbps = o.optInt("bitrate", 0),
                 shape = o.optString("shape", "auto"), cameraId = o.optString("cameraId", ""), front = o.optBoolean("front", false),
                 zoom = o.optDouble("zoom", 1.0).toFloat(), focus = o.optString("focus", "auto"),
-                focusDistance = o.optDouble("focusDistance", 0.0).toFloat(), stabilize = o.optBoolean("stabilize", true),
+                focusDistance = o.optDouble("focusDistance", 0.0).toFloat(), stabilize = o.optBoolean("stabilize", false),
                 ev = o.optInt("ev", 0), wb = o.optString("wb", "auto"), antiband = o.optString("antiband", "auto"),
                 nr = o.optString("nr", "normal"), lowLight = o.optBoolean("lowLight", false), look = o.optString("look", "none"),
                 smooth = o.optDouble("smooth", 0.0).toFloat(), watermark = o.optBoolean("watermark", true),
                 torch = o.optBoolean("torch", false), mirror = o.optBoolean("mirror", true),
-                udp = o.optBoolean("udp", true), faceExposure = o.optBoolean("faceExposure", true),
+                udp = o.optBoolean("udp", true), faceExposure = o.optBoolean("faceExposure", false), callTuning = o.optBoolean("callTuning", false),
                 blur = o.optBoolean("blur", false), blurStrength = o.optDouble("blurStrength", 0.6).toFloat(),
                 autoFrame = o.optBoolean("autoFrame", false),
                 heatRule = o.optString("heatRule", "quality"),
@@ -1369,7 +1371,7 @@ class CamStreamer(
         // picks the phone maker's call tuning and sensor mode (also kinder on battery). Only where the camera lists it.
         videoCallTuning = false
         val useCases = if (Build.VERSION.SDK_INT >= 33) chars?.get(CameraCharacteristics.SCALER_AVAILABLE_STREAM_USE_CASES) else null
-        if (!highSpeed && !hfps && !videoCallRefused && Build.VERSION.SDK_INT >= 33 &&
+        if (settings.callTuning && !highSpeed && !hfps && !videoCallRefused && Build.VERSION.SDK_INT >= 33 &&
             useCases?.contains(CameraMetadata.SCALER_AVAILABLE_STREAM_USE_CASES_VIDEO_CALL.toLong()) == true) {
             try {
                 val oc = android.hardware.camera2.params.OutputConfiguration(target).apply {
@@ -1480,9 +1482,10 @@ class CamStreamer(
                 b.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
                     if (eisOn) CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON else CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_OFF)
             val ois = ch.get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION) ?: intArrayOf()
-            if (ois.contains(CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON))
-                b.set(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
-                    if (st.stabilize) CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON else CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF)
+            // Optical stabilisation moves the lens itself (no crop, no softening): on with Stabilisation, otherwise left
+            // at the camera's own default instead of forced off.
+            if (st.stabilize && ois.contains(CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON))
+                b.set(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON)
 
             // Brightness.
             val evRange = ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE)
@@ -1508,12 +1511,13 @@ class CamStreamer(
             if ((ch.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_ANTIBANDING_MODES) ?: intArrayOf()).contains(ab)) b.set(CaptureRequest.CONTROL_AE_ANTIBANDING_MODE, ab)
 
             // Noise reduction.
+            // "normal" = whatever the camera itself uses for video (raw camera, 2026-12-01); only off / strong override it.
             val nr = when (st.nr) {
                 "off" -> CameraMetadata.NOISE_REDUCTION_MODE_OFF
                 "strong" -> CameraMetadata.NOISE_REDUCTION_MODE_HIGH_QUALITY
-                else -> CameraMetadata.NOISE_REDUCTION_MODE_FAST
+                else -> null
             }
-            if ((ch.get(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES) ?: intArrayOf()).contains(nr)) b.set(CaptureRequest.NOISE_REDUCTION_MODE, nr)
+            if (nr != null && (ch.get(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES) ?: intArrayOf()).contains(nr)) b.set(CaptureRequest.NOISE_REDUCTION_MODE, nr)
 
             // Flashlight (back camera only).
             val hasFlash = ch.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
