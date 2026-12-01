@@ -53,6 +53,9 @@ class GlPipeline(private val appContext: android.content.Context, private val di
 
     companion object {
         private const val TAG = "CamOS-GL"
+        /** The graphics chip's name ("Adreno (TM) 618", "Mali-G57", "PowerVR Rogue GE8320"), read once a pipeline
+         *  starts. Vision.kt uses it to decide where background blur may run (low-end review, 2026-12-01). */
+        @Volatile var gpuName: String = ""; private set
         /** The free-plan mark is deliberately faint (owner: "as transparent as possible"). */
         private const val MARK_ALPHA = 0.28f
         /** Auto-framing never zooms in more than this (digital zoom loses detail beyond ~2×). */
@@ -162,6 +165,7 @@ class GlPipeline(private val appContext: android.content.Context, private val di
                 encSurface = EGL14.eglCreateWindowSurface(display, config, encoder, intArrayOf(EGL14.EGL_NONE), 0)
                 check(encSurface != EGL14.EGL_NO_SURFACE) { "encoder surface" }
                 makeCurrent(encSurface)
+                if (gpuName.isEmpty()) gpuName = try { GLES20.glGetString(GLES20.GL_RENDERER) ?: "" } catch (_: Exception) { "" }
                 camProg = program(VS_CAM, FS_CAM)
                 blitProg = program(VS_BLIT, FS_BLIT)
                 oesTex = genTex(GLES11Ext.GL_TEXTURE_EXTERNAL_OES)

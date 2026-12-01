@@ -38,6 +38,21 @@ class Vision(private val context: Context) {
     companion object {
         private const val TAG = "CamOS-Vision"
         private const val MODEL = "models/selfie_segmenter.tflite"
+        private const val PREFS = "camos.vision"
+        /** Set just before blur first runs on the graphics chip, cleared after its first good mask. Still set at the
+         *  next start = the graphics chip killed the app (MediaPipe aborts natively; nothing can catch it). */
+        private const val KEY_TRYING = "gpuSegTrying"
+        private const val KEY_BAD = "gpuSegBad"
+
+        /**
+         * Background blur on the graphics chip only where MediaPipe's GPU path is known to work: Qualcomm Adreno and
+         * Arm Mali. Others (seen 2026-12-01 on a Lenovo Tab M10, PowerVR GE8320: MediaPipe aborted with "Format
+         * UNKNOWN" and CamOS closed) use the processor. Pure, unit-tested.
+         */
+        fun gpuAllowed(renderer: String): Boolean {
+            val r = renderer.lowercase()
+            return r.contains("adreno") || r.contains("mali")
+        }
     }
 
     /** A person mask: `w`×`h` bytes, 0 = background … 255 = person, top row first. */
@@ -103,8 +118,19 @@ class Vision(private val context: Context) {
                 .setOutputConfidenceMasks(true)
                 .setOutputCategoryMask(false)
                 .build())
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_TRYING, false)) {
+            // Last time the graphics chip took the app down mid-blur: processor from now on, on this phone.
+            prefs.edit().putBoolean(KEY_BAD, true).putBoolean(KEY_TRYING, false).apply()
+            Log.w(TAG, "blur crashed on the graphics chip last time; using the processor from now on")
+        }
+        val gpuOk = gpuAllowed(GlPipeline.gpuName) && !prefs.getBoolean(KEY_BAD, false)
         val seg = segmenter ?: try {
-            make(Delegate.GPU).also { segmenter = it; onGpu = true; Log.i(TAG, "person model ready (graphics chip)") }
+            if (!gpuOk) throw IllegalStateException("graphics chip not used for blur (${GlPipeline.gpuName.ifEmpty { "unknown" }})")
+            make(Delegate.GPU).also {
+                segmenter = it; onGpu = true; Log.i(TAG, "person model ready (graphics chip)")
+                prefs.edit().putBoolean(KEY_TRYING, true).commit()   // written before the first result, on purpose
+            }
         } catch (e: Throwable) {
             Log.w(TAG, "person model on the graphics chip refused (${e.message}); processor instead")
             try {
@@ -133,6 +159,7 @@ class Vision(private val context: Context) {
         prevMask = cur
         val bytes = ByteArray(n) { i -> (cur[i] * 255f).toInt().toByte() }
         mask = Mask(w, h, bytes, ++maskSeq)
+        if (onGpu && maskSeq == 3) prefs.edit().putBoolean(KEY_TRYING, false).apply()   // the graphics chip works here
         if (maskSeq <= 3) Log.i(TAG, "mask #$maskSeq ${w}x$h, middle value ${bytes[n / 2].toInt() and 0xff}")
     }
 
