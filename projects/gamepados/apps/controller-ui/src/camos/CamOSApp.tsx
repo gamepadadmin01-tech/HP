@@ -16,6 +16,9 @@ import { useAccount, type Account } from "./useAccount";
 import { verifyGoogle } from "../app/api/billing";
 import { getSession } from "../app/store/account";
 import { govern, startGov, saverMask, SAVER_BIT, type Gov, type HeatRule } from "./heat";
+import { NotificationsBell } from "../app/components/NotificationsBell";
+import type { NoticeAction } from "../app/store/notifications";
+import { useNotes } from "./useNotes";
 
 // ─── CamOS ──────────────────────────────────────────────────────────────────────────────────────────────────────
 // Phone as a webcam for Windows, built from GamepadOS's OWN pieces (shell, tabs, settings rows, plan cards, Connect
@@ -54,6 +57,8 @@ type Bridge = {
   cameraReport?(): string;
   find?(key: string, usbOnly: boolean): void;
   openTetherSettings?(): void;
+  /** Opens an https:// link in the phone's browser (notification buttons, 2026-12-01). */
+  openUrl?(url: string): void;
 };
 const bridge = (): Bridge | undefined => (window as any).CamOSBridge;
 
@@ -716,6 +721,7 @@ type DashProps = {
 
 function Dashboard(p: DashProps) {
   const reduced = useReducedMotion();
+  const notes = useNotes();
   const mainRef = useRef<HTMLElement>(null);
   const entered = useRef(false);
   useEffect(() => { entered.current = true; }, []);
@@ -732,6 +738,15 @@ function Dashboard(p: DashProps) {
       <span className="camos-brand" aria-label="CamOS"><Camera size={18} aria-hidden="true" />CamOS</span>
       <span aria-hidden="true" />
       <div className="calm-header-actions">
+        {/* The notifications list (2026-12-01): the portal's notifications ticked for CamOS. */}
+        <NotificationsBell notes={notes} brand="CamOS" prefix="camos" lang={navigator.language || "en"}
+          openLink={(url) => { if (/^https:\/\//.test(url)) try { bridge()?.openUrl?.(url); } catch { /* older phone side */ } }}
+          onAction={(a: NoticeAction) => {
+            if (a.kind === "plans") p.goPremium();
+            else if (a.kind === "connect") p.onConnect();
+            else if (a.kind === "signin") { p.setPage("account"); change("system"); }
+            else if (a.kind === "settings") { p.setPage("menu"); change("system"); }
+          }} />
         <button className="calm-account-shortcut" data-premium={p.premium} onClick={p.goPremium} aria-label="Premium"><Crown size={18} aria-hidden="true" /></button>
       </div>
     </header>

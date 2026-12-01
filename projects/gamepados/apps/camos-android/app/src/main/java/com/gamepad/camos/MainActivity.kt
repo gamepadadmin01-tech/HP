@@ -559,6 +559,14 @@ class MainActivity : AppCompatActivity() {
                 android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
             for (i in tries) { try { startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); break } catch (_: Exception) {} }
         }
+        /** A notification's link button (2026-12-01): https only, opened in the phone's browser. */
+        @JavascriptInterface fun openUrl(url: String) = runOnUiThread {
+            if (!url.startsWith("https://")) return@runOnUiThread
+            try {
+                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: Exception) { /* no browser */ }
+        }
         /** Every lens and what it can do, for the Settings screen. */
         @JavascriptInterface fun cameras(): String = try { CameraCatalog.describe(this@MainActivity) } catch (_: Exception) { "[]" }
         /** Plain-text report of what the cameras offer to apps (Settings → About → Camera report). */

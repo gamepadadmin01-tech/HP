@@ -1,0 +1,71 @@
+// The shared pop-up and its buttons, used by AppControl.tsx (free time, kill switch) and the notifications bell
+// (NotificationsBell.tsx, GamepadOS and CamOS). Moved out of AppControl.tsx on 2026-12-01 so CamOS can use them
+// without loading GamepadOS's ad and guest-time code.
+import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
+import { motion, AnimatePresence } from "framer-motion";
+import { SPRING, FADE, cardIn, backdropIn } from "../motion";
+
+const ACCENT = "var(--calm-accent)";
+const CARD_BG = "var(--calm-surface)";
+const CARD_LINE = "var(--calm-line)";
+const INK = "var(--calm-ink)";
+
+export function Sheet({ open, onClose, children, label, z = 2000 }: {
+  open: boolean; onClose?: () => void; children: React.ReactNode; label: string; z?: number;
+}) {
+  useEffect(() => {
+    if (!open || !onClose) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [open, onClose]);
+  if (typeof document === "undefined") return null;
+  // AnimatePresence stays mounted so the sheet can animate OUT as well as in (it used to vanish the
+  // instant `open` went false). Same fade + card motion as every other pop-up (../motion), and a
+  // plain darker scrim instead of a 14px backdrop blur, which repaints every frame it animates.
+  return createPortal(
+    <div className="gp-shell" style={{ background: "transparent" }}>
+      <AnimatePresence>
+        {open && (
+          <motion.div key="sheet" role="dialog" aria-modal="true" aria-label={label}
+            {...backdropIn} transition={FADE}
+            onClick={onClose ? (e) => { if (e.target === e.currentTarget) onClose(); } : undefined}
+            style={{
+              position: "fixed", inset: 0, zIndex: z, display: "flex", alignItems: "center", justifyContent: "center",
+              padding: "max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom))",
+              background: "rgba(0,0,0,0.68)",
+            }}>
+            <motion.div {...cardIn} transition={SPRING} style={{
+              width: "100%", maxWidth: 380, maxHeight: "100%", overflowY: "auto", borderRadius: 28, padding: "24px 24px 22px",
+              background: CARD_BG, border: "none", boxShadow: "0 24px 60px rgba(0,0,0,0.35)", color: INK,
+              fontFamily: "var(--calm-body)",
+            }}>
+              {children}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>,
+    document.body,
+  );
+}
+
+export function PrimaryButton({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => void; disabled?: boolean }) {
+  return <button onClick={onClick} disabled={disabled} style={{
+    display: "block", margin: "0 auto", minWidth: "60%", minHeight: 48, padding: "12px 28px", borderRadius: 999, border: "none", fontSize: 15, fontWeight: 500,
+    background: ACCENT, color: "var(--calm-on-accent)", opacity: disabled ? 0.5 : 1,
+  }}>{children}</button>;
+}
+
+export function QuietButton({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
+  return <button onClick={onClick} style={{
+    display: "block", margin: "8px auto 0", minWidth: "60%", minHeight: 48, padding: "12px 28px", borderRadius: 999, fontSize: 15, fontWeight: 500,
+    background: "transparent", color: INK, border: `1px solid ${CARD_LINE}`,
+  }}>{children}</button>;
+}
+
+export function SheetIcon({ children, tint = "var(--calm-tint)", color = ACCENT }: { children: React.ReactNode; tint?: string; color?: string }) {
+  void tint;   // the flat look has no tinted square behind the icon (2026-11-08); the colour stays
+  return <div style={{ display: "grid", placeItems: "center", color, marginBottom: 12 }}>{children}</div>;
+}

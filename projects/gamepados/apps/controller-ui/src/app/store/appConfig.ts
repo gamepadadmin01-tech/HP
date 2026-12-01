@@ -8,6 +8,8 @@
 //   * guest    — the signed-out time rules: one-time minutes, minutes per ad, the cap
 //                under which an ad is offered, and the free-time button's numbers.
 //   * notice   — one message for every player (the line at the top of Home).
+//   * notifications — the list behind the bell (2.2, owner 2026-12-01): several at once, pinned or clearable
+//                (store/notifications.ts). Older builds read only `notice`.
 //   * kill     — this exact build (channel + versionCode) has been switched off:
 //                a full-screen lock sends the player to their store to update.
 //
@@ -19,6 +21,7 @@
 import { API_ORIGIN } from "../api/account";
 import { getInstallId } from "../feedback";
 import { adNetwork, canSwitchAdNetwork, getAppInfo, nativeSetAdNetwork, nativeSetGuestRules } from "../platform/native";
+import { noticeAction, noticeTranslations, sanitizeNotes, type AppNote, type NoticeAction } from "./notifications";
 
 export type FreeTimeConfig = {
   enabled: boolean;
@@ -29,16 +32,17 @@ export type FreeTimeConfig = {
   body: string;
 };
 
-/** Where the notification's optional button goes (set in the portal's App control, 2026-11-08). */
-export type NoticeActionKind = "link" | "plans" | "connect" | "settings" | "signin" | "layout";
-export type NoticeAction = { kind: NoticeActionKind; label: string; url?: string };
-const NOTICE_KINDS: NoticeActionKind[] = ["link", "plans", "connect", "settings", "signin", "layout"];
+/** Where the notification's optional button goes (set in the portal's App control, 2026-11-08). The types and
+ *  their checks live in store/notifications.ts since the list (2026-12-01); re-exported for older imports. */
+export type { NoticeAction, NoticeActionKind, AppNote } from "./notifications";
 
 export type AppConfig = {
   ads: { available: boolean; message: string; network: "" | "admob" | "unity" };
   guest: { welcomeSeconds: number; adRewardSeconds: number; adCapSeconds: number; freeTime: FreeTimeConfig };
   /** translations: the notice in other app languages (2.1; portal "Translate"), by language code. */
   notice: { id: string; text: string; action?: NoticeAction; translations?: Record<string, { text: string; label?: string }> } | null;
+  /** The notifications list (2.2): pinned first, then newest. */
+  notifications: AppNote[];
   kill: { message: string; storeUrl: string } | null;
 };
 
@@ -56,6 +60,7 @@ export const DEFAULT_CONFIG: AppConfig = {
     },
   },
   notice: null,
+  notifications: [],
   kill: null,
 };
 
@@ -69,32 +74,6 @@ const str = (v: unknown, max: number, fallback = "") =>
   typeof v === "string" ? v.trim().slice(0, max) : fallback;
 
 /** Anything missing or odd falls back to the built-in default; numbers are clamped. */
-/** The button, only if it is one we know; a link only if it is a plain https:// address (the server
- *  checks this too, this is the second lock). Anything else: no button, the text still shows. */
-function noticeAction(a: any): { action?: NoticeAction } {
-  if (!a || typeof a !== "object" || !NOTICE_KINDS.includes(a.kind)) return {};
-  const label = str(a.label, 30);
-  if (!label) return {};
-  if (a.kind !== "link") return { action: { kind: a.kind, label } };
-  const url = typeof a.url === "string" ? a.url.trim() : "";
-  try { if (new URL(url).protocol !== "https:") return {}; } catch { return {}; }
-  return { action: { kind: "link", label, url: url.slice(0, 400) } };
-}
-
-/** The notice in other languages (2.1): short plain strings per language code, anything else dropped. */
-function noticeTranslations(t: any): { translations?: Record<string, { text: string; label?: string }> } {
-  if (!t || typeof t !== "object" || Array.isArray(t)) return {};
-  const out: Record<string, { text: string; label?: string }> = {};
-  for (const [code, v] of Object.entries(t).slice(0, 30)) {
-    if (!/^[A-Za-z0-9-]{2,6}$/.test(code) || !v || typeof v !== "object") continue;
-    const text = str((v as any).text, 800);
-    if (!text) continue;
-    const label = str((v as any).label, 30);
-    out[code] = label ? { text, label } : { text };
-  }
-  return Object.keys(out).length ? { translations: out } : {};
-}
-
 function sanitize(raw: any): AppConfig {
   const d = DEFAULT_CONFIG;
   const g = raw?.guest ?? {};
@@ -124,6 +103,7 @@ function sanitize(raw: any): AppConfig {
     notice: n && typeof n.text === "string" && n.text.trim()
       ? { id: str(n.id, 32) || "notice", text: str(n.text, 800), ...noticeAction(n.action), ...noticeTranslations(n.translations) }
       : null,
+    notifications: sanitizeNotes(raw?.notifications),
     kill: k && k.killed === true && typeof k.storeUrl === "string" && /^https:\/\//.test(k.storeUrl)
       ? { message: str(k.message, 600) || "This version is no longer supported. Please update to keep playing.", storeUrl: k.storeUrl }
       : null,

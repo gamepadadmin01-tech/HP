@@ -8,11 +8,11 @@
 // Everything that pops up is a Sheet: rendered into <body> (so it sits above the controller
 // and any transformed container), frosted see-through backdrop, one card in the middle.
 
-import React, { useEffect, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { SPRING, FADE, cardIn, backdropIn } from "../motion";
-import { AlertTriangle, Bell, Gift, Loader2, RefreshCw, X } from "lucide-react";
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { AlertTriangle, Gift, Loader2, RefreshCw } from "lucide-react";
+import { Sheet, PrimaryButton, QuietButton, SheetIcon } from "./SheetParts";
+import { NotificationsBell } from "./NotificationsBell";
+import type { AppNote } from "../store/notifications";
 import { API_ORIGIN } from "../api/account";
 import { getAppConfig, minutesShort, minutesText, onAppConfigChange, refreshAppConfig, type NoticeAction } from "../store/appConfig";
 import { getSession, onSessionChange } from "../store/account";
@@ -21,7 +21,7 @@ import { announceExtraTime } from "../store/rewardedAd";
 import { requestSignIn } from "../store/navIntent";
 import { adNetwork, getAppInfo, nativeCreditGuestFreeTime, openUrl } from "../platform/native";
 import { getInstallId } from "../feedback";
-import { KEYS, readString, writeString } from "../store/storage";
+import { KEYS, readString } from "../store/storage";
 import { useLang } from "../i18n";
 
 // Theme tokens (styles/calm-shell.css). Sheets render into <body>, so Sheet wraps them in a
@@ -38,67 +38,6 @@ const SOFT = "var(--calm-muted)";
 const useConfig = () => useSyncExternalStore(onAppConfigChange, getAppConfig, getAppConfig);
 const useSession = () => useSyncExternalStore(onSessionChange, getSession, getSession);
 
-
-// ── The shared pop-up ───────────────────────────────────────────────────────
-
-function Sheet({ open, onClose, children, label, z = 2000 }: {
-  open: boolean; onClose?: () => void; children: React.ReactNode; label: string; z?: number;
-}) {
-  useEffect(() => {
-    if (!open || !onClose) return;
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [open, onClose]);
-  if (typeof document === "undefined") return null;
-  // AnimatePresence stays mounted so the sheet can animate OUT as well as in (it used to vanish the
-  // instant `open` went false). Same fade + card motion as every other pop-up (../motion), and a
-  // plain darker scrim instead of a 14px backdrop blur, which repaints every frame it animates.
-  return createPortal(
-    <div className="gp-shell" style={{ background: "transparent" }}>
-      <AnimatePresence>
-        {open && (
-          <motion.div key="sheet" role="dialog" aria-modal="true" aria-label={label}
-            {...backdropIn} transition={FADE}
-            onClick={onClose ? (e) => { if (e.target === e.currentTarget) onClose(); } : undefined}
-            style={{
-              position: "fixed", inset: 0, zIndex: z, display: "flex", alignItems: "center", justifyContent: "center",
-              padding: "max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom))",
-              background: "rgba(0,0,0,0.68)",
-            }}>
-            <motion.div {...cardIn} transition={SPRING} style={{
-              width: "100%", maxWidth: 380, maxHeight: "100%", overflowY: "auto", borderRadius: 28, padding: "24px 24px 22px",
-              background: CARD_BG, border: "none", boxShadow: "0 24px 60px rgba(0,0,0,0.35)", color: INK,
-              fontFamily: "var(--calm-body)",
-            }}>
-              {children}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>,
-    document.body,
-  );
-}
-
-function PrimaryButton({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => void; disabled?: boolean }) {
-  return <button onClick={onClick} disabled={disabled} style={{
-    display: "block", margin: "0 auto", minWidth: "60%", minHeight: 48, padding: "12px 28px", borderRadius: 999, border: "none", fontSize: 15, fontWeight: 500,
-    background: ACCENT, color: "var(--calm-on-accent)", opacity: disabled ? 0.5 : 1,
-  }}>{children}</button>;
-}
-
-function QuietButton({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
-  return <button onClick={onClick} style={{
-    display: "block", margin: "8px auto 0", minWidth: "60%", minHeight: 48, padding: "12px 28px", borderRadius: 999, fontSize: 15, fontWeight: 500,
-    background: "transparent", color: INK, border: `1px solid ${CARD_LINE}`,
-  }}>{children}</button>;
-}
-
-function SheetIcon({ children, tint = "var(--calm-tint)", color = ACCENT }: { children: React.ReactNode; tint?: string; color?: string }) {
-  void tint;   // the flat look has no tinted square behind the icon (2026-11-08); the colour stays
-  return <div style={{ display: "grid", placeItems: "center", color, marginBottom: 12 }}>{children}</div>;
-}
 
 // ── Plans screens: why ads are off ──────────────────────────────────────────
 
@@ -231,55 +170,22 @@ export function FreeTimeButton({ onSignIn }: { onSignIn?: () => void }) {
 
 // ── The notification bell in the top bar (2026-11-08) ──────────────────────
 // Sits beside the account button, the same size. A dot shows while there is a notification the player
-// has not opened; tapping opens it (the same sheet as the old notice line on Home). The portal may add
-// ONE button to it (store/appConfig.ts NoticeAction): the dashboard decides what each destination does.
+// has not opened; tapping opens it. Since 2.2 (2026-12-01) it is a list (NotificationsBell.tsx, shared with
+// CamOS): pinned ones stay, the others the player can clear. Each may have ONE button (NoticeAction): the
+// dashboard decides what each destination does.
 
 export function NoticeBell({ onAction }: { onAction: (action: NoticeAction) => void }) {
   const cfg = useConfig();
   const { lang } = useLang();
-  const [open, setOpen] = useState(false);
-  const [seen, setSeen] = useState(() => readString(KEYS.noticeSeen, ""));
-  // The notice in the app's language when the portal sent one (2.1), else the English the owner typed.
-  const tr = cfg.notice?.translations?.[lang];
-  const notice = cfg.notice && tr
-    ? { ...cfg.notice, text: tr.text, ...(cfg.notice.action ? { action: { ...cfg.notice.action, label: tr.label || cfg.notice.action.label } } : {}) }
-    : cfg.notice;
-  const unread = !!notice && notice.id !== seen;
-  const show = () => {
-    setOpen(true);
-    if (notice) { writeString(KEYS.noticeSeen, notice.id); setSeen(notice.id); }
-  };
-  const act = (a: NoticeAction) => {
-    setOpen(false);
-    if (a.kind === "link" && a.url) openUrl(a.url);
-    else onAction(a);
-  };
-  return <>
-    <button type="button" data-testid="notice-bell" className="calm-notice-bell" onClick={show}
-      aria-label={unread ? "Notifications, 1 new" : "Notifications"}>
-      <Bell size={18} aria-hidden="true" />
-      {unread && <span className="calm-notice-dot" aria-hidden="true" />}
-    </button>
-    <Sheet open={open} onClose={() => setOpen(false)} label="Notifications">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <SheetIcon><Bell size={22} /></SheetIcon>
-        <button aria-label="Close" onClick={() => setOpen(false)} style={{ background: "none", border: "none", color: SOFT, padding: 4 }}><X size={18} /></button>
-      </div>
-      {notice ? <>
-        <div style={{ fontSize: 14, fontWeight: 600, color: ACCENT, marginBottom: 6 }}>From GamepadOS</div>
-        <p data-testid="notice-text" style={{ fontSize: 15, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{notice.text}</p>
-        <div style={{ marginTop: 18 }}>
-          {notice.action
-            ? <><PrimaryButton onClick={() => act(notice.action!)}>{notice.action.label}</PrimaryButton><QuietButton onClick={() => setOpen(false)}>Got it</QuietButton></>
-            : <PrimaryButton onClick={() => setOpen(false)}>Got it</PrimaryButton>}
-        </div>
-      </> : <>
-        <div style={{ fontSize: 14, fontWeight: 600, color: ACCENT, marginBottom: 6 }}>Notifications</div>
-        <p style={{ fontSize: 15, lineHeight: 1.6, color: MUTED }}>Nothing new right now. News from GamepadOS will show up here.</p>
-        <div style={{ marginTop: 18 }}><PrimaryButton onClick={() => setOpen(false)}>Got it</PrimaryButton></div>
-      </>}
-    </Sheet>
-  </>;
+  // 2.2 (2026-12-01): the list (several at once, pinned or clearable). The single notice older builds read is
+  // shown too when it isn't already in the list (a notice set the old way); the one opened before 2.2 stays seen.
+  const notes = useMemo<AppNote[]>(() => {
+    const list = cfg.notifications;
+    const n = cfg.notice;
+    return n && !list.some((x) => x.id === n.id) ? [...list, { ...n, pinned: false }] : list;
+  }, [cfg.notifications, cfg.notice]);
+  const alsoSeen = useMemo(() => { const id = readString(KEYS.noticeSeen, ""); return id ? [id] : []; }, []);
+  return <NotificationsBell notes={notes} brand="GamepadOS" prefix="gp" lang={lang} onAction={onAction} openLink={openUrl} alsoSeen={alsoSeen} />;
 }
 
 // ── Kill switch: this build is switched off ─────────────────────────────────
