@@ -33,6 +33,10 @@ import com.google.zxing.qrcode.QRCodeReader
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
+// When the WebView's process died (SystemClock ms), newest last. At FILE level on purpose: recreate() builds a new
+// MainActivity, so a counter inside it would reset every time and never stop a crash loop (onRenderProcessGone).
+private val renderGoneTimes = mutableListOf<Long>()
+
 class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
 
     // Native JNI hooks
@@ -1517,6 +1521,24 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                     if (allowed) return false // let the WebView load it
                     // External link: open in the user's browser, keep it out of ours.
                     try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, u)) } catch (_: Exception) {}
+                    return true
+                }
+
+                // The WebView's own process was killed (Android does this when RAM is short, mostly on low-end phones
+                // with 2-3 GB, or while the app sits in the background). Without this handler Android closes the whole
+                // app ("GamepadOS has stopped"). Returning true keeps the app alive; we then rebuild the screen by
+                // recreating the activity. If it keeps dying (3 times within a minute) we stop retrying and close
+                // quietly instead of looping. Only phones on Android 8+ can hit this (before that the WebView runs
+                // inside the app's own process, and this method is never called). (2.1.2, low-end review 2026-12-01)
+                override fun onRenderProcessGone(
+                    view: android.webkit.WebView?,
+                    detail: android.webkit.RenderProcessGoneDetail?
+                ): Boolean {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    renderGoneTimes.removeAll { now - it > 60_000L }
+                    renderGoneTimes.add(now)
+                    android.util.Log.w("GamepadOS", "WebView process gone (crashed=${detail?.didCrash()}) #${renderGoneTimes.size}")
+                    runOnUiThread { if (renderGoneTimes.size <= 3) recreate() else finish() }
                     return true
                 }
 
