@@ -422,5 +422,6 @@
  "Optional. Each ad adds {n} minutes that never expire.": "वैकल्पिक। हर विज्ञापन से {n} मिनट जुड़ते हैं जो कभी ख़त्म नहीं होते।",
  "New password (8+ characters)": "नया पासवर्ड (8+ अक्षर)",
  "Vibration strength": "वाइब्रेशन की तीव्रता",
- "Rumble strength": "रंबल की तीव्रता"
+ "Rumble strength": "रंबल की तीव्रता",
+ "Rate GamepadOS": "GamepadOS को रेट करें"
 }

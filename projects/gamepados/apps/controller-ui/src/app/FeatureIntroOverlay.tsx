@@ -46,9 +46,11 @@ const SESSIONS_KEY = "intro2_sessions";   // real sessions that ended on the pla
 const NEXT_KEY = "intro2_next";           // ask again once the count reaches this
 const ASKS_KEY = "intro2_asks";           // how many times the prompt has been shown
 const LAST_KEY = "intro2_last";           // when it was last shown (ms since 1970)
-export const FIRST_SHOW_AT = 5;
+// 2026-12-01 (owner, after the ratings review): the first ask came after 5 sessions of 5+ minutes, which most
+// players never reach, so Play showed no rating at all. Now 3 sessions of 3+ minutes. Everything else is unchanged.
+export const FIRST_SHOW_AT = 3;
 export const REPEAT_INTERVAL = 15;
-export const MIN_SESSION_MS = 5 * 60 * 1000;
+export const MIN_SESSION_MS = 3 * 60 * 1000;
 export const MIN_GAP_MS = 3 * 24 * 60 * 60 * 1000;
 export const MAX_ASKS = 3;
 /** Ratings below this need a written reason (4 and 5 stay one tap). */

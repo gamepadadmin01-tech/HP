@@ -3136,6 +3136,8 @@ export default function App() {
   // once a rating is submitted, so it unmounts and disposes its resources.
   const [showIntro, setShowIntro] = useState(false);
   const [rated, setRated] = useState(() => introRated());
+  // Settings → "Rate GamepadOS" on the builds that use our own rating popup (the Play build opens its Play page instead).
+  useEffect(() => { const open = () => setShowIntro(true); window.addEventListener("gamepados:rate", open); return () => window.removeEventListener("gamepados:rate", open); }, []);
   // #4: if a prior session queued a rating while offline, sync it now / on reconnect.
   useEffect(() => { initFeedbackSync(); }, []);
   // Game rumble is saved since 2.1 (it reset to ON at every launch before) and backed up with the other settings.

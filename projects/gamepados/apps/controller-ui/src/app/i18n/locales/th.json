@@ -422,5 +422,6 @@
  "Optional. Each ad adds {n} minutes that never expire.": "ไม่บังคับ โฆษณาแต่ละครั้งเพิ่ม {n} นาทีที่ไม่มีวันหมดอายุ",
  "New password (8+ characters)": "รหัสผ่านใหม่ (8 ตัวอักษรขึ้นไป)",
  "Vibration strength": "ความแรงของการสั่น",
- "Rumble strength": "ความแรงของการสั่นในเกม"
+ "Rumble strength": "ความแรงของการสั่นในเกม",
+ "Rate GamepadOS": "ให้คะแนน GamepadOS"
 }

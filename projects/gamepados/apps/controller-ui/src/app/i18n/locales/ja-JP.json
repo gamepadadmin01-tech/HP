@@ -422,5 +422,6 @@
  "Optional. Each ad adds {n} minutes that never expire.": "任意です。広告 1 回ごとに、期限のない {n} 分が追加されます。",
  "New password (8+ characters)": "新しいパスワード(8 文字以上)",
  "Vibration strength": "振動の強さ",
- "Rumble strength": "ゲームの振動の強さ"
+ "Rumble strength": "ゲームの振動の強さ",
+ "Rate GamepadOS": "GamepadOS を評価する"
 }

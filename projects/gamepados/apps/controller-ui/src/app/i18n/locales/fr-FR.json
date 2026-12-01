@@ -422,5 +422,6 @@
  "Optional. Each ad adds {n} minutes that never expire.": "Facultatif. Chaque pub ajoute {n} minutes qui n'expirent jamais.",
  "New password (8+ characters)": "Nouveau mot de passe (8 caractères min.)",
  "Vibration strength": "Intensité des vibrations",
- "Rumble strength": "Intensité des vibrations du jeu"
+ "Rumble strength": "Intensité des vibrations du jeu",
+ "Rate GamepadOS": "Noter GamepadOS"
 }

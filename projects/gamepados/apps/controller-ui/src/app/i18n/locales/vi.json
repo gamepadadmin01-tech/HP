@@ -422,5 +422,6 @@
  "Optional. Each ad adds {n} minutes that never expire.": "Tùy chọn. Mỗi quảng cáo thêm {n} phút không bao giờ hết hạn.",
  "New password (8+ characters)": "Mật khẩu mới (từ 8 ký tự)",
  "Vibration strength": "Độ mạnh rung",
- "Rumble strength": "Độ mạnh rung trong game"
+ "Rumble strength": "Độ mạnh rung trong game",
+ "Rate GamepadOS": "Đánh giá GamepadOS"
 }

@@ -422,5 +422,6 @@
  "Optional. Each ad adds {n} minutes that never expire.": "За бажанням. Кожна реклама додає {n} хв, які не згорають.",
  "New password (8+ characters)": "Новий пароль (від 8 символів)",
  "Vibration strength": "Сила вібрації",
- "Rumble strength": "Сила вібрації в грі"
+ "Rumble strength": "Сила вібрації в грі",
+ "Rate GamepadOS": "Оцінити GamepadOS"
 }

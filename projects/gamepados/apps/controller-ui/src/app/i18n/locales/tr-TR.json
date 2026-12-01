@@ -422,5 +422,6 @@
  "Optional. Each ad adds {n} minutes that never expire.": "İsteğe bağlı. Her reklam süresi dolmayan {n} dakika ekler.",
  "New password (8+ characters)": "Yeni şifre (en az 8 karakter)",
  "Vibration strength": "Titreşim gücü",
- "Rumble strength": "Oyun titreşimi gücü"
+ "Rumble strength": "Oyun titreşimi gücü",
+ "Rate GamepadOS": "GamepadOS'u değerlendir"
 }

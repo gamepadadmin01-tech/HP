@@ -63,8 +63,8 @@ try {
       res.forcedSessions = Array.from({ length: 12 }, () => session(40, true)).some(Boolean);
       // a close with no open (should not happen) never counts
       res.closeWithoutOpen = P.recordSessionEnd(clock);
-      // real sessions: asks on the 5th, not before
-      const first = Array.from({ length: 5 }, () => session(20));
+      // real sessions: asks on the 3rd, not before (2.1.2: was the 5th)
+      const first = Array.from({ length: 3 }, () => session(20));
       res.firstFive = first;
       // right after an ask: nothing for a long while (needs 15 more sessions AND 3 days)
       res.nextFourteenSameDay = Array.from({ length: 14 }, () => session(20)).some(Boolean);
@@ -85,12 +85,12 @@ try {
       res.afterRating = session(20);
       return res;
     });
-    assert.deepEqual(r.constants, [5, 15, 3, 5, 3, 4, 5], "the pacing numbers are the agreed ones");
+    assert.deepEqual(r.constants, [3, 15, 3, 3, 3, 4, 5], "the pacing numbers are the agreed ones");
     assert.equal(r.openReturns, undefined, "opening the controller cannot trigger the prompt");
-    assert.equal(r.shortSessions, false, "a session under 5 minutes never counts");
+    assert.equal(r.shortSessions, false, "a session under 3 minutes never counts");
     assert.equal(r.forcedSessions, false, "being thrown out for running out of play time never asks");
     assert.equal(r.closeWithoutOpen, false);
-    assert.deepEqual(r.firstFive, [false, false, false, false, true], "the first ask comes on the 5th real session");
+    assert.deepEqual(r.firstFive, [false, false, true], "the first ask comes on the 3rd real session");
     assert.equal(r.nextFourteenSameDay, false, "no re-ask in the next 14 sessions");
     assert.equal(r.sixteenthButTooSoon, false, "15 more sessions are not enough without 3 days between asks");
     assert.equal(r.afterThreeDays, true, "15 sessions AND 3 days later: the second ask");

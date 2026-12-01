@@ -422,5 +422,6 @@
  "Optional. Each ad adds {n} minutes that never expire.": "선택 사항입니다. 광고 한 번마다 만료되지 않는 {n}분이 추가됩니다.",
  "New password (8+ characters)": "새 비밀번호(8자 이상)",
  "Vibration strength": "진동 세기",
- "Rumble strength": "게임 진동 세기"
+ "Rumble strength": "게임 진동 세기",
+ "Rate GamepadOS": "GamepadOS 평가하기"
 }

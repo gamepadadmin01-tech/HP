@@ -422,5 +422,6 @@
  "Optional. Each ad adds {n} minutes that never expire.": "Opsional. Tiap iklan menambah {n} menit yang tidak pernah kedaluwarsa.",
  "New password (8+ characters)": "Kata sandi baru (8+ karakter)",
  "Vibration strength": "Kekuatan getaran",
- "Rumble strength": "Kekuatan getaran game"
+ "Rumble strength": "Kekuatan getaran game",
+ "Rate GamepadOS": "Beri nilai GamepadOS"
 }

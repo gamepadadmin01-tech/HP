@@ -394,5 +394,6 @@
  "Optional. Each ad adds {n} minutes that never expire.",
  "New password (8+ characters)",
  "Vibration strength",
- "Rumble strength"
+ "Rumble strength",
+ "Rate GamepadOS"
 ]

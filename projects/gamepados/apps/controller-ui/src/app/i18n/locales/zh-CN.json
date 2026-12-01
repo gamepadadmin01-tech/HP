@@ -422,5 +422,6 @@
  "Optional. Each ad adds {n} minutes that never expire.": "可选。每看一次广告增加 {n} 分钟,永不过期。",
  "New password (8+ characters)": "新密码(至少 8 个字符)",
  "Vibration strength": "振动强度",
- "Rumble strength": "游戏震动强度"
+ "Rumble strength": "游戏震动强度",
+ "Rate GamepadOS": "为 GamepadOS 评分"
 }

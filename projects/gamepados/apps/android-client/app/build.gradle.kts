@@ -302,8 +302,14 @@ android {
         // 74 = 2.1.1 (2026-11-19): 2.1.0 plus: "Don't share" in Google's sign-in sheet stays in the app (it opened
         //      the browser), Wi-Fi hardware optional (Play warning), Spain-Spanish/Portugal-Portuguese text fixes,
         //      drop-downs close on a softer curve (closing More settings while scrolled down jumped).
-        versionCode = 74
-        versionName = "2.1.1"
+        //      Live on Google Play (2026-11-19).
+        // 75 = 2.1.2 (2026-12-01): vibration strength sliders (10 points under App vibration and Game rumble, default
+        //      point 7 = 20% above 2.1.1), the Settings "Test rumble" now at full strength (it asked for 1 of 255),
+        //      scheduled notifications at each player's local time (the app sends its time zone), the rating card
+        //      earlier (after 3 sessions of 3+ minutes, was 5 of 5+), a "Rate GamepadOS" row in Settings, Google
+        //      sign-in "Don't share" fix and Wi-Fi-optional manifest already in 2.1.1.
+        versionCode = 75
+        versionName = "2.1.2"
 
         // AdMob test IDs by default; the release build type swaps in the live ones (see top of file).
         buildConfigField("String", "ADMOB_REWARDED_ID", "\"$admobTestRewardedId\"")
