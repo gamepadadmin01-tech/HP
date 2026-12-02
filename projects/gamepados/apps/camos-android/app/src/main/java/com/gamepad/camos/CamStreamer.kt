@@ -61,6 +61,9 @@ data class CamSettings(
     val watermark: Boolean = true,
     val torch: Boolean = false,
     val mirror: Boolean = true,
+    /** Mirror the picture the PC gets (and records), left to right, any lens. Off by default: the true picture
+     *  (owner, 2026-12-02: "add mirror option so users can simply mirror the cam"). */
+    val flipOut: Boolean = false,
     val udp: Boolean = true,         // smooth Wi-Fi mode (UdpLink.kt); the USB cable always uses TCP
     val faceExposure: Boolean = false, // face priority: exposure/focus/colour follow faces (where the camera has it)
     /** The phone maker's "video call" stream tuning (Android 13+); off by default (2026-12-01: it can soften detail). */
@@ -83,7 +86,7 @@ data class CamSettings(
                 ev = o.optInt("ev", 0), wb = o.optString("wb", "auto"), antiband = o.optString("antiband", "auto"),
                 nr = o.optString("nr", "normal"), lowLight = o.optBoolean("lowLight", false), look = o.optString("look", "none"),
                 smooth = o.optDouble("smooth", 0.0).toFloat(), watermark = o.optBoolean("watermark", true),
-                torch = o.optBoolean("torch", false), mirror = o.optBoolean("mirror", true),
+                torch = o.optBoolean("torch", false), mirror = o.optBoolean("mirror", true), flipOut = o.optBoolean("flipOut", false),
                 udp = o.optBoolean("udp", true), faceExposure = o.optBoolean("faceExposure", false), callTuning = o.optBoolean("callTuning", false),
                 blur = o.optBoolean("blur", false), blurStrength = o.optDouble("blurStrength", 0.6).toFloat(),
                 autoFrame = o.optBoolean("autoFrame", false),
@@ -151,7 +154,7 @@ class CamStreamer(
         /** flags bit 0 = "check only" (is this PC ready? no video follows); bit 1 = "I can send the video over UDP". */
         /** bits 2-3 = quarter turns the PC applies to make the picture upright (direct 60 fps mode). */
         /** bit 5 = PC stamps the free-plan watermark; bits 6-7 = PC fits into 720p (1) / 480p (2). Direct mode only. */
-        fun buildHello(key: String, nonce: ByteArray, w: Int, h: Int, fps: Int, deviceName: String, checkOnly: Boolean = false, udp: Boolean = false, rotate: Int = 0, mark: Boolean = false, fit: Int = 0): ByteArray {
+        fun buildHello(key: String, nonce: ByteArray, w: Int, h: Int, fps: Int, deviceName: String, checkOnly: Boolean = false, udp: Boolean = false, rotate: Int = 0, mark: Boolean = false, fit: Int = 0, mirror: Boolean = false): ByteArray {
             val name = deviceName.toByteArray(Charsets.UTF_8).let { if (it.size > 40) it.copyOf(40) else it }
             val fixed = ByteArray(28)
             "CAMC".toByteArray(Charsets.US_ASCII).copyInto(fixed, 0)
@@ -160,7 +163,7 @@ class CamStreamer(
             fixed[7] = (h shr 8).toByte(); fixed[8] = h.toByte()
             fixed[9] = fps.toByte()
             fixed[10] = ((if (checkOnly) 1 else 0) or (if (udp) 2 else 0) or ((rotate and 3) shl 2) or
-                (if (mark) 32 else 0) or ((fit and 3) shl 6)).toByte()
+                (if (mirror) 16 else 0) or (if (mark) 32 else 0) or ((fit and 3) shl 6)).toByte()
             fixed[11] = name.size.toByte()
             tag(key, nonce, fixed, name).copyInto(fixed, 12)
             return fixed + name
@@ -599,6 +602,8 @@ class CamStreamer(
         // way (direct / high-speed / normal) and the video chip was set up for the old frame rate.
         val lensChange = s.front != old.front || s.cameraId != old.cameraId
         if (lensChange && (direct || s.fps != old.fps || s.fps >= 60)) { onState("restart", "Switching camera…", 0, 0); return }
+        // Direct 60 fps: the PC does the mirroring, and it learns that only when the stream starts.
+        if (direct && s.flipOut != old.flipOut) { onState("restart", "Mirroring the picture…", 0, 0); return }
         if (s.front != old.front || s.cameraId != old.cameraId) h.post { closeCameraOnly(); openCamera() }
         else h.post { repeat() }
     }
@@ -908,7 +913,9 @@ class CamStreamer(
             val shortSide = minOf(out.width, out.height)
             val fit = if (!direct) 0 else if (shortSide <= 480) 2 else if (shortSide < 1080) 1 else 0
             outStream.write(buildHello(key, hello.copyOfRange(5, 21), hw, hh, settings.fps, deviceName(), udp = wantUdp,
-                rotate = if (direct) directTurn else 0, mark = direct && settings.watermark, fit = fit))
+                rotate = if (direct) directTurn else 0, mark = direct && settings.watermark, fit = fit,
+                // Direct 60 fps has no picture engine: the PC mirrors the picture instead (proto.rs flags bit 4).
+                mirror = direct && settings.flipOut))
             outStream.flush()
             val ack = ByteArray(5)
             input.readFully(ack)
@@ -1113,6 +1120,7 @@ class CamStreamer(
         g.lowLight = if (s.lowLight) 0.7f else 0f
         g.watermark = s.watermark
         g.mirrorPreview = s.mirror
+        g.flipOut = s.flipOut
         g.fpsLimit = s.fps
         g.previewHalf = saverHalf; g.previewOff = saverOff
         g.blur = s.blur

@@ -85,6 +85,8 @@ type Settings = {
   quality: 480 | 720 | 1080; fps: 15 | 24 | 30 | 60; bitrate: number; shape: "auto" | "landscape" | "portrait";
   cameraId: string; front: boolean; zoom: number; focus: "auto" | "manual"; focusDistance: number; stabilize: boolean;
   ev: number; wb: string; antiband: string; nr: string; torch: boolean; mirror: boolean;
+  /** Mirror the picture the PC gets and records (2026-12-02). Off = the true picture. */
+  flipOut: boolean;
   lowLight: boolean; look: string; smooth: number; autoDim: boolean;
   /** Face priority: exposure, focus and colour follow faces (where the camera has it). */
   faceExposure: boolean;
@@ -103,7 +105,7 @@ const DEFAULTS: Settings = {
   // The raw camera by default (owner, 2026-12-01: in a KYC call the verifier kept asking "is your camera blurred?").
   // No stabilisation crop, no face-priority focus (it kept focus on the face while an ID card was held up), no call
   // tuning, the camera's own noise reduction; every extra stays a switch in Settings.
-  stabilize: false, ev: 0, wb: "auto", antiband: "auto", nr: "normal", torch: false, mirror: true,
+  stabilize: false, ev: 0, wb: "auto", antiband: "auto", nr: "normal", torch: false, mirror: true, flipOut: false,
   lowLight: false, look: "none", smooth: 0, autoDim: false, udp: true, faceExposure: false, callTuning: false, blur: false, blurStrength: 0.6, autoFrame: false,
   heatRule: "quality", heatPreview: true, heatDim: true, heatHide: true,
 };
@@ -419,7 +421,7 @@ export default function CamOSApp() {
     ev: s.ev, evMin: lens.evMin, evMax: lens.evMax, evStep: lens.evStep,
     look: premium ? s.look : "none", smooth: premium ? s.smooth : 0, lowLight: premium && s.lowLight,
     blur: premium && s.blur && blurAvailable(), autoFrame: premium && s.autoFrame && autoFrameAvailable(),
-    torch: lens.flash && s.torch, premium, hd: hdAllowed, flash: lens.flash, otherLens: !!other,
+    torch: lens.flash && s.torch, flipOut: s.flipOut, premium, hd: hdAllowed, flash: lens.flash, otherLens: !!other,
     // The PC window's frame-rate row (2026-11-29): only rates this lens can film.
     fpsOptions: [15, 24, 30, 60].filter((f) => f <= 30 || lens.fps.includes(60)),
   });
@@ -455,6 +457,7 @@ export default function CamOSApp() {
     for (const [k, v] of Object.entries(m.set ?? {})) {
       const num = typeof v === "number" && Number.isFinite(v) ? v : null;
       if (k === "torch" && typeof v === "boolean" && lens.flash) set({ torch: v });
+      else if (k === "flipOut" && typeof v === "boolean") set({ flipOut: v });
       else if (k === "zoom" && num !== null) set({ zoom: Math.min(Math.max(num, lens.zoomMin), lens.zoomMax) });
       else if (k === "ev" && num !== null) set({ ev: Math.round(Math.min(Math.max(num, lens.evMin), lens.evMax)) });
       else if (k === "look" && typeof v === "string" && premium && LOOKS.some((l) => l.value === v)) set({ look: v });
@@ -995,6 +998,7 @@ function TabSettings(p: DashProps) {
           detail="Locks focus so it doesn't hunt when you move your hands." onChange={(v) => set({ focusDistance: v / 100 })} testId="s-focus-distance" />
       </Collapse>
       {lens.stabilize && <CalmSwitch label="Stabilisation" detail="Smooths out shaky hands, but crops the picture a little, so it is a touch softer. Off gives the sharpest picture." on={s.stabilize} onChange={(v) => set({ stabilize: v })} />}
+      <CalmSwitch label="Mirror the picture" detail="Flips what your PC gets (and what it records) left to right. Off gives the true picture, like a normal webcam." on={s.flipOut} onChange={(v) => set({ flipOut: v })} />
       <CalmSwitch label="Phone's video-call tuning" detail="Uses your phone maker's camera tuning for calls. Smoother on weak Wi-Fi, but on many phones a little softer. Off gives the camera's full detail." on={s.callTuning} onChange={(v) => set({ callTuning: v })} />
       {lens.flash && <CalmSwitch label="Flashlight" detail="Lights you up in a dark room. Back camera only." on={s.torch} onChange={(v) => set({ torch: v })} />}
       </>) },
@@ -1292,6 +1296,7 @@ function LiveScreen({ live, s, set, lens, lenses, premium, hdAllowed, goPremium,
         <CamRange label="Face smoothing" min={0} max={100} step={5} value={premium ? Math.round(s.smooth * 100) : 0} shown={!premium || s.smooth === 0 ? "Off" : `${Math.round(s.smooth * 100)}%`}
           onChange={(v) => premium ? set({ smooth: v / 100 }) : showToast("Face smoothing is part of Premium.")} testId="live-smooth" />
         <CalmSwitch label="Background blur" on={premium && s.blur && blurAvailable()} onChange={(v) => !blurAvailable() ? showToast(blurBlockedWhy()) : premium ? set({ blur: v }) : showToast("Background blur is part of Premium.")} />
+        <CalmSwitch label="Mirror the picture" on={s.flipOut} onChange={(v) => set({ flipOut: v })} />
         <div className="calm-setting-detail"><h3><Thermometer size={13} aria-hidden="true" /> When the phone gets hot</h3>
           <ChoiceBar label="When the phone gets hot" value={s.heatRule} onChoose={(v) => set({ heatRule: v as HeatRule })}
             choices={HEAT_RULES.map((r) => ({ value: r.value, label: r.label, testId: `live-heat-${r.value}` }))} />

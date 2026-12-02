@@ -35,6 +35,8 @@ pub struct PhoneState {
     pub blur: bool,
     pub auto_frame: bool,
     pub torch: bool,
+    /// The picture the PC gets is mirrored left to right (2026-12-02; free for everyone).
+    pub flip_out: bool,
     /// The phone's own verdicts. The window only greys controls out from these; the phone enforces them.
     pub premium: bool,
     pub hd: bool,
@@ -49,7 +51,7 @@ impl Default for PhoneState {
         Self {
             quality: 720, fps: 30, portrait: false, front: false, zoom: 1.0, zoom_min: 1.0, zoom_max: 1.0,
             ev: 0, ev_min: 0, ev_max: 0, ev_step: 0.0, look: "none".into(), smooth: 0.0, low_light: false, blur: false, auto_frame: false,
-            torch: false, premium: false, hd: false, flash: false, other_lens: false, fps_options: Vec::new(),
+            torch: false, flip_out: false, premium: false, hd: false, flash: false, other_lens: false, fps_options: Vec::new(),
         }
     }
 }
@@ -84,6 +86,7 @@ pub fn parse_state(bytes: &[u8]) -> Option<PhoneState> {
         blur: b("blur", d.blur),
         auto_frame: b("autoFrame", d.auto_frame),
         torch: b("torch", d.torch),
+        flip_out: b("flipOut", d.flip_out),
         premium: b("premium", d.premium),
         hd: b("hd", d.hd),
         flash: b("flash", d.flash),
@@ -169,6 +172,12 @@ pub fn send(json: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mirror_flag_is_read_and_defaults_off() {
+        assert!(parse_state(br#"{"flipOut":true}"#).unwrap().flip_out);
+        assert!(!parse_state(br#"{}"#).unwrap().flip_out, "older phone apps: not mirrored");
+    }
 
     #[test]
     fn full_state_reads_back() {

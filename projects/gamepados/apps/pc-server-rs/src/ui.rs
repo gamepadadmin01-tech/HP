@@ -1022,6 +1022,10 @@ impl App {
             if chip(ui, "Blur background", p.blur, locked).clicked() {
                 if locked { locked_tap = Some("Background blur"); } else { ask(cmd_set("blur", json!(!p.blur))); }
             }
+            // Mirror the picture (2026-12-02): free; flips what this PC gets and records, left to right.
+            if chip(ui, "Mirror", p.flip_out, false).on_hover_text("Flip the picture left to right (also in recordings)").clicked() {
+                ask(cmd_set("flipOut", json!(!p.flip_out)));
+            }
         });
 
         // ── Security camera (CCTV, owner 2026-12-01): recording is free; motion alerts and recording on motion are

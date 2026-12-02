@@ -73,6 +73,8 @@ class GlPipeline(private val appContext: android.content.Context, private val di
     @Volatile var lowLight = 0f     // 0 = off … 1 = strongest brightening
     @Volatile var watermark = true
     @Volatile var mirrorPreview = true
+    /** Mirror the picture the PC gets, left to right (CamSettings.flipOut). */
+    @Volatile var flipOut = false
     @Volatile var fpsLimit = 30
     /** Heat Manager phone savings (they never touch the picture sent to the PC): draw the phone's preview on every
      *  other frame only, or not at all (the screen is covered and dark). */
@@ -299,7 +301,8 @@ class GlPipeline(private val appContext: android.content.Context, private val di
                 val k = min(prevW.toFloat() / outW, prevH.toFloat() / outH)
                 val hx = outW * k / prevW
                 val hy = outH * k / prevH
-                blit(finished, -hx, -hy, hx, hy, flipX = front && mirrorPreview, flipY = false, alpha = 1f)
+                // The preview keeps its own rule (front camera shown like a mirror, if chosen) whatever the PC gets.
+                blit(finished, -hx, -hy, hx, hy, flipX = (front && mirrorPreview) != flipOut, flipY = false, alpha = 1f)
                 if (watermark) drawMark(-hx, -hy, hx, hy, (outH * k).toInt())
                 EGL14.eglSwapBuffers(display, prevSurface)
             }
@@ -337,6 +340,7 @@ class GlPipeline(private val appContext: android.content.Context, private val di
         GLES20.glUniformMatrix2fv(uni(camProg, "uRot"), 1, false, floatArrayOf(c, s, -s, c), 0)
         GLES20.glUniform2f(uni(camProg, "uScale"), sx, sy)
         GLES20.glUniform1f(uni(camProg, "uFlipX"), if (mirrored) -1f else 1f)
+        GLES20.glUniform1f(uni(camProg, "uOutFlip"), if (flipOut) -1f else 1f)
         GLES20.glUniformMatrix4fv(uni(camProg, "uSt"), 1, false, stMatrix, 0)
         GLES20.glUniform1i(uni(camProg, "uLook"), look)
         GLES20.glUniform1f(uni(camProg, "uSmooth"), smooth)
@@ -628,10 +632,12 @@ uniform mat4 uSt;
 uniform mat2 uRot;
 uniform vec2 uScale;
 uniform float uFlipX;
+uniform float uOutFlip;
 uniform vec3 uCrop;
 varying vec2 vTex;
 void main() {
     vec2 p = (uRot * vec2(aPos.x * uFlipX, aPos.y)) * uScale;
+    p.x *= uOutFlip;                // mirror the upright picture left to right (before the crop, so auto-framing follows)
     p = (p - uCrop.xy) * uCrop.z;   // auto-framing: zoom uCrop.z around (uCrop.x, uCrop.y)
     gl_Position = vec4(p, 0.0, 1.0);
     vTex = (uSt * vec4(aTex, 0.0, 1.0)).xy;
