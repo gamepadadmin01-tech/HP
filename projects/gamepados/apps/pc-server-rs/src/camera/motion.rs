@@ -15,6 +15,10 @@ pub const CHECK_EVERY_MS: u64 = 200;
 const WARMUP_CHECKS: u32 = 10;
 /// More of the picture than this changing at once is a lighting change or a moved phone, not motion.
 const WHOLE_PICTURE: f32 = 0.70;
+/// The picture differs from the room but nothing has moved for this many checks (2 s): it is the new room (a chair
+/// moved and left, the phone bumped, the picture mirrored). Learn it instead of calling it motion forever
+/// (owner, 2026-12-02: mirroring the picture kept "motion" and recording on).
+const STILL_CHECKS: u32 = 10;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sensitivity { Low, Medium, High }
@@ -62,8 +66,11 @@ pub fn grid(w: usize, h: usize, luma: &[u8]) -> Option<Vec<u8>> {
 #[derive(Default)]
 pub struct Detector {
     background: Vec<f32>,
+    /// The previous check's grid: motion means something is MOVING, not just different from the room.
+    prev: Vec<u8>,
     checks: u32,
     streak: u32,
+    still: u32,
     /// The share of the picture that changed at the last check (for the log / a meter).
     pub last_share: f32,
 }
@@ -75,8 +82,10 @@ impl Detector {
     pub fn feed(&mut self, cells: &[u8], sens: Sensitivity) -> bool {
         if self.background.len() != cells.len() {
             self.background = cells.iter().map(|&c| c as f32).collect();
+            self.prev = cells.to_vec();
             self.checks = 0;
             self.streak = 0;
+            self.still = 0;
             return false;
         }
         self.checks += 1;
@@ -87,13 +96,29 @@ impl Detector {
         let changed = cells.iter().zip(&self.background).filter(|&(&c, &b)| (c as f32 - b - shift).abs() > cell_thr).count();
         let share = changed as f32 / n;
         self.last_share = share;
+        // How much changed since the last check (0.2 s ago), with its own brightness shift removed.
+        let pshift = cells.iter().zip(&self.prev).map(|(&c, &p)| c as f32 - p as f32).sum::<f32>() / n;
+        let moved = cells.iter().zip(&self.prev).filter(|&(&c, &p)| (c as f32 - p as f32 - pshift).abs() > cell_thr).count() as f32 / n;
+        self.prev.clear();
+        self.prev.extend_from_slice(cells);
+        let relearn = |bg: &mut Vec<f32>| for (b, &c) in bg.iter_mut().zip(cells) { *b = c as f32; };
         if share > WHOLE_PICTURE {
             // Light switched on / phone moved: learn the new picture straight away.
-            for (b, &c) in self.background.iter_mut().zip(cells) { *b = c as f32; }
+            relearn(&mut self.background);
             self.streak = 0;
+            self.still = 0;
             return false;
         }
-        let moving = self.checks > WARMUP_CHECKS && share >= share_thr;
+        let different = share >= share_thr;
+        // Different from the room, but still: count; after 2 s it becomes the room.
+        self.still = if different && moved < share_thr * 0.5 { self.still + 1 } else { 0 };
+        if self.still >= STILL_CHECKS {
+            relearn(&mut self.background);
+            self.streak = 0;
+            self.still = 0;
+            return false;
+        }
+        let moving = self.checks > WARMUP_CHECKS && different;
         // The empty-room picture follows slowly (slower still while something moves, so a person walking through
         // is not learned as part of the room; someone who stays still fades in over ~half a minute).
         let k = if moving { 0.01 } else { 0.08 };
@@ -199,6 +224,29 @@ mod tests {
         let mut d = Detector::default();
         d.feed(&room(), Sensitivity::High);
         for _ in 0..5 { assert!(!d.feed(&with_person(10, 10), Sensitivity::High)); }
+    }
+
+    #[test]
+    fn a_new_still_scene_is_learned_not_endless_motion() {
+        // The picture mirrored / a chair moved and left: different from the room, but nothing moves any more.
+        let mut d = settled(Sensitivity::Medium);
+        let mirrored: Vec<u8> = (0..GRID_H).flat_map(|y| { let r = room(); (0..GRID_W).rev().map(move |x| r[y * GRID_W + x]).collect::<Vec<_>>() }).collect();
+        let mut moving_checks = 0;
+        for _ in 0..40 { if d.feed(&mirrored, Sensitivity::Medium) { moving_checks += 1; } }
+        assert!(moving_checks <= 10, "at most ~2 s of motion, then it is the room ({moving_checks} checks)");
+        for _ in 0..20 { assert!(!d.feed(&mirrored, Sensitivity::Medium), "learned: no more motion"); }
+        // Someone walking through afterwards is still caught.
+        let walker = |x: usize| { let mut c = mirrored.clone(); for y in 0..8 { for k in 0..8 { let i = (5 + y) * GRID_W + x + k; c[i] = c[i].saturating_add(90); } } c };
+        let caught = (0..6).any(|s| d.feed(&walker(4 + s * 6), Sensitivity::Medium));
+        assert!(caught, "a moving person after the change is motion");
+    }
+
+    #[test]
+    fn a_person_moving_keeps_counting_as_motion() {
+        let mut d = settled(Sensitivity::Medium);
+        let mut hits = 0;
+        for s in 0..30 { if d.feed(&with_person(2 + (s % 12) * 4, 8), Sensitivity::Medium) { hits += 1; } }
+        assert!(hits >= 25, "walking around for 6 s stays motion ({hits})");
     }
 
     #[test]

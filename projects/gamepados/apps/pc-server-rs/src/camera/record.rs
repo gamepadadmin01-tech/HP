@@ -273,7 +273,14 @@ pub fn on_frame(au: &[u8], pts_us: u64) {
     if wanted { send(Msg::Frame { au: au.to_vec(), pts_us }); }
 }
 
-struct Detect { det: Detector, gate: AlertGate, last_check: Instant, last_motion: Option<Instant> }
+struct Detect { det: Detector, gate: AlertGate, last_check: Instant, last_motion: Option<Instant>, scene: String }
+
+/// What changes the whole picture on purpose (mirror, lens, zoom, quality, shape, look, light): when any of it changes,
+/// motion detection starts over with its 2 s settling time instead of calling the change "motion".
+fn scene_key() -> String {
+    super::remote::state().map(|p| format!("{}|{}|{:.2}|{}|{}|{}|{}|{}|{}", p.flip_out, p.front, p.zoom, p.quality, p.portrait, p.look, p.ev, p.low_light, p.blur))
+        .unwrap_or_default()
+}
 static DETECT: Mutex<Option<Detect>> = Mutex::new(None);
 static EPOCH: OnceLock<Instant> = OnceLock::new();
 
@@ -283,9 +290,15 @@ pub fn on_picture(w: u32, h: u32, nv12: &[u8]) {
     if !(st.alerts || st.motion_record) || !pro() { return; }
     let now = Instant::now();
     let mut g = DETECT.lock().unwrap_or_else(|e| e.into_inner());
-    let d = g.get_or_insert_with(|| Detect { det: Detector::default(), gate: AlertGate::new(ALERT_COOLDOWN_MS), last_check: now - Duration::from_secs(1), last_motion: None });
+    let d = g.get_or_insert_with(|| Detect { det: Detector::default(), gate: AlertGate::new(ALERT_COOLDOWN_MS), last_check: now - Duration::from_secs(1), last_motion: None, scene: String::new() });
     if now.duration_since(d.last_check) < Duration::from_millis(motion::CHECK_EVERY_MS) { return; }
     d.last_check = now;
+    let scene = scene_key();
+    if scene != d.scene {
+        if !d.scene.is_empty() { super::stream::log("motion: a camera setting changed; motion detection settles again"); }
+        d.scene = scene;
+        d.det.reset();
+    }
     let Some(cells) = motion::grid(w as usize, h as usize, nv12) else { return };
     let moving = d.det.feed(&cells, st.sensitivity);
     if moving {
