@@ -357,7 +357,10 @@ fn main() -> std::io::Result<()> {
     // — which starts dry-run servers on 7788/7789/7794 — would fail outright
     // whenever the real server happened to be running, turning the regression
     // suite into something you can only run on an idle machine.
+    // `GAMEPAD_UI_DEMO` (a layout check that shows sample data and closes itself, ui.rs) is exempt too: it runs
+    // beside the real server on a spare `--port`.
     if !args.dry_run
+        && std::env::var_os("GAMEPAD_UI_DEMO").is_none()
         && pc_server_rs::singleton::claim() == pc_server_rs::singleton::Claim::AlreadyRunning
     {
         let msg = "OSapp Server is already running.\n\n\

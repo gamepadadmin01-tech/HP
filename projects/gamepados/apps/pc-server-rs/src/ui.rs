@@ -201,6 +201,9 @@ pub struct App {
     /// Diagnostic only: `GAMEPAD_FS_TEST=windowed` (or `exclusive`, the old way; `none` = measure only) makes the camera screen go full screen
     /// and back by itself, twice, and writes the longest frame stall after each switch to camos.log. Unset = off.
     fs_test: Option<(String, Option<std::time::Instant>, u8)>,
+    /// Diagnostic only: `GAMEPAD_UI_DEMO=<file.png>` shows the camera screen with a sample phone (no phone needed),
+    /// saves a picture of the window to that file after 3 s and closes. For checking the layout (2026-12-02).
+    ui_demo: Option<(String, std::time::Instant, bool)>,
     /// The window's Windows handle (0 until the first frame), and its style and place before full screen.
     hwnd: isize,
     fs_saved: Option<(isize, [i32; 4])>,
@@ -266,6 +269,7 @@ impl App {
             qr_dirty: false,
             fullscreen: false,
             fs_test: std::env::var("GAMEPAD_FS_TEST").ok().filter(|m| m == "windowed" || m == "exclusive" || m == "none").map(|m| (m, None, 0)),
+            ui_demo: std::env::var("GAMEPAD_UI_DEMO").ok().filter(|f| f.ends_with(".png")).map(|f| (f, std::time::Instant::now(), false)),
             frame_prev: std::time::Instant::now(),
             stall_watch: None,
             hwnd: 0,
@@ -522,8 +526,18 @@ impl eframe::App for App {
             self.build_qr_texture(&ctx);
         }
 
-        let preview = crate::camera::preview::latest();
-        let phone = crate::camera::remote::state();
+        let mut preview = crate::camera::preview::latest();
+        let mut phone = crate::camera::remote::state();
+        if self.ui_demo.is_some() {
+            let (pw, ph) = (360u32, 640u32);
+            let rgba: Vec<u8> = (0..pw * ph).flat_map(|i| { let (x, y) = (i % pw, i / pw); [40 + (x * 90 / pw) as u8, 30 + (y * 60 / ph) as u8, 28, 255] }).collect();
+            preview = Some(crate::camera::preview::Preview { width: pw, height: ph, rgba, seq: 1 });
+            phone = Some(crate::camera::remote::PhoneState {
+                quality: 720, fps: 30, portrait: true, zoom: 1.5, zoom_min: 1.0, zoom_max: 8.0, ev_step: 0.33, ev_min: -6, ev_max: 6,
+                hd: true, flash: true, other_lens: true, fps_options: vec![15, 24, 30, 60], ..Default::default()
+            });
+            self.ui_demo_step(&ctx);
+        }
         if preview.is_some() {
             self.last_live = Some(std::time::Instant::now());
         } else if self.last_live.is_some_and(|t| t.elapsed() > LIVE_GRACE) {
@@ -612,6 +626,23 @@ impl eframe::App for App {
 }
 
 impl App {
+    /// See `ui_demo`: ask for a screenshot after 3 s, save it when it arrives, then close.
+    fn ui_demo_step(&mut self, ctx: &egui::Context) {
+        let Some((path, start, asked)) = &mut self.ui_demo else { return };
+        if !*asked && start.elapsed() > Duration::from_secs(3) {
+            *asked = true;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
+        }
+        let shot = ctx.input(|i| i.raw.events.iter().find_map(|e| if let egui::Event::Screenshot { image, .. } = e { Some(image.clone()) } else { None }));
+        if let Some(img) = shot {
+            let [w, h] = img.size;
+            let bytes: Vec<u8> = img.pixels.iter().flat_map(|c| c.to_array()).collect();
+            if let Some(buf) = image::RgbaImage::from_raw(w as u32, h as u32, bytes) { let _ = buf.save(path.as_str()); }
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+        ctx.request_repaint_after(Duration::from_millis(100));
+    }
+
     /// See `fs_test`. Steps at 3, 8, 13 and 18 s after the camera screen first shows: on, off, on, off.
     fn full_screen_test(&mut self, ctx: &egui::Context, camera_screen: bool) {
         let frame_ms = self.frame_prev.elapsed().as_secs_f32() * 1000.0;
@@ -818,7 +849,7 @@ impl App {
         ui.add_space(8.0);
         let avail = ui.available_rect_before_wrap();
         let (pic, ctl) = if avail.width() >= 860.0 {
-            let panel_w = 360.0;
+            let panel_w = 380.0;
             let gap = 18.0;
             (egui::Rect::from_min_max(avail.min, egui::pos2(avail.max.x - panel_w - gap, avail.max.y - 10.0)),
              egui::Rect::from_min_max(egui::pos2(avail.max.x - panel_w, avail.min.y), avail.max))
@@ -830,7 +861,7 @@ impl App {
         self.draw_picture(ui, ctx, pic, preview, phone, 14.0);
         ui.scope_builder(egui::UiBuilder::new().max_rect(ctl), |ui| {
             egui::ScrollArea::vertical().id_salt("camos-controls").auto_shrink([false, false]).show(ui, |ui| {
-                self.phone_controls(ui, phone);
+                egui::Frame::new().inner_margin(egui::Margin { right: 14, ..Default::default() }).show(ui, |ui| self.phone_controls(ui, phone));
             });
         });
         ui.allocate_rect(avail, egui::Sense::hover());
@@ -928,9 +959,41 @@ impl App {
         };
         let ask = |json: String| { remote::send(&json); };
 
-        // Main buttons, like the phone's control bar.
+        // Main actions (2026-12-02: one row of 4 icons + Record + Stop was wider than the panel and cut Stop off).
+        // Record and Stop share the width; the camera's own buttons go on the row below and wrap if needed.
+        let half = ((ui.available_width() - 8.0) / 2.0).floor().max(90.0);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
+            // CCTV recording (free, 2026-12-01): saved on this PC, exactly the video the phone sends.
+            #[cfg(windows)]
+            {
+                let rec = crate::camera::record::status();
+                let (text, fill, ink) = if rec.manual { ("Stop recording", REC_RED, INK) } else { ("Record", SURFACE, REC_RED) };
+                let b = egui::Button::new("").fill(fill).stroke(egui::Stroke::new(1.0, REC_RED.gamma_multiply(0.6))).corner_radius(14.0);
+                let r = ui.add_sized([half, 44.0], b).on_hover_text(if rec.manual { "Stop recording" } else { "Record to this PC (free). Saved in 10-minute files." });
+                // The label with a drawn REC dot (or a stop square while recording), centred together.
+                let g = ui.painter().layout_no_wrap(text.to_string(), egui::FontId::new(14.0, semi()), ink);
+                let icon = 10.0;
+                let x0 = r.rect.center().x - (icon + 8.0 + g.size().x) / 2.0;
+                let c = egui::pos2(x0 + icon / 2.0, r.rect.center().y);
+                if rec.manual {
+                    ui.painter().rect_filled(egui::Rect::from_center_size(c, egui::vec2(icon, icon)), 2.0, ink);
+                } else {
+                    ui.painter().circle_filled(c, icon / 2.0, REC_RED);
+                }
+                ui.painter().galley(egui::pos2(x0 + icon + 8.0, r.rect.center().y - g.size().y / 2.0), g, ink);
+                if r.clicked() {
+                    crate::camera::record::set_manual(!rec.manual);
+                }
+            }
+            if ui.add_sized([half, 44.0], egui::Button::new(egui::RichText::new("Stop camera").size(14.0).color(PAPER).family(semi())).fill(ORANGE).corner_radius(14.0))
+                .on_hover_text("Stop streaming from the phone").clicked() {
+                ask(cmd_action("stop"));
+            }
+        });
+        ui.add_space(8.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = egui::vec2(8.0, 8.0);
             if p.other_lens && icon_button(ui, Icon::Switch, false, 42.0).on_hover_text("Switch camera").clicked() {
                 ask(cmd_action("flip"));
             }
@@ -943,21 +1006,6 @@ impl App {
             }
             if icon_button(ui, Icon::Moon, false, 42.0).on_hover_text("Dim the phone screen (keeps streaming)").clicked() {
                 ask(cmd_action("dim"));
-            }
-            ui.add_space(6.0);
-            // CCTV recording (free, 2026-12-01): saved on this PC, exactly the video the phone sends.
-            #[cfg(windows)]
-            {
-                let rec = crate::camera::record::status();
-                let (text, fill, ink) = if rec.manual { ("■  Stop rec", REC_RED, INK) } else { ("●  Record", SURFACE, REC_RED) };
-                let b = egui::Button::new(egui::RichText::new(text).color(ink).family(semi())).fill(fill)
-                    .stroke(egui::Stroke::new(1.0, REC_RED.gamma_multiply(0.6))).corner_radius(14.0);
-                if ui.add_sized([104.0, 42.0], b).on_hover_text(if rec.manual { "Stop recording" } else { "Record to this PC (free). Saved in 10-minute files." }).clicked() {
-                    crate::camera::record::set_manual(!rec.manual);
-                }
-            }
-            if ui.add_sized([86.0, 42.0], egui::Button::new(egui::RichText::new("Stop").color(PAPER).family(semi())).fill(ORANGE).corner_radius(14.0)).clicked() {
-                ask(cmd_action("stop"));
             }
         });
         #[cfg(windows)]
@@ -992,6 +1040,18 @@ impl App {
         };
 
         let mut locked_tap: Option<&str> = None;
+        // Each group of settings sits on its own card with a title (2026-12-02: "this interface is not good").
+        let card = || egui::Frame::new().fill(SURFACE).stroke(egui::Stroke::new(1.0, BORDER)).corner_radius(14.0).inner_margin(egui::Margin::same(12));
+        let title = |ui: &mut egui::Ui, t: &str| {
+            ui.label(egui::RichText::new(t).size(14.0).family(semi()).color(INK));
+            ui.add_space(8.0);
+        };
+
+        let mut cam = card().begin(ui);
+        {
+        let ui = &mut cam.content_ui;
+        ui.set_width(ui.available_width());
+        title(ui, "Camera");
         // No zoom row for a lens with nothing to zoom (the front camera stays at 1×, 2026-11-29).
         if p.zoom_max > p.zoom_min + 0.01 { row(ui, "Zoom", &mut |ui| {
             let (dec, inc) = stepper(ui, &format!("{:.1}×", p.zoom), p.zoom > p.zoom_min + 0.01, p.zoom < p.zoom_max - 0.01);
@@ -1022,6 +1082,15 @@ impl App {
                 }
             }
         });
+        }
+        cam.end(ui);
+        ui.add_space(10.0);
+
+        let mut pic = card().begin(ui);
+        {
+        let ui = &mut pic.content_ui;
+        ui.set_width(ui.available_width());
+        title(ui, "Picture");
         row(ui, "Look", &mut |ui| {
             for (key, label) in LOOKS {
                 let locked = !p.premium && key != "none";
@@ -1053,6 +1122,8 @@ impl App {
                 ask(cmd_set("flipOut", json!(!p.flip_out)));
             }
         });
+        }
+        pic.end(ui);
 
         // ── Security camera (CCTV, owner 2026-12-01): recording is free; motion alerts and recording on motion are
         // Pro. Motion is detected here on the PC (camera/motion.rs), so the phone does no extra work. ──
@@ -1062,8 +1133,11 @@ impl App {
             let mut st = record::settings();
             let before = st.clone();
             ui.add_space(10.0);
-            ui.label(egui::RichText::new("Security camera").size(14.0).family(semi()).color(INK));
-            ui.add_space(6.0);
+            let mut sec = card().begin(ui);
+            {
+            let ui = &mut sec.content_ui;
+            ui.set_width(ui.available_width());
+            title(ui, "Security camera");
             let pro = p.premium;
             row(ui, "Motion", &mut |ui| {
                 if chip(ui, "Alert me", st.alerts && pro, !pro)
@@ -1118,6 +1192,8 @@ impl App {
                 "Recordings past this limit are deleted automatically (only CamOS's own files)."
             };
             ui.label(egui::RichText::new(note).size(11.5).color(MUTED));
+            }
+            sec.end(ui);
             if st != before {
                 if !st.alerts { crate::camera::alert::remove(); }
                 record::set_settings(st);
@@ -1209,7 +1285,7 @@ impl App {
                     .inner_margin(egui::Margin::same(16)).show(ui, |ui| {
                         ui.set_min_size(panel.size() - egui::vec2(32.0, 32.0));
                         egui::ScrollArea::vertical().id_salt("camos-fs-controls").auto_shrink([false, false]).show(ui, |ui| {
-                            self.phone_controls(ui, phone);
+                            egui::Frame::new().inner_margin(egui::Margin { right: 12, ..Default::default() }).show(ui, |ui| self.phone_controls(ui, phone));
                         });
                     });
             });
