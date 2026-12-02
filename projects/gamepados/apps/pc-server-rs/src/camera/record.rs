@@ -33,8 +33,13 @@ const POST_ROLL: Duration = Duration::from_secs(15);
 /// The pre-roll memory never holds more than this.
 const RING_MAX_BYTES: usize = 48 * 1024 * 1024;
 const ALERT_COOLDOWN_MS: u64 = 30_000;
-pub const DEFAULT_KEEP_DAYS: u32 = 7;
-pub const DEFAULT_MAX_GB: u32 = 20;
+/// Recordings are kept until the user deletes them (owner, 2026-12-02: "don't delete the older files, there is no
+/// need"). 0 = keep forever / no size limit; the user may still choose a limit. The disk is protected by pausing
+/// recording when it is nearly full (MIN_FREE_BYTES), never by deleting.
+pub const DEFAULT_KEEP_DAYS: u32 = 0;
+pub const DEFAULT_MAX_GB: u32 = 0;
+/// Below this much free space on the recordings drive, recording pauses with a message (nothing is deleted).
+pub const MIN_FREE_BYTES: u64 = 2_000_000_000;
 
 // ───────────────────────── settings (kept in %LOCALAPPDATA%\GamepadServer\cctv.json) ─────────────────────────
 
@@ -61,8 +66,8 @@ impl Settings {
         let n = |k: &str, lo: u64, hi: u64, def: u32| v.get(k).and_then(Value::as_u64).map(|x| x.clamp(lo, hi) as u32).unwrap_or(def);
         Self {
             folder: v.get("folder").and_then(Value::as_str).unwrap_or("").chars().take(400).collect(),
-            keep_days: n("keepDays", 1, 365, d.keep_days),
-            max_gb: n("maxGb", 1, 10_000, d.max_gb),
+            keep_days: n("keepDays", 0, 365, d.keep_days),
+            max_gb: n("maxGb", 0, 10_000, d.max_gb),
             alerts: v.get("alerts").and_then(Value::as_bool).unwrap_or(false),
             motion_record: v.get("motionRecord").and_then(Value::as_bool).unwrap_or(false),
             sensitivity: Sensitivity::from_name(v.get("sensitivity").and_then(Value::as_str).unwrap_or("medium")),
@@ -151,11 +156,14 @@ pub fn is_ours(name: &str) -> bool {
 pub struct OnDisk { pub name: String, pub bytes: u64, pub age_secs: u64 }
 
 /// Which recordings to delete: everything older than `keep_days`, then the oldest until the rest fits `max_bytes`.
-/// `writing` (the file being recorded now) and other people's files are never touched.
+/// 0 = no limit (the default: nothing is ever deleted). `writing` (the file being recorded now) and other people's
+/// files are never touched.
 pub fn to_delete(files: &[OnDisk], keep_days: u32, max_bytes: u64, writing: Option<&str>) -> Vec<String> {
+    if keep_days == 0 && max_bytes == 0 { return Vec::new(); }
     let mut ours: Vec<&OnDisk> = files.iter().filter(|f| is_ours(&f.name) && Some(f.name.as_str()) != writing).collect();
     ours.sort_by(|a, b| b.age_secs.cmp(&a.age_secs)); // oldest first
-    let limit = keep_days as u64 * 86_400;
+    let limit = if keep_days == 0 { u64::MAX } else { keep_days as u64 * 86_400 };
+    let max_bytes = if max_bytes == 0 { u64::MAX } else { max_bytes };
     let mut gone = Vec::new();
     let mut total: u64 = files.iter().filter(|f| is_ours(&f.name)).map(|f| f.bytes).sum();
     for f in ours {
@@ -470,8 +478,25 @@ fn run(rx: Receiver<Msg>) {
     }
 }
 
+/// Free space on the drive that holds `dir` (None if Windows can't say).
+#[cfg(windows)]
+fn free_bytes(dir: &Path) -> Option<u64> {
+    use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+    use windows::core::HSTRING;
+    let mut free = 0u64;
+    unsafe { GetDiskFreeSpaceExW(&HSTRING::from(dir.as_os_str()), Some(&mut free), None, None) }.ok()?;
+    Some(free)
+}
+#[cfg(not(windows))]
+fn free_bytes(_dir: &Path) -> Option<u64> { None }
+
 fn open(dir: &Path, w: u32, h: u32, quarters: u8, sps: &[u8], pps: &[u8], motion: bool) -> std::io::Result<Writer> {
     std::fs::create_dir_all(dir)?;
+    if let Some(free) = free_bytes(dir) {
+        if free < MIN_FREE_BYTES {
+            return Err(std::io::Error::other(format!("the disk is almost full ({:.1} GB free). Free some space or pick another folder; nothing was deleted", free as f64 / 1e9)));
+        }
+    }
     let t = local_time();
     let mut name = file_name(t, motion);
     let mut k = 2;
@@ -530,6 +555,14 @@ mod tests {
     fn f(name: &str, gb: u64, days: u64) -> OnDisk { OnDisk { name: name.into(), bytes: gb * 1_000_000_000, age_secs: days * 86_400 + 60 } }
 
     #[test]
+    fn nothing_is_deleted_by_default() {
+        let files = [f("CamOS 2025-01-01 10-00-00.mp4", 900, 700), f("CamOS motion 2026-11-01 10-00-00.mp4", 50, 30)];
+        assert!(to_delete(&files, DEFAULT_KEEP_DAYS, DEFAULT_MAX_GB as u64 * 1_000_000_000, None).is_empty());
+        // Only a size limit chosen: age doesn't matter.
+        assert_eq!(to_delete(&files, 0, 100_000_000_000, None), vec!["CamOS 2025-01-01 10-00-00.mp4"]);
+    }
+
+    #[test]
     fn clean_up_by_age() {
         let files = [f("CamOS 2026-11-01 10-00-00.mp4", 1, 30), f("CamOS 2026-11-28 10-00-00.mp4", 1, 3), f("my video.mp4", 5, 400)];
         assert_eq!(to_delete(&files, 7, 100_000_000_000, None), vec!["CamOS 2026-11-01 10-00-00.mp4"]);
@@ -553,7 +586,8 @@ mod tests {
     #[test]
     fn settings_have_safe_defaults_and_limits() {
         let s = Settings::from_json(&json!({ "keepDays": 0, "maxGb": 999_999, "sensitivity": "high", "alerts": true }));
-        assert_eq!((s.keep_days, s.max_gb, s.sensitivity, s.alerts, s.motion_record), (1, 10_000, Sensitivity::High, true, false));
+        assert_eq!((s.keep_days, s.max_gb, s.sensitivity, s.alerts, s.motion_record), (0, 10_000, Sensitivity::High, true, false));
+        assert_eq!((Settings::default().keep_days, Settings::default().max_gb), (0, 0), "kept forever by default");
         let d = Settings::from_json(&json!("nonsense"));
         assert_eq!(d, Settings::default());
         assert_eq!(Settings::from_json(&d.to_json()), d);

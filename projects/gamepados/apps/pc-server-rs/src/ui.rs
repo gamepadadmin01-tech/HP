@@ -74,8 +74,34 @@ const REC_RED: egui::Color32 = egui::Color32::from_rgb(0xF0, 0x44, 0x3A);
 const ROUND: egui::CornerRadius = egui::CornerRadius::same(12);
 
 /// Paint egui in the product's colours. Called once at startup.
+/// The phone apps' fonts (owner, 2026-12-02: "the font looks old, use the same as the mobile app"): IBM Plex Sans for
+/// text (the app calls it "Inter" in fonts.css), Plex SemiBold for emphasis, Space Grotesk for headings — the same
+/// files as controller-ui/src/assets, embedded (all SIL Open Font License). egui's own fonts stay behind them as the
+/// fallback for any symbol Plex lacks (●, ■, ×, emoji).
+fn install_fonts(ctx: &egui::Context) {
+    use egui::{FontData, FontDefinitions, FontFamily};
+    use std::sync::Arc;
+    let mut f = FontDefinitions::default();
+    for (name, bytes) in [
+        ("plex", &include_bytes!("../assets/fonts/plex-regular.ttf")[..]),
+        ("plex-semi", &include_bytes!("../assets/fonts/plex-semibold.ttf")[..]),
+        ("space", &include_bytes!("../assets/fonts/space-semibold.ttf")[..]),
+    ] {
+        f.font_data.insert(name.to_owned(), Arc::new(FontData::from_static(bytes)));
+    }
+    let fallback = f.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+    f.families.entry(FontFamily::Proportional).or_default().insert(0, "plex".to_owned());
+    f.families.insert(FontFamily::Name(SEMI.into()), [vec!["plex-semi".to_owned()], fallback.clone()].concat());
+    f.families.insert(FontFamily::Name(DISPLAY.into()), [vec!["space".to_owned(), "plex-semi".to_owned()], fallback].concat());
+    ctx.set_fonts(f);
+}
+const SEMI: &str = "semi";
+const DISPLAY: &str = "display";
+fn semi() -> egui::FontFamily { egui::FontFamily::Name(SEMI.into()) }
+
 fn apply_theme(ctx: &egui::Context) {
     use egui::Stroke;
+    install_fonts(ctx);
     ctx.set_theme(egui::Theme::Dark);
 
     let mut v = egui::Visuals::dark();
@@ -124,7 +150,7 @@ fn apply_theme(ctx: &egui::Context) {
     let mut style = (*ctx.style_of(ctx.theme())).clone();
     style.spacing.item_spacing = egui::vec2(8.0, 6.0);
     style.spacing.button_padding = egui::vec2(12.0, 7.0);
-    style.text_styles.insert(egui::TextStyle::Heading, egui::FontId::proportional(21.0));
+    style.text_styles.insert(egui::TextStyle::Heading, egui::FontId::new(21.0, egui::FontFamily::Name(DISPLAY.into())));
     style.text_styles.insert(egui::TextStyle::Body, egui::FontId::proportional(14.0));
     style.text_styles.insert(egui::TextStyle::Button, egui::FontId::proportional(14.0));
     ctx.set_style_of(ctx.theme(), style);
@@ -829,11 +855,11 @@ impl App {
                     // A slow blink, like a camera's REC light.
                     let on = (since.elapsed().as_millis() / 700) % 2 == 0;
                     ui.painter().circle_filled(dot.center(), 4.5, if on { REC_RED } else { REC_RED.gamma_multiply(0.35) });
-                    ui.label(egui::RichText::new(format!("{} {}", if rec.motion_clip { "MOTION REC" } else { "REC" }, hms(since.elapsed()))).size(12.5).strong().color(REC_RED));
+                    ui.label(egui::RichText::new(format!("{} {}", if rec.motion_clip { "MOTION REC" } else { "REC" }, hms(since.elapsed()))).size(12.5).family(semi()).color(REC_RED));
                     ctx.request_repaint_after(Duration::from_millis(350));
                 }
                 if rec.motion_now {
-                    ui.label(egui::RichText::new("Motion").size(12.0).strong().color(ORANGE));
+                    ui.label(egui::RichText::new("Motion").size(12.0).family(semi()).color(ORANGE));
                 }
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -924,13 +950,13 @@ impl App {
             {
                 let rec = crate::camera::record::status();
                 let (text, fill, ink) = if rec.manual { ("■  Stop rec", REC_RED, INK) } else { ("●  Record", SURFACE, REC_RED) };
-                let b = egui::Button::new(egui::RichText::new(text).color(ink).strong()).fill(fill)
+                let b = egui::Button::new(egui::RichText::new(text).color(ink).family(semi())).fill(fill)
                     .stroke(egui::Stroke::new(1.0, REC_RED.gamma_multiply(0.6))).corner_radius(14.0);
                 if ui.add_sized([104.0, 42.0], b).on_hover_text(if rec.manual { "Stop recording" } else { "Record to this PC (free). Saved in 10-minute files." }).clicked() {
                     crate::camera::record::set_manual(!rec.manual);
                 }
             }
-            if ui.add_sized([86.0, 42.0], egui::Button::new(egui::RichText::new("Stop").color(PAPER).strong()).fill(ORANGE).corner_radius(14.0)).clicked() {
+            if ui.add_sized([86.0, 42.0], egui::Button::new(egui::RichText::new("Stop").color(PAPER).family(semi())).fill(ORANGE).corner_radius(14.0)).clicked() {
                 ask(cmd_action("stop"));
             }
         });
@@ -1036,7 +1062,7 @@ impl App {
             let mut st = record::settings();
             let before = st.clone();
             ui.add_space(10.0);
-            ui.label(egui::RichText::new("Security camera").size(13.0).strong().color(INK));
+            ui.label(egui::RichText::new("Security camera").size(14.0).family(semi()).color(INK));
             ui.add_space(6.0);
             let pro = p.premium;
             row(ui, "Motion", &mut |ui| {
@@ -1061,12 +1087,15 @@ impl App {
                 }
             }
             row(ui, "Keep", &mut |ui| {
-                const DAYS: [u32; 10] = [1, 2, 3, 7, 14, 30, 60, 90, 180, 365];
-                const GBS: [u32; 9] = [5, 10, 20, 50, 100, 200, 500, 1000, 2000];
-                let (dec, inc) = stepper(ui, &format!("{} day{}", st.keep_days, if st.keep_days == 1 { "" } else { "s" }), st.keep_days > DAYS[0], st.keep_days < DAYS[DAYS.len() - 1]);
+                // 0 = forever / no limit, the default (owner, 2026-12-02: don't delete older recordings).
+                const DAYS: [u32; 11] = [0, 1, 2, 3, 7, 14, 30, 60, 90, 180, 365];
+                const GBS: [u32; 10] = [0, 5, 10, 20, 50, 100, 200, 500, 1000, 2000];
+                let days = if st.keep_days == 0 { "forever".to_string() } else { format!("{} day{}", st.keep_days, if st.keep_days == 1 { "" } else { "s" }) };
+                let (dec, inc) = stepper(ui, &days, st.keep_days > DAYS[0], st.keep_days < DAYS[DAYS.len() - 1]);
                 if dec { st.keep_days = DAYS.iter().rev().copied().find(|&d| d < st.keep_days).unwrap_or(DAYS[0]); }
                 if inc { st.keep_days = DAYS.iter().copied().find(|&d| d > st.keep_days).unwrap_or(DAYS[DAYS.len() - 1]); }
-                let (dec, inc) = stepper(ui, &format!("max {} GB", st.max_gb), st.max_gb > GBS[0], st.max_gb < GBS[GBS.len() - 1]);
+                let size = if st.max_gb == 0 { "no size limit".to_string() } else { format!("max {} GB", st.max_gb) };
+                let (dec, inc) = stepper(ui, &size, st.max_gb > GBS[0], st.max_gb < GBS[GBS.len() - 1]);
                 if dec { st.max_gb = GBS.iter().rev().copied().find(|&g| g < st.max_gb).unwrap_or(GBS[0]); }
                 if inc { st.max_gb = GBS.iter().copied().find(|&g| g > st.max_gb).unwrap_or(GBS[GBS.len() - 1]); }
             });
@@ -1083,7 +1112,12 @@ impl App {
                     record::open_folder();
                 }
             });
-            ui.label(egui::RichText::new("Older recordings are deleted automatically. Only CamOS's own files are touched.").size(11.5).color(MUTED));
+            let note = if st.keep_days == 0 && st.max_gb == 0 {
+                "Recordings are kept until you delete them. Recording pauses if the disk is almost full."
+            } else {
+                "Recordings past this limit are deleted automatically (only CamOS's own files)."
+            };
+            ui.label(egui::RichText::new(note).size(11.5).color(MUTED));
             if st != before {
                 if !st.alerts { crate::camera::alert::remove(); }
                 record::set_settings(st);
@@ -1322,7 +1356,7 @@ fn link(ui: &mut egui::Ui, text: &str) -> egui::Response {
 /// A rounded pill button; `main` = the orange one.
 fn pill_button(ui: &mut egui::Ui, text: &str, main: bool) -> egui::Response {
     let rt = egui::RichText::new(text).size(13.0).color(if main { PAPER } else { INK });
-    let mut b = egui::Button::new(if main { rt.strong() } else { rt }).corner_radius(999.0);
+    let mut b = egui::Button::new(if main { rt.family(semi()) } else { rt }).corner_radius(999.0);
     if main {
         b = b.fill(ORANGE);
     }
@@ -1449,7 +1483,7 @@ impl App {
     /// Feedback as a page of its own, in the app's look (replaces the old floating box).
     fn feedback_screen(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         ui.add_space(16.0);
-        ui.label(egui::RichText::new("Feedback").size(22.0).color(INK).strong());
+        ui.label(egui::RichText::new("Feedback").size(22.0).color(INK).family(semi()));
         ui.label(egui::RichText::new("We read every message. Add your email so we can reply.").size(13.0).color(MUTED));
         ui.add_space(14.0);
         let field = |ui: &mut egui::Ui, label: &str| { ui.label(egui::RichText::new(label).size(12.0).color(MUTED)); };
@@ -1465,7 +1499,7 @@ impl App {
         }
         ui.horizontal(|ui| {
             let send = ui.add_enabled(!self.feedback_sending,
-                egui::Button::new(egui::RichText::new(if self.feedback_sending { "Sending…" } else { "Send" }).color(PAPER).strong())
+                egui::Button::new(egui::RichText::new(if self.feedback_sending { "Sending…" } else { "Send" }).color(PAPER).family(semi()))
                     .fill(ORANGE).corner_radius(999.0).min_size(egui::vec2(110.0, 38.0)));
             if send.clicked() {
                 // Same checks (and messages) as before, before spending a network round-trip.
