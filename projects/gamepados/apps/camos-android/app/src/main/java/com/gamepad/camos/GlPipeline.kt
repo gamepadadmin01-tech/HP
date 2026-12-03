@@ -75,6 +75,9 @@ class GlPipeline(private val appContext: android.content.Context, private val di
     @Volatile var mirrorPreview = true
     /** Mirror the picture the PC gets, left to right (CamSettings.flipOut). */
     @Volatile var flipOut = false
+    /** Phone-only security camera (2026-12-03): gets the same small picture blur uses (RGBA, top row first), about
+     *  10 times a second, on this thread. Null = nobody watching for motion. */
+    @Volatile var motionTap: ((ByteBuffer, Int, Int) -> Unit)? = null
     @Volatile var fpsLimit = 30
     /** Heat Manager phone savings (they never touch the picture sent to the PC): draw the phone's preview on every
      *  other frame only, or not at all (the screen is covered and dark). */
@@ -273,7 +276,7 @@ class GlPipeline(private val appContext: android.content.Context, private val di
             // Background blur / auto-framing: hand a small copy to the vision thread now and then, and blur with
             // the latest person mask.
             var finished = fboTex
-            if (blur || autoFrame) maybeAnalyse(nowNs)
+            if (blur || autoFrame || motionTap != null) maybeAnalyse(nowNs)
             blurActive = false
             if (blur) {
                 val m = vision?.mask
@@ -440,8 +443,11 @@ class GlPipeline(private val appContext: android.content.Context, private val di
     /** About 10 times a second, if the vision thread is free: draw a small upright copy and hand it over. */
     private fun maybeAnalyse(nowNs: Long) {
         if (nowNs - lastAnalyseNs < ANALYSE_EVERY_MS * 1_000_000L) return
-        val v = vision ?: Vision(appContext).also { vision = it }
-        if (!v.idle()) return
+        // Blur / auto-framing need the vision thread free; motion detection only needs the picture.
+        val v = if (blur || autoFrame) vision ?: Vision(appContext).also { vision = it } else null
+        val visionFree = v?.idle() == true
+        val tap = motionTap
+        if (!visionFree && tap == null) return
         lastAnalyseNs = nowNs
         if (smallFbo == 0) {
             smallW = SMALL_W
@@ -454,7 +460,8 @@ class GlPipeline(private val appContext: android.content.Context, private val di
         val buf = ByteBuffer.allocateDirect(smallW * smallH * 4).order(ByteOrder.nativeOrder())
         GLES20.glReadPixels(0, 0, smallW, smallH, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, buf)
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
-        v.submit(buf, smallW, smallH, wantMask = blur, wantFaces = autoFrame, crop = floatArrayOf(cropX, cropY, cropZ))
+        try { tap?.invoke(buf, smallW, smallH) } catch (e: Exception) { Log.w(TAG, "motion check failed: ${e.message}") }
+        if (visionFree) v?.submit(buf, smallW, smallH, wantMask = blur, wantFaces = autoFrame, crop = floatArrayOf(cropX, cropY, cropZ))
     }
 
     private fun uploadMask(m: Vision.Mask) {

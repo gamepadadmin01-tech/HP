@@ -237,6 +237,27 @@ fn pro() -> bool {
     super::remote::state().map(|p| p.premium).unwrap_or(false)
 }
 
+/// The phone's security camera asked this PC to save its clips (it chose PC, or Automatic; 2026-12-03).
+pub fn phone_cctv() -> Option<super::remote::Cctv> {
+    super::remote::state().and_then(|p| p.cctv).filter(|c| c.saves_here())
+}
+
+/// The settings that apply now: the PC window's, except that the phone's security camera, when it saves here, brings
+/// its own choices (record on motion, sensitivity). Folder, keep-days and size limit always stay the PC's.
+pub fn effective_settings() -> Settings {
+    let mut s = settings();
+    if let Some(c) = phone_cctv() {
+        s.motion_record = c.motion;
+        s.sensitivity = Sensitivity::from_name(&c.sensitivity);
+    }
+    s
+}
+
+/// Recording by hand: the PC window's Record button, or the phone's Record-now when it saves here.
+fn manual_now() -> bool {
+    status().manual || phone_cctv().map(|c| c.manual).unwrap_or(false)
+}
+
 // ───────────────────────── the recorder thread ─────────────────────────
 
 enum Msg {
@@ -276,8 +297,7 @@ pub fn stream_end() {
 
 /// Every encoded picture, as it arrived from the phone (before decoding). Copied only when something needs it.
 pub fn on_frame(au: &[u8], pts_us: u64) {
-    let s = status();
-    let wanted = s.manual || (pro() && settings().motion_record);
+    let wanted = manual_now() || (pro() && effective_settings().motion_record);
     if wanted { send(Msg::Frame { au: au.to_vec(), pts_us }); }
 }
 
@@ -294,7 +314,7 @@ static EPOCH: OnceLock<Instant> = OnceLock::new();
 
 /// Every decoded picture (NV12, upright). About 5 a second are checked for motion, only when a Pro feature needs it.
 pub fn on_picture(w: u32, h: u32, nv12: &[u8]) {
-    let st = settings();
+    let st = effective_settings();
     if !(st.alerts || st.motion_record) || !pro() { return; }
     let now = Instant::now();
     let mut g = DETECT.lock().unwrap_or_else(|e| e.into_inner());
@@ -384,8 +404,8 @@ fn run(rx: Receiver<Msg>) {
 
     while let Ok(msg) = rx.recv() {
         let now = Instant::now();
-        let st = settings();
-        let manual = status().manual;
+        let st = effective_settings();
+        let manual = manual_now();
         let motion_on = st.motion_record && pro();
         match msg {
             Msg::Start { w, h, quarters } => {

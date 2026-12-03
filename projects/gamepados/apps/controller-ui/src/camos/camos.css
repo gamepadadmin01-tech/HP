@@ -154,3 +154,17 @@
 @media (prefers-reduced-motion: reduce) { .gp-shell :is(.camos-page-in, .camos-menu-in) { animation: none; } }
 .gp-shell .camos-report { margin: 4px 0 10px; padding: 12px; border-radius: 12px; background: var(--calm-art, #140d0b); border: 1px solid var(--calm-line);
   font: 12px/1.5 ui-monospace, Consolas, monospace; color: var(--calm-ink); white-space: pre-wrap; user-select: text; }
+
+/* Security camera (2026-12-03): the mode switch on the Camera tab, REC in the pill, the info row, the record button. */
+.gp-shell .camos-mode { margin: 4px 0 6px; }
+.gp-shell .camos-pill[data-state='rec'] .camos-dot { background: var(--calm-error); box-shadow: 0 0 0 4px rgba(220, 60, 50, .22); animation: camos-rec-blink 1.6s ease-in-out infinite; }
+.gp-shell .camos-pill[data-state='error'] .camos-dot { background: var(--calm-error); }
+@keyframes camos-rec-blink { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .gp-shell .camos-pill[data-state='rec'] .camos-dot { animation: none; } }
+.gp-shell .camos-guard-info { position: absolute; top: calc(var(--android-safe-top, env(safe-area-inset-top, 0px)) + 62px); left: calc(env(safe-area-inset-left, 0px) + 18px);
+  right: 18px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.gp-shell .camos-guard-info span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: rgba(9, 6, 5, .66);
+  border: 1px solid rgba(255, 255, 255, .08); color: var(--calm-muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gp-shell .camos-guard-info span[data-on='true'] { color: var(--calm-ink); }
+.gp-shell .camos-bar .camos-rec { color: var(--calm-error); }
+.gp-shell .camos-bar .camos-rec[data-on='true'] { background: var(--calm-error); color: #fff; }

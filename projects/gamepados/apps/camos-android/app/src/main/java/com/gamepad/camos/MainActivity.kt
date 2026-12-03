@@ -145,6 +145,8 @@ class MainActivity : AppCompatActivity() {
         CamService.onStopPressed = { runOnUiThread { streamer.stop() } }
         // Requests from the PC window go to the page, which checks them against this phone's plan before applying.
         streamer.onRemote = { json -> js("window.camosOnRemote && window.camosOnRemote(${JSONObject.quote(json)})") }
+        // Phone-only security camera (2026-12-03): its state once a second.
+        streamer.onGuard = { json -> js("window.camosOnGuard && window.camosOnGuard(${JSONObject.quote(json)})") }
 
         if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
         val assets = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
@@ -442,7 +444,8 @@ class MainActivity : AppCompatActivity() {
         js("window.camosOnState && window.camosOnState(${JSONObject.quote(json.toString())})")
     }
 
-    private fun startStream(ip: String, key: String, json: String) {
+    /** `guardJson` set = the phone-only security camera (no PC needed; `ip`/`key` may be empty). */
+    private fun startStream(ip: String, key: String, json: String, guardJson: String? = null) {
         if (!hasCamera()) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA), 1)
             onStreamState("error", "CamOS needs the camera permission to work as a webcam.", 0, 0)
@@ -464,7 +467,9 @@ class MainActivity : AppCompatActivity() {
         acquireWifiLock()
         preferStreamingRefreshRate()
         setSustained(true)
-        streamer.start(ip, key, s, portrait)
+        if (guardJson != null) streamer.startGuard(s, portrait, ip.ifEmpty { null }, key.ifEmpty { null }, guardJson)
+        else streamer.start(ip, key, s, portrait)
+        CamService.guardMode = guardJson != null
         // Keep the camera when the screen goes off or another app comes in front (CamService.kt). Its notification
         // needs Android 13's notification permission; asked once, the stream works either way.
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -563,6 +568,16 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun stopScan() = runOnUiThread { stopQr() }
         /** Start streaming with every setting as JSON (see CamSettings). */
         @JavascriptInterface fun start(ip: String, key: String, settings: String) = runOnUiThread { startStream(ip, key, settings) }
+        /** The phone-only security camera: settings as for start(), `guard` = {store, full, motion, sensitivity, manual}. */
+        @JavascriptInterface fun startGuard(ip: String, key: String, settings: String, guard: String) = runOnUiThread { startStream(ip, key, settings, guard) }
+        @JavascriptInterface fun updateGuard(guard: String) = streamer.applyGuard(guard)
+        /** Open the phone's videos (where the security camera's clips are). */
+        @JavascriptInterface fun openClips() = runOnUiThread {
+            val tries = listOf(
+                android.content.Intent(android.content.Intent.ACTION_VIEW, android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI),
+                android.content.Intent.makeMainSelectorActivity(android.content.Intent.ACTION_MAIN, android.content.Intent.CATEGORY_APP_GALLERY))
+            for (i in tries) { try { startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); break } catch (_: Exception) {} }
+        }
         /** Change settings while live: camera, lens, flashlight, filters apply at once. */
         @JavascriptInterface fun update(settings: String) = streamer.update(CamSettings.from(settings))
         @JavascriptInterface fun stop() = runOnUiThread { streamer.stop() }

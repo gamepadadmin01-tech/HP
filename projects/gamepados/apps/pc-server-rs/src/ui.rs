@@ -1119,6 +1119,12 @@ impl App {
             let pro = p.premium;
             let folder = self.cctv_folder.get_or_insert_with(|| st.dir().display().to_string());
             section(ui, "Security camera", &mut |ui| {
+                // The phone is a security camera saving here (CamOS 1.1): its own motion choices apply while it is.
+                if let Some(c) = record::phone_cctv() {
+                    ui.label(egui::RichText::new(format!("The phone's security camera saves its clips on this PC{}. Its own motion settings apply while it is connected.",
+                        if c.store == "auto" { " while connected" } else { "" })).size(12.0).color(MUTED));
+                    ui.add_space(6.0);
+                }
                 if toggle_row(ui, "Motion alerts", "A Windows notification with a sound when something moves (at most one every 30 s)", st.alerts && pro, !pro) {
                     if pro { st.alerts = !st.alerts; } else { locked_tap = Some("Motion alerts"); }
                 }

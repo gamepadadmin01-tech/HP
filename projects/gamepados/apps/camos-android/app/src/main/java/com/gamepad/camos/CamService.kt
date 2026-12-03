@@ -29,6 +29,8 @@ class CamService : Service() {
 
         /** Set by MainActivity: what the notification's Stop button does. */
         @Volatile var onStopPressed: (() -> Unit)? = null
+        /** The phone-only security camera is on (2026-12-03): the notification says so (it is never hidden). */
+        @Volatile var guardMode = false
 
         fun start(ctx: Context) {
             try { ContextCompat.startForegroundService(ctx, Intent(ctx, CamService::class.java)) } catch (_: Exception) {}
@@ -61,8 +63,8 @@ class CamService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val note = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_camos)
-            .setContentTitle("CamOS is your PC's camera")
-            .setContentText("Streaming now. Tap to open CamOS.")
+            .setContentTitle(if (guardMode) "CamOS security camera is on" else "CamOS is your PC's camera")
+            .setContentText(if (guardMode) "The camera is watching. Tap to open CamOS." else "Streaming now. Tap to open CamOS.")
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)

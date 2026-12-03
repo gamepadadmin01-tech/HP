@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft, ArrowRight, Camera, Check, ChevronRight, Crown, Download, Flashlight, FlashlightOff, Info, Lock, Monitor, Moon,
   MonitorSmartphone, Palette, Play, QrCode, RefreshCw, ScanLine, Settings as SettingsIcon, SlidersHorizontal, Smartphone, Sparkles, RectangleHorizontal, RectangleVertical,
-  Square, Sun, SwitchCamera, Thermometer, Timer, Usb, UserRound, Video, Wifi, X,
+  Square, Sun, SwitchCamera, Thermometer, Timer, Usb, UserRound, Video, Wifi, X, ShieldCheck, Circle, FolderOpen, HardDrive,
 } from "lucide-react";
 import { ChoiceBar, Collapse, SwapIn } from "../app/components/Motion";
 import { ShellMotion } from "../app/components/ShellMotion";
@@ -61,11 +61,21 @@ type Bridge = {
   openTetherSettings?(): void;
   /** Opens an https:// link in the phone's browser (notification buttons, 2026-12-01). */
   openUrl?(url: string): void;
+  /** Phone-only security camera (2026-12-03): runs with or without a PC; `guard` = {store, full, motion, sensitivity,
+   *  manual}. Status arrives once a second at window.camosOnGuard. */
+  startGuard?(ip: string, key: string, settings: string, guard: string): void;
+  updateGuard?(guard: string): void;
+  /** Opens the phone's videos, where the security camera's clips are saved (Movies/CamOS). */
+  openClips?(): void;
 };
 const bridge = (): Bridge | undefined => (window as any).CamOSBridge;
 
 type PC = { ip: string; key: string; via?: "usb" | "wifi" };
-type Route = "dashboard" | "connect" | "live";
+type Route = "dashboard" | "connect" | "live" | "guard";
+/** The security camera, once a second from the phone (CamStreamer.guardTick). */
+type GuardState = { fps: number; pc: boolean; motionNow: boolean; lastMotionSec: number; recording: boolean; motionClip: boolean;
+  file: string; sinceMs: number; clips: number; error: string };
+const GUARD_IDLE: GuardState = { fps: 0, pc: false, motionNow: false, lastMotionSec: -1, recording: false, motionClip: false, file: "", sinceMs: 0, clips: 0, error: "" };
 type Tab = "home" | "system";
 type Heat = "cool" | "warm" | "hot" | "veryhot";
 type LiveState = { state: "connecting" | "live"; message: string; fps: number; kbps: number; portrait?: boolean; height?: number;
@@ -98,6 +108,12 @@ type Settings = {
   udp: boolean;
   /** Heat Manager (owner, 2026-11-29; heat.ts): the rule, and which phone-only savings it may use, in this order. */
   heatRule: HeatRule; heatPreview: boolean; heatDim: boolean; heatHide: boolean;
+  /** What the phone is used as (owner, 2026-12-03): the PC's webcam, or a security camera that needs no PC. */
+  useAs: "webcam" | "guard";
+  /** Security camera: where clips are saved (phone by default; PC = only while the PC is on; auto = PC when it is
+   *  there, else the phone), recording when something moves (Premium), how sensitive, and what happens when the
+   *  phone is full (the user's choice: delete the oldest CamOS clips, or pause). */
+  guardStore: "phone" | "pc" | "auto"; guardMotion: boolean; guardSens: "low" | "medium" | "high"; guardFull: "delete" | "pause";
 };
 const DEFAULTS: Settings = {
   // Owner, 2026-11-29: new installs start at 720p · 24 fps.
@@ -108,7 +124,20 @@ const DEFAULTS: Settings = {
   stabilize: false, ev: 0, wb: "auto", antiband: "auto", nr: "normal", torch: false, mirror: true, flipOut: false,
   lowLight: false, look: "none", smooth: 0, autoDim: false, udp: true, faceExposure: false, callTuning: false, blur: false, blurStrength: 0.6, autoFrame: false,
   heatRule: "quality", heatPreview: true, heatDim: true, heatHide: true,
+  useAs: "webcam", guardStore: "phone", guardMotion: true, guardSens: "medium", guardFull: "delete",
 };
+const STORE_CHOICES: { value: Settings["guardStore"]; label: string; detail: string }[] = [
+  { value: "phone", label: "Phone", detail: "Clips are saved on this phone, in Videos → CamOS. No PC needed." },
+  { value: "auto", label: "Automatic", detail: "Saved on your PC while it is on, and on this phone while it isn't. Nothing is missed." },
+  { value: "pc", label: "PC", detail: "Saved on your PC only. OSapp Server must stay open: while the PC is off, nothing is saved." },
+];
+const SENS_CHOICES: { value: Settings["guardSens"]; label: string }[] = [
+  { value: "low", label: "Low" }, { value: "medium", label: "Medium" }, { value: "high", label: "High" },
+];
+/** 0:42 / 12:05 / 1:02:09 */
+const clock = (ms: number) => { const t = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, x = t % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
+const ago = (sec: number) => sec < 60 ? `${sec} s ago` : sec < 3600 ? `${Math.floor(sec / 60)} min ago` : `${Math.floor(sec / 3600)} h ago`;
 
 /** The three Heat Manager rules, as the user sees them (main page, Settings → Heat, live panel). */
 const HEAT_RULES: { value: HeatRule; label: string; detail: string }[] = [
@@ -197,6 +226,9 @@ export default function CamOSApp() {
   const [now, setNow] = useState(Date.now());
   const [pcStatus, setPcStatus] = useState<PcStatus>({ status: "unknown", message: "" });
   const [live, setLive] = useState<LiveState>({ state: "connecting", message: "", fps: 0, kbps: 0 });
+  const [guard, setGuard] = useState<GuardState>(GUARD_IDLE);
+  /** "Record now" on the security camera's screen (free): records until pressed again. */
+  const [guardManual, setGuardManual] = useState(false);
   const [toast, setToast] = useState("");
   const [adPlaying, setAdPlaying] = useState(false);
   /** A real ad was asked for and hasn't opened yet (loading, or Google's consent form). */
@@ -287,7 +319,7 @@ export default function CamOSApp() {
   // The camera is drawn BEHIND the page while scanning or live, so the page background must let it through.
   const [scanning, setScanning] = useState(false);
   useEffect(() => {
-    const see = route === "live" || scanning;
+    const see = route === "live" || route === "guard" || scanning;
     document.documentElement.style.background = see ? "transparent" : "";
     document.body.style.background = see ? "transparent" : "";
   }, [route, scanning]);
@@ -323,6 +355,26 @@ export default function CamOSApp() {
     try { startedFps.current = JSON.parse(ns).fps; } catch { startedFps.current = 0; }
     b.start(target.ip, target.key, ns);
   }
+
+  /** The security camera's options for the phone. PC / Automatic need a paired PC; motion recording is Premium. */
+  const guardJson = (manual = guardManual) => JSON.stringify({
+    store: pc ? s.guardStore : "phone", full: s.guardFull, motion: premium && s.guardMotion, sensitivity: s.guardSens, manual,
+  });
+  function startGuard() {
+    const b = bridge();
+    if (!b) { showToast("Open CamOS on your Android phone to use the security camera."); return; }
+    if (!b.startGuard) { showToast("Update CamOS to use the security camera."); return; }
+    setGuard(GUARD_IDLE); setGuardManual(false);
+    setRoute("guard");
+    b.startGuard(pc?.ip ?? "", pc?.key ?? "", nativeSettings(), guardJson(false));
+  }
+  const firstGuard = useRef(true);
+  useEffect(() => {
+    if (route !== "guard") { firstGuard.current = true; return; }
+    if (firstGuard.current) { firstGuard.current = false; return; }
+    bridge()?.update(nativeSettings());
+    try { bridge()?.updateGuard?.(guardJson()); } catch { /* older phone side */ }
+  }, [route, JSON.stringify(s), premium, guardManual]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // While live, every change applies straight away (camera, lens, flashlight, filters).
   const firstLive = useRef(true);
@@ -424,9 +476,11 @@ export default function CamOSApp() {
     torch: lens.flash && s.torch, flipOut: s.flipOut, premium, hd: hdAllowed, flash: lens.flash, otherLens: !!other,
     // The PC window's frame-rate row (2026-11-29): only rates this lens can film.
     fpsOptions: [15, 24, 30, 60].filter((f) => f <= 30 || lens.fps.includes(60)),
+    // Security camera (2026-12-03): the PC records for the phone when the user chose PC or Automatic.
+    cctv: route === "guard" ? { store: pc ? s.guardStore : "phone", motion: premium && s.guardMotion, sensitivity: s.guardSens, manual: guardManual } : null,
   });
   const pushState = () => { try { bridge()?.sendState?.(phoneState()); } catch { /* older native side */ } };
-  const stateKey = route === "live" && live.state === "live" ? phoneState() : "";
+  const stateKey = (route === "live" && live.state === "live") || (route === "guard" && guard.pc) ? phoneState() : "";
   useEffect(() => {
     if (!stateKey) return;
     pushState();
@@ -446,7 +500,7 @@ export default function CamOSApp() {
       if (pc && !appPcs.includes(pc.key)) setAppPcs((l) => [...l.filter((k) => k !== pc.key), pc.key].slice(-8));
       return;
     }
-    if (route !== "live") return;
+    if (route !== "live" && route !== "guard") return;
     const b = bridge();
     switch (m.action) {
       case "flip": if (other) set({ front: other.front, cameraId: other.id, zoom: 1, torch: false }); break;
@@ -569,6 +623,18 @@ export default function CamOSApp() {
     (window as any).camosOnState = (json: string) => {
       const st = JSON.parse(json);
       if (st.state === "stopped" || st.state === "error") { streamEndedAt.current = Date.now(); lowFpsSeconds.current = 0; }
+      if (route === "guard") {
+        // The security camera: its own screen shows the PC link, so the webcam's connecting / live states don't apply.
+        if (st.state === "stopped") {
+          if (restartAfterStop.current) { restartAfterStop.current = false; setTimeout(() => startGuard(), 400); return; }
+          setRoute("dashboard"); return;
+        }
+        if (st.state === "error") { setRoute("dashboard"); showToast(st.message); return; }
+        if (st.state === "note") { showToast(st.message); return; }
+        if (st.state === "extras-off") { showToast(st.message); set({ blur: false, autoFrame: false }); return; }
+        if (st.state === "restart") { restartAfterStop.current = true; bridge()?.stop(); }
+        return;
+      }
       if (st.state === "stopped") {
         if (restartAfterStop.current) { restartAfterStop.current = false; setTimeout(() => start(pc, true), 400); return; }
         setRoute("dashboard"); return;
@@ -595,6 +661,10 @@ export default function CamOSApp() {
       }
     };
     (window as any).camosOnRemote = onRemote;
+    (window as any).camosOnGuard = (json: string) => {
+      if (route !== "guard") return;
+      try { setGuard({ ...GUARD_IDLE, ...JSON.parse(json) }); } catch { /* ignore */ }
+    };
     // Google Play's answer to Get Premium. The server checks the purchase with Google and unlocks the account;
     // the phone never unlocks anything by itself.
     (window as any).camosOnPurchase = async (json: string) => {
@@ -637,7 +707,7 @@ export default function CamOSApp() {
       if (adPlaying) return true;
       if (scanning) { bridge()?.stopScan(); setScanning(false); return true; }
       if (route === "connect") { setRoute("dashboard"); return true; }
-      if (route === "live") { bridge()?.stop(); return true; }
+      if (route === "live" || route === "guard") { bridge()?.stop(); return true; }
       if (tab === "system" && settingsPage !== "menu") { setSettingsPage("menu"); return true; }
       if (tab !== "home") { setTab("home"); return true; }
       return false;
@@ -665,7 +735,7 @@ export default function CamOSApp() {
       <Dashboard tab={tab} setTab={setTab} page={settingsPage} setPage={setSettingsPage} pc={pc} pcStatus={pcStatus} s={s} set={set} lenses={lenses} lens={lens}
         premium={premium} setPremium={setPremiumTest} testBuild={testBuild} adHd={adHd} hdUntil={hdUntil} hdAllowed={hdAllowed} account={account}
         onBuy={buyLifetime} prices={playPrices}
-        onStart={() => start()} onConnect={() => setRoute("connect")} onCheck={() => { refinding.current = null; if (usbOn) findUsb(); else checkPc(); }} onWatchAd={watchAd} adLoading={adLoading} goPremium={goPremium}
+        onStart={() => start()} onStartGuard={startGuard} onConnect={() => setRoute("connect")} onCheck={() => { refinding.current = null; if (usbOn) findUsb(); else checkPc(); }} onWatchAd={watchAd} adLoading={adLoading} goPremium={goPremium}
         showToast={showToast}
         onForget={() => { setPc(null); setPcStatus({ status: "unknown", message: "" }); showToast("This phone forgot the PC. Scan its QR code to pair again."); }} />
     </ShellScreenTransition>}
@@ -679,12 +749,16 @@ export default function CamOSApp() {
       <LiveScreen live={live} s={s} set={set} lens={lens} lenses={lenses} premium={premium} hdAllowed={hdAllowed} goPremium={() => { bridge()?.stop(); goPremium(); }} showToast={showToast}
         onReshape={(shape) => restartWith({ shape }, shape === "landscape" ? "Switching to wide…" : "Switching to tall…")} />
     </ShellScreenTransition>}
+    {route === "guard" && <ShellScreenTransition key="guard" direction={1} className="absolute inset-0">
+      <GuardScreen g={guard} s={s} set={set} lens={lens} lenses={lenses} premium={premium} pc={pc} manual={guardManual}
+        setManual={(v) => { setGuardManual(v); showToast(v ? "Recording. Press again to stop." : "Recording saved."); }} showToast={showToast} />
+    </ShellScreenTransition>}
   </AnimatePresence>
   <AnimatePresence>
     {adPlaying && <TestAd key="ad" onDone={() => { setAdPlaying(false); unlockHd(); }}
       onCancel={() => setAdPlaying(false)} />}
   </AnimatePresence>
-  <Toast message={toast} onClose={() => setToast("")} above={route === "live" ? "bar" : route === "dashboard" ? "nav" : "edge"} />
+  <Toast message={toast} onClose={() => setToast("")} above={route === "live" || route === "guard" ? "bar" : route === "dashboard" ? "nav" : "edge"} />
   </>;
 }
 
@@ -730,7 +804,7 @@ type DashProps = {
   lenses: Lens[]; lens: Lens; premium: boolean; setPremium: (v: boolean) => void; testBuild: boolean;
   account: Account; onBuy: (product: PlanId) => void; prices: Partial<Record<PlanId, string>>;
   adHd: boolean; hdUntil: number; hdAllowed: boolean;
-  onStart: () => void; onConnect: () => void; onCheck: () => void; onWatchAd: () => void; adLoading: boolean; goPremium: () => void;
+  onStart: () => void; onStartGuard: () => void; onConnect: () => void; onCheck: () => void; onWatchAd: () => void; adLoading: boolean; goPremium: () => void;
   onForget: () => void; showToast: (m: string) => void;
 };
 
@@ -812,8 +886,14 @@ function TabCamera(p: DashProps & { openSettings: () => void; openHeat: () => vo
   const left = minutesLeft(p.hdUntil);
 
   // Owner, 2026-11-22: big button in the middle, status under it, fewer words, steps first, then the HD offer.
+  const guardMode = p.s.useAs === "guard";
   return <div className="calm-home camos-home">
     <h1 className="sr-only">Camera</h1>
+    {/* Owner, 2026-12-03: the phone is either the PC's webcam or a security camera that works without a PC. */}
+    <ChoiceBar label="Use this phone as" className="camos-mode" value={p.s.useAs} onChoose={(v) => p.set({ useAs: v })}
+      choices={[{ value: "webcam", label: "Webcam for PC", testId: "mode-webcam" }, { value: "guard", label: "Security camera", testId: "mode-guard" }]} />
+    <SwapIn swapKey={guardMode ? "guard" : "webcam"}>
+    {guardMode ? <GuardHome {...p} /> : <>
     <div className="camos-start" data-tone={line.tone}>
       {p.pc
         ? <button className="console-connect-button" data-testid="camos-start" onClick={p.onStart}><Video size={20} aria-hidden="true" /><span>Start camera</span></button>
@@ -863,7 +943,51 @@ function TabCamera(p: DashProps & { openSettings: () => void; openHeat: () => vo
             <button className="camos-link camos-premium-link" onClick={p.goPremium}><Crown size={14} aria-hidden="true" />Or go Premium</button>
           </div>}
     </SwapIn>
+    </>}
+    </SwapIn>
   </div>;
+}
+
+/** The security camera's home (owner, 2026-12-03): start it, where clips go, motion recording, and a full phone. */
+function GuardHome(p: DashProps & { openSettings: () => void; openHeat: () => void }) {
+  const store = STORE_CHOICES.find((c) => c.value === (p.pc ? p.s.guardStore : "phone")) ?? STORE_CHOICES[0];
+  const motionOn = p.premium && p.s.guardMotion;
+  return <>
+    <div className="camos-start" data-tone="ok">
+      <button className="console-connect-button" data-testid="guard-start" onClick={p.onStartGuard}><ShieldCheck size={20} aria-hidden="true" /><span>Start security camera</span></button>
+      <div className="camos-status" data-tone={p.pc ? "ok" : "none"} role="status"><span className="camos-status-dot" aria-hidden="true" />
+        <span>{p.pc ? `Your PC can watch live · ${p.pc.ip}` : "Works without a PC"}</span></div>
+    </div>
+
+    <div className="calm-section-heading"><h2>Save clips to</h2></div>
+    <div className="console-plan-card camos-heat-card">
+      <ChoiceBar label="Save clips to" value={store.value}
+        onChoose={(v) => { if (v !== "phone" && !p.pc) { p.showToast("Pair a PC first: open OSapp Server and scan its QR code."); return; } p.set({ guardStore: v }); }}
+        choices={STORE_CHOICES.map((c) => ({ value: c.value, label: c.label, testId: `guard-store-${c.value}` }))} />
+      <SwapIn swapKey={store.value}><p className="camos-heat-detail">{store.detail}</p></SwapIn>
+      {!p.pc && <button className="camos-link" onClick={p.onConnect}><Monitor size={14} aria-hidden="true" />Pair a PC to watch live and save there</button>}
+    </div>
+
+    <div className="calm-section-heading camos-gap"><h2>Recording</h2></div>
+    <div className="calm-settings-panel">
+      <CalmSwitch label="Record when something moves" detail={p.premium ? "A clip starts 5 seconds before the movement and ends 15 seconds after it stops." : "Part of Premium. You can always record by hand from the camera screen."}
+        on={motionOn} onChange={(v) => p.premium ? p.set({ guardMotion: v }) : p.goPremium()} />
+      <Collapse open={motionOn}>
+        <div className="calm-setting-detail"><h3>How much movement</h3>
+          <ChoiceBar label="Motion sensitivity" value={p.s.guardSens} onChoose={(v) => p.set({ guardSens: v })}
+            choices={SENS_CHOICES.map((c) => ({ value: c.value, label: c.label, testId: `guard-sens-${c.value}` }))} />
+          <p className="camos-heat-detail">{p.s.guardSens === "low" ? "Only big movement, like a person walking in." : p.s.guardSens === "high" ? "Small movement too. May also catch moving shadows or curtains." : "A person or a pet moving. Recommended."}</p>
+        </div>
+      </Collapse>
+      <div className="calm-setting-detail"><h3><HardDrive size={13} aria-hidden="true" /> When the phone is full</h3>
+        <ChoiceBar label="When the phone is full" value={p.s.guardFull} onChoose={(v) => p.set({ guardFull: v })}
+          choices={[{ value: "delete", label: "Delete oldest", testId: "guard-full-delete" }, { value: "pause", label: "Pause", testId: "guard-full-pause" }]} />
+        <p className="camos-heat-detail">{p.s.guardFull === "delete" ? "Removes the oldest CamOS clips to make room. Your other videos and photos are never touched." : "Stops saving and tells you. Nothing is deleted."}</p>
+      </div>
+    </div>
+    <button className="camos-link camos-heat-more" onClick={() => { try { bridge()?.openClips?.(); } catch { /* older phone side */ } }}><FolderOpen size={14} aria-hidden="true" />See saved clips</button>
+    {!p.premium && <button className="camos-link camos-premium-link" onClick={p.goPremium}><Crown size={14} aria-hidden="true" />Motion recording with Premium</button>}
+  </>;
 }
 
 // ─── Settings tab: Premium + every camera setting (GamepadOS settings sections, rows, switches, sliders) ────────
@@ -1247,6 +1371,53 @@ function HeatRulePicker({ s, set }: { s: Settings; set: (p: Partial<Settings>) =
     <ChoiceBar label="When the phone gets hot" value={rule.value} onChoose={(v) => set({ heatRule: v as HeatRule })}
       choices={HEAT_RULES.map((r) => ({ value: r.value, label: r.label, testId: `heat-${r.value}` }))} />
     <SwapIn swapKey={rule.value}><p className="camos-heat-detail">{rule.detail}</p></SwapIn>
+  </div>;
+}
+
+// ─── Security camera: the picture fills the screen; status on top, a few controls at the bottom ───────────────
+function GuardScreen({ g, s, set, lens, lenses, premium, pc, manual, setManual, showToast }: {
+  g: GuardState; s: Settings; set: (p: Partial<Settings>) => void; lens: Lens; lenses: Lens[]; premium: boolean; pc: PC | null;
+  manual: boolean; setManual: (v: boolean) => void; showToast: (m: string) => void;
+}) {
+  const other = lenses.find((l) => l.front !== lens.front);
+  const store = pc ? s.guardStore : "phone";
+  const motionOn = premium && s.guardMotion;
+  // A security camera runs for hours: the screen dims 30 s after starting and after each touch (the camera keeps going).
+  useEffect(() => {
+    let t = window.setTimeout(() => bridge()?.dim(true), 30_000);
+    const poke = () => { clearTimeout(t); t = window.setTimeout(() => bridge()?.dim(true), 30_000); };
+    window.addEventListener("pointerdown", poke);
+    return () => { clearTimeout(t); window.removeEventListener("pointerdown", poke); };
+  }, []);
+  const where = g.recording ? (g.file ? "on this phone" : "on your PC") : "";
+  const text = g.error ? g.error
+    : g.recording ? `${g.motionClip ? "Motion" : "Recording"} · ${clock(g.sinceMs)}${where ? ` · ${where}` : ""}`
+    : g.motionNow ? "Movement seen"
+    : motionOn ? (store === "pc" && !g.pc ? "Waiting for your PC to record" : "Watching for movement")
+    : "Camera on";
+  const state = g.error ? "error" : g.recording ? "rec" : "live";
+  return <div className="gp-shell camos-live">
+    <ShellMotion />
+    <motion.div className="camos-pill" data-state={state} {...cardIn} transition={SPRING} role="status">
+      <span className="camos-dot" aria-hidden="true" />
+      <SwapIn swapKey={state + (g.motionNow ? "m" : "")} className="camos-pill-text">{text}</SwapIn>
+    </motion.div>
+    <motion.div className="camos-guard-info" {...cardIn} transition={SPRING}>
+      <span data-on={g.pc}><Monitor size={13} aria-hidden="true" />{pc ? (g.pc ? "PC watching" : "PC not connected") : "No PC"}</span>
+      <span><HardDrive size={13} aria-hidden="true" />{g.clips} {g.clips === 1 ? "clip" : "clips"} on phone</span>
+      {motionOn && g.lastMotionSec >= 0 && !g.motionNow && !g.motionClip && <span>Last movement {ago(g.lastMotionSec)}</span>}
+    </motion.div>
+
+    <motion.nav className="camos-bar" aria-label="Security camera controls" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: .05 }}>
+      {other && <button className="calm-icon-button" onClick={() => set({ front: other.front, cameraId: other.id, zoom: 1, torch: false })} aria-label="Switch camera"><SwitchCamera size={20} /></button>}
+      {lens.flash && <button className="calm-icon-button" data-on={s.torch} onClick={() => set({ torch: !s.torch })} aria-label={s.torch ? "Flashlight off" : "Flashlight on"}>{s.torch ? <FlashlightOff size={20} /> : <Flashlight size={20} />}</button>}
+      <button className="calm-icon-button camos-rec" data-on={manual} data-testid="guard-record" aria-pressed={manual}
+        onClick={() => { if (!manual && store === "pc" && !g.pc) { showToast("Your PC isn't connected, and clips are set to save on the PC only."); return; } setManual(!manual); }}
+        aria-label={manual ? "Stop recording" : "Record now"}>{manual ? <Square size={16} /> : <Circle size={18} />}</button>
+      <button className="calm-icon-button" onClick={() => { try { bridge()?.openClips?.(); } catch { /* older phone side */ } }} aria-label="See saved clips"><FolderOpen size={20} /></button>
+      <button className="calm-icon-button" onClick={() => bridge()?.dim(true)} aria-label="Dim screen (keeps watching)"><Moon size={20} /></button>
+      <button className="calm-primary camos-stop" onClick={() => bridge()?.stop()}><Square size={14} aria-hidden="true" />Stop</button>
+    </motion.nav>
   </div>;
 }
 

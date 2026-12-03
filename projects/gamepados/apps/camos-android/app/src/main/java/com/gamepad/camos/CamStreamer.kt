@@ -341,6 +341,20 @@ class CamStreamer(
         }
     }
 
+    // ── Phone-only security camera (owner, 2026-12-03): the camera runs without a PC; motion clips and recordings
+    // are saved on the phone (ClipRecorder) and, when the paired PC is reachable, it also watches live / records. ──
+    /** This run is the security camera (startGuard), not the webcam. */
+    @Volatile var guard = false; private set
+    @Volatile private var guardMotion = false
+    @Volatile private var guardSens = Motion.Sensitivity.MEDIUM
+    private var clips: ClipRecorder? = null
+    private val motionDet = Motion.Detector()
+    private var lastMotionCheck = 0L
+    @Volatile private var lastMotionAt = 0L
+    @Volatile private var clipStatus = ClipRecorder.Status()
+    /** Once a second while guarding: JSON for the page (window.camosOnGuard). */
+    @Volatile var onGuard: ((String) -> Unit)? = null
+
     // ── Low-end phones (main session's review, owner-approved 2026-12-01) ──
     /** The hardware H.264 encoder (null = Android's default). Some cheap phones' default is the software one
      *  (OMX.google.* / c2.android.*): slow, hot and short of frames. Picked once. */
@@ -537,12 +551,114 @@ class CamStreamer(
         Thread({ networkMain(ip, key, my) }, "camos-net").start()
     }
 
+    /**
+     * Start the phone-only security camera. The camera starts at once (no PC needed). With a paired PC, a background
+     * loop keeps trying to reach it quietly and streams to it whenever it can (live view; the PC records when the
+     * user chose PC or Automatic storage). A missing PC never ends the security camera.
+     */
+    fun startGuard(s: CamSettings, portrait: Boolean, pcIp: String?, pcKey: String?, guardJson: String) {
+        if (!running.compareAndSet(false, true)) return
+        guard = true
+        encCap = null; extrasOff = false; slowExtrasSeconds = 0; lastDrawnFrames = 0
+        settings = allowed(s)
+        this.portrait = portrait
+        out = outputSize(settings.quality, portrait)
+        bitrate = if (s.bitrateKbps > 0) s.bitrateKbps * 1000 else autoBitrate(settings.quality, settings.fps)
+        baseBitrate = bitrate; curBitrate = bitrate
+        heat = -1f; headroomHist.clear(); tempHist.clear(); minutesLeft = -1f; lastHeatCheck = 0L
+        lastKeyAsk = 0L; waitForKey = true; linked = false; udpBlocked = false; preferHighSpeed = false; direct = false
+        encFrames = 0; lowCamSeconds = 0; lastCamFrames = 0; camFps = 0; aeRange = null
+        queue.clear(); socket = null
+        motionDet.reset(); lastMotionAt = 0L
+        clips = ClipRecorder(context, ::requestKeyFrame) { st -> clipStatus = st }
+        applyGuard(guardJson)
+        val my = generation.incrementAndGet()
+        Thread({
+            try { planEncoder() } catch (e: Exception) { Log.w(TAG, "guard plan: ${e.message}") }
+            if (running.get() && generation.get() == my) startCameraThread()
+            guardTick(my)
+        }, "camos-guard").start()
+        if (!pcIp.isNullOrEmpty() && !pcKey.isNullOrEmpty()) Thread({ guardNet(pcIp, pcKey, my) }, "camos-guard-net").start()
+    }
+
+    /** Security camera options from the page: {store, full, motion (Premium + on), sensitivity, manual}. */
+    fun applyGuard(json: String) {
+        val o = try { JSONObject(json) } catch (_: Exception) { JSONObject() }
+        guardMotion = o.optBoolean("motion", false)
+        guardSens = Motion.Sensitivity.from(o.optString("sensitivity", "medium"))
+        clips?.let { c ->
+            c.store = when (o.optString("store", "phone")) { "pc" -> ClipRecorder.Store.PC; "auto" -> ClipRecorder.Store.AUTO; else -> ClipRecorder.Store.PHONE }
+            c.full = if (o.optString("full", "delete") == "pause") ClipRecorder.Full.PAUSE else ClipRecorder.Full.DELETE_OLDEST
+            c.motionOn = guardMotion
+            c.manual = o.optBoolean("manual", false)
+            c.poke()
+        }
+        if (!guardMotion) motionDet.reset()
+        applyFilters()
+    }
+
+    /** The PC, when it is there: connect, stream, and on any trouble wait and try again — quietly, forever. */
+    private fun guardNet(ip: String, key: String, my: Int) {
+        val mine = { running.get() && generation.get() == my }
+        while (mine()) {
+            try {
+                connectAndStream(ip, key, mine) {}
+                if (!mine()) return
+            } catch (e: Exception) {
+                if (!mine()) return
+                Log.i(TAG, "security camera: PC not reachable (${e.javaClass.simpleName}); trying again in 15 s")
+            }
+            linked = false
+            closeUdp()
+            try { socket?.close() } catch (_: Exception) {}
+            var waited = 0
+            while (mine() && waited < 15_000) { Thread.sleep(500); waited += 500 }
+        }
+    }
+
+    /** Once a second: what the security camera is doing, for the page. */
+    private fun guardTick(my: Int) {
+        var lastFrames = 0
+        while (running.get() && generation.get() == my) {
+            val frames = gl?.camFrames ?: 0
+            val fps = (frames - lastFrames).coerceAtLeast(0); lastFrames = frames
+            clips?.pcLinked = linked
+            val st = clipStatus
+            val now = android.os.SystemClock.elapsedRealtime()
+            onGuard?.invoke(JSONObject()
+                .put("fps", fps).put("pc", linked)
+                .put("motionNow", lastMotionAt > 0 && now - lastMotionAt < 2_000)
+                .put("lastMotionSec", if (lastMotionAt > 0) (now - lastMotionAt) / 1000 else -1)
+                .put("recording", st.recording).put("motionClip", st.motionClip).put("file", st.file)
+                .put("sinceMs", st.sinceMs).put("clips", st.clips).put("error", st.error)
+                .toString())
+            Thread.sleep(1000)
+        }
+    }
+
+    /** Called on the picture engine's thread with its small picture: about 5 checks a second. */
+    private val motionTap: (java.nio.ByteBuffer, Int, Int) -> Unit = { buf, w, h ->
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastMotionCheck >= Motion.CHECK_EVERY_MS) {
+            lastMotionCheck = now
+            Motion.grid(buf, w, h)?.let { cells ->
+                if (motionDet.feed(cells, guardSens)) {
+                    if (lastMotionAt == 0L || now - lastMotionAt > 5_000) Log.i(TAG, "motion (${(motionDet.lastShare * 100).roundToInt()} % changed)")
+                    lastMotionAt = now
+                    clips?.motion()
+                }
+            }
+        }
+    }
+
     fun stop() {
         if (!running.getAndSet(false)) return
         linked = false
         closeUdp()
         try { socket?.close() } catch (_: Exception) {}
         closeAll()
+        clips?.close(); clips = null
+        guard = false
         onState("stopped", "", 0, 0)
     }
 
@@ -1068,6 +1184,8 @@ class CamStreamer(
         closeUdp()
         try { socket?.close() } catch (_: Exception) {}
         closeAll()
+        clips?.close(); clips = null
+        guard = false
         onState("error", message, 0, 0)
     }
 
@@ -1126,6 +1244,7 @@ class CamStreamer(
         g.blur = s.blur
         g.blurStrength = s.blurStrength.coerceIn(0f, 1f)
         g.autoFrame = s.autoFrame
+        g.motionTap = if (guard && guardMotion) motionTap else null
     }
 
     private fun pickCameraId(mgr: CameraManager): String {
@@ -1371,7 +1490,7 @@ class CamStreamer(
                 } catch (_: IllegalStateException) {}
             }
             override fun onError(codec: MediaCodec, e: MediaCodec.CodecException) { fail("Video encoder error: ${e.diagnosticInfo}") }
-            override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) {}
+            override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) { clips?.setFormat(format) }
         }
         c.setCallback(encCallback, camHandler)
         // Try the better settings first; a chip that refuses them gets the plain ones that always worked.
@@ -1404,6 +1523,8 @@ class CamStreamer(
             return
         }
         val key = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
+        // Security camera: the phone's own clips get every picture, whether or not a PC is connected.
+        clips?.onFrame(bytes, info.presentationTimeUs, key)
         // Reconnecting: nothing to send to. Drop the frame (queuing it would only overflow and halve the quality);
         // the new connection starts from a full picture.
         if (!linked) { waitForKey = true; return }

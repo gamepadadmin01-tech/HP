@@ -44,6 +44,25 @@ pub struct PhoneState {
     pub other_lens: bool,
     /// Frame rates the phone's current lens can film (2026-11-29). Empty from older phone apps.
     pub fps_options: Vec<u32>,
+    /// The phone is a security camera (CamOS 1.1, 2026-12-03) and what it chose. None = the webcam, or an older app.
+    pub cctv: Option<Cctv>,
+}
+
+/// The phone's security camera: where its clips go ("phone" / "pc" / "auto"), recording on motion (already
+/// Premium-checked by the phone), how sensitive, and its Record-now button.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Cctv {
+    pub store: String,
+    pub motion: bool,
+    pub sensitivity: String,
+    pub manual: bool,
+}
+
+impl Cctv {
+    /// The phone wants the PC to save its clips (PC, or Automatic while this PC is connected).
+    pub fn saves_here(&self) -> bool {
+        self.store == "pc" || self.store == "auto"
+    }
 }
 
 impl Default for PhoneState {
@@ -51,7 +70,7 @@ impl Default for PhoneState {
         Self {
             quality: 720, fps: 30, portrait: false, front: false, zoom: 1.0, zoom_min: 1.0, zoom_max: 1.0,
             ev: 0, ev_min: 0, ev_max: 0, ev_step: 0.0, look: "none".into(), smooth: 0.0, low_light: false, blur: false, auto_frame: false,
-            torch: false, flip_out: false, premium: false, hd: false, flash: false, other_lens: false, fps_options: Vec::new(),
+            torch: false, flip_out: false, premium: false, hd: false, flash: false, other_lens: false, fps_options: Vec::new(), cctv: None,
         }
     }
 }
@@ -94,6 +113,15 @@ pub fn parse_state(bytes: &[u8]) -> Option<PhoneState> {
         fps_options: v.get("fpsOptions").and_then(Value::as_array).map(|a| {
             a.iter().filter_map(Value::as_u64).filter(|f| (1..=120).contains(f)).map(|f| f as u32).take(8).collect()
         }).unwrap_or_default(),
+        cctv: v.get("cctv").filter(|c| c.is_object()).map(|c| {
+            let s = |k: &str, def: &str, ok: &[&str]| c.get(k).and_then(Value::as_str).filter(|x| ok.contains(x)).unwrap_or(def).to_string();
+            Cctv {
+                store: s("store", "phone", &["phone", "pc", "auto"]),
+                motion: c.get("motion").and_then(Value::as_bool).unwrap_or(false),
+                sensitivity: s("sensitivity", "medium", &["low", "medium", "high"]),
+                manual: c.get("manual").and_then(Value::as_bool).unwrap_or(false),
+            }
+        }),
     })
 }
 
@@ -176,6 +204,13 @@ mod tests {
     #[test]
     fn mirror_flag_is_read_and_defaults_off() {
         assert!(parse_state(br#"{"flipOut":true}"#).unwrap().flip_out);
+        // The security camera (2026-12-03): absent / null = the webcam; odd values fall back safely.
+        assert_eq!(parse_state(br#"{}"#).unwrap().cctv, None);
+        assert_eq!(parse_state(br#"{"cctv":null}"#).unwrap().cctv, None);
+        let c = parse_state(br#"{"cctv":{"store":"auto","motion":true,"sensitivity":"high","manual":true}}"#).unwrap().cctv.unwrap();
+        assert!(c.saves_here() && c.motion && c.manual && c.sensitivity == "high");
+        let c = parse_state(br#"{"cctv":{"store":"cloud","sensitivity":9}}"#).unwrap().cctv.unwrap();
+        assert!(!c.saves_here() && !c.motion && c.sensitivity == "medium");
         assert!(!parse_state(br#"{}"#).unwrap().flip_out, "older phone apps: not mirrored");
     }
 
