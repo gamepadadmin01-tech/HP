@@ -644,7 +644,7 @@ export default function CamOSApp() {
     };
   });
 
-  const goPremium = () => { setTab("system"); setSettingsPage("premium"); };
+  const goPremium = () => { setTab("system"); setSettingsPage("account"); };
 
   /** Get Premium: sign in first (the purchase belongs to the account), then Google Play — CamOS only or the Pack. */
   function buyLifetime(product: PlanId = "camos_lifetime") {
@@ -769,7 +769,7 @@ function Dashboard(p: DashProps) {
     <main ref={mainRef} className="calm-main">
       <div className={p.tab === "home" ? "calm-home-content" : "calm-legacy-content"}>
         <TabFade key={p.tab} animate={!reduced && entered.current}>
-          {p.tab === "home" && <TabCamera {...p} openSettings={() => { p.setPage("video"); change("system"); }} openHeat={() => { p.setPage("heat"); change("system"); }} />}
+          {p.tab === "home" && <TabCamera {...p} openSettings={() => { p.setPage("camera"); change("system"); }} openHeat={() => { p.setPage("phone"); change("system"); }} />}
           {p.tab === "system" && <TabSettings {...p} />}
         </TabFade>
       </div>
@@ -893,7 +893,10 @@ function CameraReport() {
 
 const premiumBadge = <span className="camos-badge"><Crown size={11} aria-hidden="true" />Premium</span>;
 
-export type SettingsPage = "menu" | "heat" | "account" | "premium" | "video" | "camera" | "light" | "filters" | "screen" | "pc" | "about";
+/** Settings pages (owner, 2026-12-03: "several options in settings: remove unnecessary ones, combine similar ones").
+ *  Was 10 pages; now Camera (video + lens + light, rare options under Advanced), Effects, Phone (heat + screen),
+ *  Account & Premium, About (with Your PC). */
+export type SettingsPage = "menu" | "camera" | "effects" | "phone" | "account" | "about";
 
 /** Settings = a short list of categories (GamepadOS's chevron rows); each opens its own page (owner, 2026-11-21:
  *  "divide the settings based on the category and type, so that users can handle easily"). */
@@ -919,41 +922,28 @@ function TabSettings(p: DashProps) {
   const lookName = LOOKS.find((l) => l.value === s.look)?.label ?? "None";
   const q = s.quality === 1080 && !p.hdAllowed ? 720 : s.quality;
 
+  const [advanced, setAdvanced] = useState(false);
+  const accountBody = () => p.account.session
+    ? <>{panel(<>
+        <div className="calm-setting-detail camos-first"><h3>{p.account.session.user.displayName || "Signed in"}</h3>
+          <p>{p.account.session.user.email}</p>
+          <p>{p.account.pack ? "The Pack is active on this account: every app, CamOS and GamepadOS." : p.account.lifetime ? "CamOS Premium is active on this account." : "No CamOS Premium on this account yet."}</p>
+        </div>
+        <button className="calm-text-button" onClick={() => p.account.refresh()} disabled={p.account.checking}>{p.account.checking ? "Checking…" : "Check again"}</button>
+        <button className="calm-text-button" onClick={() => p.account.signOut()}>Sign out</button>
+      </>)}</>
+    : <AccountAuth copy={{ eyebrow: "YOUR OS ACCOUNT", signin: "Sign in to OS. One Lifetime purchase covers CamOS and GamepadOS.", create: "One OS account for all our apps. Premium bought in CamOS or GamepadOS works in both." }} />;
+
   const pages: { id: Exclude<SettingsPage, "menu">; title: string; Icon: typeof Video; tone?: string; summary: string; badge?: boolean; body: () => React.ReactNode }[] = [
-    { id: "account", title: "Account", Icon: UserRound, summary: p.account.session ? `${p.account.session.user.email}${p.account.pack ? " · Pack" : p.account.lifetime ? " · Premium" : ""}` : "Sign in to OS",
-      body: () => p.account.session
-        ? <div className="space-y-2">{panel(<>
-            <div className="calm-setting-detail camos-first"><h3>{p.account.session.user.displayName || "Signed in"}</h3>
-              <p>{p.account.session.user.email}</p>
-              <p>{p.account.pack ? "The Pack is active on this account: every app, CamOS and GamepadOS." : p.account.lifetime ? "CamOS Premium is active on this account." : "No CamOS Premium on this account yet."}</p>
-            </div>
-            <button className="calm-text-button" onClick={() => p.account.refresh()} disabled={p.account.checking}>{p.account.checking ? "Checking…" : "Check again"}</button>
-            <button className="calm-text-button" onClick={() => p.account.signOut()}>Sign out</button>
-          </>)}
-          {/* Google Play: an app where you can make an account must let you delete it in the app. */}
-          {panel(<DeleteAccountRow email={p.account.session.user.email}
-            note={<>{p.account.session.user.email} and everything on it will be erased: your OS account, and any Premium or
-              Pack bought with it, in every app. This cannot be undone. CamOS keeps working without an account.</>} />)}
-          </div>
-        : <div className="space-y-2"><AccountAuth copy={{ eyebrow: "YOUR OS ACCOUNT", signin: "Sign in to OS. One Lifetime purchase covers CamOS and GamepadOS.", create: "One OS account for all our apps. Premium bought in CamOS or GamepadOS works in both." }} /></div> },
-    { id: "premium", title: "Premium", Icon: Crown, summary: p.account.pack ? "The Pack · every app" : p.premium ? "Active · HD, no watermark, filters" : "Pay once · HD, no watermark, filters",
-      body: () => <div className="space-y-2">
-      <div className="space-y-2">
-        {/* Two plans, both paid once (owner, 2026-11-29). Prices come from Google Play (its rule); in a copy that
-            wasn't installed from Play they don't load, and the card says so. */}
-        <PlanCard title="CamOS Premium" tag="This app" price={p.prices.camos_lifetime}
-          perks={["1080p HD, always", "No watermark", "Filters: colour looks, face smoothing, low-light boost", "Background blur and auto-framing", "No ads"]}
-          state={p.account.pack ? "included" : p.premium ? "active" : "buy"} signedIn={!!p.account.session} onBuy={() => p.onBuy("camos_lifetime")} />
-        <PlanCard title="The Pack" tag="Every app" price={p.prices.camos_pack} highlight
-          perks={["Everything in CamOS Premium", "GamepadOS: unlimited play, no ads", "Every app we make next"]}
-          state={p.account.pack ? "active" : "buy"} signedIn={!!p.account.session} onBuy={() => p.onBuy("camos_pack")} />
-        {!p.account.pack && <p className="calm-inline-note">Both are paid once, yours to keep. Already bought one? Sign in to OS with that account.</p>}
-        {p.testBuild && <div className="calm-settings-panel"><CalmSwitch label="Test build: pretend Premium" detail="Only in test builds, so every Premium screen and filter can be tried." on={p.premium} onChange={p.setPremium} /></div>}
-      </div>
-      </div> },
-    { id: "video", title: "Video quality", Icon: Video, tone: "blue", summary: `${q}p · ${fpsNow} fps · ${s.bitrate ? `${(s.bitrate / 1000).toFixed(1)} Mbit/s` : "Auto bitrate"} · ${{ auto: "Auto shape", landscape: "Wide", portrait: "Tall" }[s.shape]}`,
+    // ── Camera: what the camera films and sends. Everyday choices first; the rest under "Advanced". ──
+    { id: "camera", title: "Camera", Icon: Video, tone: "blue",
+      summary: `${lensShort(lens)} · ${q}p · ${fpsNow} fps${s.flipOut ? " · Mirrored" : ""}${lens.flash && s.torch ? " · Flashlight on" : ""}`,
       body: () => panel(<>
-      <div className="calm-setting-detail camos-first"><h3>Quality</h3>
+      {p.lenses.length > 1 && <div className="calm-setting-detail camos-first"><h3>Lens</h3>
+        <ChoiceBar label="Lens" value={lens.id} onChoose={(id) => { const l = p.lenses.find((x) => x.id === id); if (l) set({ cameraId: l.id, front: l.front, zoom: 1, torch: l.flash && s.torch }); }}
+          choices={p.lenses.map((l) => ({ value: l.id, label: lensShort(l), testId: `s-lens-${l.id}` }))} />
+      </div>}
+      <div className={`calm-setting-detail${p.lenses.length > 1 ? "" : " camos-first"}`}><h3>Quality</h3>
         <ChoiceBar label="Picture quality" value={String(s.quality)} onChoose={chooseQuality}
           choices={[{ value: "480", label: "480p", testId: "s-q-480" }, { value: "720", label: "720p", testId: "s-q-720" },
             { value: "1080", label: <>1080p<span className="camos-hd">{p.hdAllowed ? "HD" : <Lock size={9} />}</span></>, testId: "s-q-1080" }]} />
@@ -967,107 +957,117 @@ function TabSettings(p: DashProps) {
             : "Smoothest motion. Uses more Wi-Fi and battery.")
           : s.fps <= 15 ? "Saves Wi-Fi and battery. Motion looks choppy." : "30 fps is what most webcams use."}</p></SwapIn>
       </div>
-      <CalmSwitch label="Automatic bitrate" detail="CamOS picks how much detail to send for your quality and frame rate." on={s.bitrate === 0} onChange={(v) => set({ bitrate: v ? 0 : 6000 })} />
-      <Collapse open={s.bitrate !== 0}>
-        <CamRange label="Bitrate" min={1000} max={20000} step={500} value={s.bitrate || 6000} shown={`${((s.bitrate || 6000) / 1000).toFixed(1)} Mbit/s`}
-          detail="Higher is sharper but needs stronger Wi-Fi. If the picture stutters, lower it." onChange={(v) => set({ bitrate: v })} testId="s-bitrate" />
-      </Collapse>
-      <CalmSwitch label="Smooth Wi-Fi mode" detail="Sends video the way video calls do, so a weak moment in the Wi-Fi doesn't freeze the picture. The USB cable doesn't need it."
-        on={s.udp} onChange={(v) => set({ udp: v })} />
       <div className="calm-setting-detail"><h3>Picture shape</h3>
         <ChoiceBar label="Picture shape" value={s.shape} onChoose={(v) => set({ shape: v })}
           choices={[{ value: "auto", label: "Auto", testId: "s-shape-auto" }, { value: "landscape", label: "Wide", testId: "s-shape-wide" }, { value: "portrait", label: "Tall", testId: "s-shape-tall" }]} />
-        <SwapIn swapKey={s.shape}><p>{SHAPE_HELP[s.shape]}</p></SwapIn>
-      </div>
-      </>) },
-    { id: "camera", title: "Lens & focus", Icon: Camera, tone: "green", summary: `${lensShort(lens)} · ${s.zoom.toFixed(1)}× · ${lens.manualFocus && s.focus === "manual" ? "Manual focus" : "Auto focus"}${lens.flash && s.torch ? " · Flashlight on" : ""}`,
-      body: () => panel(<>
-      <div className="calm-setting-detail camos-first"><h3>Lens</h3>
-        <ChoiceBar label="Lens" value={lens.id} onChoose={(id) => { const l = p.lenses.find((x) => x.id === id); if (l) set({ cameraId: l.id, front: l.front, zoom: 1, torch: l.flash && s.torch }); }}
-          choices={p.lenses.map((l) => ({ value: l.id, label: lensShort(l), testId: `s-lens-${l.id}` }))} />
       </div>
       {lens.zoomMax > lens.zoomMin && <CamRange label="Zoom" min={lens.zoomMin} max={lens.zoomMax} step={0.1} value={Math.min(Math.max(s.zoom, lens.zoomMin), lens.zoomMax)} shown={`${s.zoom.toFixed(1)}×`}
-        detail={lens.zoomMin < 1 ? "Below 1× uses the ultra-wide lens, where the phone has one." : undefined} onChange={(v) => set({ zoom: v })} testId="s-zoom" />}
-      <div className="calm-setting-detail"><h3>Focus</h3>
-        <ChoiceBar label="Focus" value={lens.manualFocus ? s.focus : "auto"} onChoose={(v) => set({ focus: v })}
-          choices={[{ value: "auto", label: "Auto", testId: "s-focus-auto" }, ...(lens.manualFocus ? [{ value: "manual" as const, label: "Manual", testId: "s-focus-manual" }] : [])]} />
-        {!lens.manualFocus && <p>{lens.fixedFocus === false ? "This lens focuses by itself; it has no manual focus." : "This lens has fixed focus."}</p>}
-      </div>
-      <Collapse open={lens.manualFocus && s.focus === "manual"}>
-        <CamRange label="Focus distance" min={0} max={100} value={Math.round(s.focusDistance * 100)} shown={s.focusDistance < 0.05 ? "Far" : s.focusDistance > 0.9 ? "Closest" : `${Math.round(s.focusDistance * 100)}%`}
-          detail="Locks focus so it doesn't hunt when you move your hands." onChange={(v) => set({ focusDistance: v / 100 })} testId="s-focus-distance" />
-      </Collapse>
-      {lens.stabilize && <CalmSwitch label="Stabilisation" detail="Smooths out shaky hands, but crops the picture a little, so it is a touch softer. Off gives the sharpest picture." on={s.stabilize} onChange={(v) => set({ stabilize: v })} />}
-      <CalmSwitch label="Mirror the picture" detail="Flips what your PC gets (and what it records) left to right. Off gives the true picture, like a normal webcam." on={s.flipOut} onChange={(v) => set({ flipOut: v })} />
-      <CalmSwitch label="Phone's video-call tuning" detail="Uses your phone maker's camera tuning for calls. Smoother on weak Wi-Fi, but on many phones a little softer. Off gives the camera's full detail." on={s.callTuning} onChange={(v) => set({ callTuning: v })} />
-      {lens.flash && <CalmSwitch label="Flashlight" detail="Lights you up in a dark room. Back camera only." on={s.torch} onChange={(v) => set({ torch: v })} />}
-      </>) },
-    { id: "light", title: "Light & colour", Icon: Sun, tone: "yellow", summary: `Brightness ${fmtEv(s.ev, lens.evStep)} · ${wbName[s.wb] ?? "Auto"} white balance`,
-      body: () => panel(<>
+        onChange={(v) => set({ zoom: v })} testId="s-zoom" />}
       {lens.evMax > lens.evMin && <CamRange label="Brightness" min={lens.evMin} max={lens.evMax} value={s.ev} shown={fmtEv(s.ev, lens.evStep)} onChange={(v) => set({ ev: v })} testId="s-ev" />}
-      <CalmSwitch label="Light my face" detail="The camera sets brightness and focus for your face, so you aren't dark in front of a bright window. Keep it off when you show documents (KYC): focus then follows what you hold up." on={s.faceExposure} onChange={(v) => set({ faceExposure: v })} />
-      <div className="calm-setting-detail"><h3>White balance</h3>
-        <ChoiceBar label="White balance" value={s.wb} onChoose={(v) => set({ wb: v })}
-          choices={[{ value: "auto", label: "Auto" }, { value: "daylight", label: "Sunny" }, { value: "cloudy", label: "Cloudy" }, { value: "incandescent", label: "Bulb" }, { value: "fluorescent", label: "Tube light" }].map((c) => ({ ...c, testId: `s-wb-${c.value}` }))} />
-        <p>Fixes skin that looks too yellow or too blue under room lights.</p>
-      </div>
-      <div className="calm-setting-detail"><h3>Anti-flicker</h3>
-        <ChoiceBar label="Anti-flicker" value={s.antiband} onChoose={(v) => set({ antiband: v })}
-          choices={[{ value: "auto", label: "Auto" }, { value: "50", label: "50 Hz" }, { value: "60", label: "60 Hz" }, { value: "off", label: "Off" }].map((c) => ({ ...c, testId: `s-ab-${c.value}` }))} />
-        <p>Stops lights from flickering on camera. India and Europe use 50 Hz.</p>
-      </div>
-      <div className="calm-setting-detail"><h3>Noise reduction</h3>
-        <ChoiceBar label="Noise reduction" value={s.nr} onChoose={(v) => set({ nr: v })}
-          choices={[{ value: "off", label: "Off" }, { value: "normal", label: "Normal" }, { value: "strong", label: "Strong" }].map((c) => ({ ...c, testId: `s-nr-${c.value}` }))} />
-        <p>Cleans up grain in dim rooms. Strong can look a little soft.</p>
-      </div>
+      <CalmSwitch label="Mirror the picture" detail="Flips what your PC gets and records, left to right." on={s.flipOut} onChange={(v) => set({ flipOut: v })} />
+      {lens.flash && <CalmSwitch label="Flashlight" detail="Back camera only." on={s.torch} onChange={(v) => set({ torch: v })} />}
+
+      {/* Advanced: right for some users, but not what most people need to see every time. */}
+      <button type="button" className="calm-setting-row camos-advanced-toggle" aria-expanded={advanced} onClick={() => setAdvanced((v) => !v)} data-testid="s-advanced">
+        <div className="calm-grow"><span className="calm-setting-label">Advanced</span><p>Focus, bitrate, Wi-Fi mode, white balance, flicker, noise, stabilisation</p></div>
+        <span className="calm-help-chevron" aria-hidden="true" style={{ transform: advanced ? "rotate(90deg)" : undefined, transition: "transform .2s" }}><ChevronRight size={18} /></span>
+      </button>
+      <Collapse open={advanced}>
+        <div className="calm-setting-detail"><h3>Focus</h3>
+          <ChoiceBar label="Focus" value={lens.manualFocus ? s.focus : "auto"} onChoose={(v) => set({ focus: v })}
+            choices={[{ value: "auto", label: "Auto", testId: "s-focus-auto" }, ...(lens.manualFocus ? [{ value: "manual" as const, label: "Manual", testId: "s-focus-manual" }] : [])]} />
+          {!lens.manualFocus && <p>{lens.fixedFocus === false ? "This lens focuses by itself; it has no manual focus." : "This lens has fixed focus."}</p>}
+        </div>
+        <Collapse open={lens.manualFocus && s.focus === "manual"}>
+          <CamRange label="Focus distance" min={0} max={100} value={Math.round(s.focusDistance * 100)} shown={s.focusDistance < 0.05 ? "Far" : s.focusDistance > 0.9 ? "Closest" : `${Math.round(s.focusDistance * 100)}%`}
+            onChange={(v) => set({ focusDistance: v / 100 })} testId="s-focus-distance" />
+        </Collapse>
+        <CalmSwitch label="Automatic bitrate" detail="CamOS picks how much detail to send." on={s.bitrate === 0} onChange={(v) => set({ bitrate: v ? 0 : 6000 })} />
+        <Collapse open={s.bitrate !== 0}>
+          <CamRange label="Bitrate" min={1000} max={20000} step={500} value={s.bitrate || 6000} shown={`${((s.bitrate || 6000) / 1000).toFixed(1)} Mbit/s`}
+            detail="Higher is sharper but needs stronger Wi-Fi." onChange={(v) => set({ bitrate: v })} testId="s-bitrate" />
+        </Collapse>
+        <CalmSwitch label="Smooth Wi-Fi mode" detail="A weak moment in the Wi-Fi doesn't freeze the picture." on={s.udp} onChange={(v) => set({ udp: v })} />
+        <div className="calm-setting-detail"><h3>White balance</h3>
+          <ChoiceBar label="White balance" value={s.wb} onChoose={(v) => set({ wb: v })}
+            choices={[{ value: "auto", label: "Auto" }, { value: "daylight", label: "Sunny" }, { value: "cloudy", label: "Cloudy" }, { value: "incandescent", label: "Bulb" }, { value: "fluorescent", label: "Tube light" }].map((c) => ({ ...c, testId: `s-wb-${c.value}` }))} />
+        </div>
+        <div className="calm-setting-detail"><h3>Anti-flicker</h3>
+          <ChoiceBar label="Anti-flicker" value={s.antiband} onChoose={(v) => set({ antiband: v })}
+            choices={[{ value: "auto", label: "Auto" }, { value: "50", label: "50 Hz" }, { value: "60", label: "60 Hz" }, { value: "off", label: "Off" }].map((c) => ({ ...c, testId: `s-ab-${c.value}` }))} />
+          <p>India and Europe use 50 Hz.</p>
+        </div>
+        <div className="calm-setting-detail"><h3>Noise reduction</h3>
+          <ChoiceBar label="Noise reduction" value={s.nr} onChoose={(v) => set({ nr: v })}
+            choices={[{ value: "off", label: "Off" }, { value: "normal", label: "Normal" }, { value: "strong", label: "Strong" }].map((c) => ({ ...c, testId: `s-nr-${c.value}` }))} />
+        </div>
+        {lens.stabilize && <CalmSwitch label="Stabilisation" detail="Steadier, slightly softer." on={s.stabilize} onChange={(v) => set({ stabilize: v })} />}
+        <CalmSwitch label="Light my face" detail="Brightness and focus follow your face. Keep off when you hold up documents." on={s.faceExposure} onChange={(v) => set({ faceExposure: v })} />
+        <CalmSwitch label="Phone's video-call tuning" detail="Smoother on weak Wi-Fi; on many phones a little softer." on={s.callTuning} onChange={(v) => set({ callTuning: v })} />
+      </Collapse>
       </>) },
-    { id: "filters", title: "Filters", Icon: Sparkles, tone: "violet", badge: !p.premium,
-      summary: p.premium ? [lookName !== "None" ? lookName : "", s.smooth ? `Smoothing ${Math.round(s.smooth * 100)}%` : "", s.lowLight ? "Low-light boost" : "", s.blur ? "Background blur" : "", s.autoFrame ? "Auto-framing" : ""].filter(Boolean).join(" · ") || "No filter" : "Looks, smoothing, background blur, auto-framing",
+    // ── Effects (Premium): looks, smoothing, low light, blur, auto-framing. ──
+    { id: "effects", title: "Effects", Icon: Sparkles, tone: "violet", badge: !p.premium,
+      summary: p.premium ? [lookName !== "None" ? lookName : "", s.smooth ? `Smoothing ${Math.round(s.smooth * 100)}%` : "", s.lowLight ? "Low-light boost" : "", s.blur ? "Background blur" : "", s.autoFrame ? "Auto-framing" : ""].filter(Boolean).join(" · ") || "None on" : "Looks, smoothing, background blur, auto-framing",
       body: () => panel(<>
       <div className="calm-setting-detail camos-first"><h3>Colour look</h3>
         <ChoiceBar label="Colour look" value={p.premium ? s.look : "none"} onChoose={(v) => p.premium ? set({ look: v }) : lockedTap("Colour looks")}
           choices={LOOKS.map((l) => ({ value: l.value, label: l.label, testId: `s-look-${l.value}` }))} />
       </div>
       <CamRange label="Face smoothing" min={0} max={100} step={5} value={p.premium ? Math.round(s.smooth * 100) : 0} shown={!p.premium || s.smooth === 0 ? "Off" : `${Math.round(s.smooth * 100)}%`}
-        detail="Softens skin, keeps eyes and outlines sharp." onChange={(v) => p.premium ? set({ smooth: v / 100 }) : lockedTap("Face smoothing")} testId="s-smooth" />
-      <CalmSwitch label="Low-light boost" detail="Brightens a dark room. The camera may drop to 15 fps in the dark to gather more light." on={p.premium && s.lowLight} onChange={(v) => p.premium ? set({ lowLight: v }) : lockedTap("Low-light boost")} />
-      <CalmSwitch label="Background blur" detail={blurAvailable() ? "Blurs the room behind you and keeps you sharp. Works at 30 fps, and at 60 on phones with a normal 60 fps mode." : blurBlockedWhy()}
+        onChange={(v) => p.premium ? set({ smooth: v / 100 }) : lockedTap("Face smoothing")} testId="s-smooth" />
+      <CalmSwitch label="Low-light boost" detail="Brightens a dark room; may drop to 15 fps in the dark." on={p.premium && s.lowLight} onChange={(v) => p.premium ? set({ lowLight: v }) : lockedTap("Low-light boost")} />
+      <CalmSwitch label="Background blur" detail={blurAvailable() ? "Blurs the room behind you." : blurBlockedWhy()}
         on={p.premium && s.blur && blurAvailable()} onChange={(v) => !blurAvailable() ? p.showToast(blurBlockedWhy()) : p.premium ? set({ blur: v }) : lockedTap("Background blur")} />
       <Collapse open={p.premium && s.blur}>
         <CamRange label="Blur strength" min={0} max={100} step={10} value={Math.round(s.blurStrength * 100)} shown={s.blurStrength < 0.35 ? "Light" : s.blurStrength > 0.7 ? "Strong" : "Medium"}
           onChange={(v) => set({ blurStrength: v / 100 })} testId="s-blur-strength" />
       </Collapse>
-      <CalmSwitch label="Auto-framing" detail="Zooms in gently and keeps your face centred as you move. Zooms back out when you leave."
+      <CalmSwitch label="Auto-framing" detail="Keeps your face centred as you move."
         on={p.premium && s.autoFrame && autoFrameAvailable()} onChange={(v) => !autoFrameAvailable() ? p.showToast(AUTOFRAME_BLOCKED) : p.premium ? set({ autoFrame: v }) : lockedTap("Auto-framing")} />
       </>, p.premium ? "" : "camos-locked") },
-    { id: "heat", title: "Heat", Icon: Thermometer, summary: `${HEAT_RULES.find((r) => r.value === s.heatRule)?.label ?? "Keep quality"} · ${[s.heatPreview, s.heatDim, s.heatHide].filter(Boolean).length} phone savings on`,
+    // ── Phone: heat and the phone's own screen (was two pages). Nothing here changes what the PC gets. ──
+    { id: "phone", title: "Phone", Icon: Smartphone,
+      summary: `${HEAT_RULES.find((r) => r.value === s.heatRule)?.label ?? "Keep quality"} when hot · ${s.autoDim ? "Dims after 30 s" : "Screen stays on"}`,
       body: () => <div className="space-y-2">
         <HeatRulePicker s={s} set={set} />
         {panel(<>
-        <div className="calm-setting-detail camos-first"><h3>Savings on the phone itself</h3>
-          <p>Used one after another while the phone heats up, and switched off again once it has cooled. They never change what your PC gets.</p></div>
-        <CalmSwitch label="Preview at half speed" detail="The phone's own preview updates less often. Your PC still gets every frame." on={s.heatPreview} onChange={(v) => set({ heatPreview: v })} />
-        <CalmSwitch label="Dim the screen" detail="The screen is one of the biggest heat sources." on={s.heatDim} onChange={(v) => set({ heatDim: v })} />
-        <CalmSwitch label="Hide the preview until tapped" detail="The screen goes dark; tap it to look for a minute." on={s.heatHide} onChange={(v) => set({ heatHide: v })} />
+        <CalmSwitch label="Dim the screen after 30 seconds" detail="Saves battery and heat. Tap the phone to wake it." on={s.autoDim} onChange={(v) => set({ autoDim: v })} />
+        {p.lenses.some((l) => l.front) && <CalmSwitch label="Mirror the front preview" detail="Only on this phone, like a mirror." on={s.mirror} onChange={(v) => set({ mirror: v })} />}
+        <div className="calm-setting-detail"><h3>When the phone warms up</h3>
+          <p>Used one after another as it heats, undone when it cools. Your PC's picture never changes.</p></div>
+        <CalmSwitch label="Preview at half speed" on={s.heatPreview} onChange={(v) => set({ heatPreview: v })} />
+        <CalmSwitch label="Dim the screen" on={s.heatDim} onChange={(v) => set({ heatDim: v })} />
+        <CalmSwitch label="Hide the preview until tapped" on={s.heatHide} onChange={(v) => set({ heatHide: v })} />
         </>)}
-        <p className="calm-inline-note">Biggest helps without touching quality: start fully charged and unplug the charger, take the phone out of its case, stand it up, and point a fan at it.</p>
       </div> },
-    { id: "screen", title: "Phone screen", Icon: Smartphone, summary: `${s.autoDim ? "Dims after 30 s" : "Stays bright"}${lens.front || p.lenses.some((l) => l.front) ? ` · ${s.mirror ? "Mirrored" : "Not mirrored"} front preview` : ""}`,
+    // ── Account & Premium (was two pages). ──
+    { id: "account", title: "Account & Premium", Icon: Crown,
+      summary: `${p.account.session ? p.account.session.user.email : "Not signed in"} · ${p.account.pack ? "The Pack" : p.premium ? "Premium active" : "Free plan"}`,
+      body: () => <div className="space-y-2">
+        {accountBody()}
+        {/* Two plans, both paid once (owner, 2026-11-29). Prices come from Google Play. */}
+        <PlanCard title="CamOS Premium" tag="This app" price={p.prices.camos_lifetime}
+          perks={["1080p HD, always", "No watermark", "Effects: looks, smoothing, low light, blur, auto-framing", "No ads"]}
+          state={p.account.pack ? "included" : p.premium ? "active" : "buy"} signedIn={!!p.account.session} onBuy={() => p.onBuy("camos_lifetime")} />
+        <PlanCard title="The Pack" tag="Every app" price={p.prices.camos_pack} highlight
+          perks={["Everything in CamOS Premium", "GamepadOS: unlimited play, no ads", "Every app we make next"]}
+          state={p.account.pack ? "active" : "buy"} signedIn={!!p.account.session} onBuy={() => p.onBuy("camos_pack")} />
+        {!p.account.pack && <p className="calm-inline-note">Both are paid once, yours to keep.</p>}
+        {p.testBuild && <div className="calm-settings-panel"><CalmSwitch label="Test build: pretend Premium" on={p.premium} onChange={p.setPremium} /></div>}
+        {/* Google Play: an app where you can make an account must let you delete it in the app. */}
+        {p.account.session && panel(<DeleteAccountRow email={p.account.session.user.email}
+          note={<>{p.account.session.user.email} and everything on it will be erased: your OS account, and any Premium or
+            Pack bought with it, in every app. This cannot be undone. CamOS keeps working without an account.</>} />)}
+      </div> },
+    // ── About, with the paired PC (was its own page). ──
+    { id: "about", title: "About", Icon: Info, summary: `Version ${version} · ${p.pc ? `PC ${p.pc.ip}` : "No PC paired"}`,
       body: () => panel(<>
-      {p.lenses.some((l) => l.front) && <CalmSwitch label="Mirror the preview on this phone" detail="Only the phone's preview. Your PC always gets the true picture." on={s.mirror} onChange={(v) => set({ mirror: v })} />}
-      <CalmSwitch label="Dim the screen after 30 seconds" detail="Saves battery and heat. The PC keeps getting the picture; tap the phone to wake it." on={s.autoDim} onChange={(v) => set({ autoDim: v })} />
-      </>) },
-    { id: "pc", title: "Your PC", Icon: MonitorSmartphone, summary: p.pc ? `Paired with ${p.pc.ip}` : "Not paired",
-      body: () => panel(<>
-      <div className="calm-setting-row"><div className="calm-grow"><span className="calm-setting-label">{p.pc ? `Paired with ${p.pc.ip}` : "No PC paired"}</span>
-        <p>{p.pc ? "Uses the same pairing as GamepadOS." : "Scan the QR code in the OSapp Server window."}</p></div>
+      <div className="calm-setting-row camos-first"><div className="calm-grow"><span className="calm-setting-label">{p.pc ? `Paired with ${p.pc.ip}` : "No PC paired"}</span>
+        <p>{p.pc ? "Same pairing as GamepadOS." : "Scan the QR code in OSapp Server."}</p></div>
         {p.pc ? <button className="calm-text-button" onClick={p.onForget}>Forget</button> : <button className="calm-text-button" onClick={p.onConnect}>Pair</button>}
       </div>
-      </>) },
-    { id: "about", title: "About", Icon: Info, summary: `Version ${version}`,
-      body: () => panel(<>
-      <div className="calm-setting-row"><div className="calm-grow"><span className="calm-setting-label">CamOS</span><p>Version {version}. Made by the GamepadOS team.</p></div></div>
+      <div className="calm-setting-row"><div className="calm-grow"><span className="calm-setting-label">CamOS</span><p>Version {version}</p></div></div>
       {adPrivacy && <div className="calm-setting-row"><div className="calm-grow"><span className="calm-setting-label">Ad privacy choices</span>
         <p>Change what you allowed on Google's ad form.</p></div>
         <button className="calm-text-button" onClick={() => bridge()?.showAdPrivacyOptions?.()}>Open</button></div>}

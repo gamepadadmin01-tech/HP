@@ -860,7 +860,11 @@ impl App {
         };
         self.draw_picture(ui, ctx, pic, preview, phone, 14.0);
         ui.scope_builder(egui::UiBuilder::new().max_rect(ctl), |ui| {
-            egui::ScrollArea::vertical().id_salt("camos-controls").auto_shrink([false, false]).show(ui, |ui| {
+            {
+            let mut area = egui::ScrollArea::vertical().id_salt("camos-controls").auto_shrink([false, false]);
+            // Layout check only (GAMEPAD_UI_DEMO + GAMEPAD_UI_DEMO_Y=<px>): start scrolled down.
+            if self.ui_demo.is_some() { if let Some(y) = std::env::var("GAMEPAD_UI_DEMO_Y").ok().and_then(|v| v.parse::<f32>().ok()) { area = area.vertical_scroll_offset(y); } }
+            area}.show(ui, |ui| {
                 egui::Frame::new().inner_margin(egui::Margin { right: 14, ..Default::default() }).show(ui, |ui| self.phone_controls(ui, phone));
             });
         });
@@ -1024,106 +1028,86 @@ impl App {
         }
         ui.add_space(14.0);
 
-        let label_w = 82.0;
-        let row = |ui: &mut egui::Ui, label: &str, add: &mut dyn FnMut(&mut egui::Ui)| {
-            ui.horizontal_top(|ui| {
-                ui.allocate_ui_with_layout(egui::vec2(label_w, 30.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                    ui.label(egui::RichText::new(label).size(13.0).color(MUTED));
-                });
-                // Chips wrap onto a second line rather than running off the window.
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing = egui::vec2(6.0, 6.0);
-                    add(ui);
-                });
-            });
-            ui.add_space(6.0);
-        };
-
+        // ── Settings (owner, 2026-12-03: the chip-and-bubble look was "childish"). Settings-app style instead: a label
+        // on the left and one proper control on the right — segmented bars for choices, switches for on/off, a
+        // dropdown for colour looks — on flat sections with small headings. ──
         let mut locked_tap: Option<&str> = None;
-        // Each group of settings sits on its own card with a title (2026-12-02: "this interface is not good").
-        let card = || egui::Frame::new().fill(SURFACE).stroke(egui::Stroke::new(1.0, BORDER)).corner_radius(14.0).inner_margin(egui::Margin::same(12));
-        let title = |ui: &mut egui::Ui, t: &str| {
-            ui.label(egui::RichText::new(t).size(14.0).family(semi()).color(INK));
-            ui.add_space(8.0);
+        let section = |ui: &mut egui::Ui, title: &str, body: &mut dyn FnMut(&mut egui::Ui)| {
+            ui.label(egui::RichText::new(title.to_uppercase()).size(11.0).family(semi()).color(MUTED));
+            ui.add_space(4.0);
+            egui::Frame::new().fill(SURFACE).corner_radius(12.0).inner_margin(egui::Margin::symmetric(14, 6)).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                body(ui);
+            });
+            ui.add_space(14.0);
         };
 
-        let mut cam = card().begin(ui);
-        {
-        let ui = &mut cam.content_ui;
-        ui.set_width(ui.available_width());
-        title(ui, "Camera");
-        // No zoom row for a lens with nothing to zoom (the front camera stays at 1×, 2026-11-29).
-        if p.zoom_max > p.zoom_min + 0.01 { row(ui, "Zoom", &mut |ui| {
-            let (dec, inc) = stepper(ui, &format!("{:.1}×", p.zoom), p.zoom > p.zoom_min + 0.01, p.zoom < p.zoom_max - 0.01);
-            if dec { ask(cmd_set("zoom", json!(((p.zoom - 0.5).max(p.zoom_min) * 10.0).round() / 10.0))); }
-            if inc { ask(cmd_set("zoom", json!(((p.zoom + 0.5).min(p.zoom_max) * 10.0).round() / 10.0))); }
-        }); }
-        row(ui, "Light", &mut |ui| {
-            let ev = p.ev as f32 * p.ev_step;
-            let (dec, inc) = stepper(ui, &format!("{}{:.1}", if ev > 0.0 { "+" } else { "" }, ev), p.ev > p.ev_min, p.ev < p.ev_max);
-            let step = if p.ev_step > 0.0 { (0.34 / p.ev_step).round().max(1.0) as i32 } else { 1 };
-            if dec { ask(cmd_set("ev", json!((p.ev - step).max(p.ev_min)))); }
-            if inc { ask(cmd_set("ev", json!((p.ev + step).min(p.ev_max)))); }
-        });
-        row(ui, "Quality", &mut |ui| {
-            for q in [480u32, 720, 1080] {
-                let locked = q == 1080 && !p.hd;
-                if chip(ui, &format!("{q}p"), p.quality == q, locked).clicked() {
-                    if locked { locked_tap = Some("1080p HD"); } else if p.quality != q { ask(cmd_set("quality", json!(q))); }
+        section(ui, "Camera", &mut |ui| {
+            // No zoom row for a lens with nothing to zoom (the front camera stays at 1×, 2026-11-29).
+            if p.zoom_max > p.zoom_min + 0.01 {
+                setting_row(ui, "Zoom", |ui| {
+                    let (dec, inc) = stepper(ui, &format!("{:.1}×", p.zoom), p.zoom > p.zoom_min + 0.01, p.zoom < p.zoom_max - 0.01);
+                    if dec { ask(cmd_set("zoom", json!(((p.zoom - 0.5).max(p.zoom_min) * 10.0).round() / 10.0))); }
+                    if inc { ask(cmd_set("zoom", json!(((p.zoom + 0.5).min(p.zoom_max) * 10.0).round() / 10.0))); }
+                });
+            }
+            setting_row(ui, "Brightness", |ui| {
+                let ev = p.ev as f32 * p.ev_step;
+                let (dec, inc) = stepper(ui, &format!("{}{:.1}", if ev > 0.0 { "+" } else { "" }, ev), p.ev > p.ev_min, p.ev < p.ev_max);
+                let step = if p.ev_step > 0.0 { (0.34 / p.ev_step).round().max(1.0) as i32 } else { 1 };
+                if dec { ask(cmd_set("ev", json!((p.ev - step).max(p.ev_min)))); }
+                if inc { ask(cmd_set("ev", json!((p.ev + step).min(p.ev_max)))); }
+            });
+            setting_row(ui, "Quality", |ui| {
+                let qs = [480u32, 720, 1080];
+                let locked = [false, false, !p.hd];
+                if let Some(i) = segmented(ui, "quality", &["480p", "720p", "1080p"], qs.iter().position(|&q| q == p.quality), &locked) {
+                    if locked[i] { locked_tap = Some("1080p HD"); } else if p.quality != qs[i] { ask(cmd_set("quality", json!(qs[i]))); }
                 }
-            }
-        });
-        // Frame rate from the PC (owner, 2026-11-29): the rates this lens can film; the phone restarts the stream.
-        row(ui, "Frame rate", &mut |ui| {
-            let opts: Vec<u32> = if p.fps_options.is_empty() { vec![15, 24, 30, 60] } else { p.fps_options.clone() };
-            for f in opts {
-                if chip(ui, &format!("{f} fps"), p.fps == f, false).clicked() && p.fps != f {
-                    ask(cmd_set("fps", json!(f)));
+            });
+            // Frame rate from the PC (owner, 2026-11-29): the rates this lens can film; the phone restarts the stream.
+            setting_row(ui, "Frame rate", |ui| {
+                let opts: Vec<u32> = if p.fps_options.is_empty() { vec![15, 24, 30, 60] } else { p.fps_options.clone() };
+                let labels: Vec<String> = opts.iter().map(|f| f.to_string()).collect();
+                let refs: Vec<&str> = labels.iter().map(|s| s.as_str()).collect();
+                if let Some(i) = segmented(ui, "fps", &refs, opts.iter().position(|&f| f == p.fps), &[]) {
+                    if p.fps != opts[i] { ask(cmd_set("fps", json!(opts[i]))); }
                 }
-            }
-        });
-        }
-        cam.end(ui);
-        ui.add_space(10.0);
-
-        let mut pic = card().begin(ui);
-        {
-        let ui = &mut pic.content_ui;
-        ui.set_width(ui.available_width());
-        title(ui, "Picture");
-        row(ui, "Look", &mut |ui| {
-            for (key, label) in LOOKS {
-                let locked = !p.premium && key != "none";
-                if chip(ui, label, p.look == key, locked).clicked() {
-                    if locked { locked_tap = Some("Colour looks"); } else { ask(cmd_set("look", json!(key))); }
-                }
-            }
-        });
-        row(ui, "Smoothing", &mut |ui| {
-            let now = if p.smooth < 0.2 { 0 } else if p.smooth < 0.6 { 1 } else { 2 };
-            for (i, (label, v)) in [("Off", 0.0), ("Low", 0.4), ("High", 0.8)].into_iter().enumerate() {
-                let locked = !p.premium && i > 0;
-                if chip(ui, label, now == i, locked).clicked() {
-                    if locked { locked_tap = Some("Face smoothing"); } else { ask(cmd_set("smooth", json!(v))); }
-                }
-            }
-        });
-        row(ui, "Effects", &mut |ui| {
-            let locked = !p.premium;
-            if chip(ui, "Low light", p.low_light, locked).clicked() {
-                if locked { locked_tap = Some("Low-light boost"); } else { ask(cmd_set("lowLight", json!(!p.low_light))); }
-            }
-            // (Auto-framing stays on the phone; its chip left the PC window on 2026-11-29, owner's call.)
-            if chip(ui, "Blur background", p.blur, locked).clicked() {
-                if locked { locked_tap = Some("Background blur"); } else { ask(cmd_set("blur", json!(!p.blur))); }
-            }
-            // Mirror the picture (2026-12-02): free; flips what this PC gets and records, left to right.
-            if chip(ui, "Mirror", p.flip_out, false).on_hover_text("Flip the picture left to right (also in recordings)").clicked() {
+            });
+            if toggle_row(ui, "Mirror", "Flip the picture left to right (also in recordings)", p.flip_out, false) {
                 ask(cmd_set("flipOut", json!(!p.flip_out)));
             }
         });
-        }
-        pic.end(ui);
+
+        section(ui, "Effects", &mut |ui| {
+            setting_row(ui, "Colour look", |ui| {
+                let current = LOOKS.iter().find(|(k, _)| *k == p.look).map(|(_, l)| *l).unwrap_or("None");
+                egui::ComboBox::from_id_salt("camos-look").selected_text(current).width(130.0).show_ui(ui, |ui| {
+                    for (key, label) in LOOKS {
+                        let locked = !p.premium && key != "none";
+                        let text = if locked { format!("{label}  · Premium") } else { label.to_string() };
+                        if ui.selectable_label(p.look == key, text).clicked() {
+                            if locked { locked_tap = Some("Colour looks"); } else { ask(cmd_set("look", json!(key))); }
+                        }
+                    }
+                });
+            });
+            setting_row(ui, "Smoothing", |ui| {
+                let now = if p.smooth < 0.2 { 0 } else if p.smooth < 0.6 { 1 } else { 2 };
+                let locked = [false, !p.premium, !p.premium];
+                if let Some(i) = segmented(ui, "smooth", &["Off", "Low", "High"], Some(now), &locked) {
+                    if locked[i] { locked_tap = Some("Face smoothing"); } else { ask(cmd_set("smooth", json!([0.0, 0.4, 0.8][i]))); }
+                }
+            });
+            let locked = !p.premium;
+            if toggle_row(ui, "Low-light boost", "Brightens a dark room", p.low_light, locked) {
+                if locked { locked_tap = Some("Low-light boost"); } else { ask(cmd_set("lowLight", json!(!p.low_light))); }
+            }
+            // (Auto-framing stays on the phone; its control left the PC window on 2026-11-29, owner's call.)
+            if toggle_row(ui, "Background blur", "Blurs the room behind the person", p.blur, locked) {
+                if locked { locked_tap = Some("Background blur"); } else { ask(cmd_set("blur", json!(!p.blur))); }
+            }
+        });
 
         // ── Security camera (CCTV, owner 2026-12-01): recording is free; motion alerts and recording on motion are
         // Pro. Motion is detected here on the PC (camera/motion.rs), so the phone does no extra work. ──
@@ -1132,68 +1116,64 @@ impl App {
             use crate::camera::{motion::Sensitivity, record};
             let mut st = record::settings();
             let before = st.clone();
-            ui.add_space(10.0);
-            let mut sec = card().begin(ui);
-            {
-            let ui = &mut sec.content_ui;
-            ui.set_width(ui.available_width());
-            title(ui, "Security camera");
             let pro = p.premium;
-            row(ui, "Motion", &mut |ui| {
-                if chip(ui, "Alert me", st.alerts && pro, !pro)
-                    .on_hover_text("A Windows notification with a sound when something moves (at most one every 30 s)").clicked() {
+            let folder = self.cctv_folder.get_or_insert_with(|| st.dir().display().to_string());
+            section(ui, "Security camera", &mut |ui| {
+                if toggle_row(ui, "Motion alerts", "A Windows notification with a sound when something moves (at most one every 30 s)", st.alerts && pro, !pro) {
                     if pro { st.alerts = !st.alerts; } else { locked_tap = Some("Motion alerts"); }
                 }
-                if chip(ui, "Record on motion", st.motion_record && pro, !pro)
-                    .on_hover_text("Saves a clip whenever something moves, starting a few seconds before it").clicked() {
+                if toggle_row(ui, "Record on motion", "Saves a clip whenever something moves, starting a few seconds before it", st.motion_record && pro, !pro) {
                     if pro { st.motion_record = !st.motion_record; } else { locked_tap = Some("Recording on motion"); }
                 }
-            });
-            if pro && (st.alerts || st.motion_record) {
-                row(ui, "Sensitivity", &mut |ui| {
-                    for (v, label) in [(Sensitivity::Low, "Low"), (Sensitivity::Medium, "Medium"), (Sensitivity::High, "High")] {
-                        if chip(ui, label, st.sensitivity == v, false).clicked() { st.sensitivity = v; }
+                if pro && (st.alerts || st.motion_record) {
+                    setting_row(ui, "Sensitivity", |ui| {
+                        let vals = [Sensitivity::Low, Sensitivity::Medium, Sensitivity::High];
+                        if let Some(i) = segmented(ui, "sens", &["Low", "Medium", "High"], vals.iter().position(|&v| v == st.sensitivity), &[]) {
+                            st.sensitivity = vals[i];
+                        }
+                    });
+                    if let Some(at) = record::status().last_alert {
+                        ui.label(egui::RichText::new(format!("Last motion: {} ago", ago(at.elapsed()))).size(12.0).color(MUTED));
+                        ui.add_space(4.0);
                     }
-                });
-                if let Some(at) = record::status().last_alert {
-                    ui.label(egui::RichText::new(format!("Last motion alert {} ago", ago(at.elapsed()))).size(12.0).color(MUTED));
-                    ui.add_space(6.0);
                 }
-            }
-            row(ui, "Keep", &mut |ui| {
                 // 0 = forever / no limit, the default (owner, 2026-12-02: don't delete older recordings).
                 const DAYS: [u32; 11] = [0, 1, 2, 3, 7, 14, 30, 60, 90, 180, 365];
                 const GBS: [u32; 10] = [0, 5, 10, 20, 50, 100, 200, 500, 1000, 2000];
-                let days = if st.keep_days == 0 { "forever".to_string() } else { format!("{} day{}", st.keep_days, if st.keep_days == 1 { "" } else { "s" }) };
-                let (dec, inc) = stepper(ui, &days, st.keep_days > DAYS[0], st.keep_days < DAYS[DAYS.len() - 1]);
-                if dec { st.keep_days = DAYS.iter().rev().copied().find(|&d| d < st.keep_days).unwrap_or(DAYS[0]); }
-                if inc { st.keep_days = DAYS.iter().copied().find(|&d| d > st.keep_days).unwrap_or(DAYS[DAYS.len() - 1]); }
-                let size = if st.max_gb == 0 { "no size limit".to_string() } else { format!("max {} GB", st.max_gb) };
-                let (dec, inc) = stepper(ui, &size, st.max_gb > GBS[0], st.max_gb < GBS[GBS.len() - 1]);
-                if dec { st.max_gb = GBS.iter().rev().copied().find(|&g| g < st.max_gb).unwrap_or(GBS[0]); }
-                if inc { st.max_gb = GBS.iter().copied().find(|&g| g > st.max_gb).unwrap_or(GBS[GBS.len() - 1]); }
-            });
-            let folder = self.cctv_folder.get_or_insert_with(|| st.dir().display().to_string());
-            row(ui, "Folder", &mut |ui| {
-                let r = ui.add(egui::TextEdit::singleline(folder).desired_width(190.0).font(egui::FontId::proportional(12.0)));
+                setting_row(ui, "Keep recordings", |ui| {
+                    let days = if st.keep_days == 0 { "Forever".to_string() } else { format!("{} day{}", st.keep_days, if st.keep_days == 1 { "" } else { "s" }) };
+                    let (dec, inc) = stepper(ui, &days, st.keep_days > DAYS[0], st.keep_days < DAYS[DAYS.len() - 1]);
+                    if dec { st.keep_days = DAYS.iter().rev().copied().find(|&d| d < st.keep_days).unwrap_or(DAYS[0]); }
+                    if inc { st.keep_days = DAYS.iter().copied().find(|&d| d > st.keep_days).unwrap_or(DAYS[DAYS.len() - 1]); }
+                });
+                setting_row(ui, "Size limit", |ui| {
+                    let size = if st.max_gb == 0 { "None".to_string() } else { format!("{} GB", st.max_gb) };
+                    let (dec, inc) = stepper(ui, &size, st.max_gb > GBS[0], st.max_gb < GBS[GBS.len() - 1]);
+                    if dec { st.max_gb = GBS.iter().rev().copied().find(|&g| g < st.max_gb).unwrap_or(GBS[0]); }
+                    if inc { st.max_gb = GBS.iter().copied().find(|&g| g > st.max_gb).unwrap_or(GBS[GBS.len() - 1]); }
+                });
+                setting_row(ui, "Folder", |ui| {
+                    if ui.add(egui::Button::new(egui::RichText::new("Open").size(12.5)).corner_radius(8.0).min_size(egui::vec2(64.0, 28.0)))
+                        .on_hover_text("Open the recordings in Explorer").clicked() {
+                        record::set_settings(st.clone());
+                        record::open_folder();
+                    }
+                });
+                let r = ui.add(egui::TextEdit::singleline(folder).desired_width(f32::INFINITY).font(egui::FontId::proportional(12.0)));
                 if r.lost_focus() {
                     let typed = folder.trim().to_string();
                     st.folder = if typed.is_empty() || std::path::Path::new(&typed) == record::default_dir() { String::new() } else { typed };
                     *folder = st.dir().display().to_string();
                 }
-                if chip(ui, "Open folder", false, false).on_hover_text("Open the recordings in Explorer").clicked() {
-                    record::set_settings(st.clone());
-                    record::open_folder();
-                }
+                ui.add_space(6.0);
+                let note = if st.keep_days == 0 && st.max_gb == 0 {
+                    "Kept until you delete them. Recording pauses if the disk is almost full."
+                } else {
+                    "Recordings past this limit are deleted automatically (only CamOS's own files)."
+                };
+                ui.label(egui::RichText::new(note).size(11.5).color(MUTED));
+                ui.add_space(6.0);
             });
-            let note = if st.keep_days == 0 && st.max_gb == 0 {
-                "Recordings are kept until you delete them. Recording pauses if the disk is almost full."
-            } else {
-                "Recordings past this limit are deleted automatically (only CamOS's own files)."
-            };
-            ui.label(egui::RichText::new(note).size(11.5).color(MUTED));
-            }
-            sec.end(ui);
             if st != before {
                 if !st.alerts { crate::camera::alert::remove(); }
                 record::set_settings(st);
@@ -1439,41 +1419,86 @@ fn pill_button(ui: &mut egui::Ui, text: &str, main: bool) -> egui::Response {
     ui.add(b)
 }
 
-/// A choice chip like the phone's ChoiceBar pills. Locked: dimmed with a small padlock; still clickable so the
-/// window can say why.
-fn chip(ui: &mut egui::Ui, text: &str, selected: bool, locked: bool) -> egui::Response {
-    let font = egui::FontId::proportional(13.0);
-    let galley = ui.painter().layout_no_wrap(text.to_owned(), font, INK);
-    let lock_w = if locked { 12.0 } else { 0.0 };
-    let size = egui::vec2(galley.size().x + 20.0 + lock_w, 30.0);
-    let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click());
-    let hover = resp.hovered();
-    let (fill, stroke, ink) = if selected && !locked {
-        (ORANGE, ORANGE, PAPER)
-    } else if hover {
-        (SURFACE_2, ORANGE, INK)
-    } else {
-        (SURFACE, BORDER, if locked { MUTED } else { INK })
-    };
-    let p = ui.painter();
-    p.rect(rect, 999.0, fill, egui::Stroke::new(1.0, stroke), egui::StrokeKind::Inside);
-    p.galley(egui::pos2(rect.min.x + 10.0, rect.center().y - galley.size().y / 2.0), galley, ink);
-    if locked {
-        draw_lock(p, egui::pos2(rect.max.x - 15.0, rect.center().y), MUTED);
-    }
-    if hover {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-    }
-    resp
+/// A settings row (2026-12-03): the label on the left, the control right-aligned, at least 40 px tall.
+fn setting_row(ui: &mut egui::Ui, label: &str, add: impl FnOnce(&mut egui::Ui)) {
+    ui.horizontal(|ui| {
+        ui.set_min_height(40.0);
+        ui.label(egui::RichText::new(label).size(13.0).color(TEXT));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), add);
+    });
 }
 
-/// "−  value  +" with round buttons.
-fn stepper(ui: &mut egui::Ui, value: &str, can_dec: bool, can_inc: bool) -> (bool, bool) {
-    let dec = ui.add_enabled(can_dec, egui::Button::new(egui::RichText::new("−").size(15.0)).min_size(egui::vec2(30.0, 30.0)).corner_radius(999.0)).clicked();
-    ui.allocate_ui_with_layout(egui::vec2(44.0, 30.0), egui::Layout::centered_and_justified(egui::Direction::LeftToRight), |ui| {
-        ui.label(egui::RichText::new(value).size(13.0).color(INK));
+fn mix(a: egui::Color32, b: egui::Color32, t: f32) -> egui::Color32 {
+    let l = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
+    egui::Color32::from_rgb(l(a.r(), b.r()), l(a.g(), b.g()), l(a.b(), b.b()))
+}
+
+/// A segmented control: one bar, the chosen item filled. `locked[i]` dims an item with a small padlock (still
+/// clickable, so the caller can say why). Returns the item clicked.
+fn segmented(ui: &mut egui::Ui, id: &str, labels: &[&str], selected: Option<usize>, locked: &[bool]) -> Option<usize> {
+    let font = egui::FontId::proportional(12.5);
+    let (pad, h) = (11.0, 30.0);
+    let galleys: Vec<_> = labels.iter().map(|t| ui.painter().layout_no_wrap(t.to_string(), font.clone(), egui::Color32::PLACEHOLDER)).collect();
+    let lock = |i: usize| locked.get(i).copied().unwrap_or(false);
+    let widths: Vec<f32> = galleys.iter().enumerate().map(|(i, g)| g.size().x + pad * 2.0 + if lock(i) { 11.0 } else { 0.0 }).collect();
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(widths.iter().sum::<f32>() + 6.0, h), egui::Sense::hover());
+    let painter = ui.painter().clone();
+    painter.rect(rect, 9.0, ART, egui::Stroke::new(1.0, BORDER), egui::StrokeKind::Inside);
+    let mut x = rect.min.x + 3.0;
+    let mut clicked = None;
+    for (i, g) in galleys.into_iter().enumerate() {
+        let r = egui::Rect::from_min_size(egui::pos2(x, rect.min.y + 3.0), egui::vec2(widths[i], h - 6.0));
+        let resp = ui.interact(r, ui.id().with((id, i)), egui::Sense::click());
+        let on = selected == Some(i) && !lock(i);
+        if on { painter.rect_filled(r, 7.0, ORANGE); } else if resp.hovered() { painter.rect_filled(r, 7.0, SURFACE_2); }
+        let ink = if on { PAPER } else if lock(i) { MUTED } else { INK };
+        painter.galley(egui::pos2(r.min.x + pad, r.center().y - g.size().y / 2.0), g, ink);
+        if lock(i) { draw_lock(&painter, egui::pos2(r.max.x - pad - 2.0, r.center().y), MUTED); }
+        if resp.hovered() { ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand); }
+        if resp.clicked() { clicked = Some(i); }
+        x += widths[i];
+    }
+    clicked
+}
+
+/// An on/off row: the label on the left, a switch on the right (a padlock before it when it needs Premium).
+/// Returns true when tapped.
+fn toggle_row(ui: &mut egui::Ui, label: &str, hint: &str, on: bool, locked: bool) -> bool {
+    let mut tapped = false;
+    setting_row(ui, label, |ui| {
+        let (rect, resp) = ui.allocate_exact_size(egui::vec2(38.0, 22.0), egui::Sense::click());
+        let t = ui.ctx().animate_bool_responsive(resp.id, on && !locked);
+        let painter = ui.painter();
+        painter.rect_filled(rect, 11.0, mix(SURFACE_2, ORANGE, t));
+        let knob = egui::pos2(egui::lerp(rect.min.x + 11.0..=rect.max.x - 11.0, t), rect.center().y);
+        painter.circle_filled(knob, 8.0, if locked { MUTED } else { INK });
+        if locked {
+            let (lr, _) = ui.allocate_exact_size(egui::vec2(16.0, 22.0), egui::Sense::hover());
+            draw_lock(ui.painter(), lr.center(), MUTED);
+        }
+        if resp.hovered() { ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand); }
+        tapped = resp.on_hover_text(hint).clicked();
     });
-    let inc = ui.add_enabled(can_inc, egui::Button::new(egui::RichText::new("+").size(15.0)).min_size(egui::vec2(30.0, 30.0)).corner_radius(999.0)).clicked();
+    tapped
+}
+
+/// A compact stepper bar: [ − | value | + ] (2026-12-03, was three round buttons).
+fn stepper(ui: &mut egui::Ui, value: &str, can_dec: bool, can_inc: bool) -> (bool, bool) {
+    let (h, side) = (30.0, 30.0);
+    let g = ui.painter().layout_no_wrap(value.to_owned(), egui::FontId::proportional(12.5), INK);
+    let mid = (g.size().x + 18.0).max(76.0);
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(side * 2.0 + mid, h), egui::Sense::hover());
+    let painter = ui.painter().clone();
+    painter.rect(rect, 9.0, ART, egui::Stroke::new(1.0, BORDER), egui::StrokeKind::Inside);
+    let press = |r: egui::Rect, sign: &str, enabled: bool, key: &str| {
+        let resp = ui.interact(r, ui.id().with(("step", value.to_owned(), key.to_owned())), if enabled { egui::Sense::click() } else { egui::Sense::hover() });
+        if enabled && resp.hovered() { painter.rect_filled(r.shrink(3.0), 7.0, SURFACE_2); ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand); }
+        painter.text(r.center(), egui::Align2::CENTER_CENTER, sign, egui::FontId::proportional(15.0), if enabled { INK } else { BORDER });
+        enabled && resp.clicked()
+    };
+    let dec = press(egui::Rect::from_min_size(rect.min, egui::vec2(side, h)), "−", can_dec, "dec");
+    let inc = press(egui::Rect::from_min_size(egui::pos2(rect.max.x - side, rect.min.y), egui::vec2(side, h)), "+", can_inc, "inc");
+    painter.galley(egui::pos2(rect.center().x - g.size().x / 2.0, rect.center().y - g.size().y / 2.0), g, INK);
     (dec, inc)
 }
 
