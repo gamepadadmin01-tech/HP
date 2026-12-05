@@ -2491,6 +2491,7 @@ function TabHome({ realTelemetry, onLaunch, onConnect, onLaunchEditor, selectedP
         <Plus size={20} aria-hidden="true" /><span>Create a layout</span>
       </button>
       <DashboardAllowance />
+      <FeedbackSheet />
       {/* Editor is rendered at the APP ROOT as its own full-screen view, not
           here — a fixed element under this CSS-transformed tab container would
           anchor to the transform and let the dashboard bleed through. */}
@@ -2551,15 +2552,42 @@ function openExternal(url: string) {
   if (b && b.openUrl) { try { b.openUrl(url); return; } catch {} }
   try { window.open(url, "_blank"); } catch {}
 }
+/** The Support section's "Contact us" pill (the feedback button moved to the Play page, see FeedbackSheet). */
 function FeedbackCard() {
+  return (
+    <div className="p-3 calm-support-actions">
+      <div className="flex gap-2">
+        <button onClick={() => openExternal(CONTACT_URL)}
+          className="flex-1 py-2.5 rounded-lg text-[13px] font-semibold active:scale-95 transition-transform"
+          style={{ background: "transparent", color: "var(--calm-muted, #a6b0b3)", border: "1px solid var(--calm-line, #343c3f)" }}>
+          Contact us
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** The feedback dialog (owner, 2026-12-05: same look as the other pop-ups, opened by the round "Submit feedback"
+ *  button on the Play page through the "gamepados:feedback" event). Drawn at the body level, like the Create-a-layout
+ *  dialog, and kept above the on-screen keyboard through the visual viewport. */
+function FeedbackSheet() {
   const [open, setOpen] = useState(false);
-  const feedbackRef=useRef<HTMLDivElement>(null);
-  useOverlayFocus(open,feedbackRef,()=>setOpen(false));
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  useOverlayFocus(open, feedbackRef, () => setOpen(false));
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "ok" | "err">("idle");
   const [err, setErr] = useState("");
-  const emailOk = /[^@\s]+@[^@\s]+\.[^@\s]+/.test(email.trim());
+  const readVp = () => { const vv = window.visualViewport; return { top: vv ? Math.round(vv.offsetTop) : 0, h: vv ? Math.round(vv.height) : window.innerHeight }; };
+  const [vp, setVp] = useState(readVp);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!open || !vv) return;
+    const on = () => setVp(readVp());
+    on(); vv.addEventListener("resize", on); vv.addEventListener("scroll", on);
+    return () => { vv.removeEventListener("resize", on); vv.removeEventListener("scroll", on); };
+  }, [open]);
+  const emailOk = /[^@s]+@[^@s]+.[^@s]+/.test(email.trim());
   const msgLen = message.trim().length;
   const valid = emailOk && msgLen >= 10;
 
@@ -2580,99 +2608,56 @@ function FeedbackCard() {
       setState("err"); setErr("No connection — check your internet.");
     }
   };
-  // Every open starts a fresh form. This sidesteps the whole class of
-  // stale-field / reset-timer races: it doesn't matter what state a
-  // just-closed (or mid-send) tray is left in, opening always resets it, so a
-  // reopened form is never pre-filled with an already-sent message (no
-  // accidental duplicate send) and never gets blanked out from under the user
-  // by a late timer.
-  const openTray = () => { setEmail(""); setMessage(""); setErr(""); setState("idle"); setOpen(true); };
-  const closeTray = () => { setOpen(false); };
-  // The round "Submit feedback" button under the plan card (RateFeedbackRow) opens this same sheet.
-  useEffect(() => { const o = () => openTray(); window.addEventListener("gamepados:feedback", o); return () => window.removeEventListener("gamepados:feedback", o); }, []);
+  // Every open starts a fresh form: a reopened form is never pre-filled with an already-sent message (no accidental
+  // duplicate send) and never blanked out from under the user by a late timer.
+  useEffect(() => {
+    const o = () => { setEmail(""); setMessage(""); setErr(""); setState("idle"); setVp(readVp()); setOpen(true); };
+    window.addEventListener("gamepados:feedback", o);
+    return () => window.removeEventListener("gamepados:feedback", o);
+  }, []);
+  const closeTray = () => setOpen(false);
 
-  return (
-    <>
-      {/* Bare block: the Account page owns the panel and the heading. */}
-      <div className="p-3 calm-support-actions">
-        <div className="flex gap-2">
-          <button onClick={() => openExternal(CONTACT_URL)}
-            className="flex-1 py-2.5 rounded-lg text-[13px] font-semibold active:scale-95 transition-transform"
-            style={{ background: "transparent", color: "var(--calm-muted, #a6b0b3)", border: "1px solid var(--calm-line, #343c3f)" }}>
-            Contact us
-          </button>
-        </div>
-      </div>
-
-      {/* Slide-up feedback tray (bottom sheet) */}
-      <AnimatePresence>
-      {open && (
-      <motion.div
-        key="feedback-sheet"
-        {...backdropIn} transition={FADE}
-        onClick={closeTray}
-        style={{
-          position: "fixed", inset: 0, zIndex: 200,
-          background: "rgba(0,0,0,0.6)",
-          display: "flex", alignItems: "flex-end", justifyContent: "center",
-        }}
-      >
-        <motion.div
-          {...sheetIn} transition={SPRING}
-          onClick={(e) => e.stopPropagation()}
-          ref={feedbackRef} role="dialog" aria-modal="true" aria-label="Send feedback"
-          style={{
-            width: "100%", maxWidth: 520,
-            background: "var(--calm-surface, #202527)",
-            borderTop: "1px solid rgba(255,255,255,0.1)",
-            borderRadius: "20px 20px 0 0",
-            padding: "12px 16px calc(20px + env(safe-area-inset-bottom, 0px))",
-            maxHeight: "88vh", overflowY: "auto",
-          }}
-        >
-          <div style={{ width: 40, height: 4, borderRadius: 2, background: "var(--calm-soft, #292f31)", margin: "2px auto 14px" }} />
-          {state === "ok" ? (
-            <div className="py-6 text-center space-y-2">
-              <p className="text-[15px] font-semibold text-emerald-400">Thanks! Your feedback was sent ✓</p>
-              <p className="text-[12px] text-muted-foreground">We'll reply to your email if it needs a response.</p>
-              <button onClick={closeTray} className="mt-2 px-5 py-2 rounded-lg text-[13px] font-semibold"
-                style={{ background: "rgba(255,104,38,0.15)", color: "var(--calm-accent, #abc8db)", border: "1px solid rgba(255,104,38,0.35)" }}>Done</button>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <p className="text-[15px] font-bold text-foreground">Send feedback</p>
-                <button onClick={closeTray} aria-label="Close" className="text-muted-foreground text-lg leading-none px-2 py-1">✕</button>
+  return createPortal(<AnimatePresence>
+    {open && (
+      <motion.div key="feedback-sheet" className="gp-shell calm-dialog calm-lay-scrim" {...backdropIn} transition={FADE}
+        style={{ top: vp.top, height: vp.h }} onClick={closeTray}>
+        <motion.div ref={feedbackRef} className="calm-lay-card calm-fb-card" role="dialog" aria-modal="true" aria-label="Send feedback"
+          {...cardIn} transition={SPRING_SNAP} onClick={(e) => e.stopPropagation()}>
+          <div className="calm-lay-step">
+            {state === "ok" ? (
+              <div className="calm-fb-done">
+                <p className="calm-lay-title">Thanks! Your feedback was sent</p>
+                <p className="calm-fb-note">We'll reply to your email if it needs a response.</p>
+                <button type="button" className="calm-lay-primary" onClick={closeTray}>Done</button>
               </div>
-              <input aria-label="Your email" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email"
-                className="w-full text-[14px] rounded-lg bg-white/5 border border-white/10 px-3 py-2.5 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50" />
-              <textarea aria-label="Feedback message" value={message} onChange={(e) => setMessage(e.target.value)} rows={5} placeholder="Tell us what's on your mind…"
-                className="w-full text-[14px] rounded-lg bg-white/5 border border-white/10 px-3 py-2.5 text-foreground placeholder:text-muted-foreground/50 resize-none focus:outline-none focus:border-primary/50" />
-              {/* Live hint so the send button is never a mysterious "dead" button. */}
-              <div className="flex items-center justify-between text-xs">
-                <span className={msgLen >= 10 ? "text-muted-foreground" : "text-amber-400"}>
-                  {msgLen === 0 ? "Write at least 10 characters" : msgLen < 10 ? `${10 - msgLen} more character${10 - msgLen === 1 ? "" : "s"}` : "Message looks good"}
-                </span>
-                {email.length > 0 && !emailOk && <span className="text-amber-400">Enter a valid email</span>}
-              </div>
-              {state === "err" && <p className="text-[12px] text-red-400">{err}</p>}
-              <button disabled={!valid || state === "sending"} onClick={submit}
-                className="w-full py-3 rounded-lg text-[14px] font-semibold transition-colors disabled:cursor-not-allowed"
-                style={{
-                  background: valid ? "rgba(255,104,38,0.18)" : "rgba(255,255,255,0.04)",
-                  color: valid ? "var(--calm-accent, #abc8db)" : "rgba(255,255,255,0.4)",
-                  border: `1px solid ${valid ? "rgba(255,104,38,0.4)" : "rgba(255,255,255,0.08)"}`,
-                }}>
-                {state === "sending" ? "Sending…" : "Send feedback"}
-              </button>
-            </div>
-          )}
+            ) : (
+              <>
+                <div className="calm-lay-head">
+                  <div className="calm-lay-headtext"><h3 className="calm-lay-title">Send feedback</h3></div>
+                  <button type="button" className="calm-lay-iconbtn" aria-label="Close" onClick={closeTray}><X size={18} aria-hidden="true" /></button>
+                </div>
+                <div className="calm-fb-form">
+                  <input className="calm-lay-input" aria-label="Your email" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" />
+                  <textarea className="calm-lay-input calm-fb-text" aria-label="Feedback message" value={message} onChange={(e) => setMessage(e.target.value)} rows={5} placeholder="Tell us what's on your mind…" />
+                  {/* Live hint so the send button is never a mysterious "dead" button. */}
+                  <p className="calm-fb-note" data-ok={msgLen >= 10 && (email.length === 0 || emailOk) ? "true" : "false"}>
+                    {email.length > 0 && !emailOk ? "Enter a valid email"
+                      : msgLen === 0 ? "Write at least 10 characters"
+                      : msgLen < 10 ? `${10 - msgLen} more character${10 - msgLen === 1 ? "" : "s"}`
+                      : "Message looks good"}
+                  </p>
+                  {state === "err" && <p role="alert" className="calm-lay-error">{err}</p>}
+                </div>
+                <button type="button" className="calm-lay-primary" disabled={!valid || state === "sending"} onClick={submit}>
+                  {state === "sending" ? "Sending…" : "Send feedback"}
+                </button>
+              </>
+            )}
+          </div>
         </motion.div>
       </motion.div>
-      )}
-      </AnimatePresence>
-    </>
-  );
+    )}
+  </AnimatePresence>, document.body);
 }
 
 // ─── In-app update check ──────────────────────────────────────────────────────

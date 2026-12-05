@@ -10,6 +10,7 @@ import { getSession, onSessionChange } from "../store/account";
 import { getAppConfig, onAppConfigChange, ruleWords } from "../store/appConfig";
 import { requestDashboardTab } from "../store/navIntent";
 import { AdRewardChip, AdRewardStatus } from "./AdRewardChip";
+import { RateFeedbackRow } from "./RateFeedbackRow";
 
 export function connectionName(telemetry?: LinkTelemetry | null) {
   if (telemetry?.connectionType === "usbdebug") return "USB debugging";
@@ -115,6 +116,7 @@ export function DashboardAllowance() {
         <AdRewardChip />
       </div>
       <AdRewardStatus />
+      <RateFeedbackRow />
     </div>
   );
 }

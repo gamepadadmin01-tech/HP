@@ -291,12 +291,6 @@
 .gp-shell [role='dialog'][aria-label='Share controller layout'] p { font-size: 14px !important; line-height: 1.5; }
 .gp-shell [role='dialog'][aria-label='Share controller layout'] button.w-full { display: block; width: auto !important; min-width: 60%; margin: 8px auto 0; padding: 0 24px !important; min-height: 44px; border-radius: 999px !important; font: 500 14px var(--calm-body) !important; }
 
-.gp-shell [role='dialog'][aria-label='Send feedback'] { border-radius: 28px 28px 0 0 !important; border: 0 !important; padding: 12px 20px 24px !important; }
-.gp-shell [role='dialog'][aria-label='Send feedback'] p.text-\[15px\] { font: 500 20px var(--calm-body) !important; }
-.gp-shell [role='dialog'][aria-label='Send feedback'] :is(input,textarea) { min-height: 56px; padding: 14px 16px !important; border-radius: 8px !important; background: transparent !important; border-color: var(--calm-line) !important; font-size: 16px !important; }
-.gp-shell [role='dialog'][aria-label='Send feedback'] :is(input,textarea):focus { border-color: var(--calm-accent) !important; }
-.gp-shell [role='dialog'][aria-label='Send feedback'] button.w-full { display: block; width: auto !important; min-width: 60%; margin: 4px auto 0; padding: 0 28px !important; min-height: 48px; border-radius: 999px !important; font: 500 15px var(--calm-body) !important; }
-.gp-shell [role='dialog'][aria-label='Send feedback'] .text-xs { font-size: 13px; }
 /* Sign-in page: the logo sits in the top bar; the page keeps its own heading (it changes to "Create your account"). */
 .gp-shell .console-signin .calm-auth-heading h2 { font: 500 28px var(--calm-body) !important; letter-spacing: 0 !important; }
 .gp-shell .console-signin .calm-auth-heading p { font-size: 14px; }
@@ -574,3 +568,24 @@
 .gp-shell .calm-settings-section { margin-top: 16px; }
 .gp-shell .calm-settings > .calm-settings-section:first-of-type { margin-top: 2px; }
 .gp-shell .calm-more > .calm-collapse .calm-settings-section:first-child { margin-top: 4px; }
+
+/* ── Play page: the round buttons sit under the play-time card, a little apart from it ── */
+.gp-shell .calm-allowance-block .calm-round-row { margin-top: 18px; padding-bottom: 8px; }
+
+/* ── Feedback dialog: the Create-a-layout dialog's card, fields and pill button (owner, 2026-12-05) ── */
+.gp-shell .calm-fb-form { display: flex; flex-direction: column; gap: 12px; }
+.gp-shell .calm-fb-text { display: block; min-height: 132px; padding: 14px 16px; line-height: 1.45; resize: none; font-family: var(--calm-body); }
+.gp-shell .calm-fb-note { margin: 0; font-size: 14px; line-height: 1.45; color: var(--calm-muted); }
+.gp-shell .calm-fb-note[data-ok='false'] { color: var(--calm-accent); }
+.gp-shell .calm-fb-done { display: flex; flex-direction: column; gap: 8px; text-align: center; padding: 8px 0 0; }
+.gp-shell .calm-fb-done .calm-lay-primary { margin-top: 16px; }
+/* the layout dialog's card is a narrow 272px list; the feedback form needs a normal-width card */
+.gp-shell .calm-fb-card.calm-lay-card { max-width: 380px; border-radius: 28px; }
+.gp-shell .calm-fb-card .calm-lay-step { padding: 20px 20px 22px; }
+.gp-shell .calm-fb-card .calm-lay-head { min-height: 44px; margin-bottom: 12px; gap: 12px; }
+.gp-shell .calm-fb-card .calm-lay-headtext { padding-left: 0; }
+.gp-shell .calm-fb-card .calm-lay-title { font: 500 22px var(--calm-body); }
+.gp-shell .calm-fb-card .calm-lay-iconbtn { width: 44px; height: 44px; }
+.gp-shell .calm-fb-card .calm-lay-input { min-height: 56px; padding: 0 16px; font-size: 16px; letter-spacing: normal; }
+.gp-shell .calm-fb-card .calm-fb-text { min-height: 132px; padding: 14px 16px; }
+.gp-shell .calm-fb-card .calm-lay-primary { min-height: 48px; padding: 0 28px; font-size: 15px; }
