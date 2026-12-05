@@ -369,6 +369,15 @@ class CamStreamer(
     @Volatile private var releasing: java.util.concurrent.CountDownLatch? = null
     /** What the video chip can do in this stream (quality, fps) when CamOS had to step down; null = what was asked. */
     @Volatile private var encCap: Pair<Int, Int>? = null
+    /** This stream goes to the video chip sideways (wide), and the PC turns it upright (hello rotate = 1). For chips
+     *  that refuse a standing size but make the same size wide: they keep 1080p instead of dropping to 480p. */
+    @Volatile private var sideways = false
+    private fun forceSideways(): Boolean = BuildConfig.DEBUG && try {
+        Class.forName("android.os.SystemProperties").getMethod("get", String::class.java, String::class.java)
+            .invoke(null, "debug.camos.sideways", "0") == "1"
+    } catch (_: Exception) { false }
+    /** The size the video chip is set up for: the output, turned wide when sideways. */
+    private fun encoderSize(): Size = if (sideways) Size(out.height, out.width) else out
     /** Background blur / auto-framing were switched off in this stream because the phone couldn't keep up. */
     @Volatile private var extrasOff = false
     private var slowExtrasSeconds = 0
@@ -545,6 +554,7 @@ class CamStreamer(
         udpBlocked = false
         preferHighSpeed = false
         direct = false
+        sideways = false
         encFrames = 0
         lowCamSeconds = 0
         lastCamFrames = 0
@@ -572,7 +582,7 @@ class CamStreamer(
         bitrate = if (s.bitrateKbps > 0) s.bitrateKbps * 1000 else autoBitrate(settings.quality, settings.fps)
         baseBitrate = bitrate; curBitrate = bitrate
         heat = -1f; headroomHist.clear(); tempHist.clear(); minutesLeft = -1f; lastHeatCheck = 0L
-        lastKeyAsk = 0L; waitForKey = true; linked = false; udpBlocked = false; preferHighSpeed = false; direct = false
+        lastKeyAsk = 0L; waitForKey = true; linked = false; udpBlocked = false; preferHighSpeed = false; direct = false; sideways = false
         encFrames = 0; lowCamSeconds = 0; lastCamFrames = 0; camFps = 0; aeRange = null
         queue.clear(); socket = null
         motionDet.reset(); lastMotionAt = 0L
@@ -1029,13 +1039,13 @@ class CamStreamer(
             val wantUdp = settings.udp && !udpBlocked && !java.net.InetAddress.getByName(ip).isLoopbackAddress
             // Direct 60 fps is decided once, before the camera starts (a reconnect keeps it).
             if (camThread == null) { planDirect(); planEncoder() }
-            val (hw, hh) = if (direct) directSize.width to directSize.height else out.width to out.height
+            val (hw, hh) = if (direct) directSize.width to directSize.height else encoderSize().let { it.width to it.height }
             // Direct mode can't draw or shrink on the phone: the free plan asks the PC to stamp the watermark and fit
             // the camera's 1080p into the chosen (plan-allowed) size.
             val shortSide = minOf(out.width, out.height)
             val fit = if (!direct) 0 else if (shortSide <= 480) 2 else if (shortSide < 1080) 1 else 0
             outStream.write(buildHello(key, hello.copyOfRange(5, 21), hw, hh, settings.fps, deviceName(), udp = wantUdp,
-                rotate = if (direct) directTurn else 0, mark = direct && settings.watermark, fit = fit,
+                rotate = if (direct) directTurn else if (sideways) 1 else 0, mark = direct && settings.watermark, fit = fit,
                 // Direct 60 fps has no picture engine: the PC mirrors the picture instead (proto.rs flags bit 4).
                 mirror = direct && settings.flipOut))
             outStream.flush()
@@ -1220,7 +1230,7 @@ class CamStreamer(
                 val pipe = GlPipeline(context, displayRotation) { fail(it) }
                 gl = pipe
                 applyFilters()
-                val st = pipe.start(out.width, out.height, cap.width, cap.height, encoderSurface!!)
+                val st = pipe.start(out.width, out.height, cap.width, cap.height, encoderSurface!!, sideways)
                     ?: return@post
                 camSurface = Surface(st)
                 preview?.let { pipe.setPreview(it, previewW, previewH) }
@@ -1437,7 +1447,21 @@ class CamStreamer(
         }
         if (direct) return
         val ladder = stepLadder(asked.first, asked.second)
-        val pick = ladder.firstOrNull { (q, f) -> works(outputSize(q, portrait), f, bitsFor(q, f)) } ?: ladder.last()
+        // A standing size the chip refuses gets a second chance lying down (many older / budget chips only make wide
+        // pictures): the phone draws it sideways and the PC turns it upright, so the user keeps the quality chosen.
+        fun fits(q: Int, f: Int): Boolean {
+            val up = outputSize(q, portrait)
+            // Test builds: `adb shell setprop debug.camos.sideways 1` forces this path, to try it on a phone that
+            // doesn't need it.
+            if (!forceSideways() && works(up, f, bitsFor(q, f))) { sideways = false; return true }
+            if (up.height <= up.width) return false
+            val wide = Size(up.height, up.width)
+            if (!works(wide, f, bitsFor(q, f))) return false
+            sideways = true
+            Log.i(TAG, "encoder: ${up.width}x${up.height} refused standing; sending ${wide.width}x${wide.height} sideways, the PC turns it upright")
+            return true
+        }
+        val pick = ladder.firstOrNull { (q, f) -> fits(q, f) } ?: ladder.last().also { sideways = false }
         if (pick == asked) return
         // Step down: everything that depends on size and speed follows.
         encCap = pick
@@ -1454,7 +1478,7 @@ class CamStreamer(
     /** startEncoder failed although planEncoder passed: remember the refusal, and ask for a fresh stream (which plans
      *  one step lower) if there is a lower step left. True = a restart was asked for. */
     private fun encoderRefused(): Boolean {
-        val size = if (direct) directSize else out
+        val size = if (direct) directSize else encoderSize()
         refusedEnc += "${size.width}x${size.height}@${settings.fps}"
         val lower = stepLadder(settings.quality, settings.fps).drop(1).any { (q, f) ->
             val o = outputSize(q, portrait); "${o.width}x${o.height}@$f" !in refusedEnc
@@ -1470,7 +1494,8 @@ class CamStreamer(
             c.codecInfo.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC).encoderCapabilities
                 .isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)
         } catch (_: Exception) { false }
-        val encSize = if (direct) directSize else out
+        val encSize = if (direct) directSize else encoderSize()
+        clips?.turn = if (!direct && sideways) 90 else 0
         // Quality research 2026-11-23 (docs/webcam/QUALITY-RESEARCH-2026-11-23.md, items A3 + A4):
         //  - High profile where the chip offers it: sharper at the same bitrate than the Baseline many chips default
         //    to (the PC's Windows decoder plays High). B-frames stay off.

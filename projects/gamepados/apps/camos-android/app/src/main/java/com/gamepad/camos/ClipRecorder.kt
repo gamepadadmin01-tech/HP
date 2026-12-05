@@ -104,6 +104,9 @@ class ClipRecorder(private val context: Context, private val requestKeyFrame: ()
 
     init { handler.post { status = status.copy(clips = countClips()); onStatus(status) } }
 
+    /** Degrees clockwise a player must turn the clips (90 when the picture goes to the video chip sideways). */
+    @Volatile var turn = 0
+
     /** The encoder's output format (its SPS/PPS), before the first frame. */
     fun setFormat(f: MediaFormat) = handler.post { format = f }
 
@@ -257,10 +260,12 @@ class ClipRecorder(private val context: Context, private val requestKeyFrame: ()
                     ?: throw IllegalStateException("the gallery refused a new file")
                 val pfd = context.contentResolver.openFileDescriptor(uri, "w") ?: throw IllegalStateException("could not open the file")
                 val m = MediaMuxer(pfd.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+                if (turn != 0) m.setOrientationHint(turn)
                 val track = m.addTrack(fmt); m.start()
                 Writer(m, track, name, now(), motion, uri, pfd)
             } else {
                 val m = MediaMuxer(File(legacyDir(), name).path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+                if (turn != 0) m.setOrientationHint(turn)
                 val track = m.addTrack(fmt); m.start()
                 Writer(m, track, name, now(), motion, null, null)
             }

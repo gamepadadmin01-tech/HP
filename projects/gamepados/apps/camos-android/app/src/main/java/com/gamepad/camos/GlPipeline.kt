@@ -141,6 +141,11 @@ class GlPipeline(private val appContext: android.content.Context, private val di
     private var capH = 720
     private var outW = 1280
     private var outH = 720
+    /** Sideways to the video chip (2026-12-05, "compatible with every android device"): some chips only make wide
+     *  pictures, so a standing picture is drawn turned a quarter left into a wide encoder and the PC turns it back
+     *  (hello rotate = 1). outW × outH stays the upright picture; only pass [2] is turned. */
+    private var encTurn = false
+    private var turnNow = false
     private var fbo = 0
     private var fboTex = 0
     private var wmTex = 0
@@ -160,12 +165,12 @@ class GlPipeline(private val appContext: android.content.Context, private val di
      * Set up for one stream. `encoder` is the video chip's input. Returns the camera's target (a SurfaceTexture
      * sized cap×cap) once ready, or null if the graphics chip refused.
      */
-    fun start(outW: Int, outH: Int, capW: Int, capH: Int, encoder: Surface): SurfaceTexture? {
+    fun start(outW: Int, outH: Int, capW: Int, capH: Int, encoder: Surface, sideways: Boolean = false): SurfaceTexture? {
         val done = CountDownLatch(1)
         var result: SurfaceTexture? = null
         handler.post {
             try {
-                this.outW = outW; this.outH = outH; this.capW = capW; this.capH = capH
+                this.outW = outW; this.outH = outH; this.capW = capW; this.capH = capH; this.encTurn = sideways
                 initEgl()
                 encSurface = EGL14.eglCreateWindowSurface(display, config, encoder, intArrayOf(EGL14.EGL_NONE), 0)
                 check(encSurface != EGL14.EGL_NO_SURFACE) { "encoder surface" }
@@ -283,12 +288,14 @@ class GlPipeline(private val appContext: android.content.Context, private val di
                 if (m != null) { uploadMask(m); finished = blurComposite(); blurActive = true }
             }
 
-            // [2] finished frame → video chip
-            GLES20.glViewport(0, 0, outW, outH)
+            // [2] finished frame → video chip (turned a quarter left into a wide encoder when sideways)
+            if (encTurn) GLES20.glViewport(0, 0, outH, outW) else GLES20.glViewport(0, 0, outW, outH)
             GLES20.glClearColor(0f, 0f, 0f, 1f)
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+            turnNow = encTurn
             blit(finished, -1f, -1f, 1f, 1f, flipX = false, flipY = false, alpha = 1f)
             if (watermark) drawMark(-1f, -1f, 1f, 1f, outH)
+            turnNow = false
             EGLExt.eglPresentationTimeANDROID(display, encSurface, ts)
             EGL14.eglSwapBuffers(display, encSurface)
 
@@ -378,6 +385,7 @@ class GlPipeline(private val appContext: android.content.Context, private val di
         GLES20.glUniform4f(uni(blitProg, "uRect"), x0, y0, x1, y1)
         GLES20.glUniform2f(uni(blitProg, "uFlip"), if (flipX) 1f else 0f, if (flipY) 1f else 0f)
         GLES20.glUniform1f(uni(blitProg, "uAlpha"), alpha)
+        GLES20.glUniform1f(uni(blitProg, "uTurn"), if (turnNow) 1f else 0f)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
         GLES20.glUniform1i(uni(blitProg, "uTex"), 0)
@@ -701,9 +709,11 @@ attribute vec2 aPos;
 attribute vec2 aTex;
 uniform vec4 uRect;
 uniform vec2 uFlip;
+uniform float uTurn;
 varying vec2 vTex;
 void main() {
     vec2 p = mix(uRect.xy, uRect.zw, aPos * 0.5 + 0.5);
+    if (uTurn > 0.5) p = vec2(-p.y, p.x);   // a quarter turn left: the top of the picture lands on the left edge
     gl_Position = vec4(p, 0.0, 1.0);
     vTex = vec2(uFlip.x > 0.5 ? 1.0 - aTex.x : aTex.x, uFlip.y > 0.5 ? 1.0 - aTex.y : aTex.y);
 }
