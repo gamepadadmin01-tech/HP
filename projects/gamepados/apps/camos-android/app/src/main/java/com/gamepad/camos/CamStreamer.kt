@@ -359,8 +359,14 @@ class CamStreamer(
     /** The hardware H.264 encoder (null = Android's default). Some cheap phones' default is the software one
      *  (OMX.google.* / c2.android.*): slow, hot and short of frames. Picked once. */
     private val encoderInfo: MediaCodecInfo? by lazy { pickEncoder() }
-    /** Size + frame rate the video chip refused at start ("1920x1080@60"), kept while the app runs. */
+    /** Size + frame rate the video chip refused when a stream really started ("1920x1080@60"), kept while the app
+     *  runs. Only startEncoder's refusals go here; planEncoder's trial refusals last one plan (see `works`). */
     private val refusedEnc = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    /** Open while the last stream's camera + video chip are still being let go on its old thread (closeAll).
+     *  2026-12-05 ("i still cant do 1080p at 30fps"): switching 720p → 1080p restarts the stream, and the new
+     *  stream's trial set-up ran while the old encoder still held the chip. The busy chip said no, and CamOS
+     *  remembered "1080p refused" until the app was closed. planEncoder now waits for this first. */
+    @Volatile private var releasing: java.util.concurrent.CountDownLatch? = null
     /** What the video chip can do in this stream (quality, fps) when CamOS had to step down; null = what was asked. */
     @Volatile private var encCap: Pair<Int, Int>? = null
     /** Background blur / auto-framing were switched off in this stream because the phone couldn't keep up. */
@@ -1380,8 +1386,22 @@ class CamStreamer(
             }
             info?.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)?.videoCapabilities
         } catch (_: Exception) { null }
+        // The last stream's encoder may still be letting go of the chip on its old thread (a quality switch is a
+        // Stop → Start): a trial now would be refused for being busy, not for being too much. Wait for it (capped).
+        releasing?.let { r ->
+            try { if (!r.await(2, java.util.concurrent.TimeUnit.SECONDS)) Log.w(TAG, "encoder: old stream still letting go") }
+            catch (_: InterruptedException) {}
+        }
         val asked = settings.quality to settings.fps
         fun bitsFor(q: Int, f: Int) = if (settings.bitrateKbps > 0) settings.bitrateKbps * 1000 else autoBitrate(q, f)
+        fun trial(size: Size, fps: Int, bits: Int): Exception? {
+            var c: MediaCodec? = null
+            return try {
+                c = createEncoder()
+                c.configure(encoderFormat(size, fps, bits), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                null
+            } catch (e: Exception) { e } finally { try { c?.release() } catch (_: Exception) {} }
+        }
         fun works(size: Size, fps: Int, bits: Int): Boolean {
             val key = "${size.width}x${size.height}@$fps"
             if (key in refusedEnc) return false
@@ -1392,15 +1412,15 @@ class CamStreamer(
                 val top = try { vc.getSupportedFrameRatesFor(size.width, size.height).upper } catch (_: Exception) { Double.MAX_VALUE }
                 if (top < fps * 0.75) { Log.i(TAG, "encoder: $key too fast for this chip (max ${top.roundToInt()} fps)"); return false }
             }
-            // Set it up once for real, with the plain settings startEncoder falls back to.
-            var c: MediaCodec? = null
-            return try {
-                c = createEncoder()
-                c.configure(encoderFormat(size, fps, bits), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-                true
-            } catch (e: Exception) {
-                Log.i(TAG, "encoder: $key refused (${e.javaClass.simpleName}: ${e.message})"); refusedEnc += key; false
-            } finally { try { c?.release() } catch (_: Exception) {} }
+            // Set it up once for real, with the plain settings startEncoder falls back to. A "no" gets one more try
+            // after a short pause (a chip still busy from the last stream says no too), and is NOT remembered past
+            // this plan: the next Start checks again. Only a real start failure (encoderRefused) is remembered.
+            val first = trial(size, fps, bits) ?: return true
+            Log.i(TAG, "encoder: $key refused once (${first.javaClass.simpleName}: ${first.message}), trying again")
+            try { Thread.sleep(400) } catch (_: InterruptedException) {}
+            val again = trial(size, fps, bits) ?: return true
+            Log.i(TAG, "encoder: $key refused (${again.javaClass.simpleName}: ${again.message})")
+            return false
         }
         // Direct 60 fps sends the camera's own size; if the chip can't, drop to the normal way first.
         if (direct && !works(directSize, settings.fps, bitsFor(1080, settings.fps))) {
@@ -1868,18 +1888,24 @@ class CamStreamer(
         val oldCamSurface = camSurface; val oldEncSurface = encoderSurface; val oldPreview = directPreview
         session = null; camera = null; codec = null; gl = null; camSurface = null; encoderSurface = null; directPreview = null
         camHandler = null; camThread = null
+        val done = java.util.concurrent.CountDownLatch(1)
+        releasing = done
         val work = Runnable {
-            try { oldSession?.close() } catch (_: Exception) {}
-            try { oldCamera?.close() } catch (_: Exception) {}
-            try { oldCodec?.stop() } catch (_: Exception) {}
-            try { oldCodec?.release() } catch (_: Exception) {}
-            try { oldGl?.release() } catch (_: Exception) {}
-            try { oldCamSurface?.release() } catch (_: Exception) {}
-            try { oldEncSurface?.release() } catch (_: Exception) {}
-            try { oldPreview?.release() } catch (_: Exception) {}
-            t?.quitSafely()
+            try {
+                try { oldSession?.close() } catch (_: Exception) {}
+                try { oldCamera?.close() } catch (_: Exception) {}
+                try { oldCodec?.stop() } catch (_: Exception) {}
+                try { oldCodec?.release() } catch (_: Exception) {}
+                try { oldGl?.release() } catch (_: Exception) {}
+                try { oldCamSurface?.release() } catch (_: Exception) {}
+                try { oldEncSurface?.release() } catch (_: Exception) {}
+                try { oldPreview?.release() } catch (_: Exception) {}
+            } finally {
+                done.countDown()                      // the video chip is free again (planEncoder waits for this)
+                t?.quitSafely()
+            }
         }
-        if (h != null) h.post(work) else work.run()
+        if (h == null || !h.post(work)) work.run()   // no thread (or it already quit): let go here, now
     }
 }
 
