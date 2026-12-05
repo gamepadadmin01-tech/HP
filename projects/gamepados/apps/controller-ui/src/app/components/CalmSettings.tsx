@@ -59,8 +59,8 @@ function LevelSlider({ label, value, onChange, onPreview }: { label: string; val
     <div><label htmlFor={id}>{t(label)}</label><output htmlFor={id}>{value}<span className="calm-level-of">/10</span></output></div>
     <div className={`calm-level-track${dragging ? " is-dragging" : ""}`} style={{ "--f": f } as React.CSSProperties}>
       <div className="calm-level-rail">
-        <div className="calm-level-fill" />
-        {Array.from({ length: 10 }, (_, i) => <span key={i} className={`calm-level-dot${i + 1 <= value ? " is-on" : ""}${i + 1 === 7 ? " is-default" : ""}`} style={{ left: `${(i / 9) * 100}%` }} />)}
+        <div className="calm-level-clip"><div className="calm-level-fill" /></div>
+        {Array.from({ length: 10 }, (_, i) => <span key={i} className={`calm-level-dot${i + 1 <= value ? " is-on" : ""}${i + 1 === 7 ? " is-default" : ""}`} style={{ left: `calc(10px + (100% - 20px) * ${i / 9})` }} />)}
         <div className="calm-level-knob-path"><div className="calm-level-knob" /></div>
       </div>
       <input id={id} type="range" min={1} max={10} step={1} value={value} data-testid={`${testId(label)}-slider`}
