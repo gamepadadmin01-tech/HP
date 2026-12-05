@@ -62,6 +62,8 @@ type Bridge = {
   openTetherSettings?(): void;
   /** Opens an https:// link in the phone's browser (notification buttons, 2026-12-01). */
   openUrl?(url: string): void;
+  /** The first screen is painted with its real fonts: the opening logo may fade (as GamepadOS, 2026-12-05). */
+  onUiReady?(): void;
   /** Phone-only security camera (2026-12-03): runs with or without a PC; `guard` = {store, full, motion, sensitivity,
    *  manual}. Status arrives once a second at window.camosOnGuard. */
   startGuard?(ip: string, key: string, settings: string, guard: string): void;
@@ -257,6 +259,17 @@ export default function CamOSApp() {
   const findUsb = () => { const b = bridge(); if (!b?.find) return; setUsbSearch("searching"); b.find(pc?.key ?? "", true); };
   const told60 = useRef(false);
   const toldDirect = useRef(false);
+  // The opening (owner, 2026-12-05, as GamepadOS App.tsx): tell the phone the first screen is painted with its real
+  // fonts, so its logo fades onto the finished screen and not onto a fallback-font layout that then snaps.
+  useEffect(() => {
+    let cancelled = false, raf1 = 0, raf2 = 0, t = 0;
+    const settle = () => { raf1 = requestAnimationFrame(() => { raf2 = requestAnimationFrame(() => {
+      if (!cancelled) try { bridge()?.onUiReady?.(); } catch { /* older phone side */ } }); }); };
+    const fontsReady = (document as any).fonts?.ready as Promise<unknown> | undefined;
+    if (fontsReady) Promise.race([fontsReady, new Promise((r) => { t = window.setTimeout(r, 900); })]).then(() => { if (!cancelled) settle(); });
+    else settle();
+    return () => { cancelled = true; cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); clearTimeout(t); };
+  }, []);
   const showToast = (m: string) => { setToast(m); clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(""), 4600); };
 
   const testBuild = (() => { try { return bridge()?.isTestBuild?.() ?? true; } catch { return false; } })();
@@ -1032,8 +1045,6 @@ export type SettingsPage = "menu" | "camera" | "effects" | "phone" | "account" |
 /** Settings = a short list of categories (GamepadOS's chevron rows); each opens its own page (owner, 2026-11-21:
  *  "divide the settings based on the category and type, so that users can handle easily"). */
 function TabSettings(p: DashProps) {
-  const firstPaint = useRef(true);
-  useEffect(() => { firstPaint.current = false; }, []);
   const { s, set, lens } = p;
   const version = (() => { try { return bridge()?.version() ?? "browser preview"; } catch { return ""; } })();
   // EEA/UK: Google requires a way back to the ad consent form. Elsewhere the row isn't shown.
@@ -1220,7 +1231,13 @@ function TabSettings(p: DashProps) {
 
   // Same feel as the Camera tab (calm-swap-in, 0.22 s): the new page shows at once and glides in; nothing waits
   // for the old page to leave. No glide on the very first paint (the tab's own fade covers that).
-  const anim = firstPaint.current ? "" : open ? "camos-page-in" : "camos-menu-in";
+  // The class is chosen only when the page CHANGES (owner, 2026-12-05: "settings renders twice"). It used to be
+  // worked out on every render, so the first unrelated update after opening (the PC check answering, the account
+  // check, notifications arriving) switched "" → "camos-menu-in" and the menu slid in a second time.
+  const prevPage = useRef(p.page);
+  const animRef = useRef("");
+  if (prevPage.current !== p.page) { prevPage.current = p.page; animRef.current = open ? "camos-page-in" : "camos-menu-in"; }
+  const anim = animRef.current;
   return <div className="calm-settings camos-settings">
       {!open
         ? <div key="menu" className={anim}>

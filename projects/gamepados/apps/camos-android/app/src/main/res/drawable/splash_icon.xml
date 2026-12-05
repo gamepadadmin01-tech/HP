@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launch splash icon (2026-12-05, as GamepadOS's splash_icon.xml): the CamOS camera from ic_launcher_fg, drawn
+     whole because the splash has no icon background of its own. 288dp canvas, of which the splash shows a 192dp
+     circle: the camera (128dp wide once scaled) sits well inside it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group
+        android:translateX="0"
+        android:translateY="0"
+        android:scaleX="2.6667"
+        android:scaleY="2.6667">
+        <path android:fillColor="#FF6826"
+            android:pathData="M34,40h10l4,-6h12l4,6h10a4,4 0,0 1,4 4v26a4,4 0,0 1,-4 4H34a4,4 0,0 1,-4 -4V44a4,4 0,0 1,4 -4z"/>
+        <path android:fillColor="#1A1210" android:pathData="M54,47a10,10 0,1 0,0.01 0z"/>
+        <path android:fillColor="#FF6826" android:pathData="M54,51a6,6 0,1 0,0.01 0z"/>
+    </group>
+</vector>

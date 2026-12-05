@@ -29,6 +29,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -95,11 +96,26 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var scanning = false
 
     private val page = Color.parseColor("#1A1210")
+    // ── The opening, as GamepadOS (2026-12-05). The splash stays on top while the page loads and paints UNDER it
+    // (nothing blocks drawing: never setKeepOnScreenCondition, the GamepadOS launch-jitter lesson), and fades only
+    // when the page says it is ready (Bridge.onUiReady) AND the WebView confirms that state is on screen. ──
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var splashProvider: androidx.core.splashscreen.SplashScreenViewProvider? = null
+    private var splashFading = false
+    private var uiReady = false
     /** The WebView's process died (onRenderProcessGone): the WebView must not be touched any more. */
     private var webGone = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Before super.onCreate, so the logo paints from the very first frame.
+        val splashScreen = installSplashScreen()
+        splashScreen.setOnExitAnimationListener { provider ->
+            splashProvider = provider
+            if (uiReady) fadeOutSplash()
+        }
+        // Failsafe: if the page never says it is ready (a load failure), lift the logo anyway.
+        mainHandler.postDelayed({ uiReady = true; fadeOutSplash() }, 4000)
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
@@ -563,7 +579,45 @@ class MainActivity : AppCompatActivity() {
 
     // ───────────────────────── the bridge the UI calls ─────────────────────────
 
+    /** Fade the logo out, once the page's ready state is really on screen under it (as GamepadOS). */
+    private fun fadeOutSplash() {
+        val provider = splashProvider ?: return            // not handed over yet: the exit listener calls this again
+        if (!uiReady || splashFading) return
+        splashFading = true
+        var started = false
+        val start = {
+            if (!started) {
+                started = true
+                provider.view.animate()
+                    .alpha(0f)
+                    .setDuration(240L)                      // the logo fades into the app
+                    .setInterpolator(android.view.animation.DecelerateInterpolator())
+                    .withEndAction {
+                        provider.remove()
+                        splashProvider = null
+                        // Removing the splash can reset this for a frame (the page jumps under the status bar).
+                        WindowCompat.setDecorFitsSystemWindows(window, false)
+                        hideSystemBars()
+                    }
+                    .start()
+            }
+        }
+        if (!webGone && ::webView.isInitialized && Build.VERSION.SDK_INT >= 23) {
+            // Called when the page as it is NOW will be drawn in the next frame; wait that frame too, then fade.
+            webView.postVisualStateCallback(1L, object : WebView.VisualStateCallback() {
+                override fun onComplete(requestId: Long) {
+                    android.view.Choreographer.getInstance().postFrameCallback {
+                        android.view.Choreographer.getInstance().postFrameCallback { start() }
+                    }
+                }
+            })
+            mainHandler.postDelayed({ start() }, 700)       // never wait longer than this
+        } else start()
+    }
+
     inner class Bridge {
+        /** The page has painted its final first screen (fonts loaded): the opening logo may fade. */
+        @JavascriptInterface fun onUiReady() = runOnUiThread { uiReady = true; fadeOutSplash() }
         @JavascriptInterface fun startScan() = runOnUiThread { startQr() }
         @JavascriptInterface fun stopScan() = runOnUiThread { stopQr() }
         /** Start streaming with every setting as JSON (see CamSettings). */

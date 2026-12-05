@@ -21,7 +21,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="CamOS"
         android:supportsRtl="true"
-        android:theme="@style/Theme.CamOS"
+        android:theme="@style/Theme.CamOS.Splash"
         android:usesCleartextTraffic="false">
 
         <!-- AdMob app id ("Watch an ad → 45 min HD"). The ads library refuses to start without it. Google's test id
