@@ -1492,11 +1492,17 @@ function LiveScreen({ live, s, set, lens, lenses, premium, hdAllowed, goPremium,
     </motion.button>}
 
     <AnimatePresence>
+      {/* Tap anywhere outside the panel to close it (2026-12-05: "it feels broken"). See-through, so the picture
+          stays visible while adjusting brightness. */}
+      {panel && <motion.button key="scrim" type="button" className="camos-panel-scrim" aria-label="Close adjustments" tabIndex={-1}
+        onClick={() => setPanel(false)} {...backdropIn} transition={FADE} />}
       {panel && <motion.div key="panel" className="camos-panel" {...cardIn} transition={SPRING} role="dialog" aria-label="Camera adjustments">
+        <div className="camos-panel-head"><span>Adjust picture</span>
+          <button type="button" className="camos-panel-close" onClick={() => setPanel(false)} aria-label="Close adjustments"><X size={18} /></button></div>
         {lens.zoomMax > lens.zoomMin && <CamRange label="Zoom" min={lens.zoomMin} max={lens.zoomMax} step={0.1} value={Math.min(Math.max(s.zoom, lens.zoomMin), lens.zoomMax)} shown={`${s.zoom.toFixed(1)}×`} onChange={(v) => set({ zoom: v })} testId="live-zoom" />}
         {lens.evMax > lens.evMin && <CamRange label="Brightness" min={lens.evMin} max={lens.evMax} value={s.ev} shown={fmtEv(s.ev, lens.evStep)} onChange={(v) => set({ ev: v })} testId="live-ev" />}
         <div className="calm-setting-detail"><h3><Palette size={13} aria-hidden="true" /> Colour look {!premium && premiumBadge}</h3>
-          <ChoiceBar label="Colour look" value={premium ? s.look : "none"} onChoose={(v) => premium ? set({ look: v }) : (showToast("Colour looks are part of Premium."), undefined)}
+          <ChoiceBar className="camos-chip-scroll" label="Colour look" value={premium ? s.look : "none"} onChoose={(v) => premium ? set({ look: v }) : (showToast("Colour looks are part of Premium."), undefined)}
             choices={LOOKS.map((l) => ({ value: l.value, label: l.label, testId: `live-look-${l.value}` }))} />
         </div>
         <CamRange label="Face smoothing" min={0} max={100} step={5} value={premium ? Math.round(s.smooth * 100) : 0} shown={!premium || s.smooth === 0 ? "Off" : `${Math.round(s.smooth * 100)}%`}

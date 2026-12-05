@@ -184,3 +184,32 @@
 .gp-shell .camos-guard-card { margin-bottom: 22px; }
 .gp-shell .camos-guard-links { margin: 14px 0 4px; gap: 18px; }
 .gp-shell .camos-guard-links .camos-link { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ── Live adjust panel, 2026-12-05 (owner: "feels broken and not matching with app theme"): a GamepadOS pop-up card
+   (warm surface, line border, 24px corners), small text, a title with a close button, tap outside to close, colour
+   looks on one sliding row, and it grows from the bar button it belongs to. ── */
+.gp-shell .camos-panel-scrim { position: absolute; inset: 0; border: 0; padding: 0; margin: 0; background: transparent; cursor: default; }
+.gp-shell .camos-panel { background: var(--calm-surface); border: 1px solid var(--calm-line); border-radius: 24px; padding: 4px 16px 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .45); transform-origin: 50% 100%; overscroll-behavior: contain; scrollbar-width: none;
+  max-height: calc(100% - var(--android-safe-top, env(safe-area-inset-top, 0px)) - var(--android-safe-bottom, env(safe-area-inset-bottom, 0px)) - 160px); }
+.gp-shell .camos-panel::-webkit-scrollbar { display: none; }
+.gp-shell .camos-panel-head { position: sticky; top: -4px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 0 -16px; padding: 8px 8px 4px 16px; background: var(--calm-surface); font: 600 14px var(--calm-body); color: var(--calm-ink); }
+.gp-shell .camos-panel-close { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent;
+  color: var(--calm-muted); transition: background-color var(--dur-ui) var(--ease-out); }
+.gp-shell .camos-panel-close:active { background: var(--calm-soft); }
+/* Small text inside the panel, as everywhere in CamOS. */
+.gp-shell .camos-panel .calm-range, .gp-shell .camos-panel .calm-setting-detail { padding: 6px 0; }
+.gp-shell .camos-panel .calm-range label, .gp-shell .camos-panel .calm-setting-detail h3 { font-size: 14px; font-weight: 400; margin-bottom: 2px; }
+.gp-shell .camos-panel .calm-range output { font-size: 14px; }
+.gp-shell .camos-panel .calm-range input[type='range'] { height: 32px; }
+.gp-shell .camos-panel .calm-range input[type='range']::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; }
+.gp-shell .camos-panel .calm-range input[type='range']::-webkit-slider-thumb { width: 6px; height: 26px; margin-top: -7px; border-radius: 3px;
+  box-shadow: 0 0 0 3px var(--calm-surface); }
+.gp-shell .camos-panel .calm-setting-row { min-height: 46px; padding: 2px 0; }
+.gp-shell .camos-panel .calm-setting-label { font-size: 14px; }
+.gp-shell .camos-panel .calm-segment button { min-height: 32px; padding: 0 10px; font-size: 13px; }
+/* Colour looks: one row that slides sideways instead of one chip wrapping onto a second line. */
+.gp-shell .camos-panel .camos-chip-scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
+.gp-shell .camos-panel .camos-chip-scroll::-webkit-scrollbar { display: none; }
+.gp-shell .camos-panel .camos-chip-scroll button { flex-shrink: 0; }

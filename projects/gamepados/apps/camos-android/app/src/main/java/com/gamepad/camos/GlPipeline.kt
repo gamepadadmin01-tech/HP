@@ -301,7 +301,10 @@ class GlPipeline(private val appContext: android.content.Context, private val di
 
             // [3] finished frame → phone screen, fitted inside the view with the same shape the PC gets
             previewTick++
-            val drawPreview = !previewOff && (!previewHalf || previewTick % 2 == 0)
+            // Half speed only from 60 fps (preview 60 → 30). 2026-12-05 (owner: "why the preview in the phone is laggy"):
+            // at a 30 fps stream the heat saver halved the preview to 15 fps, which looks broken. 30 stays 30.
+            val halve = previewHalf && fpsLimit >= 50
+            val drawPreview = !previewOff && (!halve || previewTick % 2 == 0)
             if (drawPreview && prevSurface != EGL14.EGL_NO_SURFACE && prevW > 0 && prevH > 0) {
                 makeCurrent(prevSurface)
                 EGL14.eglSwapInterval(display, 0)
