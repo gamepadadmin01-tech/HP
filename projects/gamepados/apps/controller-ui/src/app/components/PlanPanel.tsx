@@ -35,6 +35,7 @@ import { FADE } from "../motion";
 import { FreeCard, FreeDivider, freePlayAvailable } from "./FreePlay";
 import { getAppConfig, onAppConfigChange, ruleWords } from "../store/appConfig";
 import { openUrl } from "../platform/native";
+import { RateFeedbackRow } from "./RateFeedbackRow";
 
 const ACCENT = "var(--calm-accent, #abc8db)";
 const MUTED = "var(--calm-muted, #a6b0b3)";
@@ -252,6 +253,8 @@ export function PlanPanel() {
           )}
         </InCardPanel>
       </InCardSection>
+
+      <RateFeedbackRow />
 
       {/* ── The plans: the one big choice, shown open (owner, 2026-10-26: plans are the point of
           this page; they used to sit behind a collapsed row). Absent where the channel forbids it

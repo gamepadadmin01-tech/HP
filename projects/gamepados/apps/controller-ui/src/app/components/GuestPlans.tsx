@@ -11,6 +11,7 @@ import { GooglePlayCard, PlanCard } from "./PlanPanel";
 import { getAdState, onAdChange } from "../store/rewardedAd";
 import { getAppConfig, onAppConfigChange, outOfTimeText } from "../store/appConfig";
 import { FreeCard, FreeDivider, freePlayAvailable } from "./FreePlay";
+import { RateFeedbackRow } from "./RateFeedbackRow";
 
 /** The plans a signed-out player sees. Choosing one opens the app's sign-in page (owner, 2026-11-08: the same
  *  page as the account button, instead of a second sign-in form inside Plans); after signing in the player lands
@@ -57,6 +58,7 @@ export function GuestPlans() {
   // Lifetime, no link to buy on the website (owner's decision, 2026-09-30).
   if (playComingSoon) return <section className="guest-plans space-y-3">
     {status}
+    <RateFeedbackRow />
     <FreeCard />
   </section>;
 
@@ -75,6 +77,7 @@ export function GuestPlans() {
 
   return <section className="guest-plans space-y-3">
     {status}
+    <RateFeedbackRow />
     {plans}
     {plans && freePlayAvailable() && <FreeDivider />}
     <FreeCard />

@@ -1,9 +1,8 @@
 import React, { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { WHEEL_RANGES, vibeFactor } from "../store/prefs";
-import { previewHaptic, previewRumble, pushHapticLevel, openUrl } from "../platform/native";
-import { introRated } from "../FeatureIntroOverlay";
-import { Gauge, Vibrate, Cpu, Crosshair, Globe, ChevronRight, Check, Star } from "lucide-react";
+import { previewHaptic, previewRumble, pushHapticLevel } from "../platform/native";
+import { Gauge, Vibrate, Cpu, Crosshair, Globe, ChevronRight, Check } from "lucide-react";
 import { stickFeel, setRightGain, RIGHT_GAIN_MIN, RIGHT_GAIN_MAX } from "../stickFeel";
 import { Collapse } from "./Motion";
 import { LANGS, setLangChoice, t, useLang, type LangChoice } from "../i18n";
@@ -87,23 +86,6 @@ function RightStickSensitivity() {
   </>;
 }
 
-/** "Rate GamepadOS" (2.1.2, owner 2026-12-01): a permanent, voluntary way to rate, so players who like the app do not
- *  have to wait for the popup. Google Play build: opens the app's Play page (Google's own guidance: a button must not
- *  trigger the in-app rating card, because Play limits that card and may show nothing). Other builds: our own rating
- *  popup (App.tsx listens for the event); hidden once that popup was answered. */
-function RateRow() {
-  if (!__PLAY__ && introRated()) return null;
-  const go = () => {
-    if (__PLAY__) openUrl("market://details?id=com.gamepad.client");
-    else window.dispatchEvent(new Event("gamepados:rate"));
-  };
-  return <button type="button" className="calm-setting-row calm-lang-row" onClick={go} data-testid="rate-row">
-    <Star size={18} className="calm-lang-icon" aria-hidden="true" />
-    <div className="calm-grow"><span className="calm-setting-label">{t("Rate GamepadOS")}</span></div>
-    <span className="calm-help-chevron" aria-hidden="true"><ChevronRight size={16} /></span>
-  </button>;
-}
-
 /** Language: Automatic (follows the phone) or one of LANGS, each in its own name. Away from English the row also
  *  says "Language" in English, so someone who lands in a language they cannot read can still find it. */
 function LanguageRow() {
@@ -174,7 +156,6 @@ export function CalmSettings(p:CalmSettingsProps) {
     </div></section>
     <section className="calm-settings-section calm-lang-section"><div className="calm-settings-panel">
       <LanguageRow />
-      <RateRow />
     </div></section>
 
     {/* ── Used rarely: under "More settings" ── */}

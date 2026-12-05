@@ -2588,17 +2588,14 @@ function FeedbackCard() {
   // by a late timer.
   const openTray = () => { setEmail(""); setMessage(""); setErr(""); setState("idle"); setOpen(true); };
   const closeTray = () => { setOpen(false); };
+  // The round "Submit feedback" button under the plan card (RateFeedbackRow) opens this same sheet.
+  useEffect(() => { const o = () => openTray(); window.addEventListener("gamepados:feedback", o); return () => window.removeEventListener("gamepados:feedback", o); }, []);
 
   return (
     <>
       {/* Bare block: the Account page owns the panel and the heading. */}
       <div className="p-3 calm-support-actions">
         <div className="flex gap-2">
-          <button onClick={openTray}
-            className="flex-1 py-2.5 rounded-lg text-[13px] font-semibold active:scale-95 transition-transform"
-            style={{ background: "transparent", color: "var(--calm-muted, #a6b0b3)", border: "1px solid var(--calm-line, #343c3f)" }}>
-            Submit feedback
-          </button>
           <button onClick={() => openExternal(CONTACT_URL)}
             className="flex-1 py-2.5 rounded-lg text-[13px] font-semibold active:scale-95 transition-transform"
             style={{ background: "transparent", color: "var(--calm-muted, #a6b0b3)", border: "1px solid var(--calm-line, #343c3f)" }}>
