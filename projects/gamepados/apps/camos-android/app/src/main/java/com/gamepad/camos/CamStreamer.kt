@@ -1445,7 +1445,21 @@ class CamStreamer(
             Log.i(TAG, "encoder can't take direct ${directSize.width}x${directSize.height}@${settings.fps}: normal mode")
             direct = false
         }
-        if (direct) return
+        if (direct) {
+            // The chip compresses the camera's own size here (1080p), whatever size the user picked: the PC shrinks it
+            // afterwards. So the automatic bitrate must be the one for the size really compressed. 2026-12-05 (owner:
+            // "60fps looks like shit in camOS"): with 480p picked, 1920x1080 at 60 fps was squeezed into 480p's
+            // 2.4 Mbit/s, then shrunk on the PC. A bitrate the user set by hand is left alone.
+            if (settings.bitrateKbps <= 0) {
+                val short = minOf(directSize.width, directSize.height)
+                val q = if (short >= 1080) 1080 else if (short >= 720) 720 else 480
+                bitrate = autoBitrate(q, settings.fps)
+                baseBitrate = bitrate
+                curBitrate = bitrate
+                Log.i(TAG, "direct 60 fps: ${bitrate / 1000} kbit/s for ${directSize.width}x${directSize.height}")
+            }
+            return
+        }
         val ladder = stepLadder(asked.first, asked.second)
         // A standing size the chip refuses gets a second chance lying down (many older / budget chips only make wide
         // pictures): the phone draws it sideways and the PC turns it upright, so the user keeps the quality chosen.

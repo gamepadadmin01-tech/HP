@@ -54,8 +54,9 @@ fn turn_plane<const N: usize>(src: &[u8], w: usize, h: usize, dst: &mut [u8], q:
 }
 
 /// Shrink an NV12 picture to fit inside `max_w`×`max_h`, keeping its shape (direct 60 fps on the free plan: the
-/// camera sends 1080p, the free plan streams 720p). Each output pixel averages the 2×2 nearest source pixels, which
-/// is smooth enough for a 1.5× shrink. Returns the input unchanged if it already fits.
+/// camera sends 1080p, the free plan streams 720p or 480p). Each output pixel is the average of every source pixel
+/// it covers (an area average), for brightness and colour alike. 2026-12-05: the old 2×2 sample skipped pixels at
+/// 1080p → 480p (2.25×), so edges went jagged and fine detail shimmered. Returns the input unchanged if it already fits.
 pub fn fit_nv12(w: u32, h: u32, src: Vec<u8>, max_w: u32, max_h: u32) -> (u32, u32, Vec<u8>) {
     if w <= max_w && h <= max_h || w < 2 || h < 2 || src.len() < (w * h * 3 / 2) as usize {
         return (w, h, src);
@@ -67,23 +68,40 @@ pub fn fit_nv12(w: u32, h: u32, src: Vec<u8>, max_w: u32, max_h: u32) -> (u32, u
     let mut out = vec![0u8; ow * oh * 3 / 2];
     let (y_src, uv_src) = src.split_at(w * h);
     let (y_dst, uv_dst) = out.split_at_mut(ow * oh);
-    for y in 0..oh {
-        let sy = (y * h / oh).min(h - 2);
-        for x in 0..ow {
-            let sx = (x * w / ow).min(w - 2);
-            let i = sy * w + sx;
-            y_dst[y * ow + x] = ((y_src[i] as u32 + y_src[i + 1] as u32 + y_src[i + w] as u32 + y_src[i + w + 1] as u32 + 2) / 4) as u8;
+    // The source span [start, end) each output column / row covers: at least one pixel, never past the edge.
+    fn spans(n: usize, on: usize) -> Vec<(usize, usize)> {
+        (0..on).map(|i| { let a = i * n / on; (a, ((i + 1) * n / on).max(a + 1).min(n)) }).collect()
+    }
+    let (xs, ys) = (spans(w, ow), spans(h, oh));
+    let mut row = vec![0u32; w];
+    for (y, &(y0, y1)) in ys.iter().enumerate() {
+        row.iter_mut().for_each(|v| *v = 0);
+        for sy in y0..y1 {
+            for (v, &p) in row.iter_mut().zip(&y_src[sy * w..sy * w + w]) { *v += p as u32; }
+        }
+        let rows = (y1 - y0) as u32;
+        for (x, &(x0, x1)) in xs.iter().enumerate() {
+            let n = rows * (x1 - x0) as u32;
+            let sum: u32 = row[x0..x1].iter().sum();
+            y_dst[y * ow + x] = ((sum + n / 2) / n) as u8;
         }
     }
     let (cw, ch, ocw, och) = (w / 2, h / 2, ow / 2, oh / 2);
-    for y in 0..och {
-        let sy = y * ch / och;
-        for x in 0..ocw {
-            let sx = x * cw / ocw;
-            let s = (sy * cw + sx) * 2;
+    let (cxs, cys) = (spans(cw, ocw), spans(ch, och));
+    let mut crow = vec![0u32; cw * 2];
+    for (y, &(y0, y1)) in cys.iter().enumerate() {
+        crow.iter_mut().for_each(|v| *v = 0);
+        for sy in y0..y1 {
+            for (v, &p) in crow.iter_mut().zip(&uv_src[sy * cw * 2..sy * cw * 2 + cw * 2]) { *v += p as u32; }
+        }
+        let rows = (y1 - y0) as u32;
+        for (x, &(x0, x1)) in cxs.iter().enumerate() {
+            let n = rows * (x1 - x0) as u32;
+            let (mut u, mut v) = (0u32, 0u32);
+            for sx in x0..x1 { u += crow[sx * 2]; v += crow[sx * 2 + 1]; }
             let d = (y * ocw + x) * 2;
-            uv_dst[d] = uv_src[s];
-            uv_dst[d + 1] = uv_src[s + 1];
+            uv_dst[d] = ((u + n / 2) / n) as u8;
+            uv_dst[d + 1] = ((v + n / 2) / n) as u8;
         }
     }
     (ow as u32, oh as u32, out)
@@ -199,6 +217,25 @@ mod tests {
         assert_eq!((w, h), (720, 1280));
         let small = vec![7u8; 640 * 360 * 3 / 2];
         assert_eq!(fit_nv12(640, 360, small.clone(), 1280, 720), (640, 360, small), "already small: untouched");
+    }
+
+    #[test]
+    fn fitting_to_480p_averages_every_pixel_instead_of_skipping() {
+        // A white dot one pixel wide on black: skipping pixels would lose some dots entirely; an area average keeps
+        // every dot as a faint grey, and the picture's overall brightness stays the same.
+        let (w, h) = (1920usize, 1080usize);
+        let mut src = vec![0u8; w * h * 3 / 2];
+        for y in (0..h).step_by(7) { for x in (0..w).step_by(7) { src[y * w + x] = 255; } }
+        src[w * h..].iter_mut().for_each(|b| *b = 128);
+        let mean_in = src[..w * h].iter().map(|&b| b as f64).sum::<f64>() / (w * h) as f64;
+        let t = std::time::Instant::now();
+        let (ow, oh, out) = fit_nv12(w as u32, h as u32, src, 854, 480);
+        println!("1080p -> 480p fit: {:.2} ms", t.elapsed().as_secs_f64() * 1000.0);
+        assert_eq!((ow, oh), (852, 480));
+        let n = (ow * oh) as usize;
+        let mean_out = out[..n].iter().map(|&b| b as f64).sum::<f64>() / n as f64;
+        assert!((mean_in - mean_out).abs() < 0.6, "brightness kept: {mean_in:.2} vs {mean_out:.2}");
+        assert!(out[n..].iter().all(|&b| b == 128), "flat colour stays flat");
     }
 
     #[test]
