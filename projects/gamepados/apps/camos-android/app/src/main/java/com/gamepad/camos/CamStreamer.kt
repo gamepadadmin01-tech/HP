@@ -1406,10 +1406,18 @@ class CamStreamer(
             val key = "${size.width}x${size.height}@$fps"
             if (key in refusedEnc) return false
             if (vc != null) {
-                val sizeOk = try { vc.isSizeSupported(size.width, size.height) } catch (_: Exception) { true }
+                // Checked at the size rounded UP to the chip's block size. 2026-12-05 (Xiaomi 2311DRK48I, MediaTek
+                // c2.mtk.avc.encoder): the chip lists 16×16 blocks, 1080 is not a multiple of 16, so Android's own
+                // check said "no" to 1080p both ways up although the chip makes 1080p fine (it pads to 1088 inside).
+                // The real set-up below has the last word.
+                val aw = try { vc.widthAlignment } catch (_: Exception) { 1 }.coerceAtLeast(1)
+                val ah = try { vc.heightAlignment } catch (_: Exception) { 1 }.coerceAtLeast(1)
+                val cw = (size.width + aw - 1) / aw * aw
+                val chh = (size.height + ah - 1) / ah * ah
+                val sizeOk = try { vc.isSizeSupported(size.width, size.height) || vc.isSizeSupported(cw, chh) } catch (_: Exception) { true }
                 if (!sizeOk) { Log.i(TAG, "encoder: $key not supported (size)"); return false }
                 // The chip's own top speed for this size; clearly short of what we need = step down.
-                val top = try { vc.getSupportedFrameRatesFor(size.width, size.height).upper } catch (_: Exception) { Double.MAX_VALUE }
+                val top = try { vc.getSupportedFrameRatesFor(cw, chh).upper } catch (_: Exception) { Double.MAX_VALUE }
                 if (top < fps * 0.75) { Log.i(TAG, "encoder: $key too fast for this chip (max ${top.roundToInt()} fps)"); return false }
             }
             // Set it up once for real, with the plain settings startEncoder falls back to. A "no" gets one more try
