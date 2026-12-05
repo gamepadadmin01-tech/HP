@@ -21,7 +21,7 @@ export function connectionName(telemetry?: LinkTelemetry | null) {
 /** "See why?" (owner, 2026-11-13): when the PC is not replying or the connection broke, the long reason no longer
  *  sits in the page. A small text button in the accent colour appears beside the short status instead, and opens
  *  the reason in a pop-up. It exists only while there is a problem. */
-function SeeWhy({ title, reason }: { title: string; reason: { summary: string; causes: string[] } }) {
+export function SeeWhy({ title, reason }: { title: string; reason: { summary: string; causes: string[] } }) {
   const [open, setOpen] = useState(false);
   return <>
     <button type="button" className="calm-why-link" data-testid="connection-see-why" onClick={() => setOpen(true)}>See why?</button>

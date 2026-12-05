@@ -17,6 +17,7 @@ import { verifyGoogle } from "../app/api/billing";
 import { getSession } from "../app/store/account";
 import { govern, startGov, saverMask, SAVER_BIT, type Gov, type HeatRule } from "./heat";
 import { NotificationsBell } from "../app/components/NotificationsBell";
+import { SeeWhy } from "../app/components/CalmShell";
 import type { NoticeAction } from "../app/store/notifications";
 import { useNotes } from "./useNotes";
 
@@ -127,9 +128,9 @@ const DEFAULTS: Settings = {
   useAs: "webcam", guardStore: "phone", guardMotion: true, guardSens: "medium", guardFull: "delete",
 };
 const STORE_CHOICES: { value: Settings["guardStore"]; label: string; detail: string }[] = [
-  { value: "phone", label: "Phone", detail: "Clips are saved on this phone, in Videos → CamOS. No PC needed." },
-  { value: "auto", label: "Automatic", detail: "Saved on your PC while it is on, and on this phone while it isn't. Nothing is missed." },
-  { value: "pc", label: "PC", detail: "Saved on your PC only. OSapp Server must stay open: while the PC is off, nothing is saved." },
+  { value: "phone", label: "Phone", detail: "In Videos → CamOS. No PC needed." },
+  { value: "auto", label: "Automatic", detail: "On the PC when it's on, else on the phone." },
+  { value: "pc", label: "PC", detail: "On the PC only. Keep OSapp Server open." },
 ];
 const SENS_CHOICES: { value: Settings["guardSens"]; label: string }[] = [
   { value: "low", label: "Low" }, { value: "medium", label: "Medium" }, { value: "high", label: "High" },
@@ -141,9 +142,9 @@ const ago = (sec: number) => sec < 60 ? `${sec} s ago` : sec < 3600 ? `${Math.fl
 
 /** The three Heat Manager rules, as the user sees them (main page, Settings → Heat, live panel). */
 const HEAT_RULES: { value: HeatRule; label: string; detail: string }[] = [
-  { value: "quality", label: "Keep quality", detail: "Your resolution, frame rate and bitrate never change. Only the phone's own screen saves heat, quietly, as it warms up." },
-  { value: "balanced", label: "Balanced", detail: "Keeps your quality, and also makes changes your call can't see: the camera films at the frame rate your PC app really takes." },
-  { value: "coolest", label: "Coolest", detail: "When the phone is about to overheat, lowers bitrate, then 60 → 30 fps, then 1080p → 720p. Each comes back once the phone has cooled." },
+  { value: "quality", label: "Keep quality", detail: "Quality never changes. Only the phone's screen saves heat." },
+  { value: "balanced", label: "Balanced", detail: "Films at the frame rate your PC app uses." },
+  { value: "coolest", label: "Coolest", detail: "Lowers quality when hot, restores it when cool." },
 ];
 const HD_MINUTES = 45;
 /** CamOS's two plans on Google Play (owner, 2026-11-29), both paid once: this app only, or the Pack (every app). */
@@ -184,9 +185,9 @@ export function parseQR(text: string): PC | null {
 }
 
 const QUALITY_HELP: Record<number, string> = {
-  480: "Smallest and coolest. Good on slow Wi-Fi.",
-  720: "Best for video calls. Recommended.",
-  1080: "Sharpest picture. Needs good Wi-Fi; the phone runs warmer.",
+  480: "Lightest. For slow Wi-Fi.",
+  720: "Best for calls.",
+  1080: "Sharpest. Needs good Wi-Fi.",
 };
 const SHAPE_HELP: Record<Settings["shape"], string> = {
   auto: "Wide if you hold the phone sideways when you press Start, tall if you hold it upright.",
@@ -881,6 +882,20 @@ function statusLine(pc: PC | null, st: PcStatus): { text: string; tone: "ok" | "
   }
 }
 
+/** "See why?" on the Camera tab: what went wrong, and the usual causes, in a few words. */
+function pcWhy(pc: PC | null, st: PcStatus): { summary: string; causes: string[] } {
+  const usb = pc?.via === "usb";
+  switch (st.status) {
+    case "old": return { summary: "This PC's OSapp Server is too old for CamOS.", causes: [`Update it from ${SITE_HOST}`] };
+    case "badkey": return { summary: "OSapp Server has a new pairing key.", causes: ["Tap Scan again and scan its QR code"] };
+    case "busy": return { summary: "Another phone is streaming to this PC.", causes: ["Stop the camera on the other phone"] };
+    case "unreachable": return { summary: st.message || "The PC didn't answer.", causes: usb
+      ? ["The cable is unplugged", "USB tethering is off", "OSapp Server is closed"]
+      : ["OSapp Server is closed", "The phone and PC are on different Wi-Fi", `No server yet? Get it at ${SITE_HOST}`] };
+    default: return { summary: st.message || "Your PC refused the connection.", causes: ["Restart OSapp Server and try again"] };
+  }
+}
+
 function TabCamera(p: DashProps & { openSettings: () => void; openHeat: () => void }) {
   const line = statusLine(p.pc, p.pcStatus);
   const left = minutesLeft(p.hdUntil);
@@ -899,29 +914,19 @@ function TabCamera(p: DashProps & { openSettings: () => void; openHeat: () => vo
         ? <button className="console-connect-button" data-testid="camos-start" onClick={p.onStart}><Video size={20} aria-hidden="true" /><span>Start camera</span></button>
         : <button className="console-connect-button" data-testid="camos-connect" onClick={p.onConnect}><Monitor size={20} aria-hidden="true" /><span>Connect to PC</span></button>}
       <div className="camos-status" data-tone={line.tone} role="status"><span className="camos-status-dot" aria-hidden="true" />
-        <SwapIn swapKey={line.text}><span>{line.text}</span></SwapIn></div>
+        <SwapIn swapKey={line.text}><span>{line.text}</span></SwapIn>
+        {line.tone === "warn" && <SeeWhy title={line.text} reason={pcWhy(p.pc, p.pcStatus)} />}</div>
       {p.pc && <p className="camos-status-actions">
         {p.pcStatus.status !== "checking" && <button className="camos-link" onClick={p.onCheck}>Check again</button>}
         <button className="camos-link" onClick={p.onConnect}>{p.pcStatus.status === "badkey" ? "Scan again" : "Change PC"}</button>
       </p>}
     </div>
-    <Collapse open={line.tone === "warn"}>
-      <div className="camos-notice" role="status">
-        <p>{p.pcStatus.message}</p>
-        {(p.pcStatus.status === "old" || (p.pcStatus.status === "unreachable" && p.pc?.via !== "usb")) &&
-          <p className="camos-pc-hint"><Download size={14} aria-hidden="true" />On your PC, go to <b>{SITE_HOST}</b> and download the PC server.</p>}
-      </div>
-    </Collapse>
-
-    {/* Heat Manager on the main page (owner, 2026-11-29). */}
-    <div className="calm-section-heading"><h2>When the phone gets hot</h2></div>
-    <HeatRulePicker s={p.s} set={p.set} />
-    <button className="camos-link camos-heat-more" onClick={p.openHeat}><Thermometer size={14} aria-hidden="true" />Choose what the phone may do</button>
-
-    <div className="calm-section-heading camos-gap"><h2>On your PC</h2></div>
+    {/* Owner, 2026-12-05: the heat picker and the long "not answering" text left the Camera tab. Heat lives in
+        Settings → Phone; the reason opens from "See why?" beside the status, as in GamepadOS. */}
+    <div className="calm-section-heading"><h2>On your PC</h2></div>
     <ol className="calm-steps">
       <li className="calm-step"><span className="calm-step-number" aria-hidden="true">1</span><div><h2>Open OSapp Server</h2><p>Same Wi-Fi as this phone.</p></div></li>
-      <li className="calm-step"><span className="calm-step-number" aria-hidden="true">2</span><div><h2>Pick “CamOS Camera”</h2><p>In Zoom, Meet, Teams or any app.</p></div></li>
+      <li className="calm-step"><span className="calm-step-number" aria-hidden="true">2</span><div><h2>Pick “CamOS Camera”</h2><p>In Zoom, Meet or Teams.</p></div></li>
     </ol>
 
     {/* HD for 45 minutes from one ad. Premium users already have HD. */}
@@ -936,10 +941,10 @@ function TabCamera(p: DashProps & { openSettings: () => void; openHeat: () => vo
             <div className="camos-hd-meter"><span style={{ transform: `scaleX(${Math.min(1, left / HD_MINUTES)})` }} /></div></div>
         : <div className="console-plan-card camos-hd-card" data-plan="AD">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-sm font-bold calm-ink">1080p HD for {HD_MINUTES} min</p>
+              <p className="text-sm font-bold calm-ink">1080p · {HD_MINUTES} min</p>
               <p className="console-plan-price text-xl font-bold shrink-0">Free</p>
             </div>
-            <button className="console-plan-buy mt-3 w-full py-3 rounded-xl text-sm font-semibold transition-colors" data-testid="camos-watch-ad" onClick={p.onWatchAd} disabled={p.adLoading}><Play size={14} aria-hidden="true" /> {p.adLoading ? "Loading the ad…" : "Watch an ad"}</button>
+            <button className="console-plan-buy mt-3 w-full py-3 rounded-xl text-sm font-semibold transition-colors" data-testid="camos-watch-ad" onClick={p.onWatchAd} disabled={p.adLoading}><Play size={14} aria-hidden="true" /> {p.adLoading ? "Loading…" : "Watch an ad"}</button>
             <button className="camos-link camos-premium-link" onClick={p.goPremium}><Crown size={14} aria-hidden="true" />Or go Premium</button>
           </div>}
     </SwapIn>
@@ -956,37 +961,39 @@ function GuardHome(p: DashProps & { openSettings: () => void; openHeat: () => vo
     <div className="camos-start" data-tone="ok">
       <button className="console-connect-button" data-testid="guard-start" onClick={p.onStartGuard}><ShieldCheck size={20} aria-hidden="true" /><span>Start security camera</span></button>
       <div className="camos-status" data-tone={p.pc ? "ok" : "none"} role="status"><span className="camos-status-dot" aria-hidden="true" />
-        <span>{p.pc ? `Your PC can watch live · ${p.pc.ip}` : "Works without a PC"}</span></div>
+        <span>{p.pc ? `PC can watch live · ${p.pc.ip}` : "Works without a PC"}</span></div>
     </div>
 
     <div className="calm-section-heading"><h2>Save clips to</h2></div>
-    <div className="console-plan-card camos-heat-card">
+    <div className="console-plan-card camos-heat-card camos-guard-card">
       <ChoiceBar label="Save clips to" value={store.value}
-        onChoose={(v) => { if (v !== "phone" && !p.pc) { p.showToast("Pair a PC first: open OSapp Server and scan its QR code."); return; } p.set({ guardStore: v }); }}
+        onChoose={(v) => { if (v !== "phone" && !p.pc) { p.showToast("Pair a PC first."); return; } p.set({ guardStore: v }); }}
         choices={STORE_CHOICES.map((c) => ({ value: c.value, label: c.label, testId: `guard-store-${c.value}` }))} />
       <SwapIn swapKey={store.value}><p className="camos-heat-detail">{store.detail}</p></SwapIn>
-      {!p.pc && <button className="camos-link" onClick={p.onConnect}><Monitor size={14} aria-hidden="true" />Pair a PC to watch live and save there</button>}
+      {!p.pc && <button className="camos-link" onClick={p.onConnect}><Monitor size={14} aria-hidden="true" />Pair a PC</button>}
     </div>
 
     <div className="calm-section-heading camos-gap"><h2>Recording</h2></div>
     <div className="calm-settings-panel">
-      <CalmSwitch label="Record when something moves" detail={p.premium ? "A clip starts 5 seconds before the movement and ends 15 seconds after it stops." : "Part of Premium. You can always record by hand from the camera screen."}
+      <CalmSwitch label="Record on motion" detail={p.premium ? "From 5 s before to 15 s after." : "Premium. Record now is free."}
         on={motionOn} onChange={(v) => p.premium ? p.set({ guardMotion: v }) : p.goPremium()} />
       <Collapse open={motionOn}>
         <div className="calm-setting-detail"><h3>How much movement</h3>
           <ChoiceBar label="Motion sensitivity" value={p.s.guardSens} onChoose={(v) => p.set({ guardSens: v })}
             choices={SENS_CHOICES.map((c) => ({ value: c.value, label: c.label, testId: `guard-sens-${c.value}` }))} />
-          <p className="camos-heat-detail">{p.s.guardSens === "low" ? "Only big movement, like a person walking in." : p.s.guardSens === "high" ? "Small movement too. May also catch moving shadows or curtains." : "A person or a pet moving. Recommended."}</p>
+          <p className="camos-heat-detail">{p.s.guardSens === "low" ? "Big movement only." : p.s.guardSens === "high" ? "Small movement too." : "People and pets. Recommended."}</p>
         </div>
       </Collapse>
-      <div className="calm-setting-detail"><h3><HardDrive size={13} aria-hidden="true" /> When the phone is full</h3>
+      <div className="calm-setting-detail"><h3>When the phone is full</h3>
         <ChoiceBar label="When the phone is full" value={p.s.guardFull} onChoose={(v) => p.set({ guardFull: v })}
           choices={[{ value: "delete", label: "Delete oldest", testId: "guard-full-delete" }, { value: "pause", label: "Pause", testId: "guard-full-pause" }]} />
-        <p className="camos-heat-detail">{p.s.guardFull === "delete" ? "Removes the oldest CamOS clips to make room. Your other videos and photos are never touched." : "Stops saving and tells you. Nothing is deleted."}</p>
+        <p className="camos-heat-detail">{p.s.guardFull === "delete" ? "Only old CamOS clips. Never your other videos." : "Stops saving. Deletes nothing."}</p>
       </div>
     </div>
-    <button className="camos-link camos-heat-more" onClick={() => { try { bridge()?.openClips?.(); } catch { /* older phone side */ } }}><FolderOpen size={14} aria-hidden="true" />See saved clips</button>
-    {!p.premium && <button className="camos-link camos-premium-link" onClick={p.goPremium}><Crown size={14} aria-hidden="true" />Motion recording with Premium</button>}
+    <p className="camos-status-actions camos-guard-links">
+      <button className="camos-link" onClick={() => { try { bridge()?.openClips?.(); } catch { /* older phone side */ } }}><FolderOpen size={14} aria-hidden="true" />Saved clips</button>
+      {!p.premium && <button className="camos-link" onClick={p.goPremium}><Crown size={14} aria-hidden="true" />Get Premium</button>}
+    </p>
   </>;
 }
 
@@ -1009,7 +1016,7 @@ function CameraReport() {
   const text = useMemo(() => { try { return open ? bridge()?.cameraReport?.() ?? "Open CamOS on your phone to see this." : ""; } catch { return ""; } }, [open]);
   return <>
     <div className="calm-setting-row"><div className="calm-grow"><span className="calm-setting-label">Camera report</span>
-      <p>What your cameras offer to apps: frame rates and sizes.</p></div>
+      <p>Sizes and frame rates.</p></div>
       <button className="calm-text-button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>{open ? "Hide" : "Show"}</button></div>
     <Collapse open={open}><pre className="camos-report">{text}</pre></Collapse>
   </>;
@@ -1038,7 +1045,7 @@ function TabSettings(p: DashProps) {
   const lockedTap = (what: string) => { p.showToast(`${what} is part of Premium.`); p.goPremium(); };
   const chooseQuality = (v: string) => {
     const q = Number(v) as Settings["quality"];
-    if (q === 1080 && !p.hdAllowed) { p.showToast("1080p HD: watch an ad on the Camera tab for 45 minutes, or get Premium."); return; }
+    if (q === 1080 && !p.hdAllowed) { p.showToast("1080p: watch an ad on the Camera tab, or get Premium."); return; }
     set({ quality: q });
   };
   const panel = (body: React.ReactNode, cls = "") => <div className={`calm-settings-panel ${cls}`}>{body}</div>;
@@ -1047,16 +1054,20 @@ function TabSettings(p: DashProps) {
   const q = s.quality === 1080 && !p.hdAllowed ? 720 : s.quality;
 
   const [advanced, setAdvanced] = useState(false);
-  const accountBody = () => p.account.session
-    ? <>{panel(<>
-        <div className="calm-setting-detail camos-first"><h3>{p.account.session.user.displayName || "Signed in"}</h3>
-          <p>{p.account.session.user.email}</p>
-          <p>{p.account.pack ? "The Pack is active on this account: every app, CamOS and GamepadOS." : p.account.lifetime ? "CamOS Premium is active on this account." : "No CamOS Premium on this account yet."}</p>
-        </div>
-        <button className="calm-text-button" onClick={() => p.account.refresh()} disabled={p.account.checking}>{p.account.checking ? "Checking…" : "Check again"}</button>
-        <button className="calm-text-button" onClick={() => p.account.signOut()}>Sign out</button>
-      </>)}</>
-    : <AccountAuth copy={{ eyebrow: "YOUR OS ACCOUNT", signin: "Sign in to OS. One Lifetime purchase covers CamOS and GamepadOS.", create: "One OS account for all our apps. Premium bought in CamOS or GamepadOS works in both." }} />;
+  const [signingIn, setSigningIn] = useState(false);
+  const user = p.account.session?.user;
+  const planWord = p.account.pack ? "The Pack" : p.premium ? "CamOS Premium" : "Free plan";
+  const accountCard = () => user && <section className="calm-account-card camos-account-card" data-testid="account-card">
+    <div className="calm-acc-head">
+      <div className="calm-acc-avatar" aria-hidden="true">{(user.displayName || user.email).trim().charAt(0).toUpperCase()}</div>
+      <div className="min-w-0 flex-1">
+        <h2 className="calm-acc-name">{user.displayName || "OS account"}</h2>
+        <p className="calm-acc-mail"><span>{user.email}</span></p>
+      </div>
+    </div>
+    <div className="camos-acc-plan"><Crown size={15} aria-hidden="true" /><span className="calm-grow">{planWord}</span>
+      <button className="calm-text-button" onClick={() => p.account.refresh()} disabled={p.account.checking}>{p.account.checking ? "Checking…" : "Refresh"}</button></div>
+  </section>;
 
   const pages: { id: Exclude<SettingsPage, "menu">; title: string; Icon: typeof Video; tone?: string; summary: string; badge?: boolean; body: () => React.ReactNode }[] = [
     // ── Camera: what the camera films and sends. Everyday choices first; the rest under "Advanced". ──
@@ -1076,10 +1087,10 @@ function TabSettings(p: DashProps) {
       <div className="calm-setting-detail"><h3>Frame rate</h3>
         <ChoiceBar label="Frame rate" value={String(s.fps)} onChoose={(v) => (v === "60" && lock60 ? lockedTap("60 fps on this phone") : set({ fps: Number(v) as Settings["fps"] }))}
           choices={fpsChoices.map((f) => ({ value: String(f), label: f === 60 && lock60 ? <>{f} fps<span className="camos-hd"><Lock size={9} /></span></> : `${f} fps`, testId: `s-fps-${f}` }))} />
-        <SwapIn swapKey={`${s.fps}-${can60}-${lock60}`}><p>{s.fps >= 60 ? (!can60 ? "This lens can't film 60 fps, so CamOS uses 30. Try another lens."
-            : lens.direct60 ? "On this phone, 60 fps uses the slow-motion camera mode: best in bright light. Indoors, 30 fps looks cleaner. Filters and stabilisation pause at 60."
-            : "Smoothest motion. Uses more Wi-Fi and battery.")
-          : s.fps <= 15 ? "Saves Wi-Fi and battery. Motion looks choppy." : "30 fps is what most webcams use."}</p></SwapIn>
+        <SwapIn swapKey={`${s.fps}-${can60}-${lock60}`}><p>{s.fps >= 60 ? (!can60 ? "This lens can't do 60. Using 30."
+            : lens.direct60 ? "Slow-motion mode: best in bright light. Effects pause."
+            : "Smoothest. Uses more battery.")
+          : s.fps <= 15 ? "Saves battery. Choppy motion." : "Standard for webcams."}</p></SwapIn>
       </div>
       <div className="calm-setting-detail"><h3>Picture shape</h3>
         <ChoiceBar label="Picture shape" value={s.shape} onChoose={(v) => set({ shape: v })}
@@ -1088,30 +1099,30 @@ function TabSettings(p: DashProps) {
       {lens.zoomMax > lens.zoomMin && <CamRange label="Zoom" min={lens.zoomMin} max={lens.zoomMax} step={0.1} value={Math.min(Math.max(s.zoom, lens.zoomMin), lens.zoomMax)} shown={`${s.zoom.toFixed(1)}×`}
         onChange={(v) => set({ zoom: v })} testId="s-zoom" />}
       {lens.evMax > lens.evMin && <CamRange label="Brightness" min={lens.evMin} max={lens.evMax} value={s.ev} shown={fmtEv(s.ev, lens.evStep)} onChange={(v) => set({ ev: v })} testId="s-ev" />}
-      <CalmSwitch label="Mirror the picture" detail="Flips what your PC gets and records, left to right." on={s.flipOut} onChange={(v) => set({ flipOut: v })} />
+      <CalmSwitch label="Mirror the picture" detail="Flips what the PC gets." on={s.flipOut} onChange={(v) => set({ flipOut: v })} />
       {lens.flash && <CalmSwitch label="Flashlight" detail="Back camera only." on={s.torch} onChange={(v) => set({ torch: v })} />}
 
       {/* Advanced: right for some users, but not what most people need to see every time. */}
-      <button type="button" className="calm-setting-row camos-advanced-toggle" aria-expanded={advanced} onClick={() => setAdvanced((v) => !v)} data-testid="s-advanced">
-        <div className="calm-grow"><span className="calm-setting-label">Advanced</span><p>Focus, bitrate, Wi-Fi mode, white balance, flicker, noise, stabilisation</p></div>
-        <span className="calm-help-chevron" aria-hidden="true" style={{ transform: advanced ? "rotate(90deg)" : undefined, transition: "transform .2s" }}><ChevronRight size={18} /></span>
+      {/* Same button as GamepadOS's "More settings" (owner, 2026-12-05: the old row didn't look like a button). */}
+      <button type="button" className="calm-help-toggle camos-advanced-toggle" aria-expanded={advanced} onClick={() => setAdvanced((v) => !v)} data-testid="s-advanced">
+        <span className="calm-help-chevron" aria-hidden="true"><ChevronRight size={16} /></span>{advanced ? "Fewer settings" : "Advanced settings"}
       </button>
       <Collapse open={advanced}>
         <div className="calm-setting-detail"><h3>Focus</h3>
           <ChoiceBar label="Focus" value={lens.manualFocus ? s.focus : "auto"} onChoose={(v) => set({ focus: v })}
             choices={[{ value: "auto", label: "Auto", testId: "s-focus-auto" }, ...(lens.manualFocus ? [{ value: "manual" as const, label: "Manual", testId: "s-focus-manual" }] : [])]} />
-          {!lens.manualFocus && <p>{lens.fixedFocus === false ? "This lens focuses by itself; it has no manual focus." : "This lens has fixed focus."}</p>}
+          {!lens.manualFocus && <p>{lens.fixedFocus === false ? "Autofocus only on this lens." : "Fixed focus on this lens."}</p>}
         </div>
         <Collapse open={lens.manualFocus && s.focus === "manual"}>
           <CamRange label="Focus distance" min={0} max={100} value={Math.round(s.focusDistance * 100)} shown={s.focusDistance < 0.05 ? "Far" : s.focusDistance > 0.9 ? "Closest" : `${Math.round(s.focusDistance * 100)}%`}
             onChange={(v) => set({ focusDistance: v / 100 })} testId="s-focus-distance" />
         </Collapse>
-        <CalmSwitch label="Automatic bitrate" detail="CamOS picks how much detail to send." on={s.bitrate === 0} onChange={(v) => set({ bitrate: v ? 0 : 6000 })} />
+        <CalmSwitch label="Automatic bitrate" on={s.bitrate === 0} onChange={(v) => set({ bitrate: v ? 0 : 6000 })} />
         <Collapse open={s.bitrate !== 0}>
           <CamRange label="Bitrate" min={1000} max={20000} step={500} value={s.bitrate || 6000} shown={`${((s.bitrate || 6000) / 1000).toFixed(1)} Mbit/s`}
-            detail="Higher is sharper but needs stronger Wi-Fi." onChange={(v) => set({ bitrate: v })} testId="s-bitrate" />
+            detail="Higher = sharper, needs strong Wi-Fi." onChange={(v) => set({ bitrate: v })} testId="s-bitrate" />
         </Collapse>
-        <CalmSwitch label="Smooth Wi-Fi mode" detail="A weak moment in the Wi-Fi doesn't freeze the picture." on={s.udp} onChange={(v) => set({ udp: v })} />
+        <CalmSwitch label="Smooth Wi-Fi mode" detail="Fewer freezes on weak Wi-Fi." on={s.udp} onChange={(v) => set({ udp: v })} />
         <div className="calm-setting-detail"><h3>White balance</h3>
           <ChoiceBar label="White balance" value={s.wb} onChoose={(v) => set({ wb: v })}
             choices={[{ value: "auto", label: "Auto" }, { value: "daylight", label: "Sunny" }, { value: "cloudy", label: "Cloudy" }, { value: "incandescent", label: "Bulb" }, { value: "fluorescent", label: "Tube light" }].map((c) => ({ ...c, testId: `s-wb-${c.value}` }))} />
@@ -1119,20 +1130,20 @@ function TabSettings(p: DashProps) {
         <div className="calm-setting-detail"><h3>Anti-flicker</h3>
           <ChoiceBar label="Anti-flicker" value={s.antiband} onChoose={(v) => set({ antiband: v })}
             choices={[{ value: "auto", label: "Auto" }, { value: "50", label: "50 Hz" }, { value: "60", label: "60 Hz" }, { value: "off", label: "Off" }].map((c) => ({ ...c, testId: `s-ab-${c.value}` }))} />
-          <p>India and Europe use 50 Hz.</p>
+          <p>India and Europe: 50 Hz.</p>
         </div>
         <div className="calm-setting-detail"><h3>Noise reduction</h3>
           <ChoiceBar label="Noise reduction" value={s.nr} onChoose={(v) => set({ nr: v })}
             choices={[{ value: "off", label: "Off" }, { value: "normal", label: "Normal" }, { value: "strong", label: "Strong" }].map((c) => ({ ...c, testId: `s-nr-${c.value}` }))} />
         </div>
         {lens.stabilize && <CalmSwitch label="Stabilisation" detail="Steadier, slightly softer." on={s.stabilize} onChange={(v) => set({ stabilize: v })} />}
-        <CalmSwitch label="Light my face" detail="Brightness and focus follow your face. Keep off when you hold up documents." on={s.faceExposure} onChange={(v) => set({ faceExposure: v })} />
-        <CalmSwitch label="Phone's video-call tuning" detail="Smoother on weak Wi-Fi; on many phones a little softer." on={s.callTuning} onChange={(v) => set({ callTuning: v })} />
+        <CalmSwitch label="Light my face" detail="Exposure follows your face." on={s.faceExposure} onChange={(v) => set({ faceExposure: v })} />
+        <CalmSwitch label="Phone's video-call tuning" detail="May soften the picture." on={s.callTuning} onChange={(v) => set({ callTuning: v })} />
       </Collapse>
       </>) },
     // ── Effects (Premium): looks, smoothing, low light, blur, auto-framing. ──
     { id: "effects", title: "Effects", Icon: Sparkles, tone: "violet", badge: !p.premium,
-      summary: p.premium ? [lookName !== "None" ? lookName : "", s.smooth ? `Smoothing ${Math.round(s.smooth * 100)}%` : "", s.lowLight ? "Low-light boost" : "", s.blur ? "Background blur" : "", s.autoFrame ? "Auto-framing" : ""].filter(Boolean).join(" · ") || "None on" : "Looks, smoothing, background blur, auto-framing",
+      summary: p.premium ? [lookName !== "None" ? lookName : "", s.smooth ? `Smoothing ${Math.round(s.smooth * 100)}%` : "", s.lowLight ? "Low-light boost" : "", s.blur ? "Background blur" : "", s.autoFrame ? "Auto-framing" : ""].filter(Boolean).join(" · ") || "None on" : "Looks, blur, auto-framing",
       body: () => panel(<>
       <div className="calm-setting-detail camos-first"><h3>Colour look</h3>
         <ChoiceBar label="Colour look" value={p.premium ? s.look : "none"} onChoose={(v) => p.premium ? set({ look: v }) : lockedTap("Colour looks")}
@@ -1140,26 +1151,26 @@ function TabSettings(p: DashProps) {
       </div>
       <CamRange label="Face smoothing" min={0} max={100} step={5} value={p.premium ? Math.round(s.smooth * 100) : 0} shown={!p.premium || s.smooth === 0 ? "Off" : `${Math.round(s.smooth * 100)}%`}
         onChange={(v) => p.premium ? set({ smooth: v / 100 }) : lockedTap("Face smoothing")} testId="s-smooth" />
-      <CalmSwitch label="Low-light boost" detail="Brightens a dark room; may drop to 15 fps in the dark." on={p.premium && s.lowLight} onChange={(v) => p.premium ? set({ lowLight: v }) : lockedTap("Low-light boost")} />
+      <CalmSwitch label="Low-light boost" detail="Brightens dark rooms." on={p.premium && s.lowLight} onChange={(v) => p.premium ? set({ lowLight: v }) : lockedTap("Low-light boost")} />
       <CalmSwitch label="Background blur" detail={blurAvailable() ? "Blurs the room behind you." : blurBlockedWhy()}
         on={p.premium && s.blur && blurAvailable()} onChange={(v) => !blurAvailable() ? p.showToast(blurBlockedWhy()) : p.premium ? set({ blur: v }) : lockedTap("Background blur")} />
       <Collapse open={p.premium && s.blur}>
         <CamRange label="Blur strength" min={0} max={100} step={10} value={Math.round(s.blurStrength * 100)} shown={s.blurStrength < 0.35 ? "Light" : s.blurStrength > 0.7 ? "Strong" : "Medium"}
           onChange={(v) => set({ blurStrength: v / 100 })} testId="s-blur-strength" />
       </Collapse>
-      <CalmSwitch label="Auto-framing" detail="Keeps your face centred as you move."
+      <CalmSwitch label="Auto-framing" detail="Keeps your face centred."
         on={p.premium && s.autoFrame && autoFrameAvailable()} onChange={(v) => !autoFrameAvailable() ? p.showToast(AUTOFRAME_BLOCKED) : p.premium ? set({ autoFrame: v }) : lockedTap("Auto-framing")} />
       </>, p.premium ? "" : "camos-locked") },
     // ── Phone: heat and the phone's own screen (was two pages). Nothing here changes what the PC gets. ──
     { id: "phone", title: "Phone", Icon: Smartphone,
-      summary: `${HEAT_RULES.find((r) => r.value === s.heatRule)?.label ?? "Keep quality"} when hot · ${s.autoDim ? "Dims after 30 s" : "Screen stays on"}`,
+      summary: `${HEAT_RULES.find((r) => r.value === s.heatRule)?.label ?? "Keep quality"} · ${s.autoDim ? "Dims" : "Screen on"}`,
       body: () => <div className="space-y-2">
         <HeatRulePicker s={s} set={set} />
         {panel(<>
-        <CalmSwitch label="Dim the screen after 30 seconds" detail="Saves battery and heat. Tap the phone to wake it." on={s.autoDim} onChange={(v) => set({ autoDim: v })} />
-        {p.lenses.some((l) => l.front) && <CalmSwitch label="Mirror the front preview" detail="Only on this phone, like a mirror." on={s.mirror} onChange={(v) => set({ mirror: v })} />}
+        <CalmSwitch label="Dim the screen after 30 s" detail="Tap to wake it." on={s.autoDim} onChange={(v) => set({ autoDim: v })} />
+        {p.lenses.some((l) => l.front) && <CalmSwitch label="Mirror the front preview" detail="Only on this phone." on={s.mirror} onChange={(v) => set({ mirror: v })} />}
         <div className="calm-setting-detail"><h3>When the phone warms up</h3>
-          <p>Used one after another as it heats, undone when it cools. Your PC's picture never changes.</p></div>
+          <p>Used as it heats, undone as it cools.</p></div>
         <CalmSwitch label="Preview at half speed" on={s.heatPreview} onChange={(v) => set({ heatPreview: v })} />
         <CalmSwitch label="Dim the screen" on={s.heatDim} onChange={(v) => set({ heatDim: v })} />
         <CalmSwitch label="Hide the preview until tapped" on={s.heatHide} onChange={(v) => set({ heatHide: v })} />
@@ -1167,33 +1178,40 @@ function TabSettings(p: DashProps) {
       </div> },
     // ── Account & Premium (was two pages). ──
     { id: "account", title: "Account & Premium", Icon: Crown,
-      summary: `${p.account.session ? p.account.session.user.email : "Not signed in"} · ${p.account.pack ? "The Pack" : p.premium ? "Premium active" : "Free plan"}`,
-      body: () => <div className="space-y-2">
-        {accountBody()}
-        {/* Two plans, both paid once (owner, 2026-11-29). Prices come from Google Play. */}
-        <PlanCard title="CamOS Premium" tag="This app" price={p.prices.camos_lifetime}
-          perks={["1080p HD, always", "No watermark", "Effects: looks, smoothing, low light, blur, auto-framing", "No ads"]}
-          state={p.account.pack ? "included" : p.premium ? "active" : "buy"} signedIn={!!p.account.session} onBuy={() => p.onBuy("camos_lifetime")} />
-        <PlanCard title="The Pack" tag="Every app" price={p.prices.camos_pack} highlight
-          perks={["Everything in CamOS Premium", "GamepadOS: unlimited play, no ads", "Every app we make next"]}
-          state={p.account.pack ? "active" : "buy"} signedIn={!!p.account.session} onBuy={() => p.onBuy("camos_pack")} />
-        {!p.account.pack && <p className="calm-inline-note">Both are paid once, yours to keep.</p>}
-        {p.testBuild && <div className="calm-settings-panel"><CalmSwitch label="Test build: pretend Premium" on={p.premium} onChange={p.setPremium} /></div>}
-        {/* Google Play: an app where you can make an account must let you delete it in the app. */}
-        {p.account.session && panel(<DeleteAccountRow email={p.account.session.user.email}
-          note={<>{p.account.session.user.email} and everything on it will be erased: your OS account, and any Premium or
-            Pack bought with it, in every app. This cannot be undone. CamOS keeps working without an account.</>} />)}
-      </div> },
+      summary: user ? planWord : "Not signed in",
+      body: () => !user && signingIn
+        // Signed out and asked to sign in: the form alone, with a way back (GamepadOS's own sign-in screen).
+        ? <div className="calm-account camos-account">
+            <AccountAuth copy={{ eyebrow: "OS ACCOUNT", signin: "One account for CamOS and GamepadOS.", create: "One account for CamOS and GamepadOS." }} />
+          </div>
+        : <div className="calm-account camos-account space-y-3">
+            {accountCard()}
+            {/* Two plans, both paid once (owner, 2026-11-29). Prices come from Google Play. */}
+            {!p.account.pack && <PlanCard title="CamOS Premium" tag="This app" price={p.prices.camos_lifetime}
+              perks={["1080p HD and no watermark", "All effects, no ads", "Yours forever"]}
+              state={p.premium ? "active" : "buy"} signedIn={!!user} onBuy={() => user ? p.onBuy("camos_lifetime") : setSigningIn(true)} />}
+            <PlanCard title="The Pack" tag="Every app" price={p.prices.camos_pack} highlight
+              perks={["CamOS Premium", "GamepadOS unlimited", "Every app we make next"]}
+              state={p.account.pack ? "active" : "buy"} signedIn={!!user} onBuy={() => user ? p.onBuy("camos_pack") : setSigningIn(true)} />
+            {!user && <button className="calm-signin-line" data-testid="camos-signin-line" onClick={() => setSigningIn(true)}>Have an account? <b>Sign in</b></button>}
+            {p.testBuild && <div className="calm-settings-panel"><CalmSwitch label="Test build: pretend Premium" on={p.premium} onChange={p.setPremium} /></div>}
+            {/* Google Play: an app where you can make an account must let you delete it in the app. */}
+            {user && panel(<>
+              <button className="calm-setting-row camos-row-button" onClick={() => p.account.signOut()}><span className="calm-setting-label calm-grow">Sign out</span></button>
+              <DeleteAccountRow email={user.email}
+                note={<>Erases {user.email}, and any Premium or Pack on it, in every app. This can't be undone.</>} />
+            </>)}
+          </div> },
     // ── About, with the paired PC (was its own page). ──
-    { id: "about", title: "About", Icon: Info, summary: `Version ${version} · ${p.pc ? `PC ${p.pc.ip}` : "No PC paired"}`,
+    { id: "about", title: "About", Icon: Info, summary: `${/^\d/.test(version) ? `v${version}` : "CamOS"} · ${p.pc ? "PC paired" : "No PC"}`,
       body: () => panel(<>
       <div className="calm-setting-row camos-first"><div className="calm-grow"><span className="calm-setting-label">{p.pc ? `Paired with ${p.pc.ip}` : "No PC paired"}</span>
-        <p>{p.pc ? "Same pairing as GamepadOS." : "Scan the QR code in OSapp Server."}</p></div>
+        <p>{p.pc ? "Shared with GamepadOS." : "Scan the QR in OSapp Server."}</p></div>
         {p.pc ? <button className="calm-text-button" onClick={p.onForget}>Forget</button> : <button className="calm-text-button" onClick={p.onConnect}>Pair</button>}
       </div>
       <div className="calm-setting-row"><div className="calm-grow"><span className="calm-setting-label">CamOS</span><p>Version {version}</p></div></div>
       {adPrivacy && <div className="calm-setting-row"><div className="calm-grow"><span className="calm-setting-label">Ad privacy choices</span>
-        <p>Change what you allowed on Google's ad form.</p></div>
+        <p>Change your ad choices.</p></div>
         <button className="calm-text-button" onClick={() => bridge()?.showAdPrivacyOptions?.()}>Open</button></div>}
       <CameraReport />
       </>) },
@@ -1218,7 +1236,7 @@ function TabSettings(p: DashProps) {
           </div>
         : <div key={open.id} className={anim}>
             <div className="camos-page-head">
-              <button className="calm-icon-button" onClick={() => p.setPage("menu")} aria-label="Back to settings" data-testid="settings-back"><ArrowLeft size={20} aria-hidden="true" /></button>
+              <button className="calm-icon-button" onClick={() => (open.id === "account" && signingIn && !user ? setSigningIn(false) : p.setPage("menu"))} aria-label="Back" data-testid="settings-back"><ArrowLeft size={20} aria-hidden="true" /></button>
               <h1><open.Icon size={18} aria-hidden="true" />{open.title}{open.badge && premiumBadge}</h1>
             </div>
             <section className="calm-settings-section" data-tone={open.tone}>{open.body()}</section>
@@ -1359,8 +1377,8 @@ function PlanCard({ title, tag, price, perks, state, signedIn, onBuy, highlight 
       <p className="console-plan-price text-xl font-bold shrink-0">{price ?? (inPreview ? (highlight ? "₹29" : "₹19") : "")}</p>
     </div>
     <button className="console-plan-buy mt-3 w-full py-3 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60" disabled={state !== "buy"} onClick={onBuy}>
-      {state === "active" ? "Active" : state === "included" ? "Included in your Pack" : signedIn ? `Get ${title}` : "Sign in to buy"}</button>
-    {state === "buy" && !price && !inPreview && <p className="text-xs calm-muted mt-2">Price from Google Play. Buying works in the copy installed from Google Play.</p>}
+      {state === "active" ? <span className="inline-flex items-center gap-1.5"><Check size={14} aria-hidden="true" />Active</span> : state === "included" ? "In your Pack" : signedIn ? `Get ${title}` : "Sign in to buy"}</button>
+    {state === "buy" && !price && !inPreview && <p className="text-xs calm-muted mt-2">Buy in the Google Play version.</p>}
   </div>;
 }
 

@@ -168,3 +168,19 @@
 .gp-shell .camos-guard-info span[data-on='true'] { color: var(--calm-ink); }
 .gp-shell .camos-bar .camos-rec { color: var(--calm-error); }
 .gp-shell .camos-bar .camos-rec[data-on='true'] { background: var(--calm-error); color: #fff; }
+
+/* 2026-12-05 tidy (owner): GamepadOS's "See why?", account card, sign-in line and "More settings" button. */
+.gp-shell .camos-status { flex-wrap: wrap; justify-content: center; }
+.gp-shell .camos-status .calm-why-link { font-size: 14px; }
+.gp-shell .camos-advanced-toggle { margin: 6px 0 2px; background: none; border: 0; cursor: pointer; }
+.gp-shell .camos-advanced-toggle .calm-help-chevron { display: inline-flex; transition: transform var(--dur-ui, .2s) var(--ease-out, ease); }
+.gp-shell .camos-account-card { margin-bottom: 6px; }
+.gp-shell .camos-acc-plan { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--calm-surface); border: 1px solid var(--calm-line);
+  color: var(--calm-ink); font-size: 14px; font-weight: 600; }
+.gp-shell .camos-acc-plan svg { color: var(--calm-accent); flex-shrink: 0; }
+.gp-shell .camos-acc-plan .calm-text-button { min-height: 32px; padding: 0 4px; font-size: 13px; }
+.gp-shell .camos-row-button { width: 100%; text-align: left; background: none; border: 0; cursor: pointer; }
+.gp-shell .camos-back-link { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 4px; padding: 0; min-height: 36px; }
+.gp-shell .camos-guard-card { margin-bottom: 22px; }
+.gp-shell .camos-guard-links { margin: 14px 0 4px; gap: 18px; }
+.gp-shell .camos-guard-links .camos-link { display: inline-flex; align-items: center; gap: 6px; }
