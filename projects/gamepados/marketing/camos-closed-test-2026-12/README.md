@@ -80,3 +80,21 @@ Thank you for testing CamOS! Premium is free for you until the launch on 15 Dece
   Play email list (step 2). Their reply lands in the portal as a ticket tagged `broadcast-reply`.
 - To keep Premium for testers after the launch instead, set `CAMOS_FREE_UNTIL` on Railway to a later date (it applies
   to every account, so only before CamOS is on sale), or grant it per account later.
+
+## GamepadOS notification: join the testers (added 2026-12-06)
+
+Uses the unlisted page **https://www.gamepad.space/testers** (website commit `8a63013`). Whoever taps Join is
+saved with the email of the account they signed in with, and shows up in **portal → 🧪 Testers**. There:
+**Copy waiting emails** → paste into Play Console → CamOS → Closed testing → Testers → email list → Save →
+**Mark all waiting as added** (their page then shows the CamOS test link). Then send them the invite mail above.
+
+| Field | Value |
+|---|---|
+| Apps | **GamepadOS** only |
+| Button | **Open link** → `https://www.gamepad.space/testers`, label `Join testers` |
+| Pinned | No |
+| Show from / Remove at | now / empty (or the launch, 15 Dec 2026 6:00 PM) |
+
+```
+Already have a GamepadOS account? Tap Join testers below and join with the same email you signed in with. Testers get our new apps first, plus exciting tester-only offers in the future.
+```
