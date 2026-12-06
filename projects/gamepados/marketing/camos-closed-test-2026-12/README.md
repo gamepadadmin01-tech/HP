@@ -1,10 +1,10 @@
 # CamOS closed test — invite mail + in-app notification (2026-12-06)
 
 Owner's decisions (2026-12-06): invite **only the saved mailing list** (Play closed testing, email list), and give
-testers **CamOS Premium free until the launch** (15 Dec 2026, 6 PM IST), automatically.
+testers **CamOS Premium free** automatically: until the launch (15 Dec 2026, 6 PM IST) at first, moved to **31 Dec 2026** the same day (owner, 2026-12-06: the mails say "until 31 December").
 
 How the free Premium works: website commit `364b391` (backend `billing/plans.js` `camosFreeNow`). Every signed-in OS
-account gets `apps.camos = true` until the launch, then it ends by itself. Railway variable `CAMOS_FREE_UNTIL`: an ISO
+account gets `apps.camos = true` until 31 Dec 2026 (23:59 IST), then it ends by itself (this also covers the two weeks after the 15 Dec launch). Railway variable `CAMOS_FREE_UNTIL`: an ISO
 date moves the end, `off` ends it now. Nothing to undo afterwards. CamOS 1.1.1 needs no change.
 
 ## Order of steps (owner)
@@ -34,7 +34,7 @@ Thank you for being with GamepadOS. We have made a new app, and we would love yo
 
 CamOS turns your Android phone into a webcam for your Windows PC. Your phone's camera is much sharper than most laptop webcams, so you look better in Zoom, Google Meet, Microsoft Teams and most apps that let you pick a camera.
 
-As a tester, you get CamOS Premium FREE until the launch on 15 December:
+As a tester, you get CamOS Premium FREE until 31 December:
 • 1080p HD with no watermark
 • Background blur and auto-framing
 • Colour looks and motion recording
@@ -66,16 +66,16 @@ The portal adds the "You can reply directly to this email" line and the "— Gam
 | Button | **Sign in** (opens Account & Premium), label `Turn on Premium` |
 | Pinned | No (clearable) |
 | Show from | now |
-| Remove at | 15 Dec 2026, 6:00 PM (the launch, when the free Premium ends) |
+| Remove at | 31 Dec 2026 (when the free Premium ends) |
 
 ```
-Thank you for testing CamOS! Premium is free for you until the launch on 15 December: 1080p HD, no watermark, all effects and no ads. Sign in to OS in Account & Premium to turn it on. Found a problem? Tell us at gamepad.space/support.
+Thank you for testing CamOS! Premium is free for you until 31 December: 1080p HD, no watermark, all effects and no ads. Sign in to OS in Account & Premium to turn it on. Found a problem? Tell us at gamepad.space/support.
 ```
 
 ## Notes
 
 - The Premium card in CamOS shows "Active" with its usual perk list ("Yours forever"). The mail and the notification
-  both say "until the launch", so testers know.
+  both say "until 31 December", so testers know.
 - Someone whose Play account is not the mailing-list address cannot open the link until that address is added to the
   Play email list (step 2). Their reply lands in the portal as a ticket tagged `broadcast-reply`.
 - To keep Premium for testers after the launch instead, set `CAMOS_FREE_UNTIL` on Railway to a later date (it applies
