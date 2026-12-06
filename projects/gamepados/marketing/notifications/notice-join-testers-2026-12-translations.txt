@@ -1,0 +1,109 @@
+GamepadOS portal notification - Join the testers (2026-12-06) - translations written by hand, no Google key needed.
+English (paste this into the notification box exactly):
+Already have a GamepadOS account? Tap Join testers below and join with the same email you signed in with. Testers get our new apps first, plus exciting tester-only offers in the future.
+Button: Open a website link, text: Join testers, link: https://www.gamepad.space/testers
+
+How to use: Portal -> App control -> Notification in the app -> button "Open a website link", link
+https://www.gamepad.space/testers -> "Upload translations file" -> choose this file (it also fills the English box and
+the button text) -> check the 19 boxes -> Notifications list: tick GamepadOS only, not pinned -> "Add to the list".
+Needs the website push with the testers page (website commit 8a63013) to be live first.
+
+<en>
+Already have a GamepadOS account? Tap Join testers below and join with the same email you signed in with. Testers get our new apps first, plus exciting tester-only offers in the future.
+Button: Join testers
+</en>
+
+<zh-CN>
+已经有 GamepadOS 账号了吗？点击下方的“加入测试”，用你登录时的同一个邮箱加入。测试者将最先体验我们的新应用，未来还有精彩的测试者专属优惠。
+Button: 加入测试
+</zh-CN>
+
+<zh-TW>
+已經有 GamepadOS 帳號了嗎？點擊下方的「加入測試」，用你登入時的同一個電子郵件加入。測試者將搶先體驗我們的新應用程式，未來還有精彩的測試者專屬優惠。
+Button: 加入測試
+</zh-TW>
+
+<ja-JP>
+GamepadOS のアカウントをお持ちですか？下の「テスターになる」をタップして、サインインしたのと同じメールアドレスで参加してください。テスターは新しいアプリをいち早く使えるうえ、今後はテスター限定のお得な特典もあります。
+Button: テスターになる
+</ja-JP>
+
+<ko-KR>
+이미 GamepadOS 계정이 있으신가요? 아래의 '테스터 참여'를 눌러 로그인한 것과 같은 이메일로 참여하세요. 테스터는 새 앱을 가장 먼저 사용할 수 있고, 앞으로 테스터 전용 특별 혜택도 받게 됩니다.
+Button: 테스터 참여
+</ko-KR>
+
+<hi-IN>
+क्या आपके पास पहले से GamepadOS अकाउंट है? नीचे "टेस्टर बनें" पर टैप करें और उसी ईमेल से जुड़ें जिससे आपने साइन इन किया है। टेस्टर्स को हमारे नए ऐप सबसे पहले मिलते हैं, साथ ही आगे चलकर सिर्फ़ टेस्टर्स के लिए शानदार ऑफ़र भी।
+Button: टेस्टर बनें
+</hi-IN>
+
+<id>
+Sudah punya akun GamepadOS? Ketuk Gabung jadi tester di bawah dan bergabunglah dengan email yang sama dengan yang kamu pakai untuk masuk. Tester mendapatkan aplikasi baru kami lebih dulu, plus penawaran seru khusus tester di masa mendatang.
+Button: Gabung jadi tester
+</id>
+
+<vi>
+Bạn đã có tài khoản GamepadOS? Nhấn Tham gia thử nghiệm bên dưới và tham gia bằng chính email bạn đã đăng nhập. Người thử nghiệm được dùng ứng dụng mới của chúng tôi sớm nhất, cùng nhiều ưu đãi hấp dẫn chỉ dành cho người thử nghiệm trong tương lai.
+Button: Tham gia thử nghiệm
+</vi>
+
+<th>
+มีบัญชี GamepadOS อยู่แล้วใช่ไหม? แตะ "เข้าร่วมทดสอบ" ด้านล่าง แล้วเข้าร่วมด้วยอีเมลเดียวกับที่คุณใช้ลงชื่อเข้าใช้ ผู้ทดสอบจะได้ใช้แอปใหม่ของเราก่อนใคร พร้อมข้อเสนอสุดพิเศษเฉพาะผู้ทดสอบในอนาคต
+Button: เข้าร่วมทดสอบ
+</th>
+
+<ru-RU>
+Уже есть аккаунт GamepadOS? Нажмите «Стать тестером» ниже и присоединяйтесь с той же почтой, с которой вы вошли. Тестеры первыми получают наши новые приложения, а в будущем — ещё и интересные предложения только для тестеров.
+Button: Стать тестером
+</ru-RU>
+
+<uk>
+Вже маєте акаунт GamepadOS? Натисніть «Стати тестером» нижче та приєднайтеся з тією ж поштою, з якою ви ввійшли. Тестери першими отримують наші нові застосунки, а в майбутньому — ще й цікаві пропозиції лише для тестерів.
+Button: Стати тестером
+</uk>
+
+<tr-TR>
+Zaten bir GamepadOS hesabın var mı? Aşağıdaki Test ekibine katıl düğmesine dokun ve giriş yaptığın e-postayla katıl. Test kullanıcıları yeni uygulamalarımızı herkesten önce alır, ayrıca ileride test kullanıcılarına özel heyecan verici fırsatlar da var.
+Button: Test ekibine katıl
+</tr-TR>
+
+<de-DE>
+Du hast schon ein GamepadOS-Konto? Tippe unten auf „Tester werden“ und mach mit derselben E-Mail-Adresse mit, mit der du angemeldet bist. Tester bekommen unsere neuen Apps zuerst und in Zukunft spannende Angebote nur für Tester.
+Button: Tester werden
+</de-DE>
+
+<fr-FR>
+Vous avez déjà un compte GamepadOS ? Appuyez sur « Devenir testeur » ci-dessous et rejoignez-nous avec l'adresse e-mail que vous utilisez pour vous connecter. Les testeurs reçoivent nos nouvelles applis en premier, ainsi que des offres exclusives à venir réservées aux testeurs.
+Button: Devenir testeur
+</fr-FR>
+
+<it-IT>
+Hai già un account GamepadOS? Tocca Diventa tester qui sotto e unisciti con la stessa email con cui hai effettuato l'accesso. I tester ricevono per primi le nostre nuove app, oltre a fantastiche offerte riservate ai tester in futuro.
+Button: Diventa tester
+</it-IT>
+
+<pl-PL>
+Masz już konto GamepadOS? Stuknij „Zostań testerem” poniżej i dołącz z tym samym adresem e-mail, którym się logujesz. Testerzy jako pierwsi dostają nasze nowe aplikacje, a w przyszłości także ekscytujące oferty tylko dla testerów.
+Button: Zostań testerem
+</pl-PL>
+
+<es-ES>
+¿Ya tienes una cuenta de GamepadOS? Toca Ser tester aquí abajo y únete con el mismo correo con el que iniciaste sesión. Los testers reciben nuestras nuevas apps antes que nadie, además de ofertas exclusivas para testers en el futuro.
+Button: Ser tester
+</es-ES>
+
+<es-419>
+¿Ya tienes una cuenta de GamepadOS? Toca Ser tester aquí abajo y únete con el mismo correo con el que iniciaste sesión. Los testers reciben nuestras nuevas apps antes que nadie, además de ofertas exclusivas para testers en el futuro.
+Button: Ser tester
+</es-419>
+
+<pt-BR>
+Já tem uma conta GamepadOS? Toque em Ser testador abaixo e participe com o mesmo e-mail que você usou para entrar. Os testadores recebem nossos novos apps primeiro, além de ofertas incríveis exclusivas para testadores no futuro.
+Button: Ser testador
+</pt-BR>
+
+<pt-PT>
+Já tens uma conta GamepadOS? Toca em Ser testador abaixo e junta-te com o mesmo email com que iniciaste sessão. Os testadores recebem as nossas novas apps primeiro, além de ofertas fantásticas exclusivas para testadores no futuro.
+Button: Ser testador
+</pt-PT>
