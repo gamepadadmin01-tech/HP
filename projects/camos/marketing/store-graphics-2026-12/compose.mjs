@@ -17,7 +17,7 @@ const u = (f) => pathToFileURL(path.join(HERE, f)).href;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const title = (t) => esc(t).replace(/\{([^}]+)\}/g, '<em>$1</em>');
 const FONTS = `<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@500;600&display=block" rel="stylesheet">`;
-// The app icon's camera (apps/camos-android/res/drawable/ic_launcher_fg.xml), on its 108-unit grid.
+// The app icon's camera (projects/camos/apps/android/app/src/main/res/drawable/ic_launcher_fg.xml), on its 108-unit grid.
 const CAMERA = `<path fill="#FF6826" d="M34,40h10l4,-6h12l4,6h10a4,4 0,0 1,4 4v26a4,4 0,0 1,-4 4H34a4,4 0,0 1,-4 -4V44a4,4 0,0 1,4 -4z"/>
   <path fill="#1A1210" d="M54,47a10,10 0,1 0,0.01 0z"/><path fill="#FF6826" d="M54,51a6,6 0,1 0,0.01 0z"/>`;
 const ICON_SVG = (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="18 18 72 72"><rect x="18" y="18" width="72" height="72" fill="#1A1210"/>${CAMERA}</svg>`;
