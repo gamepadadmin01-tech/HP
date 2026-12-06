@@ -39,8 +39,10 @@ android {
         targetSdk = 36
         // 1.0.0 = the first Google Play release (2026-11-29). 100 sits above every test build (≤ 33), so a phone with a
         // test build can still update to the store one. Test (debug) builds show "-test" after the name.
-        versionCode = 110
-        versionName = "1.1.0"
+        // 110 = 1.1.0, live ads (first Play upload, 2026-12-06). 111 = 1.1.1, the same app with Google's TEST ads for
+        // closed testing (built with -PtestAds=true, owner 2026-12-06). Going public: 112 with the live ads.
+        versionCode = 111
+        versionName = "1.1.1"
         // Real phones only (64- and 32-bit ARM). The x86 copies of the native libraries exist only for PC
         // emulators and doubled the app's size once TensorFlow Lite was added.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
