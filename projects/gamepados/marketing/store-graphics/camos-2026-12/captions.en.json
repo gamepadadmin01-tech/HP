@@ -1,0 +1,10 @@
+{
+  "lang": "en",
+  "shots": [
+    { "file": "home", "title": "Your phone is now a {webcam}", "sub": "For Zoom, Meet and Teams on your Windows PC." },
+    { "file": "camera", "title": "Up to {1080p} at {60 fps}", "sub": "Pick the lens, quality, frame rate and zoom." },
+    { "file": "security", "title": "A {security camera} too", "sub": "Saves clips on your phone. No PC needed." },
+    { "file": "effects", "title": "{Background blur} and looks", "sub": "Blur the room, auto-framing and colour looks." },
+    { "file": "phone", "title": "Stays {cool} on long calls", "sub": "Saves heat with the screen, never with your picture." }
+  ]
+}
