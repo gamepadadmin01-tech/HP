@@ -11,8 +11,9 @@ plugins {
 // `-PtestAds=true` keeps the test ids in a release build meant for our own phone. Not secrets: they ship in the APK.
 val admobTestAppId = "ca-app-pub-3940256099942544~3347511713"
 val admobTestRewardedId = "ca-app-pub-3940256099942544/5224354917"
-val admobLiveAppId = ""        // ca-app-pub-5878015482565093~NNNNNNNNNN  (AdMob > Apps > CamOS > App settings)
-val admobLiveRewardedId = ""   // ca-app-pub-5878015482565093/NNNNNNNNNN  (AdMob > CamOS > Ad units > Rewarded)
+// Created by the owner 2026-12-06: AdMob app "CamOS" and the rewarded unit "HD unlock".
+val admobLiveAppId = "ca-app-pub-5878015482565093~5937565727"
+val admobLiveRewardedId = "ca-app-pub-5878015482565093/3723687117"
 val admobLive = admobLiveAppId.isNotBlank() && admobLiveRewardedId.isNotBlank() &&
     (findProperty("testAds") ?: "false").toString() != "true"
 
