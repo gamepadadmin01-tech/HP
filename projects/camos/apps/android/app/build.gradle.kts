@@ -22,7 +22,7 @@ val admobLive = admobLiveAppId.isNotBlank() && admobLiveRewardedId.isNotBlank() 
 // its passwords in apps/android-client/local.properties (both git-ignored, never copied). Google Play App Signing
 // re-signs the app with its own key for users; this one only proves the upload is ours.
 val gposSigning = Properties().apply {
-    val f = rootProject.file("../android-client/local.properties")
+    val f = rootProject.file("../../../gamepados/apps/android-client/local.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
@@ -56,7 +56,7 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = rootProject.file("../android-client/app/release.keystore")
+            storeFile = rootProject.file("../../../gamepados/apps/android-client/app/release.keystore")
             storePassword = gposSigning.getProperty("keystore.password")
             keyAlias = gposSigning.getProperty("key.alias")
             keyPassword = gposSigning.getProperty("key.password")

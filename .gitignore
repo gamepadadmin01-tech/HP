@@ -32,11 +32,12 @@
 !/context/
 !/projects/
 
-# Inside projects/, only gamepados is tracked.
+# Inside projects/, only gamepados and camos (CamOS's own home, since 2026-12-06) are tracked.
 /projects/*
 !/projects/gamepados/
+!/projects/camos/
 
-# projects/gamepados/.gitignore governs everything below it — it excludes
+# projects/gamepados/.gitignore (and projects/camos/.gitignore, a copy of it) govern everything below them — it excludes
 # website/, tools/, node_modules/, target/, .cargo/, releases/, secrets and
 # large binaries.
 

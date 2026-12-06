@@ -72,6 +72,8 @@ D:\AKHIL\HP\
 │   │   │                        admin-app/, pc-server-old/); 2.0.0/ also holds play-store-graphics/ + videos/
 │   │   ├── test-builds/      <- throwaway test APKs (DO-NOT-UPLOAD); git-ignored
 │   │   ├── marketing/  store-assets/  docs/   (docs/design-reference-2026-11 = the UI reference shots)
+│   ├── camos/                <- CamOS (phone-as-webcam): its own app, releases, test builds, marketing, docs.
+│   │                            Shares the UI source, OSapp Server, tools and website with gamepados (see its README)
 │   ├── flexsquares/          <- sell-the-white-space site
 │   ├── daily-news-app/       <- echonews-ai, unrelated
 │   └── spotify-corizo/       <- Corizo academic project
