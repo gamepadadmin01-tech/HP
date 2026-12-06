@@ -31,7 +31,7 @@ export default defineConfig(({command, mode}) => ({
   base: command === 'serve' ? '/' : './',
   define: { __PLAY__: JSON.stringify(mode === 'play') },
   // Mode "camos" (2026-11-21) builds the CamOS webcam app's UI from camos.html into dist-camos/ — same styles and
-  // motion as GamepadOS, separate app (apps/camos-android).
+  // motion as GamepadOS, separate app (projects/camos/apps/android).
   build: mode === 'camos'
     ? { outDir: 'dist-camos', rollupOptions: { input: path.resolve(__dirname, 'camos.html') } }
     : { outDir: mode === 'play' ? 'dist-play' : 'dist' },

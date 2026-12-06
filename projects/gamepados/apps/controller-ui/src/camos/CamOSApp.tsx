@@ -28,7 +28,7 @@ import { useNotes } from "./useNotes";
 //   • home has "Watch an ad → 1080p HD for 45 minutes"; Premium lives in Settings
 //   • Premium = HD always + no watermark + special filters (colour looks, face smoothing, low-light boost, blur)
 //   • the app turns with the phone before Start; after Start the picture follows the chosen settings
-// Native side: apps/camos-android (window.CamOSBridge). PC side: Gamepad Server's camera module (port 7780).
+// Native side: projects/camos/apps/android (window.CamOSBridge). PC side: Gamepad Server's camera module (port 7780).
 
 type Bridge = {
   startScan(): void; stopScan(): void;
