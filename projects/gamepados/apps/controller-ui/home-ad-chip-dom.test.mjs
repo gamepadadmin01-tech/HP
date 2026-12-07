@@ -1,7 +1,7 @@
 // Run: node home-ad-chip-dom.test.mjs
 // "Keep the Watch an ad +30 min button on the Play tab, beside the membership card" (owner, 2026-11-02).
 // The REAL play-time card in headless Chrome, with a fake phone and fake server:
-//   * low on time, ads working      -> the button is there, in the card's row (beside it; under it on a narrow phone,
+//   * low on time, ads working      -> the button is there, in the card's row (card left, button right, always one row,
 //                                      2026-12-08), and tapping it asks the phone for an ad
 //   * holding the cap or more       -> no button (ads are only offered under 30 minutes)
 //   * ads switched off by the portal -> no button

@@ -137,13 +137,21 @@
 .gp-shell .calm-ad-chip { flex-direction: row; min-width: 0; min-height: 40px; padding: 0 16px; gap: 8px; border: 1px solid var(--calm-line); border-radius: 999px; background: transparent; }
 .gp-shell .calm-ad-chip-main { font: 500 14px var(--calm-body); }
 .gp-shell .calm-ad-chip-sub { font: 600 14px var(--calm-body); }
-/* The plan card keeps room for its title (owner, 2026-12-08): on a phone the pill took half the row and squeezed
-   "Your plan & playtime" into three lines. The card now needs ~240 px; where the pill no longer fits beside it, the
-   pill moves under the card, on the page's left edge like "Create a layout" (wide screens keep the two side by side). */
-.gp-shell .calm-allowance-row { flex-wrap: wrap; row-gap: 14px; }
-.gp-shell .calm-allowance-row > .calm-allowance { flex: 1 1 240px; }
-.gp-shell .calm-allowance-row > .calm-ad-chip { flex: 0 0 auto; }
-.gp-shell .calm-allowance-row > .calm-allowance:only-child { flex-basis: 100%; }
+/* Plan card on the left, ad button on the right, always on one row (owner, 2026-12-08). The one-line pill took half
+   the row and squeezed "Your plan & playtime" into three lines, so the button is now compact: the play icon beside
+   two short lines ("Watch an ad" over "+30 min"). The card's arrow is slim (the whole card is the button), and a
+   longer title (other languages) wraps into two even lines instead of one long and one short. */
+.gp-shell .calm-allowance-row { flex-wrap: nowrap; gap: 10px; }
+.gp-shell .calm-allowance-row > .calm-allowance { flex: 1 1 auto; min-width: 0; gap: 10px; }
+.gp-shell .calm-allowance-row .calm-allowance strong { font-size: 16px; line-height: 1.25; text-wrap: balance; }
+.gp-shell .calm-allowance-row .calm-allowance-go { min-width: 20px; justify-items: end; }
+.gp-shell .calm-allowance-row > .calm-ad-chip {
+  flex: 0 0 auto; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: center;
+  column-gap: 8px; row-gap: 1px; min-height: 52px; padding: 6px 16px 6px 12px; border-radius: 26px; text-align: left;
+}
+.gp-shell .calm-allowance-row > .calm-ad-chip > svg { grid-row: 1 / span 2; }
+.gp-shell .calm-allowance-row .calm-ad-chip-main { font: 500 14px/1.2 var(--calm-body); text-align: left; white-space: nowrap; }
+.gp-shell .calm-allowance-row .calm-ad-chip-sub { font: 600 13px/1.2 var(--calm-body); white-space: nowrap; }
 
 
 /* ── 8. Plans tab─────────────────────────────────────────────────────────
