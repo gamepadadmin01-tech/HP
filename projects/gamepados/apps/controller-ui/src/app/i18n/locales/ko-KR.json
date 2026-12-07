@@ -474,5 +474,10 @@
  "Open in the Play Store": "Play 스토어에서 열기",
  "Activate your 3 days": "3일 활성화하기",
  "Gmail address": "Gmail 주소",
- "Confirm the Gmail address": "Gmail 주소 확인"
+ "Confirm the Gmail address": "Gmail 주소 확인",
+ "Something went wrong": "문제가 발생했어요",
+ "The app hit a problem. Nothing you saved is lost.": "앱에 문제가 생겼어요. 저장한 내용은 그대로 있어요.",
+ "It happened again. Signing out and back in often fixes it.": "다시 발생했어요. 로그아웃 후 다시 로그인하면 대부분 해결돼요.",
+ "Reopen": "다시 열기",
+ "Sign out and reopen": "로그아웃하고 다시 열기"
 }

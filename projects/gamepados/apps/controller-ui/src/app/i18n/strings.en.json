@@ -446,5 +446,10 @@
  "Open in the Play Store",
  "Activate your 3 days",
  "Gmail address",
- "Confirm the Gmail address"
+ "Confirm the Gmail address",
+ "Something went wrong",
+ "The app hit a problem. Nothing you saved is lost.",
+ "It happened again. Signing out and back in often fixes it.",
+ "Reopen",
+ "Sign out and reopen"
 ]

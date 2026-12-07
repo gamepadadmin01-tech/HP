@@ -474,5 +474,10 @@
  "Open in the Play Store": "Play Store में खोलें",
  "Activate your 3 days": "अपने 3 दिन एक्टिवेट करें",
  "Gmail address": "Gmail पता",
- "Confirm the Gmail address": "Gmail पते की पुष्टि करें"
+ "Confirm the Gmail address": "Gmail पते की पुष्टि करें",
+ "Something went wrong": "कुछ गड़बड़ हो गई",
+ "The app hit a problem. Nothing you saved is lost.": "ऐप में कोई समस्या आ गई। आपका सहेजा हुआ कुछ भी नहीं खोया है।",
+ "It happened again. Signing out and back in often fixes it.": "यह फिर से हुआ। साइन आउट करके दोबारा साइन इन करने से अक्सर ठीक हो जाता है।",
+ "Reopen": "फिर से खोलें",
+ "Sign out and reopen": "साइन आउट करें और फिर से खोलें"
 }

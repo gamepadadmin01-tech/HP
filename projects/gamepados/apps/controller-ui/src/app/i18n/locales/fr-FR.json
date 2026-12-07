@@ -474,5 +474,10 @@
  "Open in the Play Store": "Ouvrir dans le Play Store",
  "Activate your 3 days": "Activer vos 3 jours",
  "Gmail address": "Adresse Gmail",
- "Confirm the Gmail address": "Confirmer l’adresse Gmail"
+ "Confirm the Gmail address": "Confirmer l’adresse Gmail",
+ "Something went wrong": "Un problème est survenu",
+ "The app hit a problem. Nothing you saved is lost.": "L’application a rencontré un problème. Rien de ce que vous avez enregistré n’est perdu.",
+ "It happened again. Signing out and back in often fixes it.": "C’est arrivé à nouveau. Se déconnecter puis se reconnecter règle souvent le problème.",
+ "Reopen": "Rouvrir",
+ "Sign out and reopen": "Se déconnecter et rouvrir"
 }

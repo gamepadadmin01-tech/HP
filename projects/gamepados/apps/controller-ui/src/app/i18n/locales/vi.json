@@ -474,5 +474,10 @@
  "Open in the Play Store": "Mở trong Play Store",
  "Activate your 3 days": "Kích hoạt 3 ngày của bạn",
  "Gmail address": "Địa chỉ Gmail",
- "Confirm the Gmail address": "Xác nhận địa chỉ Gmail"
+ "Confirm the Gmail address": "Xác nhận địa chỉ Gmail",
+ "Something went wrong": "Đã xảy ra sự cố",
+ "The app hit a problem. Nothing you saved is lost.": "Ứng dụng gặp sự cố. Mọi thứ bạn đã lưu vẫn còn nguyên.",
+ "It happened again. Signing out and back in often fixes it.": "Lại xảy ra nữa. Đăng xuất rồi đăng nhập lại thường sẽ khắc phục được.",
+ "Reopen": "Mở lại",
+ "Sign out and reopen": "Đăng xuất và mở lại"
 }

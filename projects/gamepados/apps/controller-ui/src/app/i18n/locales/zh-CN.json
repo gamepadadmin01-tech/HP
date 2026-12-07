@@ -474,5 +474,10 @@
  "Open in the Play Store": "在 Play 商店中打开",
  "Activate your 3 days": "激活你的 3 天",
  "Gmail address": "Gmail 地址",
- "Confirm the Gmail address": "确认 Gmail 地址"
+ "Confirm the Gmail address": "确认 Gmail 地址",
+ "Something went wrong": "出了点问题",
+ "The app hit a problem. Nothing you saved is lost.": "应用遇到了问题。你保存的内容都没有丢失。",
+ "It happened again. Signing out and back in often fixes it.": "又出现了。退出登录再重新登录通常可以解决。",
+ "Reopen": "重新打开",
+ "Sign out and reopen": "退出登录并重新打开"
 }

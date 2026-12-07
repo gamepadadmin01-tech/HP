@@ -474,5 +474,10 @@
  "Open in the Play Store": "เปิดใน Play Store",
  "Activate your 3 days": "เปิดใช้งาน 3 วันของคุณ",
  "Gmail address": "ที่อยู่ Gmail",
- "Confirm the Gmail address": "ยืนยันที่อยู่ Gmail"
+ "Confirm the Gmail address": "ยืนยันที่อยู่ Gmail",
+ "Something went wrong": "เกิดข้อผิดพลาด",
+ "The app hit a problem. Nothing you saved is lost.": "แอปพบปัญหา สิ่งที่คุณบันทึกไว้ไม่ได้หายไป",
+ "It happened again. Signing out and back in often fixes it.": "เกิดขึ้นอีกครั้ง การออกจากระบบแล้วลงชื่อเข้าใช้ใหม่มักช่วยแก้ได้",
+ "Reopen": "เปิดอีกครั้ง",
+ "Sign out and reopen": "ออกจากระบบแล้วเปิดอีกครั้ง"
 }

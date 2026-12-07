@@ -474,5 +474,10 @@
  "Open in the Play Store": "Buka di Play Store",
  "Activate your 3 days": "Aktifkan 3 harimu",
  "Gmail address": "Alamat Gmail",
- "Confirm the Gmail address": "Konfirmasi alamat Gmail"
+ "Confirm the Gmail address": "Konfirmasi alamat Gmail",
+ "Something went wrong": "Terjadi masalah",
+ "The app hit a problem. Nothing you saved is lost.": "Aplikasi mengalami masalah. Tidak ada yang kamu simpan yang hilang.",
+ "It happened again. Signing out and back in often fixes it.": "Terjadi lagi. Keluar lalu masuk kembali biasanya memperbaikinya.",
+ "Reopen": "Buka lagi",
+ "Sign out and reopen": "Keluar dan buka lagi"
 }

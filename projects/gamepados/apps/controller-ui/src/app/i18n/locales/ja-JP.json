@@ -474,5 +474,10 @@
  "Open in the Play Store": "Play ストアで開く",
  "Activate your 3 days": "3日間を有効にする",
  "Gmail address": "Gmail アドレス",
- "Confirm the Gmail address": "Gmail アドレスの確認"
+ "Confirm the Gmail address": "Gmail アドレスの確認",
+ "Something went wrong": "問題が発生しました",
+ "The app hit a problem. Nothing you saved is lost.": "アプリで問題が起きました。保存した内容は失われていません。",
+ "It happened again. Signing out and back in often fixes it.": "再び発生しました。いったんサインアウトして再度サインインすると、たいてい直ります。",
+ "Reopen": "開き直す",
+ "Sign out and reopen": "サインアウトして開き直す"
 }

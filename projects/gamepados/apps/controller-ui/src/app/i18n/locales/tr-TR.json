@@ -474,5 +474,10 @@
  "Open in the Play Store": "Play Store’da aç",
  "Activate your 3 days": "3 gününü etkinleştir",
  "Gmail address": "Gmail adresi",
- "Confirm the Gmail address": "Gmail adresini onayla"
+ "Confirm the Gmail address": "Gmail adresini onayla",
+ "Something went wrong": "Bir sorun oluştu",
+ "The app hit a problem. Nothing you saved is lost.": "Uygulamada bir sorun oluştu. Kaydettiğin hiçbir şey kaybolmadı.",
+ "It happened again. Signing out and back in often fixes it.": "Yine oldu. Çıkış yapıp tekrar giriş yapmak genellikle sorunu çözer.",
+ "Reopen": "Yeniden aç",
+ "Sign out and reopen": "Çıkış yap ve yeniden aç"
 }

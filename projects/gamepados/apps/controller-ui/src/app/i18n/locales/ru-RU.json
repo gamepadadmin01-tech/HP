@@ -474,5 +474,10 @@
  "Open in the Play Store": "Открыть в Play Маркете",
  "Activate your 3 days": "Активировать 3 дня",
  "Gmail address": "Адрес Gmail",
- "Confirm the Gmail address": "Подтвердите адрес Gmail"
+ "Confirm the Gmail address": "Подтвердите адрес Gmail",
+ "Something went wrong": "Что-то пошло не так",
+ "The app hit a problem. Nothing you saved is lost.": "В приложении произошла ошибка. Всё сохранённое на месте.",
+ "It happened again. Signing out and back in often fixes it.": "Ошибка повторилась. Обычно помогает выйти из аккаунта и войти снова.",
+ "Reopen": "Открыть заново",
+ "Sign out and reopen": "Выйти и открыть заново"
 }
