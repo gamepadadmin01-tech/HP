@@ -562,27 +562,38 @@
 
 /* ── Rate + Feedback: two round buttons under the plan / play-time card (owner, 2026-12-05) ──
    Same look as the profile avatar: a tinted circle with an accent icon, the label under it. */
-.gp-shell .calm-round-row { display: flex; justify-content: center; gap: 28px; padding: 2px 0 6px; }
+/* 2026-12-07: a grid with a half-width empty track at each end, so button i of n is centred at exactly i / (n + 1) of the
+   width (three: 1/4, 1/2, 3/4). Each button fills its track; a long label wraps inside it. The tester panel (Play build)
+   is the row's second line, spanning the full width. */
+.gp-shell .calm-round-row { display: grid; grid-template-columns: 0.5fr repeat(var(--n, 2), 1fr) 0.5fr; align-items: start; row-gap: 0; padding: 2px 0 6px; }
+.gp-shell .calm-round-row > .calm-round-btn, .gp-shell .calm-tester-cell > .calm-round-btn { grid-row: 1; justify-self: center; width: 100%; }
+.gp-shell .calm-tester-cell { display: contents; }
 /* 2026-12-07: 80% visual size (the circle 56 -> 45 px, the label 13 -> 11 px) while the tap area stays at least 48 dp:
-   the button keeps its 96 px width and a 48 px minimum height, so the invisible padding around the circle is the tap area. */
-.gp-shell .calm-round-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 96px; min-height: 48px; max-width: 140px; padding: 2px 0; background: transparent; border: 0; color: var(--calm-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+   the button fills its grid track (about 95 px on a phone) with a 48 px minimum height, so the invisible padding
+   around the circle is the tap area. */
+.gp-shell .calm-round-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; min-height: 48px; max-width: 128px; padding: 2px 0; background: transparent; border: 0; color: var(--calm-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gp-shell .calm-round-icon { width: 45px; height: 45px; border-radius: 50%; display: grid; place-items: center; background: var(--calm-tint); color: var(--calm-accent); transition: transform .16s cubic-bezier(.16,1,.3,1); }
 .gp-shell .calm-round-btn:active .calm-round-icon { transform: scale(.92); }
 .gp-shell .calm-round-btn:focus-visible .calm-round-icon { outline: 2px solid var(--calm-accent); outline-offset: 3px; }
 .gp-shell .calm-round-label { font: 400 11px/1.25 var(--calm-body); color: var(--calm-muted); text-align: center; }
 
-/* ── Tester status (Play build, 2026-12-07): a third round button centred under Rate and Feedback. Its panel is pulled
-   up out of the button like a tissue out of its box: it grows from the button with a slight stretch, and folds back
-   the same way. One layer (transform + opacity), so it stays smooth at 120 Hz. ── */
-.gp-shell .calm-tester-row { position: relative; display: flex; justify-content: center; padding: 0 0 6px; margin-top: 4px; }
-.gp-shell .calm-tissue { position: absolute; bottom: calc(100% - 2px); left: 50%; width: min(304px, calc(100vw - 40px)); margin-left: calc(min(304px, calc(100vw - 40px)) / -2); transform-origin: 50% 100%; will-change: transform, opacity; z-index: 30;
-  padding: 16px 16px 14px; border-radius: 22px; background: var(--calm-surface); border: 1px solid var(--calm-line); box-shadow: 0 18px 44px rgba(0,0,0,.45); text-align: center; }
-.gp-shell .calm-tissue h3 { margin: 0 0 6px; font: 500 17px var(--calm-body); color: var(--calm-ink); }
-.gp-shell .calm-tissue p { margin: 0 0 6px; font: 400 14px/1.45 var(--calm-body); color: var(--calm-muted); }
-.gp-shell .calm-tissue strong { color: var(--calm-ink); font-weight: 500; word-break: break-all; }
-.gp-shell .calm-tissue-btn { display: block; width: 100%; min-height: 44px; margin-top: 10px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--calm-accent); color: var(--calm-on-accent); font: 500 14.5px var(--calm-body); }
-.gp-shell .calm-tissue-btn[data-quiet='true'] { background: transparent; color: var(--calm-ink); border: 1px solid var(--calm-line); }
-@media (prefers-reduced-motion: reduce) { .gp-shell .calm-round-icon { transition: none; } }
+/* ── Tester status (Play build, 2026-12-07, redone): the third round button. Its panel opens UNDER the row (it used to
+   cover the play-time card), spanning the full width, with a small pointer at the button (--from = the button's centre)
+   and growing out of that point (TesterStatus.tsx: popupIn + SPRING, folds back on EXIT). One layer (transform +
+   opacity), so it stays smooth at 120 Hz. While it is open the button's circle stays lit. ── */
+.gp-shell .calm-round-btn[data-open='true'] .calm-round-icon { background: var(--calm-accent); color: var(--calm-on-accent); }
+.gp-shell .calm-round-icon { transition: transform .16s cubic-bezier(.16,1,.3,1), background-color .2s ease, color .2s ease; }
+.gp-shell .calm-tissue { grid-column: 1 / -1; grid-row: 2; position: relative; margin: 14px 0 4px; transform-origin: var(--from, 50%) -10px; will-change: transform, opacity;
+  padding: 18px 18px 16px; border-radius: 22px; background: var(--calm-surface); text-align: center; }
+.gp-shell .calm-tissue::before { content: ""; position: absolute; top: -7px; left: var(--from, 50%); width: 14px; height: 14px; margin-left: -7px; border-radius: 3px 0 0 0; background: var(--calm-surface); transform: rotate(45deg); }
+.gp-shell .calm-tissue h3 { margin: 0 0 6px; font: 600 17px var(--calm-body); color: var(--calm-ink); }
+.gp-shell .calm-tissue p { margin: 0 0 4px; font: 400 14px/1.5 var(--calm-body); color: var(--calm-muted); }
+.gp-shell .calm-tissue strong { color: var(--calm-ink); font-weight: 600; word-break: break-all; }
+.gp-shell .calm-tissue-btn { display: block; width: 100%; min-height: 46px; margin-top: 12px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--calm-accent); color: var(--calm-on-accent); font: 600 15px var(--calm-body); }
+.gp-shell .calm-tissue-btn + .calm-tissue-btn { margin-top: 8px; }
+.gp-shell .calm-tissue-btn[data-quiet='true'] { background: transparent; color: var(--calm-ink); border: 1px solid var(--calm-line); font-weight: 400; }
+.gp-shell .calm-tissue-btn:active { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) { .gp-shell .calm-round-icon { transition: none; } .gp-shell .calm-tissue-btn:active { transform: none; } }
 
 /* ── Settings: less air between rows (owner, 2026-12-05). Switches, sliders, thumbs and text keep their sizes; only
    the empty padding and margins around them shrink. A row is as tall as its 44px switch, so nothing can overlap. ── */
@@ -593,12 +604,43 @@
 .gp-shell .calm-settings > .calm-settings-section:first-of-type { margin-top: 2px; }
 .gp-shell .calm-more > .calm-collapse .calm-settings-section:first-child { margin-top: 4px; }
 
-/* ── Settings groups get a fill (owner's plan, 2026-12-07): each group sits on a card, slightly lighter than the page,
-   like the Plans cards. Two looks to choose from; CalmSettings.tsx names the one in use (SETTINGS_LOOK).
-     a: the Plans cards' own fill, 16 px corners.
-     b: a softer, rounder card that is a touch lighter still, with a thin rim. ── */
-.gp-shell .calm-settings[data-look='a'] .calm-settings-section .calm-settings-panel { background: var(--calm-surface); border-radius: 16px; padding: 4px 16px; }
-.gp-shell .calm-settings[data-look='b'] .calm-settings-section .calm-settings-panel { background: color-mix(in srgb, var(--calm-surface) 62%, var(--calm-soft)); border: 1px solid var(--calm-line); border-radius: 22px; padding: 6px 18px; }
+/* ── Settings, the neat version (owner, 2026-12-07: "a more neat version of settings") ──────────────────────────────
+   One look, built on a single 16 px grid:
+   - every group is a card a touch lighter than the page (the Plans cards' fill), 20 px corners, 16 px inside;
+   - the group's title sits ABOVE its card and starts on the same line as the text inside it (16 px in), quieter
+     (13 px), so the titles label the cards instead of competing with them;
+   - every row inside is the same height (52 px), a slider gets the same breathing room above and below, and the
+     slider knob's ring takes the card's colour (it was the page colour, a dark halo on the card);
+   - "More settings" is a card row of its own (label left, chevron right) instead of a loose orange link, and the
+     groups it opens follow the same rules. ── */
+.gp-shell .calm-settings .calm-settings-section { margin-top: 22px; }
+.gp-shell .calm-settings > .calm-settings-section:first-of-type { margin-top: 4px; }
+.gp-shell .calm-settings .calm-settings-section > h2,
+.gp-shell .calm-settings .calm-settings-section[data-tone] > h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 0 16px; font: 600 13px/1.2 var(--calm-body); letter-spacing: .2px; color: var(--calm-accent); }
+.gp-shell .calm-settings .calm-settings-section > h2 svg { width: 14px; height: 14px; }
+.gp-shell .calm-settings .calm-settings-section .calm-settings-panel { background: var(--calm-surface); border: 0; border-radius: 20px; padding: 4px 16px; overflow: hidden; }
+.gp-shell .calm-settings .calm-setting-row { min-height: 52px; padding: 0; gap: 12px; }
+.gp-shell .calm-settings .calm-range, .gp-shell .calm-settings .calm-setting-detail { padding: 6px 0 12px; }
+.gp-shell .calm-settings .calm-range > div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.gp-shell .calm-settings .calm-range label, .gp-shell .calm-settings .calm-setting-detail h3 { margin-bottom: 4px; font-size: 15px; font-weight: 400; color: var(--calm-ink); }
+.gp-shell .calm-settings .calm-setting-detail h3 { margin-bottom: 10px; }
+.gp-shell .calm-settings .calm-range output { font: 600 15px var(--calm-body); color: var(--calm-accent); font-variant-numeric: tabular-nums; }
+.gp-shell .calm-settings .calm-setting-options > :last-child { padding-bottom: 14px; }
+.gp-shell .calm-settings .calm-level-knob,
+.gp-shell .calm-settings .calm-range input[type='range']::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--calm-surface); }
+.gp-shell .calm-settings .calm-segment + .calm-range, .gp-shell .calm-settings .calm-range + .calm-segment { margin-top: 2px; }
+.gp-shell .calm-settings .calm-settings-panel > .calm-segment { padding-bottom: 14px; }
+.gp-shell .calm-settings .calm-lang-row { min-height: 56px; gap: 14px; }
+.gp-shell .calm-settings .calm-temperature { font: 400 15px var(--calm-body); color: var(--calm-muted); font-variant-numeric: tabular-nums; }
+.gp-shell .calm-settings .calm-lang-list { padding: 0 0 10px; }
+.gp-shell .calm-settings .calm-lang-list button { margin: 0 -8px; padding: 0 8px; }
+/* "More settings": a card row. Its chevron sits at the right and turns down when open, like the Language row. */
+.gp-shell .calm-settings .calm-more { margin-top: 22px; }
+.gp-shell .calm-settings .calm-more > .calm-help-toggle { display: flex; width: 100%; min-height: 56px; padding: 0 16px; gap: 12px; flex-direction: row-reverse; justify-content: space-between; border: 0; border-radius: 20px; background: var(--calm-surface); color: var(--calm-ink); font: 400 16px var(--calm-body); text-align: left; transition: border-radius .26s cubic-bezier(.16, 1, .3, 1); }
+.gp-shell .calm-settings .calm-more > .calm-help-toggle .calm-help-chevron { color: var(--calm-muted); }
+.gp-shell .calm-settings .calm-more > .calm-help-toggle:active { background: var(--calm-soft); }
+.gp-shell .calm-settings .calm-more > .calm-collapse .calm-settings-section:first-child { margin-top: 22px; }
+@media (prefers-reduced-motion: reduce) { .gp-shell .calm-settings .calm-more > .calm-help-toggle { transition: none; } }
 
 /* ── Play page: the round buttons sit under the play-time card, a little apart from it ── */
 .gp-shell .calm-allowance-block .calm-round-row { margin-top: 18px; padding-bottom: 8px; }

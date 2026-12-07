@@ -1,13 +1,14 @@
-// The Tester button on the Play page (Google Play build only, owner's plan 2026-12-07), centred under Rate and Feedback.
+// The Tester button on the Play page (Google Play build only, owner's plan 2026-12-07), beside Rate and Feedback.
 //   Not in yet           "Join as a tester"  -> starts the question again (TesterFlow)
-//   In, or asked as guest "Tester status"     -> a panel pulled up out of the button like a tissue out of its box,
-//                                               with the status and, once Added, the Play button.
+//   In, or asked as guest "Tester status"     -> a panel that grows out of the button and opens under the row (it no
+//                                               longer covers the play-time card), with a pointer at the button,
+//                                               the status and, once Added, the Play button.
 // A guest sees "Request received" only: the status itself is shown only for a signed-in account.
 
 import React, { useEffect, useRef, useState } from "react";
 import { FlaskConical } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { EASE, EXIT } from "../motion";
+import { EXIT, FADE, SPRING, popupIn } from "../motion";
 import { t } from "../i18n";
 import { openUrl } from "../platform/native";
 import { requestSignIn } from "../store/navIntent";
@@ -21,7 +22,9 @@ const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefin
 /** Open the status panel from elsewhere (the notification's "Tester status" button). */
 export function openTesterStatus(): void { window.dispatchEvent(new Event("gamepados:tester-status")); }
 
-export function TesterStatusButton() {
+/** `column`: its place in the round-button grid (RateFeedbackRow). `from`: the button's centre across the row, where the
+ *  panel's pointer sits and where it grows from. */
+export function TesterStatusButton({ column, from }: { column: number; from: string }) {
   const tester = useTester();
   const reduced = useReducedMotion();
   const [open, setOpen] = useState(false);
@@ -47,6 +50,12 @@ export function TesterStatusButton() {
     return () => document.removeEventListener("pointerdown", away, true);
   }, [open]);
   useOverlayFocus(open, panel, () => setOpen(false));
+  // It opens under the row, at the end of the Play page: bring it fully into view on a short screen.
+  useEffect(() => {
+    if (!open) return;
+    const id = window.setTimeout(() => panel.current?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" }), 140);
+    return () => window.clearTimeout(id);
+  }, [open, reduced]);
 
   const me = tester.me;
   const signedIn = !!getSession();
@@ -84,22 +93,24 @@ export function TesterStatusButton() {
     </>;
   }
 
-  // Pulled up out of the button: it grows from the button's top edge with a slight stretch, and folds back the same way.
-  const grow = reduced ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: EXIT } } : {
-    initial: { opacity: 0, scaleY: 0.04, scaleX: 0.72 },
-    animate: { opacity: 1, scaleY: [0.04, 1.07, 1], scaleX: [0.72, 0.98, 1], transition: { duration: 0.44, times: [0, 0.62, 1], ease: EASE } },
-    exit: { opacity: 0, scaleY: 0.04, scaleX: 0.72, transition: { duration: 0.24, ease: [0.4, 0, 1, 1] as [number, number, number, number] } },
-  };
+  // Redone 2026-12-07 on the app's motion rules (motion.ts): it grows out of the button like the editor's "+" popup —
+  // scale and fade from the button's own point, on the critically damped SPRING (no overshoot, no bounce), and folds
+  // back into it on the quicker EXIT curve. Its text arrives a beat later, so the card is never seen half-filled.
+  const grow = reduced
+    ? { initial: { opacity: 0 }, animate: { opacity: 1, transition: FADE }, exit: { opacity: 0, transition: EXIT } }
+    : { ...popupIn, transition: SPRING };
 
-  return <div className="calm-tester-row" ref={row} data-testid="tester-row">
-    <AnimatePresence>
-      {open && <motion.div key="tissue" ref={panel} className="calm-tissue" role="dialog" aria-label={t("Tester status")} data-testid="tester-panel" {...grow}>
-        <motion.div initial={{ opacity: reduced ? 1 : 0 }} animate={{ opacity: 1, transition: { delay: 0.14, duration: 0.2 } }} exit={{ opacity: 0, transition: { duration: 0.08 } }}>{body}</motion.div>
-      </motion.div>}
-    </AnimatePresence>
-    <button type="button" className="calm-round-btn" onClick={press} data-testid="tester-button" aria-expanded={label === "Tester status" ? open : undefined}>
+  return <div className="calm-tester-cell" ref={row} data-testid="tester-row">
+    <button type="button" className="calm-round-btn" onClick={press} data-testid="tester-button" aria-expanded={label === "Tester status" ? open : undefined}
+      data-open={open ? "true" : undefined} style={{ gridColumn: column }}>
       <span className="calm-round-icon" aria-hidden="true"><FlaskConical size={18} /></span>
       <span className="calm-round-label">{t(label)}</span>
     </button>
+    <AnimatePresence>
+      {open && <motion.div key="tissue" ref={panel} className="calm-tissue" role="dialog" aria-label={t("Tester status")} data-testid="tester-panel"
+        style={{ "--from": from } as React.CSSProperties} {...grow}>
+        <motion.div initial={{ opacity: reduced ? 1 : 0 }} animate={{ opacity: 1, transition: { delay: reduced ? 0 : 0.06, duration: 0.16 } }}>{body}</motion.div>
+      </motion.div>}
+    </AnimatePresence>
   </div>;
 }

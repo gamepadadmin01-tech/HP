@@ -5,11 +5,9 @@ import { previewHaptic, previewRumble, pushHapticLevel } from "../platform/nativ
 import { Gauge, Vibrate, Cpu, Crosshair, Globe, ChevronRight, Check } from "lucide-react";
 import { stickFeel, setRightGain, RIGHT_GAIN_MIN, RIGHT_GAIN_MAX } from "../stickFeel";
 import { Collapse } from "./Motion";
+import { EASE } from "../motion";
 import { LANGS, setLangChoice, t, useLang, type LangChoice } from "../i18n";
 import { noteSettingsChanged, onSettingsRestored } from "../store/settingsSync";
-
-/** The look of the Settings groups (owner's plan, 2026-12-07): "a" = the Plans cards' fill, "b" = a softer, rounder card. See redesign.css. */
-const SETTINGS_LOOK: "a" | "b" = "a";
 
 // Settings (2.1, owner 2026-11-18): the settings most players use are always on the page; the extra, rarely used
 // ones sit under "More settings" (closed by default). Every label is written in English here and shown through
@@ -32,6 +30,15 @@ export interface CalmSettingsProps {
 }
 
 const testId = (en: string) => en.toLowerCase().replace(/\s+/g, '-');
+
+/** Options that open under a switch (sliders under Tilt steering, App vibration, Game rumble): one shared move, the
+ *  app's easing on the way in and the quicker accelerating curve on the way out (motion.ts EXIT), so all three open and
+ *  close alike (2026-12-07; they had two different timings). */
+const REVEAL = {
+  initial: { opacity: 0, height: 0 },
+  animate: { opacity: 1, height: 'auto' as const, transition: { duration: .26, ease: EASE } },
+  exit: { opacity: 0, height: 0, transition: { duration: .18, ease: [.4, 0, 1, 1] as [number, number, number, number] } },
+};
 
 /** `label` is the English sentence; it is shown translated. */
 export function CalmSwitch({label, detail, on, onChange}: {label:string; detail?:string; on:boolean; onChange:(v:boolean)=>void}) {
@@ -132,7 +139,7 @@ export function CalmSettings(p:CalmSettingsProps) {
     syncVisibility(); document.addEventListener('visibilitychange',syncVisibility);
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',syncVisibility);};
   },[bridge]);
-  return <div className="calm-settings" data-look={SETTINGS_LOOK}>
+  return <div className="calm-settings">
     {/* The visible intro lines were removed (owner request, 2026-10-12). The heading stays for screen readers and for the UI tests. */}
     <h1 className="sr-only" data-testid="settings-heading">{t("Settings")}</h1>
     {!bridge && <p className="calm-inline-note">{t("Browser preview · Live device readings are available in the Android app.")}</p>}
@@ -140,7 +147,7 @@ export function CalmSettings(p:CalmSettingsProps) {
     {/* ── Used most: always on the page ── */}
     <section data-tone="blue" className="calm-settings-section"><h2><Gauge size={15} />{t("Motion")}</h2><div className="calm-settings-panel">
       <CalmSwitch label="Tilt steering" on={p.gyroOn} onChange={p.setGyroOn}/>
-      <AnimatePresence initial={false}>{p.gyroOn && <motion.div className="calm-setting-options" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: .22 }} style={{ overflow: 'hidden' }}>
+      <AnimatePresence initial={false}>{p.gyroOn && <motion.div className="calm-setting-options" {...REVEAL} style={{ overflow: 'hidden' }}>
         {p.gyroWheel ? <div className="calm-setting-detail"><h3>{t("Lock-to-lock range")}</h3>
           <div className="calm-segment" role="group" aria-label={t("Wheel range")}>{WHEEL_RANGES.map(r=><button key={r} aria-pressed={p.gyroWheelRange===r} onClick={()=>p.setGyroWheelRange(r)}>{r}°</button>)}</div>
         </div> : <Range label="Steering sensitivity" min={1} max={90} value={p.gyroMaxAngle} onChange={p.setGyroMaxAngle}/>}
@@ -149,11 +156,11 @@ export function CalmSettings(p:CalmSettingsProps) {
     </div></section>
     <section data-tone="violet" className="calm-settings-section"><h2><Vibrate size={15} />{t("Feel")}</h2><div className="calm-settings-panel">
       <CalmSwitch label="App vibration" on={p.gyroHaptic} onChange={p.setGyroHaptic}/>
-      <AnimatePresence initial={false}>{p.gyroHaptic && <motion.div key="haptic-level" className="calm-setting-options" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: .26, ease: [.16, 1, .3, 1] }} style={{ overflow: 'hidden' }}>
+      <AnimatePresence initial={false}>{p.gyroHaptic && <motion.div key="haptic-level" className="calm-setting-options" {...REVEAL} style={{ overflow: 'hidden' }}>
         <LevelSlider label="Vibration strength" value={p.hapticLevel} onChange={p.setHapticLevel} onPreview={(v) => { pushHapticLevel(v); previewHaptic(); }} />
       </motion.div>}</AnimatePresence>
       <CalmSwitch label="Game rumble" on={p.rumbleOn} onChange={p.setRumbleOn}/>
-      <AnimatePresence initial={false}>{p.rumbleOn && <motion.div key="rumble-level" className="calm-setting-options" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: .26, ease: [.16, 1, .3, 1] }} style={{ overflow: 'hidden' }}>
+      <AnimatePresence initial={false}>{p.rumbleOn && <motion.div key="rumble-level" className="calm-setting-options" {...REVEAL} style={{ overflow: 'hidden' }}>
         <LevelSlider label="Rumble strength" value={p.rumbleLevel} onChange={p.setRumbleLevel} onPreview={(v) => previewRumble(vibeFactor(v))} />
       </motion.div>}</AnimatePresence>
     </div></section>

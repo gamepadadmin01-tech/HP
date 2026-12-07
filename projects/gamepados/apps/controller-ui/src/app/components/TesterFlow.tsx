@@ -11,6 +11,8 @@
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Beaker, Check, Gift, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { FADE, SPRING_SNAP } from "../motion";
 import { Sheet, SheetIcon, PrimaryButton, QuietButton } from "./SheetParts";
 import { useOverlayFocus } from "./useOverlayFocus";
 import { requestSignIn } from "../store/navIntent";
@@ -49,6 +51,7 @@ function Actions({ children }: { children: React.ReactNode }) {
 
 export function TesterFlow({ active }: { active: boolean }) {
   const tester = useTester();
+  const reduced = useReducedMotion();
   const session = useSyncExternalStore(onSessionChange, getSession, getSession);
   const [step, setStep] = useState<TesterStep>(null);
   const [typed, setTyped] = useState("");
@@ -165,6 +168,11 @@ export function TesterFlow({ active }: { active: boolean }) {
 
   return <Sheet open={open} onClose={dismiss} label={t("Tester program")} z={2100} fit={vp}>
     <div ref={ref} data-testid="tester-flow" data-step={step ?? ""} style={{ position: "relative" }}>
+      {/* Moving from one step to the next (2026-12-07): the old step fades out quickly, the new one settles in with a
+          small scale on the quick spring (motion.ts), so the card never jumps from one text to another. */}
+      <AnimatePresence mode="wait" initial={false}>
+      <motion.div key={step ?? "none"} initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1, transition: reduced ? FADE : SPRING_SNAP }}
+        exit={{ opacity: 0, transition: { duration: 0.1, ease: [0.4, 0, 1, 1] } }}>
       {step === "invite" && <>
         <SheetIcon><Beaker size={26} aria-hidden="true" /></SheetIcon>
         <Title>{t("Join our testers")}</Title>
@@ -259,6 +267,8 @@ export function TesterFlow({ active }: { active: boolean }) {
         {endsAt && <Body>{t("Enjoy GamepadOS without limits until {time}.", { time: when(endsAt) })}</Body>}
         <Actions><PrimaryButton onClick={close}>{t("Continue")}</PrimaryButton></Actions>
       </>}
+      </motion.div>
+      </AnimatePresence>
       {/* Last in the page order so the first thing focused is the main button, not the X (it sits at the top corner). */}
       {Close}
     </div>

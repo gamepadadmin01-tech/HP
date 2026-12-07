@@ -15,7 +15,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { TesterFlow } from "./src/app/components/TesterFlow";
 import { TesterStatusButton } from "./src/app/components/TesterStatus";
-function App() { return <div className="gp-shell"><TesterFlow active={true} /><div style={{ padding: "300px 20px 0" }}><TesterStatusButton /></div></div>; }
+function App() { return <div className="gp-shell"><TesterFlow active={true} /><div style={{ padding: "300px 20px 0" }}><div className="calm-round-row" style={{ "--n": 1 }}><TesterStatusButton column={2} from="50%" /></div></div></div>; }
 createRoot(document.getElementById("root")).render(<App />);
 `;
 const out = await build({
@@ -71,9 +71,9 @@ const signedIn = (email) => ({ token: "tok", user: { id: "u1", email, displayNam
 const baseMe = (over = {}) => ({ email: "a@gmail.com", joined: false, status: null, stage: "none", playEmail: null, activatedAt: null,
   offer: { state: "none", endsAt: null }, premiumUntil: null, playLink: null, joinedAt: null, name: "Player", ...over });
 const step = (page) => page.evaluate(() => document.querySelector('[data-testid="tester-flow"]')?.getAttribute("data-step") || "");
-const waitStep = async (page, want, ms = 5000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if ((await step(page)) === want) return; await pause(80); } throw new Error(`step "${want}" never showed (is "${await step(page)}")`); };
+const waitStep = async (page, want, ms = 5000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if ((await step(page)) === want) { await pause(240); return; } await pause(80); } throw new Error(`step "${want}" never showed (is "${await step(page)}")`); };
 const title = (page) => page.$eval('[data-testid="tester-title"]', (e) => e.textContent);
-const type = async (page, text) => { await page.focus('[data-testid="tester-input"]'); await page.keyboard.down("Control"); await page.keyboard.press("KeyA"); await page.keyboard.up("Control"); await page.keyboard.press("Backspace"); await page.keyboard.type(text); };
+const type = async (page, text) => { await page.waitForSelector('[data-testid="tester-input"]'); await page.focus('[data-testid="tester-input"]'); await page.keyboard.down("Control"); await page.keyboard.press("KeyA"); await page.keyboard.up("Control"); await page.keyboard.press("Backspace"); await page.keyboard.type(text); };
 const clickText = async (page, text) => {
   const ok = await page.evaluate((text) => { const b = [...document.querySelectorAll('[data-testid="tester-flow"] button')].find((x) => x.textContent.trim() === text); if (!b) return false; b.click(); return true; }, text);
   assert.ok(ok, `button "${text}"`);
@@ -218,7 +218,7 @@ try {
     await added.page.close();
   });
 
-  await t("the tissue panel grows out of the button (scaleY from the button's edge) and folds back", async () => {
+  await t("the panel grows out of the button on the app's critically damped spring: no overshoot, then folds back", async () => {
     const { page } = await open({ account: signedIn("a@gmail.com"), prompted: true, me: baseMe({ joined: true, status: "new", stage: "waiting" }) });
     await page.waitForFunction(() => document.querySelector('[data-testid="tester-button"] .calm-round-label')?.textContent === "Tester status");
     const samples = await page.evaluate(async () => {
@@ -231,9 +231,12 @@ try {
       return out;
     });
     assert.ok(samples.length > 10, "frames sampled");
-    assert.ok(samples[0][1] < 0.3, `starts almost flat (${samples[0][1]})`);
-    assert.ok(Math.max(...samples.map((s) => s[1])) > 1.02, "a slight stretch past full height");
-    assert.ok(Math.abs(samples[samples.length - 1][1] - 1) < 0.01, "settles at full height");
+    assert.ok(samples[0][1] < 0.95 && samples[0][2] < 0.7, `starts smaller and faint (${samples[0][1]}, ${samples[0][2]})`);
+    assert.ok(Math.max(...samples.map((s) => s[1])) <= 1.001, "never grows past full size (motion.ts: no bounce)");
+    assert.ok(Math.abs(samples[samples.length - 1][1] - 1) < 0.01, "settles at full size");
+    await page.mouse.click(5, 5);
+    const gone = await page.waitForFunction(() => !document.querySelector('[data-testid="tester-panel"]'), { timeout: 600 }).then(() => true, () => false);
+    assert.ok(gone, "folds back within the quick exit");
     await page.close();
   });
 } finally {
