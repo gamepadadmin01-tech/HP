@@ -8,6 +8,9 @@ import { Collapse } from "./Motion";
 import { LANGS, setLangChoice, t, useLang, type LangChoice } from "../i18n";
 import { noteSettingsChanged, onSettingsRestored } from "../store/settingsSync";
 
+/** The look of the Settings groups (owner's plan, 2026-12-07): "a" = the Plans cards' fill, "b" = a softer, rounder card. See redesign.css. */
+const SETTINGS_LOOK: "a" | "b" = "a";
+
 // Settings (2.1, owner 2026-11-18): the settings most players use are always on the page; the extra, rarely used
 // ones sit under "More settings" (closed by default). Every label is written in English here and shown through
 // t(), so test ids and the smoke tests keep working in every language.
@@ -129,7 +132,7 @@ export function CalmSettings(p:CalmSettingsProps) {
     syncVisibility(); document.addEventListener('visibilitychange',syncVisibility);
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',syncVisibility);};
   },[bridge]);
-  return <div className="calm-settings">
+  return <div className="calm-settings" data-look={SETTINGS_LOOK}>
     {/* The visible intro lines were removed (owner request, 2026-10-12). The heading stays for screen readers and for the UI tests. */}
     <h1 className="sr-only" data-testid="settings-heading">{t("Settings")}</h1>
     {!bridge && <p className="calm-inline-note">{t("Browser preview · Live device readings are available in the Android app.")}</p>}

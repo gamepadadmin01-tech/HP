@@ -94,6 +94,10 @@ export const KEYS = {
   // wiping) whatever the previous account left behind. See sync.ts.
   syncOwner: "gp_sync_owner",
 
+  // Tester program (Play build, 2026-12-07; store/testers.ts)
+  testerGuest: "gp_tester_guest",             // a guest asked to join from this phone: { email, at }. Never restored on reinstall
+  testerPrompted: "gp_tester_prompted_v1",    // the first-launch tester invitation has been shown and answered
+
   // Storage schema
   schemaVersion: "gp_schema_version",
 } as const;

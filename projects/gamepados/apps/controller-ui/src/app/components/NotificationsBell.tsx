@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Bell, Pin, X } from "lucide-react";
 import { EXIT, FADE } from "../motion";
 import { Sheet, SheetIcon, PrimaryButton, QuietButton } from "./SheetParts";
-import { inLanguage, readNoteMemory, rememberCleared, rememberSeen, visibleNotes, type AppNote, type NoticeAction } from "../store/notifications";
+import { inLanguage, noteButtons, readNoteMemory, rememberCleared, rememberSeen, visibleNotes, type AppNote, type NoticeAction } from "../store/notifications";
 
 const ACCENT = "var(--calm-accent)";
 const MUTED = "var(--calm-muted)";
@@ -82,10 +82,17 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
                   {freshIds.has(n.id) && <span>New</span>}
                 </div>}
                 <p data-testid="notice-text" style={{ fontSize: 14.5, lineHeight: 1.55, whiteSpace: "pre-wrap", paddingRight: n.pinned ? 0 : 26, margin: 0 }}>{n.text}</p>
-                {n.action && <button type="button" onClick={() => act(n.action!)} style={{
+                {noteButtons(n).length === 1 && <button type="button" onClick={() => act(noteButtons(n)[0])} style={{
                   marginTop: 10, minHeight: 40, padding: "8px 18px", borderRadius: 999, border: "none", fontSize: 14, fontWeight: 500,
                   background: ACCENT, color: "var(--calm-on-accent)",
-                }}>{n.action.label}</button>}
+                }}>{noteButtons(n)[0].label}</button>}
+                {/* 2 or 3 buttons (2026-12-07): the same width side by side; a long label wraps to a second line. */}
+                {noteButtons(n).length > 1 && <div data-testid="notice-buttons" style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                  {noteButtons(n).map((b, i) => <button key={i} type="button" data-testid="notice-button" onClick={() => act(b)} style={{
+                    flex: "1 1 0", minWidth: 0, minHeight: 40, padding: "6px 8px", borderRadius: 999, border: "none", fontSize: 13.5, fontWeight: 500,
+                    lineHeight: 1.2, textAlign: "center", overflowWrap: "anywhere", background: ACCENT, color: "var(--calm-on-accent)",
+                  }}>{b.label}</button>)}
+                </div>}
                 {!n.pinned && <button type="button" data-testid="notice-clear" aria-label="Clear this notification" onClick={() => clear([n])}
                   style={{ position: "absolute", top: 6, right: 6, width: 36, height: 36, display: "grid", placeItems: "center",
                     background: "none", border: "none", color: MUTED, padding: 0 }}><X size={16} aria-hidden="true" /></button>}

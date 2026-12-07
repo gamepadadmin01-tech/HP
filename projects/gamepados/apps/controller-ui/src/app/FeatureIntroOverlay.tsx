@@ -46,12 +46,16 @@ const SESSIONS_KEY = "intro2_sessions";   // real sessions that ended on the pla
 const NEXT_KEY = "intro2_next";           // ask again once the count reaches this
 const ASKS_KEY = "intro2_asks";           // how many times the prompt has been shown
 const LAST_KEY = "intro2_last";           // when it was last shown (ms since 1970)
+const PLAY_MS_KEY = "intro2_play_ms";     // Google Play build: all the play time so far, across sessions (ms)
 // 2026-12-01 (owner, after the ratings review): the first ask came after 5 sessions of 5+ minutes, which most
 // players never reach, so Play showed no rating at all. Now 3 sessions of 3+ minutes. Everything else is unchanged.
 export const FIRST_SHOW_AT = 3;
 export const REPEAT_INTERVAL = 15;
 export const MIN_SESSION_MS = 3 * 60 * 1000;
 export const MIN_GAP_MS = 3 * 24 * 60 * 60 * 1000;
+/** Google Play build (owner's plan, 2026-12-07): the FIRST rating card comes after the first 20 minutes of play in
+ *  total, across sessions (every session counts, short ones too). Later asks keep the pacing above. */
+export const PLAY_FIRST_ASK_MS = 20 * 60 * 1000;
 export const MAX_ASKS = 3;
 /** Ratings below this need a written reason (4 and 5 stay one tap). */
 export const COMMENT_REQUIRED_BELOW = 4;
@@ -75,7 +79,7 @@ export function introRated(): boolean {
 function markRated() {
   try {
     localStorage.setItem(RATED_KEY, "1");
-    for (const k of [SESSIONS_KEY, NEXT_KEY, ASKS_KEY, LAST_KEY, "intro_nav_count", "intro_next_show"]) localStorage.removeItem(k);
+    for (const k of [SESSIONS_KEY, NEXT_KEY, ASKS_KEY, LAST_KEY, PLAY_MS_KEY, "intro_nav_count", "intro_next_show"]) localStorage.removeItem(k);
   } catch {
     /* ignore */
   }
@@ -129,11 +133,21 @@ export function recordSessionEnd(now: number = Date.now()): boolean {
   const started = openedAt;
   forcedExit = false;
   openedAt = 0;
-  if (forced || !started || now - started < MIN_SESSION_MS) return false;
-  const sessions = readInt(SESSIONS_KEY, 0) + 1;
-  writeInt(SESSIONS_KEY, sessions);
+  if (!started) return false;
+  const length = Math.max(0, now - started);
+  // Google Play build: every minute played counts toward the first card (even a short session, even one that ended
+  // because the time ran out), but a forced exit never asks.
+  let playTotal = 0;
+  if (__PLAY__) { playTotal = readInt(PLAY_MS_KEY, 0) + length; writeInt(PLAY_MS_KEY, playTotal); }
+  if (forced) return false;
+  const real = length >= MIN_SESSION_MS;
   const asks = readInt(ASKS_KEY, 0);
-  const show = shouldShowIntro({ sessions, next: readInt(NEXT_KEY, FIRST_SHOW_AT), asks, last: readInt(LAST_KEY, 0), now });
+  let sessions = readInt(SESSIONS_KEY, 0);
+  if (real) { sessions += 1; writeInt(SESSIONS_KEY, sessions); }
+  let show: boolean;
+  if (__PLAY__ && asks === 0) show = playTotal >= PLAY_FIRST_ASK_MS;
+  else if (!real) return false;
+  else show = shouldShowIntro({ sessions, next: readInt(NEXT_KEY, FIRST_SHOW_AT), asks, last: readInt(LAST_KEY, 0), now });
   if (show) {
     writeInt(ASKS_KEY, asks + 1);
     writeInt(LAST_KEY, now);

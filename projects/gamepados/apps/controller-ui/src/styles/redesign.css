@@ -173,6 +173,13 @@
 .gp-shell [data-testid='privacy-policy-link'] { width: auto !important; display: inline-flex !important; gap: 8px; padding: 0 20px !important; min-height: 40px !important; border: 1px solid var(--calm-line) !important; border-radius: 999px !important; }
 .gp-shell [data-testid='privacy-policy-link'] span { font: 500 14px var(--calm-body) !important; color: var(--calm-ink) !important; }
 .gp-shell [data-testid='privacy-policy-link'] svg { display: none; }
+/* Support (2026-12-07): the two pills side by side, centred at 1/3 and 2/3 of the panel (a sixth of the width on each
+   side, two equal columns), each text centred in its pill. */
+.gp-shell .calm-support-pair { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 4px 16.6667% 12px; }
+.gp-shell .calm-support-pair .calm-support-actions { padding: 0 4px !important; }
+.gp-shell .calm-support-pair .calm-support-actions .flex { display: block; }
+.gp-shell .calm-support-pair .calm-support-actions button { width: 100%; padding: 0 6px; }
+.gp-shell .calm-support-pair [data-testid='privacy-policy-link'] { display: flex !important; justify-content: center; width: calc(100% - 8px) !important; margin: 0 4px; padding: 0 6px !important; }
 /* liquid-glass-trial.css turns every rounded-xl/2xl corner into a squircle, which bends pills out of shape. The flat
    look uses plain round corners; scoped to the Plans/Account page so the controller screen is untouched. */
 @supports (corner-shape: squircle) { .gp-shell .calm-account [class*="rounded-"] { corner-shape: round; } }
@@ -556,11 +563,25 @@
 /* ── Rate + Feedback: two round buttons under the plan / play-time card (owner, 2026-12-05) ──
    Same look as the profile avatar: a tinted circle with an accent icon, the label under it. */
 .gp-shell .calm-round-row { display: flex; justify-content: center; gap: 28px; padding: 2px 0 6px; }
-.gp-shell .calm-round-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 96px; max-width: 140px; padding: 0; background: transparent; border: 0; color: var(--calm-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.gp-shell .calm-round-icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--calm-tint); color: var(--calm-accent); transition: transform .16s cubic-bezier(.16,1,.3,1); }
+/* 2026-12-07: 80% visual size (the circle 56 -> 45 px, the label 13 -> 11 px) while the tap area stays at least 48 dp:
+   the button keeps its 96 px width and a 48 px minimum height, so the invisible padding around the circle is the tap area. */
+.gp-shell .calm-round-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 96px; min-height: 48px; max-width: 140px; padding: 2px 0; background: transparent; border: 0; color: var(--calm-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gp-shell .calm-round-icon { width: 45px; height: 45px; border-radius: 50%; display: grid; place-items: center; background: var(--calm-tint); color: var(--calm-accent); transition: transform .16s cubic-bezier(.16,1,.3,1); }
 .gp-shell .calm-round-btn:active .calm-round-icon { transform: scale(.92); }
 .gp-shell .calm-round-btn:focus-visible .calm-round-icon { outline: 2px solid var(--calm-accent); outline-offset: 3px; }
-.gp-shell .calm-round-label { font: 400 13px/1.25 var(--calm-body); color: var(--calm-muted); text-align: center; }
+.gp-shell .calm-round-label { font: 400 11px/1.25 var(--calm-body); color: var(--calm-muted); text-align: center; }
+
+/* ── Tester status (Play build, 2026-12-07): a third round button centred under Rate and Feedback. Its panel is pulled
+   up out of the button like a tissue out of its box: it grows from the button with a slight stretch, and folds back
+   the same way. One layer (transform + opacity), so it stays smooth at 120 Hz. ── */
+.gp-shell .calm-tester-row { position: relative; display: flex; justify-content: center; padding: 0 0 6px; margin-top: 4px; }
+.gp-shell .calm-tissue { position: absolute; bottom: calc(100% - 2px); left: 50%; width: min(304px, calc(100vw - 40px)); margin-left: calc(min(304px, calc(100vw - 40px)) / -2); transform-origin: 50% 100%; will-change: transform, opacity; z-index: 30;
+  padding: 16px 16px 14px; border-radius: 22px; background: var(--calm-surface); border: 1px solid var(--calm-line); box-shadow: 0 18px 44px rgba(0,0,0,.45); text-align: center; }
+.gp-shell .calm-tissue h3 { margin: 0 0 6px; font: 500 17px var(--calm-body); color: var(--calm-ink); }
+.gp-shell .calm-tissue p { margin: 0 0 6px; font: 400 14px/1.45 var(--calm-body); color: var(--calm-muted); }
+.gp-shell .calm-tissue strong { color: var(--calm-ink); font-weight: 500; word-break: break-all; }
+.gp-shell .calm-tissue-btn { display: block; width: 100%; min-height: 44px; margin-top: 10px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--calm-accent); color: var(--calm-on-accent); font: 500 14.5px var(--calm-body); }
+.gp-shell .calm-tissue-btn[data-quiet='true'] { background: transparent; color: var(--calm-ink); border: 1px solid var(--calm-line); }
 @media (prefers-reduced-motion: reduce) { .gp-shell .calm-round-icon { transition: none; } }
 
 /* ── Settings: less air between rows (owner, 2026-12-05). Switches, sliders, thumbs and text keep their sizes; only
@@ -571,6 +592,13 @@
 .gp-shell .calm-settings-section { margin-top: 16px; }
 .gp-shell .calm-settings > .calm-settings-section:first-of-type { margin-top: 2px; }
 .gp-shell .calm-more > .calm-collapse .calm-settings-section:first-child { margin-top: 4px; }
+
+/* ── Settings groups get a fill (owner's plan, 2026-12-07): each group sits on a card, slightly lighter than the page,
+   like the Plans cards. Two looks to choose from; CalmSettings.tsx names the one in use (SETTINGS_LOOK).
+     a: the Plans cards' own fill, 16 px corners.
+     b: a softer, rounder card that is a touch lighter still, with a thin rim. ── */
+.gp-shell .calm-settings[data-look='a'] .calm-settings-section .calm-settings-panel { background: var(--calm-surface); border-radius: 16px; padding: 4px 16px; }
+.gp-shell .calm-settings[data-look='b'] .calm-settings-section .calm-settings-panel { background: color-mix(in srgb, var(--calm-surface) 62%, var(--calm-soft)); border: 1px solid var(--calm-line); border-radius: 22px; padding: 6px 18px; }
 
 /* ── Play page: the round buttons sit under the play-time card, a little apart from it ── */
 .gp-shell .calm-allowance-block .calm-round-row { margin-top: 18px; padding-bottom: 8px; }

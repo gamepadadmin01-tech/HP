@@ -421,13 +421,17 @@ export function AppSupport({ privacyUrl, feedback }: { privacyUrl: string; feedb
   return (
     <Section title="Support">
       <Panel>
-        {feedback}
-        <button onClick={() => openUrl(privacyUrl)} data-testid="privacy-policy-link"
-          className="w-full flex items-center justify-between px-4 py-3 text-left"
-          style={{ borderTop: "1px solid var(--calm-line, #343c3f)", minHeight: 0 }}>
-          <span className="text-xs" style={{ color: "var(--calm-muted, #a6b0b3)" }}>Privacy policy</span>
-          <ChevronRight size={14} style={{ color: "var(--calm-muted, #a6b0b3)" }} />
-        </button>
+        {/* Side by side (2026-12-07): "Contact us" centred at one third of the width, "Privacy policy" at two thirds.
+            The "Support" title above stays at the left. */}
+        <div className="calm-support-pair" data-testid="support-pair">
+          {feedback}
+          <button onClick={() => openUrl(privacyUrl)} data-testid="privacy-policy-link"
+            className="w-full flex items-center justify-between px-4 py-3 text-left"
+            style={{ borderTop: "1px solid var(--calm-line, #343c3f)", minHeight: 0 }}>
+            <span className="text-xs" style={{ color: "var(--calm-muted, #a6b0b3)" }}>Privacy policy</span>
+            <ChevronRight size={14} style={{ color: "var(--calm-muted, #a6b0b3)" }} />
+          </button>
+        </div>
       </Panel>
     </Section>
   );

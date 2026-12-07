@@ -55,9 +55,9 @@ export function AdRewardStatus() {
   if (ad.phase === "done" || ad.phase === "error") return (
     <p role="status" className="calm-ad-status" data-phase={ad.phase} data-testid="watch-ad-status">{ad.message}</p>
   );
-  // The rule, in small text (owner, 2026-11-10): ads can be watched only while play time is below the cap (1 hour).
-  // Shown to every player who can earn time from ads, whether the button is there right now or not; never to a
-  // Lifetime player, and not while ads are switched off.
-  if (!adsSupported() || !cfg.ads.available || !(canShowAdButton() || adCapReached())) return null;
+  // The rule, in small text (owner, 2026-11-10): ads can be watched only while play time is below the cap.
+  // 2026-12-07 (owner's plan): shown only once the player is AT the cap or above it (the button is hidden then and the
+  // note says why), not while the button is there; never to an unlimited player, and not while ads are switched off.
+  if (!adsSupported() || !cfg.ads.available || !adCapReached()) return null;
   return <p className="calm-ad-note" data-testid="ad-cap-note">Ads are available when your play time is below {ruleWords().cap}.</p>;
 }

@@ -849,6 +849,8 @@ function Dashboard(p: DashProps) {
             else if (a.kind === "connect") p.onConnect();
             else if (a.kind === "signin") { p.setPage("account"); change("system"); }
             else if (a.kind === "settings") { p.setPage("menu"); change("system"); }
+            // CamOS has no tester screens of its own: the Tester status button opens the testers page.
+            else if (a.kind === "testers") { try { bridge()?.openUrl?.("https://gamepad.space/testers"); } catch { /* older phone side */ } }
           }} />
         <button className="calm-account-shortcut" data-premium={p.premium} onClick={p.goPremium} aria-label="Premium"><Crown size={18} aria-hidden="true" /></button>
       </div>

@@ -4,12 +4,16 @@
 // Pinned ones can't be cleared by the player; the others can. What this phone has opened ("seen") and cleared
 // is kept here, per app, in localStorage. Pure: no bridge, no network. The bell is components/NotificationsBell.tsx.
 
-export type NoticeActionKind = "link" | "plans" | "connect" | "settings" | "signin" | "layout";
+// "testers" (2026-12-07): the Tester status button. An app from before that update ignores a kind it doesn't know.
+export type NoticeActionKind = "link" | "plans" | "connect" | "settings" | "signin" | "layout" | "testers";
 export type NoticeAction = { kind: NoticeActionKind; label: string; url?: string };
-export type NoticeTranslations = Record<string, { text: string; label?: string }>;
-export type AppNote = { id: string; text: string; pinned: boolean; action?: NoticeAction; translations?: NoticeTranslations };
+/** `labels`: the button labels in order when a notification has 2 or 3 buttons (`label` stays the first one). */
+export type NoticeTranslations = Record<string, { text: string; label?: string; labels?: string[] }>;
+/** `action` is the first button (the only one older apps read); `actions` lists every button when there are 2 or 3. */
+export type AppNote = { id: string; text: string; pinned: boolean; action?: NoticeAction; actions?: NoticeAction[]; translations?: NoticeTranslations };
 
-const NOTICE_KINDS: NoticeActionKind[] = ["link", "plans", "connect", "settings", "signin", "layout"];
+const NOTICE_KINDS: NoticeActionKind[] = ["link", "plans", "connect", "settings", "signin", "layout", "testers"];
+const MAX_BUTTONS = 3;
 const MAX_NOTES = 20;
 const MAX_REMEMBERED = 100;
 
@@ -36,9 +40,29 @@ export function noticeTranslations(t: any): { translations?: NoticeTranslations 
     const text = str((v as any).text, 800);
     if (!text) continue;
     const label = str((v as any).label, 30);
-    out[code] = label ? { text, label } : { text };
+    const labels = Array.isArray((v as any).labels)
+      ? (v as any).labels.slice(0, MAX_BUTTONS).map((l: unknown) => str(l, 30))
+      : [];
+    out[code] = { text, ...(label ? { label } : {}), ...(labels.some(Boolean) ? { labels } : {}) };
   }
   return Object.keys(out).length ? { translations: out } : {};
+}
+
+/** The buttons of one notification, up to three: the `actions` list when it has one, else the single `action`. */
+export function noteButtons(n: Pick<AppNote, "action" | "actions">): NoticeAction[] {
+  if (n.actions && n.actions.length) return n.actions.slice(0, MAX_BUTTONS);
+  return n.action ? [n.action] : [];
+}
+
+/** The buttons from the server's list, each checked like a single one (the good ones, in order). */
+function checkedButtons(list: any): NoticeAction[] {
+  if (!Array.isArray(list)) return [];
+  const out: NoticeAction[] = [];
+  for (const a of list.slice(0, MAX_BUTTONS)) {
+    const one = noticeAction(a).action;
+    if (one) out.push(one);
+  }
+  return out;
 }
 
 /** The list from the server, cleaned: unknown fields dropped, duplicates removed, pinned first (as sent). */
@@ -51,7 +75,11 @@ export function sanitizeNotes(raw: any): AppNote[] {
     const id = str(n.id, 32), text = str(n.text, 800);
     if (!id || !text || ids.has(id)) continue;
     ids.add(id);
-    out.push({ id, text, pinned: n.pinned === true, ...noticeAction(n.action), ...noticeTranslations(n.translations) });
+    // With a list of 2 or 3 buttons, the first is also `action` (older apps read only that one). One good button, or
+    // none from the list, falls back to the single `action` field.
+    const list = checkedButtons(n.actions);
+    const first = list[0] ?? noticeAction(n.action).action;
+    out.push({ id, text, pinned: n.pinned === true, ...(first ? { action: first } : {}), ...(list.length > 1 ? { actions: list } : {}), ...noticeTranslations(n.translations) });
     if (out.length >= MAX_NOTES) break;
   }
   return out.sort((a, b) => Number(b.pinned) - Number(a.pinned));
@@ -64,7 +92,11 @@ export function inLanguage(n: AppNote, lang: string): AppNote {
   const base = lang.split("-")[0].toLowerCase();
   const tr = t[lang] || t[base] || Object.entries(t).find(([k]) => k.split("-")[0].toLowerCase() === base)?.[1];
   if (!tr) return n;
-  return { ...n, text: tr.text, ...(n.action ? { action: { ...n.action, label: tr.label || n.action.label } } : {}) };
+  // Several buttons: label i comes from `labels[i]` (the first also from `label`), else the English one.
+  const labelAt = (i: number, english: string) => (i === 0 ? tr.labels?.[0] || tr.label : tr.labels?.[i]) || english;
+  const actions = n.actions?.map((a, i) => ({ ...a, label: labelAt(i, a.label) }));
+  const first = actions ? actions[0] : n.action ? { ...n.action, label: labelAt(0, n.action.label) } : undefined;
+  return { ...n, text: tr.text, ...(first ? { action: first } : {}), ...(actions ? { actions } : {}) };
 }
 
 // ── What this phone has opened and cleared, per app ─────────────────────────

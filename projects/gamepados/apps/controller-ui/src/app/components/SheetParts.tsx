@@ -11,8 +11,10 @@ const CARD_BG = "var(--calm-surface)";
 const CARD_LINE = "var(--calm-line)";
 const INK = "var(--calm-ink)";
 
-export function Sheet({ open, onClose, children, label, z = 2000 }: {
+export function Sheet({ open, onClose, children, label, z = 2000, fit }: {
   open: boolean; onClose?: () => void; children: React.ReactNode; label: string; z?: number;
+  /** The visible part of the screen (visualViewport), for a pop-up with a text box: it stays above the keyboard. */
+  fit?: { top: number; height: number };
 }) {
   useEffect(() => {
     if (!open || !onClose) return;
@@ -32,7 +34,7 @@ export function Sheet({ open, onClose, children, label, z = 2000 }: {
             {...backdropIn} transition={FADE}
             onClick={onClose ? (e) => { if (e.target === e.currentTarget) onClose(); } : undefined}
             style={{
-              position: "fixed", inset: 0, zIndex: z, display: "flex", alignItems: "center", justifyContent: "center",
+              position: "fixed", ...(fit ? { left: 0, right: 0, top: fit.top, height: fit.height } : { inset: 0 }), zIndex: z, display: "flex", alignItems: "center", justifyContent: "center",
               padding: "max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom))",
               background: "rgba(0,0,0,0.68)",
             }}>
