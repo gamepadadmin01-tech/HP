@@ -9,3 +9,4 @@ Code: the git tag (in git). Made by `tools/archive-release.py`.
 | 2026-11-19 | 2.1.1 | 74 | Built; to be sent to Google Play (Production), replacing 2.1.0 (73) before review | `2026-11-19_GamepadOS-2.1.1_code74` | `gamepados-v2.1.1-code74` | `app-v2.1.1-code74` |
 
 CamOS releases are listed in `projects/camos/RELEASES.md` (CamOS has its own folder since 2026-12-06).
+| 2026-12-07 | 2.1.2 | 75 | Built 2026-12-07, not yet uploaded to Google Play | `2026-12-07_GamepadOS-2.1.2_code75` | `gamepados-v2.1.2-code75` | `app-v2.1.2-code75` |
