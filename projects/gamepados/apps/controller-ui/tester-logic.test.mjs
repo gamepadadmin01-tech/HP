@@ -53,6 +53,21 @@ t("start-up: only the Google Play build has tester screens", () => {
   assert.equal(S.startupStep(ctx({ play: false, signedIn: true, me: me({ offer: { state: "available" } }) })), null);
 });
 
+t("an older server's /me (no offer, no stage) never crashes start-up — blank-screen bug 2026-12-07", () => {
+  const old = S.normaliseMe({ success: true, email: "a@gmail.com", name: "P", joined: false, status: null, joinedAt: null });
+  assert.deepEqual(old.offer, { state: "none", endsAt: null });
+  assert.equal(old.stage, "none");
+  assert.equal(S.startupStep(ctx({ signedIn: true, me: old })), "prompt");
+  const oldIn = S.normaliseMe({ success: true, email: "a@gmail.com", joined: true, status: "new" });
+  assert.equal(oldIn.stage, "waiting");
+  assert.equal(S.startupStep(ctx({ signedIn: true, me: oldIn })), null);
+  for (const junk of [null, undefined, "x", 3, [], { offer: "nope" }, { offer: { state: "weird" } }]) {
+    assert.equal(S.normaliseMe(junk).offer.state, "none");
+  }
+  const full = me({ joined: true, status: "added", stage: "added", offer: { state: "available", endsAt: null }, playLink: "https://x" });
+  assert.deepEqual(S.normaliseMe({ success: true, ...full }), full, "a full answer passes through unchanged");
+});
+
 t("start-up: signed out, first launch -> the invitation; asked before -> nothing; a guest who asked -> nothing", () => {
   assert.equal(S.startupStep(ctx()), "invite");
   assert.equal(S.startupStep(ctx({ prompted: true })), null);

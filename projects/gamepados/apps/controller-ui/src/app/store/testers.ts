@@ -75,6 +75,29 @@ export function markActivateShown(): void { activateShown = true; }
 
 // ── Server calls ─────────────────────────────────────────────────────────────
 
+/** Fill in whatever the server left out. An older server (or one mid-deploy) answers /me without `offer`, `stage`,
+ *  `playLink`…; reading `me.offer.state` from that crashed the whole page to a blank screen for every signed-in
+ *  player on the next open (2026-12-07). Every field the screens read gets a safe default here. */
+export function normaliseMe(raw: unknown): api.TesterMe {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, any>;
+  const str = (v: unknown) => (typeof v === "string" && v ? v : null);
+  const states = ["none", "available", "active", "expired"] as const;
+  const stages = ["none", "waiting", "added", "activated"] as const;
+  const o = r.offer && typeof r.offer === "object" ? r.offer : {};
+  const joined = r.joined === true;
+  return {
+    email: str(r.email) ?? "",
+    joined,
+    status: str(r.status),
+    stage: stages.includes(r.stage) ? r.stage : (joined ? "waiting" : "none"),
+    playEmail: str(r.playEmail),
+    activatedAt: str(r.activatedAt),
+    offer: { state: states.includes(o.state) ? o.state : "none", endsAt: str(o.endsAt) },
+    premiumUntil: str(r.premiumUntil),
+    playLink: str(r.playLink),
+  };
+}
+
 let inFlight: Promise<void> | null = null;
 
 /** Re-read the signed-in account's status. Offline keeps what we had. */
@@ -84,8 +107,8 @@ export function refreshTester(): Promise<void> {
   if (!session) { set({ me: null, failed: false }); return Promise.resolve(); }
   inFlight = (async () => {
     try {
-      const { success: _ok, ...me } = await api.getTesterMe(session.token);
-      if (getSession()?.token === session.token) set({ me, failed: false });
+      const raw = await api.getTesterMe(session.token);
+      if (getSession()?.token === session.token) set({ me: normaliseMe(raw), failed: false });
     } catch (e) {
       // A rejected token is handled by store/account.ts; here an error only means "couldn't load right now".
       if (!(e instanceof ApiError) || e.code !== "unauthenticated") set({ failed: true });
