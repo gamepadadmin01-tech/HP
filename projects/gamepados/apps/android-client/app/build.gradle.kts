@@ -308,8 +308,13 @@ android {
         //      scheduled notifications at each player's local time (the app sends its time zone), the rating card
         //      earlier (after 3 sessions of 3+ minutes, was 5 of 5+), a "Rate GamepadOS" row in Settings, Google
         //      sign-in "Don't share" fix and Wi-Fi-optional manifest already in 2.1.1.
-        versionCode = 75
-        versionName = "2.1.2"
+        // 76 = 2.1.3 (2026-12-08): the tester program in the Google Play build (invitation, Added/Activate = 3 days
+        //      unlimited once, Tester status button), the Rate/Feedback round buttons moved to the Play page, neater
+        //      Settings, vibration check (Settings > Feel says why the phone blocks vibration), a crash screen with
+        //      Reopen instead of a blank page, blank-screen fix for signed-in players on reopen, Play tab plan card +
+        //      Watch an ad on one row, notifications with up to 3 buttons.
+        versionCode = 76
+        versionName = "2.1.3"
 
         // AdMob test IDs by default; the release build type swaps in the live ones (see top of file).
         buildConfigField("String", "ADMOB_REWARDED_ID", "\"$admobTestRewardedId\"")
