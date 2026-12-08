@@ -32,7 +32,7 @@ import { View, BtnId, DashTab, GamepadPreset, CustomPad, CustomBtnDef, WidgetTyp
 import { CONTROLLER } from "./themeVariant";
 import { CustomPadEditor } from "./components/CustomPadEditor";
 import { FeatureIntroOverlay, recordSessionEnd, noteControllerOpened, suppressIntroOnce, introRated, askForRating } from "./FeatureIntroOverlay";
-import { FEEDBACK_URL, initFeedbackSync, markFeedbackSent } from "./feedback";
+import { FEEDBACK_URL, initFeedbackSync, markFeedbackSent, withPhoneDetails } from "./feedback";
 import { stickFeel, stickResponse, installStickFeelToggle } from "./stickFeel";
 // Saved layouts are owned by the store, not by this component. mkUid lives
 // there too because pad migrations mint widget ids.
@@ -2601,7 +2601,8 @@ function FeedbackSheet() {
       const res = await fetch(FEEDBACK_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: "App User", email: email.trim(), subject: "feedback", message: message.trim(), source: "mobile" }),
+        // The phone details ride under the message (2026-12-08), so the desk sees which phone and what blocks vibration.
+        body: JSON.stringify({ name: "App User", email: email.trim(), subject: "feedback", message: withPhoneDetails(message.trim()), source: "mobile" }),
       });
       if (res.ok) {
         setState("ok");

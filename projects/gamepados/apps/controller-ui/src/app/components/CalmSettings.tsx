@@ -8,6 +8,7 @@ import { Collapse } from "./Motion";
 import { EASE } from "../motion";
 import { LANGS, setLangChoice, t, useLang, type LangChoice } from "../i18n";
 import { noteSettingsChanged, onSettingsRestored } from "../store/settingsSync";
+import { openPhoneSettings, readVibrationStatus, vibrationProblem, type VibrationProblem } from "../store/vibrationCheck";
 
 // Settings (2.1, owner 2026-11-18): the settings most players use are always on the page; the extra, rarely used
 // ones sit under "More settings" (closed by default). Every label is written in English here and shown through
@@ -39,6 +40,33 @@ const REVEAL = {
   animate: { opacity: 1, height: 'auto' as const, transition: { duration: .26, ease: EASE } },
   exit: { opacity: 0, height: 0, transition: { duration: .18, ease: [.4, 0, 1, 1] as [number, number, number, number] } },
 };
+
+/** The vibration check (owner, 2026-12-08, from a "Vibration not working" ticket). When the phone itself is blocking
+ *  vibration (battery saver, vibration switched off, silent mode…), say why in one line, with a button to the phone's
+ *  page that fixes it. Read again whenever the player comes back to the app (from that page) and every few seconds
+ *  while it is on screen, so it goes away as soon as the cause is fixed. Nothing shows when vibration is fine. */
+export function VibrationCheck({ active }: { active: boolean }) {
+  const [problem, setProblem] = useState<VibrationProblem | null>(() => vibrationProblem(readVibrationStatus()));
+  useEffect(() => {
+    if (!active) return;
+    const check = () => {
+      if (document.hidden) return;
+      const next = vibrationProblem(readVibrationStatus());
+      setProblem((prev) => (prev?.key === next?.key ? prev : next));
+    };
+    check();
+    const timer = window.setInterval(check, 4000);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", check); window.removeEventListener("focus", check); };
+  }, [active]);
+  return <AnimatePresence initial={false}>{active && problem && <motion.div key="vibration-check" {...REVEAL} style={{ overflow: 'hidden' }}>
+    <div className="calm-vibe-check" role="status" data-testid="vibration-check" data-problem={problem.key}>
+      <p>{t(problem.text)}</p>
+      {problem.open && problem.button && <button type="button" data-testid="vibration-check-open" onClick={() => openPhoneSettings(problem.open!)}>{t(problem.button)}</button>}
+    </div>
+  </motion.div>}</AnimatePresence>;
+}
 
 /** `label` is the English sentence; it is shown translated. */
 export function CalmSwitch({label, detail, on, onChange}: {label:string; detail?:string; on:boolean; onChange:(v:boolean)=>void}) {
@@ -155,6 +183,7 @@ export function CalmSettings(p:CalmSettingsProps) {
       </motion.div>}</AnimatePresence>
     </div></section>
     <section data-tone="violet" className="calm-settings-section"><h2><Vibrate size={15} />{t("Feel")}</h2><div className="calm-settings-panel">
+      <VibrationCheck active={p.gyroHaptic || p.rumbleOn} />
       <CalmSwitch label="App vibration" on={p.gyroHaptic} onChange={p.setGyroHaptic}/>
       <AnimatePresence initial={false}>{p.gyroHaptic && <motion.div key="haptic-level" className="calm-setting-options" {...REVEAL} style={{ overflow: 'hidden' }}>
         <LevelSlider label="Vibration strength" value={p.hapticLevel} onChange={p.setHapticLevel} onPreview={(v) => { pushHapticLevel(v); previewHaptic(); }} />

@@ -14,6 +14,7 @@
 // backend (VITE_API_ORIGIN) files its test feedback there instead of raising
 // real support tickets on the live desk.
 import { API_ORIGIN } from "./api/account";
+import { readVibrationStatus, vibrationSummary } from "./store/vibrationCheck";
 
 export const FEEDBACK_URL = `${API_ORIGIN}/api/support/ticket`;
 const QUEUE_KEY = "pending_feedback_v1";
@@ -105,6 +106,29 @@ export function getDeviceInfo(): DeviceInfo {
     appVersion: "web",
     appCode: "?",
   };
+}
+
+/** The block added under every "Submit feedback" message (owner, 2026-12-08). A ticket that said only "Vibration not
+ *  working on my device" left the desk guessing which phone it was and what was switched on. Now the portal shows the
+ *  phone, Android, the app, the language, and what the phone is doing to vibration (vibrationCheck.ts). No account
+ *  or device identifiers: the install id is the random per-install number the ratings already carry. */
+export function phoneDetails(): string {
+  const d = getDeviceInfo();
+  let lang = "";
+  try { lang = localStorage.getItem("gp_language") || navigator.language || ""; } catch { /* no storage */ }
+  return "— Phone details —\n" +
+    `Device: ${d.manufacturer} ${d.model}\n` +
+    `OS: ${d.os}\n` +
+    `App: ${d.appVersion} (code ${d.appCode})\n` +
+    (lang ? `Language: ${lang}\n` : "") +
+    `Vibration: ${vibrationSummary(readVibrationStatus())}\n` +
+    `Install: ${getInstallId()}`;
+}
+
+/** The player's message with the phone details under it, kept inside the server's 5000-character limit. */
+export function withPhoneDetails(message: string): string {
+  const details = phoneDetails().slice(0, 900);
+  return `${message.slice(0, 5000 - details.length - 2)}\n\n${details}`;
 }
 
 interface QueuedRating {

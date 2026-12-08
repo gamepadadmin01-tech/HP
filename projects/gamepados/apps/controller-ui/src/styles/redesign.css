@@ -677,3 +677,10 @@
 .gp-shell .calm-fb-card .calm-lay-input { min-height: 56px; padding: 0 16px; font-size: 16px; letter-spacing: normal; }
 .gp-shell .calm-fb-card .calm-fb-text { min-height: 132px; padding: 14px 16px; }
 .gp-shell .calm-fb-card .calm-lay-primary { min-height: 48px; padding: 0 28px; font-size: 15px; }
+
+/* The vibration check in Settings → Feel (2026-12-08): shown only when the phone itself blocks vibration. A soft warm
+   box, the reason in plain words, and an outline pill to the phone's page that fixes it. */
+.gp-shell .calm-vibe-check { margin: 4px 0 10px; padding: 14px 16px; border-radius: 14px; background: var(--calm-tint); }
+.gp-shell .calm-vibe-check p { margin: 0; font: 400 15px/1.45 var(--calm-body); color: var(--calm-ink); }
+.gp-shell .calm-vibe-check button { margin-top: 12px; min-height: 40px; padding: 0 18px; border: 1px solid var(--calm-accent); border-radius: 999px; background: transparent; color: var(--calm-accent); font: 500 14px var(--calm-body); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gp-shell .calm-vibe-check button:active { transform: scale(.97); }

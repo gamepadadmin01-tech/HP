@@ -479,5 +479,12 @@
  "The app hit a problem. Nothing you saved is lost.": "Uygulamada bir sorun oluştu. Kaydettiğin hiçbir şey kaybolmadı.",
  "It happened again. Signing out and back in often fixes it.": "Yine oldu. Çıkış yapıp tekrar giriş yapmak genellikle sorunu çözer.",
  "Reopen": "Yeniden aç",
- "Sign out and reopen": "Çıkış yap ve yeniden aç"
+ "Sign out and reopen": "Çıkış yap ve yeniden aç",
+ "Your phone has no vibration motor, so it can't vibrate.": "Telefonunda titreşim motoru yok, bu yüzden titreyemez.",
+ "Battery saver is on. Android stops app vibration while it is on.": "Pil tasarrufu açık. Android, açık olduğu sürece uygulama titreşimini durdurur.",
+ "Vibration is turned off in your phone's settings.": "Titreşim, telefonunun ayarlarında kapalı.",
+ "Your phone is on silent. Some phones stop app vibration then.": "Telefonun sessizde. Bazı telefonlar bu modda uygulama titreşimini durdurur.",
+ "Do Not Disturb is on. Some phones stop app vibration then.": "Rahatsız Etmeyin açık. Bazı telefonlar bu modda uygulama titreşimini durdurur.",
+ "Open battery settings": "Pil ayarlarını aç",
+ "Open sound settings": "Ses ayarlarını aç"
 }

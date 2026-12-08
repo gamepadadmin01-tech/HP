@@ -314,6 +314,47 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
             (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager).defaultVibrator
         else @Suppress("DEPRECATION") (getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator)
 
+    /** Why the phone may be silencing our vibration (owner, 2026-12-08, from a "Vibration not working" ticket).
+     *  Android never says whether a vibration actually played, so this reads the phone's own switches that mute app
+     *  vibration. Our buzzes carry no special label, so Android treats them as "general" vibration: battery saver
+     *  blocks those outright, and the phone's vibration / media-vibration switches turn them off. Silent mode and Do
+     *  Not Disturb block them on some brands. A setting this phone will not share is simply left out. */
+    internal fun vibrationStatus(): org.json.JSONObject {
+        val o = org.json.JSONObject()
+        try { o.put("hasVibrator", vib().hasVibrator()) } catch (_: Exception) {}
+        try { o.put("batterySaver", (getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isPowerSaveMode) } catch (_: Exception) {}
+        try {
+            o.put("ringer", when ((getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).ringerMode) {
+                android.media.AudioManager.RINGER_MODE_SILENT -> "silent"
+                android.media.AudioManager.RINGER_MODE_VIBRATE -> "vibrate"
+                else -> "normal"
+            })
+        } catch (_: Exception) {}
+        try {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            o.put("dnd", nm.currentInterruptionFilter > android.app.NotificationManager.INTERRUPTION_FILTER_ALL)
+        } catch (_: Exception) {}
+        val cr = contentResolver
+        fun sys(key: String): Int? = try { android.provider.Settings.System.getInt(cr, key) } catch (_: Exception) { null }
+        // "Use vibration & haptics" (Android 13+) and the media-vibration level: both silence general vibration.
+        sys("vibrate_on")?.let { o.put("vibrationSwitch", it != 0) }
+        sys("media_vibration_intensity")?.let { o.put("mediaVibration", it) }
+        sys(android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED)?.let { o.put("touchFeedback", it != 0) }
+        return o
+    }
+
+    /** Open the phone's own settings page that fixes what vibrationStatus found ("battery" or "sound"). */
+    internal fun openPhoneSettings(kind: String) {
+        val action = if (kind == "battery") android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS
+                     else android.provider.Settings.ACTION_SOUND_SETTINGS
+        runOnUiThread {
+            try { startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            catch (_: Exception) {
+                try { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+            }
+        }
+    }
+
     /** Play a button haptic as a plain vibration (owner, 2026-11-11: "device max minus 20 percent"). It used to be
      *  a TOUCH vibration, which Android scales down by the phone's touch-feedback setting (often set low), so the
      *  buttons felt far weaker than the 80% they were set to. */
@@ -1377,6 +1418,13 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                         "{\"hasVibrator\":false,\"amplitude\":false,\"primitives\":false}"
                     }
                 }
+
+                // The vibration check in Settings → Feel and the phone details in feedback (2026-12-08).
+                @android.webkit.JavascriptInterface
+                fun getVibrationStatusJson(): String = vibrationStatus().toString()
+
+                @android.webkit.JavascriptInterface
+                fun openPhoneSettings(kind: String) = this@MainActivity.openPhoneSettings(kind)
 
                 // Semantic haptic event → best available effect (intent, not raw ms).
                 // Body lives in MainActivity.playHapticEvent so the PHASE 3 native

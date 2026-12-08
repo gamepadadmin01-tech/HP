@@ -479,5 +479,12 @@
  "The app hit a problem. Nothing you saved is lost.": "У застосунку сталася помилка. Усе збережене на місці.",
  "It happened again. Signing out and back in often fixes it.": "Помилка повторилася. Зазвичай допомагає вийти з акаунта й увійти знову.",
  "Reopen": "Відкрити знову",
- "Sign out and reopen": "Вийти й відкрити знову"
+ "Sign out and reopen": "Вийти й відкрити знову",
+ "Your phone has no vibration motor, so it can't vibrate.": "У вашому телефоні немає вібромотора, тому він не може вібрувати.",
+ "Battery saver is on. Android stops app vibration while it is on.": "Увімкнено економію заряду. Поки вона ввімкнена, Android вимикає вібрацію застосунків.",
+ "Vibration is turned off in your phone's settings.": "Вібрацію вимкнено в налаштуваннях телефона.",
+ "Your phone is on silent. Some phones stop app vibration then.": "Телефон у беззвучному режимі. Деякі телефони в ньому вимикають вібрацію застосунків.",
+ "Do Not Disturb is on. Some phones stop app vibration then.": "Увімкнено режим «Не турбувати». Деякі телефони в ньому вимикають вібрацію застосунків.",
+ "Open battery settings": "Відкрити налаштування батареї",
+ "Open sound settings": "Відкрити налаштування звуку"
 }

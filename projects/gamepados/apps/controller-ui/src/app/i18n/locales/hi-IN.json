@@ -479,5 +479,12 @@
  "The app hit a problem. Nothing you saved is lost.": "ऐप में कोई समस्या आ गई। आपका सहेजा हुआ कुछ भी नहीं खोया है।",
  "It happened again. Signing out and back in often fixes it.": "यह फिर से हुआ। साइन आउट करके दोबारा साइन इन करने से अक्सर ठीक हो जाता है।",
  "Reopen": "फिर से खोलें",
- "Sign out and reopen": "साइन आउट करें और फिर से खोलें"
+ "Sign out and reopen": "साइन आउट करें और फिर से खोलें",
+ "Your phone has no vibration motor, so it can't vibrate.": "आपके फ़ोन में वाइब्रेशन मोटर नहीं है, इसलिए यह वाइब्रेट नहीं कर सकता।",
+ "Battery saver is on. Android stops app vibration while it is on.": "बैटरी सेवर चालू है। इसके चालू रहने पर Android ऐप्स का वाइब्रेशन रोक देता है।",
+ "Vibration is turned off in your phone's settings.": "आपके फ़ोन की सेटिंग्स में वाइब्रेशन बंद है।",
+ "Your phone is on silent. Some phones stop app vibration then.": "आपका फ़ोन साइलेंट पर है। कुछ फ़ोन तब ऐप्स का वाइब्रेशन रोक देते हैं।",
+ "Do Not Disturb is on. Some phones stop app vibration then.": "डू नॉट डिस्टर्ब चालू है। कुछ फ़ोन तब ऐप्स का वाइब्रेशन रोक देते हैं।",
+ "Open battery settings": "बैटरी सेटिंग्स खोलें",
+ "Open sound settings": "साउंड सेटिंग्स खोलें"
 }

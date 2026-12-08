@@ -451,5 +451,12 @@
  "The app hit a problem. Nothing you saved is lost.",
  "It happened again. Signing out and back in often fixes it.",
  "Reopen",
- "Sign out and reopen"
+ "Sign out and reopen",
+ "Your phone has no vibration motor, so it can't vibrate.",
+ "Battery saver is on. Android stops app vibration while it is on.",
+ "Vibration is turned off in your phone's settings.",
+ "Your phone is on silent. Some phones stop app vibration then.",
+ "Do Not Disturb is on. Some phones stop app vibration then.",
+ "Open battery settings",
+ "Open sound settings"
 ]

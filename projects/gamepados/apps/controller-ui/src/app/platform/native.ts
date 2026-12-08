@@ -66,6 +66,10 @@ export interface AndroidBridge {
   /** App vibration strength, 1..10 (2.1.2). Older apps do not have it. */
   setHapticStrength?(level: number): void;
   playHapticWaveform(timingsCsv: string, ampsCsv: string): void;
+  /** What on the phone may be silencing vibration (2026-12-08). Older apps do not have it. */
+  getVibrationStatusJson?(): string;
+  /** Open the phone's battery-saver ("battery") or sound ("sound") settings (2026-12-08). */
+  openPhoneSettings?(kind: string): void;
 
   // Billing. Only the website and Uptodown builds ship it (Razorpay); every
   // other build lacks it, so the UI must feature-detect rather than assume.

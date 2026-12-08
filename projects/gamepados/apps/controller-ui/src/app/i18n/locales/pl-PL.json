@@ -479,5 +479,12 @@
  "The app hit a problem. Nothing you saved is lost.": "W aplikacji wystąpił problem. Nic, co zapisano, nie zostało utracone.",
  "It happened again. Signing out and back in often fixes it.": "Znowu to samo. Wylogowanie i ponowne zalogowanie zwykle pomaga.",
  "Reopen": "Otwórz ponownie",
- "Sign out and reopen": "Wyloguj i otwórz ponownie"
+ "Sign out and reopen": "Wyloguj i otwórz ponownie",
+ "Your phone has no vibration motor, so it can't vibrate.": "Twój telefon nie ma silniczka wibracji, więc nie może wibrować.",
+ "Battery saver is on. Android stops app vibration while it is on.": "Oszczędzanie baterii jest włączone. Android wstrzymuje wtedy wibracje aplikacji.",
+ "Vibration is turned off in your phone's settings.": "Wibracje są wyłączone w ustawieniach telefonu.",
+ "Your phone is on silent. Some phones stop app vibration then.": "Telefon jest wyciszony. Niektóre telefony wstrzymują wtedy wibracje aplikacji.",
+ "Do Not Disturb is on. Some phones stop app vibration then.": "Tryb Nie przeszkadzać jest włączony. Niektóre telefony wstrzymują wtedy wibracje aplikacji.",
+ "Open battery settings": "Otwórz ustawienia baterii",
+ "Open sound settings": "Otwórz ustawienia dźwięku"
 }

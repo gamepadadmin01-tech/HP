@@ -479,5 +479,12 @@
  "The app hit a problem. Nothing you saved is lost.": "แอปพบปัญหา สิ่งที่คุณบันทึกไว้ไม่ได้หายไป",
  "It happened again. Signing out and back in often fixes it.": "เกิดขึ้นอีกครั้ง การออกจากระบบแล้วลงชื่อเข้าใช้ใหม่มักช่วยแก้ได้",
  "Reopen": "เปิดอีกครั้ง",
- "Sign out and reopen": "ออกจากระบบแล้วเปิดอีกครั้ง"
+ "Sign out and reopen": "ออกจากระบบแล้วเปิดอีกครั้ง",
+ "Your phone has no vibration motor, so it can't vibrate.": "โทรศัพท์ของคุณไม่มีมอเตอร์สั่น จึงสั่นไม่ได้",
+ "Battery saver is on. Android stops app vibration while it is on.": "โหมดประหยัดแบตเตอรี่เปิดอยู่ Android จะหยุดการสั่นของแอปขณะที่เปิดอยู่",
+ "Vibration is turned off in your phone's settings.": "การสั่นถูกปิดไว้ในการตั้งค่าโทรศัพท์ของคุณ",
+ "Your phone is on silent. Some phones stop app vibration then.": "โทรศัพท์ของคุณอยู่ในโหมดเงียบ โทรศัพท์บางรุ่นจะหยุดการสั่นของแอปในโหมดนี้",
+ "Do Not Disturb is on. Some phones stop app vibration then.": "โหมดห้ามรบกวนเปิดอยู่ โทรศัพท์บางรุ่นจะหยุดการสั่นของแอปในโหมดนี้",
+ "Open battery settings": "เปิดการตั้งค่าแบตเตอรี่",
+ "Open sound settings": "เปิดการตั้งค่าเสียง"
 }

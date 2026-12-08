@@ -479,5 +479,12 @@
  "The app hit a problem. Nothing you saved is lost.": "Ứng dụng gặp sự cố. Mọi thứ bạn đã lưu vẫn còn nguyên.",
  "It happened again. Signing out and back in often fixes it.": "Lại xảy ra nữa. Đăng xuất rồi đăng nhập lại thường sẽ khắc phục được.",
  "Reopen": "Mở lại",
- "Sign out and reopen": "Đăng xuất và mở lại"
+ "Sign out and reopen": "Đăng xuất và mở lại",
+ "Your phone has no vibration motor, so it can't vibrate.": "Điện thoại của bạn không có mô-tơ rung nên không thể rung.",
+ "Battery saver is on. Android stops app vibration while it is on.": "Trình tiết kiệm pin đang bật. Android sẽ dừng rung của ứng dụng khi chế độ này bật.",
+ "Vibration is turned off in your phone's settings.": "Rung đang bị tắt trong cài đặt điện thoại của bạn.",
+ "Your phone is on silent. Some phones stop app vibration then.": "Điện thoại đang ở chế độ im lặng. Một số điện thoại sẽ dừng rung của ứng dụng khi đó.",
+ "Do Not Disturb is on. Some phones stop app vibration then.": "Không làm phiền đang bật. Một số điện thoại sẽ dừng rung của ứng dụng khi đó.",
+ "Open battery settings": "Mở cài đặt pin",
+ "Open sound settings": "Mở cài đặt âm thanh"
 }
