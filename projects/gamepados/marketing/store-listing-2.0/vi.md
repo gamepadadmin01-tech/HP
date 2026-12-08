@@ -8,14 +8,14 @@ Gamepad: Tay cầm chơi game PC
 
 ## Short description (80 max)
 
-Biến điện thoại thành tay cầm chơi game PC độ trễ thấp. Qua Wi-Fi hoặc USB.
+Tay cầm PC độ trễ thấp: Wi-Fi hoặc USB, lái bằng con quay, trình chỉnh bố cục.
 
 ## Full description (4000 max)
 
 Biến điện thoại thành tay cầm chơi game PC. GamepadOS biến điện thoại Android của bạn thành tay cầm chơi game độ trễ thấp cho máy tính Windows, qua Wi-Fi hoặc cáp USB. Không cần đầu thu, không cần phần cứng thêm: máy tính nhận nó là một tay cầm tiêu chuẩn, nên các game hỗ trợ tay cầm chơi được ngay.
 
 ★ CÁCH HOẠT ĐỘNG
-1. Cài Gamepad Server miễn phí trên máy tính Windows 10 hoặc 11 từ gamepad.space.
+1. Cài OSapp Server miễn phí trên máy tính Windows 10 hoặc 11 từ gamepad.space.
 2. Mở GamepadOS trên điện thoại và quét mã QR, hoặc kết nối bằng cáp USB.
 3. Chơi thôi. Điện thoại của bạn giờ là tay cầm PC không dây hoặc có dây.
 
@@ -40,6 +40,12 @@ Biến điện thoại thành tay cầm chơi game PC. GamepadOS biến điện 
 ★ CHƠI CÙNG NHAU
 Kết nối tối đa bốn điện thoại với một máy tính. Mỗi điện thoại là một tay cầm riêng, Người chơi 1 đến 4, cho game nhiều người chơi tại chỗ và co-op.
 
+★ 20 NGÔN NGỮ
+Toàn bộ ứng dụng có 20 ngôn ngữ và mặc định theo ngôn ngữ điện thoại của bạn. Bạn có thể đổi bất cứ lúc nào trong Cài đặt → Ngôn ngữ.
+
+★ TRỞ THÀNH NGƯỜI THỬ NGHIỆM
+Muốn dùng thử ứng dụng beta của Anekbit Labs với tính năng Premium? Hãy chạm "Tham gia làm người thử nghiệm" trong ứng dụng. Người thử nghiệm do chúng tôi thêm vào sẽ được chơi GamepadOS không giới hạn 3 ngày và dùng CamOS Premium miễn phí đến 31 tháng 12. Số suất có hạn.
+
 ★ MIỄN PHÍ ĐỂ BẮT ĐẦU
 GamepadOS tải về miễn phí, và mỗi người chơi được thời gian chơi miễn phí ngay từ đầu, không cần tài khoản. Xem một quảng cáo ngắn để có thêm thời gian bất cứ lúc nào, hoặc mua "Trọn đời" để chơi không giới hạn, thanh toán một lần qua Google Play. Quảng cáo chỉ xuất hiện khi bạn chạm để xem.
 
@@ -47,7 +53,7 @@ GamepadOS tải về miễn phí, và mỗi người chơi được thời gian 
 Thao tác của bạn đi thẳng từ điện thoại đến máy tính qua mạng hoặc cáp của chính bạn. Không bao giờ đi qua máy chủ của chúng tôi.
 
 ★ TƯƠNG THÍCH VỚI
-• Máy tính Windows 10 và Windows 11 có Gamepad Server miễn phí.
+• Máy tính Windows 10 và Windows 11 có OSapp Server miễn phí.
 • Trình giả lập và mọi game PC hỗ trợ tay cầm.
 • Game đua xe, hành động, thể thao, đối kháng và đi cảnh.
 

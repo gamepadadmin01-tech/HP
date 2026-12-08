@@ -31,14 +31,14 @@ Shorter version (173 characters), if you want a smaller card:
 ```
 <en-US>
 • Join our testers: try beta apps from Anekbit Labs with Premium features. Testers we add get 3 days of unlimited GamepadOS playtime and free CamOS Premium until 31 December.
-• Rate and Feedback buttons are now on the Play page.
+• Rate and Feedback buttons are now on the Play tab.
 • Neater Settings.
 • Settings now tells you why vibration may not work on your phone (battery saver, silent mode) and opens the right page.
 • If a screen ever fails, you see Reopen instead of a blank page.
 </en-US>
 ```
 
-(434 characters. Other languages can be added the same way as for 2.1.2.)
+(433 characters.) All 20 languages are in `projects/gamepados/marketing/store-listing-2.0/release-notes-2.1.3.txt` (use that file; it also has an `<en-IN>` copy because your default listing language is en-IN).
 
 ## 3. The order that avoids confusing people
 

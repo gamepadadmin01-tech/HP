@@ -1,0 +1,53 @@
+{
+  "lang": "tr-TR",
+  "shots": [
+    {
+      "file": "controller",
+      "shape": "landscape",
+      "title": "Telefonun artık bir {PC kumandası}",
+      "sub": "Elindeki telefonla PC oyunları oyna."
+    },
+    {
+      "file": "home",
+      "shape": "portrait",
+      "title": "Hazır {düzenler}",
+      "sub": "Bir düzene dokun ve oyna. Standart ve Yarış hazır."
+    },
+    {
+      "file": "connect",
+      "shape": "portrait",
+      "title": "{Wi-Fi} veya {USB}",
+      "sub": "PC'deki kodu tara. Düşük gecikme, alıcı yok."
+    },
+    {
+      "file": "racing",
+      "shape": "landscape",
+      "title": "Eğerek {direksiyon} çevir",
+      "sub": "Yarış oyunları için jiroskop direksiyon."
+    },
+    {
+      "file": "editor",
+      "shape": "landscape",
+      "title": "Kendi {düzenini} oluştur",
+      "sub": "Düğmeleri, çubukları ve dokunmatik paneli taşı, boyutlandır, ekle."
+    },
+    {
+      "file": "settings",
+      "shape": "portrait",
+      "title": "Her {çubuğu} ayarla",
+      "sub": "Direksiyon, sağ çubuk hassasiyeti ve titreşim, senin tarzında."
+    },
+    {
+      "file": "why",
+      "shape": "portrait",
+      "title": "PC {yanıt vermediğinde} yardım",
+      "sub": "“Neden?” olası nedenleri sırayla gösterir."
+    },
+    {
+      "file": "plans",
+      "shape": "portrait",
+      "title": "{Ücretsiz} başla",
+      "sub": "Ücretsiz oyun süresi; reklamlar yalnızca sen izlemeyi seçince."
+    }
+  ]
+}

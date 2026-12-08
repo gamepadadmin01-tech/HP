@@ -16,7 +16,7 @@ Turn your Android phone into a low-latency PC game controller
 ```
 GamepadOS turns your Android phone into a fully featured game controller for your Windows PC — no extra hardware required.
 
-Install the free GamepadOS PC server from https://gamepad.space, then connect your phone over Wi-Fi or USB. Your phone instantly becomes a responsive gamepad with on-screen sticks, buttons, triggers and a D-pad, with wired latency as low as 2.5 ms for a near-native feel.
+Install the free OSapp Server (the PC program) from https://gamepad.space, then connect your phone over Wi-Fi or USB. Your phone instantly becomes a responsive gamepad with on-screen sticks, buttons, triggers and a D-pad, with wired latency as low as 2.5 ms for a near-native feel.
 
 Key features:
 🎮 On-screen dual sticks, buttons, triggers and D-pad
@@ -28,7 +28,7 @@ Key features:
 🔒 Encrypted connection between phone and PC
 🆓 Completely free, no account and no ads
 
-Note: GamepadOS is a PC companion app. It pairs with the free GamepadOS desktop server (download at gamepad.space) — once the server is running on your PC, the app connects to it and works as your controller.
+Note: GamepadOS is a PC companion app. It pairs with the free OSapp Server (download at gamepad.space) — once the server is running on your PC, the app connects to it and works as your controller.
 ```
 
 > The "Note" paragraph is deliberate: reviewers test on a bare device with no PC

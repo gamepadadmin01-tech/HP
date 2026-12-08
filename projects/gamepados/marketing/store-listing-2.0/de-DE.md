@@ -8,14 +8,14 @@ Gamepad: PC-Controller
 
 ## Short description (80 max)
 
-Mach dein Handy zum PC-Gamepad mit geringer Latenz. Per WLAN oder USB.
+PC-Gamepad mit geringer Latenz: WLAN oder USB, Gyro-Lenkung und Layout-Editor.
 
 ## Full description (4000 max)
 
 Mach dein Handy zum PC-Gamepad. GamepadOS verwandelt dein Android-Handy in einen Game-Controller mit geringer Latenz für deinen Windows-PC – per WLAN oder USB-Kabel. Kein Dongle, keine extra Hardware: Dein PC erkennt einen Standard-Controller, also laufen Spiele mit Gamepad-Unterstützung sofort.
 
 ★ SO FUNKTIONIERT ES
-1. Installiere den kostenlosen Gamepad Server von gamepad.space auf deinem PC mit Windows 10 oder 11.
+1. Installiere den kostenlosen OSapp Server von gamepad.space auf deinem PC mit Windows 10 oder 11.
 2. Öffne GamepadOS auf dem Handy und scanne den QR-Code oder verbinde es per USB-Kabel.
 3. Spielen. Dein Handy ist jetzt ein kabelloses oder kabelgebundenes PC-Gamepad.
 
@@ -40,6 +40,12 @@ Mach dein Handy zum PC-Gamepad. GamepadOS verwandelt dein Android-Handy in einen
 ★ GEMEINSAM SPIELEN
 Verbinde bis zu vier Handys mit einem PC. Jedes Handy ist ein eigenes Gamepad, Spieler 1 bis 4, für lokalen Multiplayer und Koop auf der Couch.
 
+★ 20 SPRACHEN
+Die ganze App gibt es in 20 Sprachen, standardmäßig passend zur Sprache deines Handys. Ändere sie jederzeit unter Einstellungen → Sprache.
+
+★ WERDE TESTER
+Du möchtest Beta-Apps von Anekbit Labs mit Premium-Funktionen ausprobieren? Tippe in der App auf „Als Tester beitreten“. Tester, die wir aufnehmen, erhalten 3 Tage unbegrenzte Spielzeit in GamepadOS und CamOS Premium kostenlos bis zum 31. Dezember. Die Plätze sind begrenzt.
+
 ★ KOSTENLOS STARTEN
 GamepadOS ist kostenlos, und jeder Spieler startet mit kostenloser Spielzeit, ganz ohne Konto. Sieh dir jederzeit eine kurze Werbung an, um mehr Zeit zu bekommen, oder hol dir „Lifetime“ für unbegrenztes Spielen, einmal bezahlt über Google Play. Werbung erscheint nur, wenn du tippst, um sie anzusehen.
 
@@ -47,7 +53,7 @@ GamepadOS ist kostenlos, und jeder Spieler startet mit kostenloser Spielzeit, ga
 Deine Eingaben gehen direkt vom Handy zum PC, über dein eigenes Netzwerk oder Kabel. Sie laufen nie über unsere Server.
 
 ★ FUNKTIONIERT MIT
-• PCs mit Windows 10 und Windows 11 und dem kostenlosen Gamepad Server.
+• PCs mit Windows 10 und Windows 11 und dem kostenlosen OSapp Server.
 • Emulatoren und jedem PC-Spiel, das einen Game-Controller unterstützt.
 • Renn-, Action-, Sport-, Kampf- und Jump-’n’-Run-Spielen.
 

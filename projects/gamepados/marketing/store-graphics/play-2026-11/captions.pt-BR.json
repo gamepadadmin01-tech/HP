@@ -1,0 +1,53 @@
+{
+  "lang": "pt-BR",
+  "shots": [
+    {
+      "file": "controller",
+      "shape": "landscape",
+      "title": "Seu celular agora é um {controle de PC}",
+      "sub": "Jogue no PC com o celular que já está na sua mão."
+    },
+    {
+      "file": "home",
+      "shape": "portrait",
+      "title": "{Layouts} prontos",
+      "sub": "Toque em um layout e jogue. Padrão e Corrida já incluídos."
+    },
+    {
+      "file": "connect",
+      "shape": "portrait",
+      "title": "{Wi-Fi} ou {USB}",
+      "sub": "Escaneie o código no PC. Baixa latência, sem dongle."
+    },
+    {
+      "file": "racing",
+      "shape": "landscape",
+      "title": "Incline para {pilotar}",
+      "sub": "Direção por giroscópio para jogos de corrida."
+    },
+    {
+      "file": "editor",
+      "shape": "landscape",
+      "title": "Monte seu próprio {layout}",
+      "sub": "Mova, redimensione e adicione botões, analógicos e um touchpad."
+    },
+    {
+      "file": "settings",
+      "shape": "portrait",
+      "title": "Ajuste cada {analógico}",
+      "sub": "Direção, sensibilidade do analógico direito e vibração, do seu jeito."
+    },
+    {
+      "file": "why",
+      "shape": "portrait",
+      "title": "Ajuda quando o PC {não responde}",
+      "sub": "“Ver por quê?” mostra as causas prováveis, em ordem."
+    },
+    {
+      "file": "plans",
+      "shape": "portrait",
+      "title": "{Grátis} para começar",
+      "sub": "Tempo de jogo grátis, e anúncios só quando você escolhe assistir."
+    }
+  ]
+}

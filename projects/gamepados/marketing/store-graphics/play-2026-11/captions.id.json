@@ -1,0 +1,53 @@
+{
+  "lang": "id",
+  "shots": [
+    {
+      "file": "controller",
+      "shape": "landscape",
+      "title": "HP kamu kini jadi {gamepad PC}",
+      "sub": "Main game PC dengan HP yang sudah ada di tanganmu."
+    },
+    {
+      "file": "home",
+      "shape": "portrait",
+      "title": "{Tata letak} siap pakai",
+      "sub": "Ketuk tata letak lalu main. Standar dan Balap sudah tersedia."
+    },
+    {
+      "file": "connect",
+      "shape": "portrait",
+      "title": "{Wi-Fi} atau {USB}",
+      "sub": "Pindai kode di PC kamu. Latensi rendah, tanpa dongle."
+    },
+    {
+      "file": "racing",
+      "shape": "landscape",
+      "title": "Miringkan untuk {menyetir}",
+      "sub": "Setir giroskop untuk game balap."
+    },
+    {
+      "file": "editor",
+      "shape": "landscape",
+      "title": "Buat {tata letak} sendiri",
+      "sub": "Geser, ubah ukuran, dan tambah tombol, stik, serta touchpad."
+    },
+    {
+      "file": "settings",
+      "shape": "portrait",
+      "title": "Atur setiap {stik}",
+      "sub": "Setir, sensitivitas stik kanan, dan getaran sesuai seleramu."
+    },
+    {
+      "file": "why",
+      "shape": "portrait",
+      "title": "Bantuan saat PC {tidak merespons}",
+      "sub": "“Kenapa?” menunjukkan kemungkinan penyebab, berurutan."
+    },
+    {
+      "file": "plans",
+      "shape": "portrait",
+      "title": "{Gratis} untuk mulai",
+      "sub": "Waktu main gratis, dan iklan hanya saat kamu memilih menontonnya."
+    }
+  ]
+}

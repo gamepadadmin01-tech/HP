@@ -8,14 +8,14 @@ Gamepad: Kontroler PC dari HP
 
 ## Short description (80 max)
 
-Ubah HP kamu jadi gamepad PC dengan latensi rendah. Lewat Wi-Fi atau USB.
+Gamepad PC latensi rendah. Wi-Fi atau USB, setir giroskop, editor tata letak.
 
 ## Full description (4000 max)
 
 Ubah HP kamu jadi gamepad PC. GamepadOS membuat HP Android kamu menjadi kontroler game berlatensi rendah untuk PC Windows, lewat Wi-Fi atau kabel USB. Tanpa dongle, tanpa perangkat tambahan: PC mengenalinya sebagai kontroler game standar, jadi game yang mendukung gamepad langsung bisa dimainkan.
 
 ★ CARA KERJA
-1. Pasang Gamepad Server gratis di PC Windows 10 atau 11 kamu dari gamepad.space.
+1. Pasang OSapp Server gratis di PC Windows 10 atau 11 kamu dari gamepad.space.
 2. Buka GamepadOS di HP, lalu pindai kode QR, atau sambungkan dengan kabel USB.
 3. Main. HP kamu sekarang jadi gamepad PC, nirkabel atau pakai kabel.
 
@@ -40,6 +40,12 @@ Ubah HP kamu jadi gamepad PC. GamepadOS membuat HP Android kamu menjadi kontrole
 ★ MAIN BARENG
 Sambungkan sampai empat HP ke satu PC. Setiap HP jadi gamepad sendiri, Pemain 1 sampai 4, untuk game multiplayer lokal dan co-op.
 
+★ 20 BAHASA
+Seluruh aplikasi tersedia dalam 20 bahasa dan otomatis mengikuti bahasa HP kamu. Ubah kapan saja di Pengaturan → Bahasa.
+
+★ JADILAH PENGUJI
+Mau mencoba aplikasi beta dari Anekbit Labs dengan fitur Premium? Ketuk "Gabung sebagai penguji" di aplikasi. Penguji yang kami tambahkan mendapat 3 hari main GamepadOS tanpa batas dan CamOS Premium gratis sampai 31 Desember. Kuota terbatas.
+
 ★ GRATIS UNTUK MULAI
 GamepadOS gratis diunduh, dan setiap pemain langsung dapat waktu main gratis, tanpa perlu akun. Tonton iklan singkat untuk tambahan waktu kapan saja, atau beli Selamanya untuk main tanpa batas, cukup bayar sekali lewat Google Play. Iklan hanya muncul saat kamu mengetuk untuk menontonnya.
 
@@ -47,7 +53,7 @@ GamepadOS gratis diunduh, dan setiap pemain langsung dapat waktu main gratis, ta
 Input kontroler kamu langsung dikirim dari HP ke PC lewat jaringan atau kabel milikmu sendiri. Tidak pernah melewati server kami.
 
 ★ BISA DIPAKAI UNTUK
-• PC Windows 10 dan Windows 11 dengan Gamepad Server gratis.
+• PC Windows 10 dan Windows 11 dengan OSapp Server gratis.
 • Emulator dan semua game PC yang mendukung kontroler.
 • Game balap, aksi, olahraga, fighting, dan platformer.
 

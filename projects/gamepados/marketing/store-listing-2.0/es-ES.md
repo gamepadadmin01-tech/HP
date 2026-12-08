@@ -8,14 +8,14 @@ Gamepad: Mando para PC
 
 ## Short description (80 max)
 
-Convierte tu móvil en un mando para PC de baja latencia. Wi-Fi o USB.
+Mando para PC de baja latencia: Wi-Fi o USB, giroscopio y editor de diseños.
 
 ## Full description (4000 max)
 
 Convierte tu móvil en un mando para PC. GamepadOS hace de tu móvil Android un mando de baja latencia para tu PC con Windows, por Wi-Fi o con un cable USB. Sin receptor y sin hardware extra: tu PC lo reconoce como un mando estándar, así que los juegos compatibles con mando funcionan al momento.
 
 ★ CÓMO FUNCIONA
-1. Instala el Gamepad Server gratuito en tu PC con Windows 10 u 11 desde gamepad.space.
+1. Instala el OSapp Server gratuito en tu PC con Windows 10 u 11 desde gamepad.space.
 2. Abre GamepadOS en tu móvil y escanea el código QR, o conéctalo con un cable USB.
 3. A jugar. Tu móvil ya es un mando para PC, inalámbrico o con cable.
 
@@ -40,6 +40,12 @@ Convierte tu móvil en un mando para PC. GamepadOS hace de tu móvil Android un 
 ★ JUEGA EN COMPAÑÍA
 Conecta hasta cuatro móviles a un PC. Cada móvil es un mando independiente, del Jugador 1 al 4, para multijugador local y cooperativo en el sofá.
 
+★ 20 IDIOMAS
+Toda la app está disponible en 20 idiomas y sigue por defecto el idioma de tu móvil. Cámbialo cuando quieras en Ajustes → Idioma.
+
+★ HAZTE TESTER
+¿Quieres probar apps beta de Anekbit Labs con funciones Premium? Toca «Unirme como tester» en la app. Los testers que añadimos reciben 3 días de juego ilimitado en GamepadOS y CamOS Premium gratis hasta el 31 de diciembre. Las plazas son limitadas.
+
 ★ GRATIS PARA EMPEZAR
 GamepadOS se descarga gratis, y cada jugador empieza con tiempo de juego gratuito, sin necesidad de cuenta. Mira un anuncio corto para conseguir más tiempo cuando quieras, o consigue "Vitalicio" para jugar sin límite, con un único pago en Google Play. Los anuncios solo aparecen cuando tocas para verlos.
 
@@ -47,7 +53,7 @@ GamepadOS se descarga gratis, y cada jugador empieza con tiempo de juego gratuit
 Lo que haces con el mando va directo de tu móvil a tu PC, por tu propia red o cable. Nunca pasa por nuestros servidores.
 
 ★ FUNCIONA CON
-• PCs con Windows 10 y Windows 11 con el Gamepad Server gratuito.
+• PCs con Windows 10 y Windows 11 con el OSapp Server gratuito.
 • Emuladores y cualquier juego de PC compatible con mando.
 • Juegos de carreras, acción, deportes, lucha y plataformas.
 

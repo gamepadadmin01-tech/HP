@@ -1,0 +1,147 @@
+<en-US>
+• Join our testers: try beta apps from Anekbit Labs with Premium features. Testers we add get 3 days of unlimited GamepadOS playtime and free CamOS Premium until 31 December.
+• Rate and Feedback buttons are now on the Play tab.
+• Neater Settings.
+• Settings now tells you why vibration may not work on your phone (battery saver, silent mode) and opens the right page.
+• If a screen ever fails, you see Reopen instead of a blank page.
+</en-US>
+<en-IN>
+• Join our testers: try beta apps from Anekbit Labs with Premium features. Testers we add get 3 days of unlimited GamepadOS playtime and free CamOS Premium until 31 December.
+• Rate and Feedback buttons are now on the Play tab.
+• Neater Settings.
+• Settings now tells you why vibration may not work on your phone (battery saver, silent mode) and opens the right page.
+• If a screen ever fails, you see Reopen instead of a blank page.
+</en-IN>
+<zh-CN>
+• 加入测试员：体验 Anekbit Labs 带高级功能的测试版应用。我们添加的测试员可获得 3 天 GamepadOS 无限游玩时间，以及 CamOS 高级版免费使用至 12 月 31 日。
+• “Play”页面新增“评分”和“反馈”按钮。
+• 设置更整洁。
+• 设置现在会告诉你手机为何可能无法振动（省电模式、静音模式），并打开对应页面。
+• 如果某个界面出错，你会看到“重新打开”，而不是空白页。
+</zh-CN>
+<zh-TW>
+• 加入測試員：體驗 Anekbit Labs 具備進階功能的測試版應用程式。我們加入的測試員可獲得 3 天 GamepadOS 無限遊玩時間，以及 CamOS 進階版免費使用至 12 月 31 日。
+• 「Play」頁面新增「評分」和「意見回饋」按鈕。
+• 設定更整潔。
+• 設定現在會告訴你手機為何可能無法震動（省電模式、靜音模式），並開啟對應頁面。
+• 如果某個畫面出錯，你會看到「重新開啟」，而不是空白頁。
+</zh-TW>
+<ja-JP>
+• テスターに参加：Anekbit Labs のプレミアム機能つきベータ版アプリを試せます。追加されたテスターは GamepadOS を 3 日間無制限で遊べて、CamOS プレミアムが 12 月 31 日まで無料になります。
+• 「Play」画面に「評価」と「フィードバック」のボタンを追加しました。
+• 設定がすっきりしました。
+• スマホで振動が働かない理由（バッテリー節約、サイレントモード）を設定でお知らせし、該当の画面を開きます。
+• 画面でエラーが起きても、白紙ではなく「開き直す」が表示されます。
+</ja-JP>
+<ko-KR>
+• 테스터 참여: Anekbit Labs의 프리미엄 기능이 포함된 베타 앱을 체험하세요. 저희가 추가한 테스터는 GamepadOS를 3일간 무제한으로 즐기고 CamOS 프리미엄을 12월 31일까지 무료로 쓸 수 있습니다.
+• 'Play' 화면에 평가 및 의견 보내기 버튼이 생겼습니다.
+• 설정이 더 깔끔해졌습니다.
+• 휴대폰에서 진동이 되지 않는 이유(배터리 절약, 무음 모드)를 설정에서 알려 주고 해당 화면을 열어 줍니다.
+• 화면에 오류가 생겨도 빈 화면 대신 다시 열기가 표시됩니다.
+</ko-KR>
+<hi-IN>
+• हमारे टेस्टर बनें: Anekbit Labs के प्रीमियम फ़ीचर वाले बीटा ऐप आज़माएँ। हमारे जोड़े गए टेस्टर को GamepadOS का 3 दिन असीमित प्लेटाइम और 31 दिसंबर तक CamOS प्रीमियम मुफ़्त मिलता है।
+• "Play" पेज पर अब रेट करें और फ़ीडबैक के बटन हैं।
+• सेटिंग्स अब ज़्यादा साफ़-सुथरी हैं।
+• सेटिंग्स अब बताती हैं कि आपके फ़ोन में वाइब्रेशन क्यों काम नहीं कर रहा होगा (बैटरी सेवर, साइलेंट मोड) और सही पेज खोल देती हैं।
+• अगर कोई स्क्रीन कभी फ़ेल हो, तो खाली पेज की जगह "फिर से खोलें" दिखेगा।
+</hi-IN>
+<id>
+• Gabung jadi penguji: jika kami tambahkan, 3 hari main GamepadOS tanpa batas dan CamOS Premium gratis sampai 31 Desember.
+• Tombol Beri nilai dan Kirim masukan kini ada di halaman "Play".
+• Pengaturan lebih rapi.
+• Pengaturan kini menjelaskan mengapa getaran mungkin tidak bekerja di HP kamu (penghemat baterai, mode senyap) dan membuka halaman yang tepat.
+• Jika sebuah layar gagal, kamu melihat Buka lagi, bukan halaman kosong.
+</id>
+<es-ES>
+• Únete a nuestros testers: si te añadimos, 3 días de juego ilimitado en GamepadOS y CamOS Premium gratis hasta el 31 de diciembre.
+• Los botones Valorar y Enviar comentarios ya están en la pestaña "Play".
+• Ajustes más ordenados.
+• Ajustes ahora te explica por qué la vibración puede no funcionar en tu móvil (ahorro de batería, modo silencio) y abre la página correcta.
+• Si una pantalla falla, verás Volver a abrir en lugar de una página en blanco.
+</es-ES>
+<es-419>
+• Únete a nuestros testers: si te agregamos, 3 días de juego ilimitado en GamepadOS y CamOS Premium gratis hasta el 31 de diciembre.
+• Los botones Calificar y Enviar comentarios ya están en la pestaña "Play".
+• Configuración más ordenada.
+• Configuración ahora te explica por qué la vibración puede no funcionar en tu celular (ahorro de batería, modo silencio) y abre la página correcta.
+• Si una pantalla falla, verás Volver a abrir en lugar de una página en blanco.
+</es-419>
+<pt-BR>
+• Entre para os testers: se adicionarmos você, 3 dias de jogo ilimitado no GamepadOS e CamOS Premium grátis até 31 de dezembro.
+• Os botões Avaliar e Enviar feedback agora estão na aba "Play".
+• Configurações mais organizadas.
+• As Configurações agora explicam por que a vibração pode não funcionar no seu celular (economia de bateria, modo silencioso) e abrem a página certa.
+• Se uma tela falhar, você vê Abrir de novo em vez de uma página em branco.
+</pt-BR>
+<pt-PT>
+• Junte-se aos nossos testers: se o adicionarmos, 3 dias de jogo ilimitado no GamepadOS e CamOS Premium grátis até 31 de dezembro.
+• Os botões Avaliar e Enviar feedback estão agora no separador "Play".
+• Definições mais organizadas.
+• As Definições explicam agora porque é que a vibração pode não funcionar no telemóvel (poupança de bateria, modo silencioso) e abrem a página certa.
+• Se um ecrã falhar, vê Abrir novamente em vez de uma página em branco.
+</pt-PT>
+<fr-FR>
+• Rejoignez nos testeurs : si nous vous ajoutons, 3 jours de jeu illimité sur GamepadOS et CamOS Premium gratuit jusqu'au 31 décembre.
+• Les boutons Noter et Envoyer un avis sont maintenant sur l'onglet "Play".
+• Réglages plus clairs.
+• Les Réglages expliquent maintenant pourquoi la vibration peut ne pas fonctionner sur votre téléphone (économie d'énergie, mode silencieux) et ouvrent la bonne page.
+• Si un écran plante, vous voyez Rouvrir au lieu d'une page blanche.
+</fr-FR>
+<de-DE>
+• Werde Tester: Wenn wir dich aufnehmen, bekommst du 3 Tage unbegrenzte Spielzeit in GamepadOS und CamOS Premium kostenlos bis 31. Dezember.
+• Die Schaltflächen Bewerten und Feedback senden sind jetzt im Tab „Play“.
+• Übersichtlichere Einstellungen.
+• Die Einstellungen erklären jetzt, warum die Vibration auf deinem Handy womöglich nicht funktioniert (Energiesparmodus, Stummschaltung), und öffnen die passende Seite.
+• Wenn ein Bildschirm ausfällt, siehst du Neu öffnen statt einer leeren Seite.
+</de-DE>
+<it-IT>
+• Unisciti ai nostri tester: se ti aggiungiamo, 3 giorni di gioco illimitato su GamepadOS e CamOS Premium gratis fino al 31 dicembre.
+• I pulsanti Valuta e Invia feedback ora sono nella scheda "Play".
+• Impostazioni più ordinate.
+• Le Impostazioni ora spiegano perché la vibrazione potrebbe non funzionare sul telefono (risparmio batteria, modalità silenziosa) e aprono la pagina giusta.
+• Se una schermata si blocca, vedi Riapri invece di una pagina vuota.
+</it-IT>
+<ru-RU>
+• Станьте тестировщиком: если мы вас добавим, 3 дня безлимитной игры в GamepadOS и CamOS Premium бесплатно до 31 декабря.
+• Кнопки «Оценить» и «Отправить отзыв» теперь на вкладке «Play».
+• Настройки стали аккуратнее.
+• Настройки теперь объясняют, почему вибрация может не работать на вашем телефоне (экономия заряда, беззвучный режим), и открывают нужную страницу.
+• Если экран вдруг даст сбой, вы увидите «Открыть заново» вместо пустой страницы.
+</ru-RU>
+<uk>
+• Станьте тестувальником: якщо ми вас додамо, 3 дні безлімітної гри в GamepadOS і CamOS Premium безкоштовно до 31 грудня.
+• Кнопки «Оцінити» і «Надіслати відгук» тепер на вкладці «Play».
+• Налаштування стали охайнішими.
+• Налаштування тепер пояснюють, чому вібрація може не працювати на вашому телефоні (економія заряду, беззвучний режим), і відкривають потрібну сторінку.
+• Якщо екран раптом дасть збій, ви побачите «Відкрити знову» замість порожньої сторінки.
+</uk>
+<pl-PL>
+• Dołącz do testerów: jeśli cię dodamy, 3 dni nielimitowanej gry w GamepadOS i CamOS Premium za darmo do 31 grudnia.
+• Przyciski Oceń i Wyślij opinię są teraz na karcie „Play”.
+• Bardziej przejrzyste Ustawienia.
+• Ustawienia wyjaśniają teraz, dlaczego wibracje mogą nie działać na telefonie (oszczędzanie baterii, tryb cichy) i otwierają właściwą stronę.
+• Gdy ekran zawiedzie, zobaczysz Otwórz ponownie zamiast pustej strony.
+</pl-PL>
+<tr-TR>
+• Test kullanıcılarımıza katıl: Anekbit Labs'in Premium özellikli beta uygulamalarını dene. Eklediğimiz test kullanıcıları 3 gün sınırsız GamepadOS oyun süresi ve 31 Aralık'a kadar ücretsiz CamOS Premium kazanır.
+• Değerlendir ve Geri bildirim gönder düğmeleri artık "Play" sekmesinde.
+• Daha derli toplu Ayarlar.
+• Ayarlar artık telefonunda titreşimin neden çalışmayabileceğini (pil tasarrufu, sessiz mod) söylüyor ve doğru sayfayı açıyor.
+• Bir ekran bozulursa boş sayfa yerine Yeniden aç görürsün.
+</tr-TR>
+<vi>
+• Tham gia thử nghiệm: dùng thử ứng dụng beta của Anekbit Labs với tính năng Premium. Người thử nghiệm do chúng tôi thêm vào được chơi GamepadOS không giới hạn 3 ngày và dùng CamOS Premium miễn phí đến 31 tháng 12.
+• Nút Đánh giá và Gửi góp ý nay có ở tab "Play".
+• Cài đặt gọn gàng hơn.
+• Cài đặt nay cho bạn biết vì sao rung có thể không hoạt động trên điện thoại (tiết kiệm pin, chế độ im lặng) và mở đúng trang.
+• Nếu một màn hình gặp lỗi, bạn sẽ thấy Mở lại thay vì trang trống.
+</vi>
+<th>
+• เข้าร่วมเป็นผู้ทดสอบ: ลองแอปเบต้าจาก Anekbit Labs ที่มีฟีเจอร์ Premium ผู้ทดสอบที่เราเพิ่มจะได้เล่น GamepadOS แบบไม่จำกัด 3 วัน และใช้ CamOS Premium ฟรีถึง 31 ธันวาคม
+• ปุ่มให้คะแนนและส่งความคิดเห็นอยู่ที่แท็บ "Play" แล้ว
+• การตั้งค่าเป็นระเบียบขึ้น
+• การตั้งค่าจะบอกว่าเหตุใดการสั่นอาจไม่ทำงานบนมือถือ (โหมดประหยัดแบตเตอรี่ โหมดเงียบ) และเปิดหน้าที่ถูกต้องให้
+• หากหน้าจอล้มเหลว คุณจะเห็น เปิดอีกครั้ง แทนหน้าว่าง
+</th>

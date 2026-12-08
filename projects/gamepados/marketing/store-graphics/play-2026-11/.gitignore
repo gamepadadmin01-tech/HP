@@ -4,3 +4,7 @@ out/en-4k/
 out/en-4k-poco/
 out/en/feature-options/*-hires.png
 out/en/feature-graphic-hires.png
+raw-4k-*/
+raw-tablet*/
+out/*-tablet/
+out/*-4k/

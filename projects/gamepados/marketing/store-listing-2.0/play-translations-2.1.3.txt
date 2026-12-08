@@ -1,0 +1,1143 @@
+﻿GamepadOS - Google Play store listing translations, updated for 2.1.3 (2026-12-08). Drafts: have a native speaker check before upload.
+Each language below has three fields: App name, Short description, Full description. Use the text exactly as written.
+
+============================================================
+LANGUAGE: Chinese (Simplified) - zh-CN
+============================================================
+
+App name:
+Gamepad：手机变PC游戏手柄
+
+Short description:
+低延迟PC游戏手柄：Wi-Fi或USB连接，体感转向，布局编辑器，无需接收器。
+
+Full description:
+把你的手机变成PC游戏手柄。GamepadOS让你的安卓手机通过Wi-Fi或USB数据线，成为Windows电脑上的低延迟游戏手柄。无需接收器，无需额外硬件：电脑会把它识别为标准游戏手柄，支持手柄的游戏都能直接玩。
+
+★ 使用方法
+1. 在你的Windows 10或11电脑上，从 gamepad.space 安装免费的 OSapp Server。
+2. 在手机上打开GamepadOS，扫描二维码，或用USB数据线连接。
+3. 开始游戏。你的手机现在就是无线或有线的PC游戏手柄。
+
+★ 低延迟，Wi-Fi或USB
+• USB模式延迟最低，只有几毫秒。
+• Wi-Fi模式摆脱线缆束缚。5 GHz Wi-Fi响应最好。
+• 连接稳定，提示清楚：如果电脑没有响应，点“查看原因”即可按顺序看到可能的原因。
+
+★ 真正的手机手柄
+• 摇杆、扳机、肩键、方向键和功能键，布局和主机手柄一样。
+• 体感转向：倾斜手机即可在赛车游戏中转向。
+• 触控板，可控制视角或像鼠标一样操作。
+• 每次按键都有强劲清脆的振动反馈。
+• 在90 Hz和120 Hz屏幕上依然流畅。
+• 内置布局：标准布局和赛车布局。
+
+★ 自定义布局
+• 在编辑器中打造你自己的手柄布局：移动、缩放并添加按键、摇杆和触控板。
+• 调整右摇杆灵敏度，让视角转得更快，或瞄准更精细。
+• 注册免费账号即可备份布局，换新手机也能找回。
+
+★ 多人同玩
+最多四台手机可以连接同一台电脑。每台手机都是独立的手柄（玩家1到4），适合本地多人和同屏合作游戏。
+
+★ 20 种语言
+整个应用提供 20 种语言，默认自动跟随手机语言。可随时在设置 → 语言中更改。
+
+★ 成为测试员
+想体验 Anekbit Labs 带有高级功能的测试版应用吗？在应用中点按“加入测试员”。我们添加的测试员可获得 3 天 GamepadOS 无限游玩时间，以及 CamOS 高级版免费使用至 12 月 31 日。名额有限。
+
+★ 免费开始
+GamepadOS可免费下载，每位玩家一开始都有免费游戏时间，无需注册账号。随时观看一段短广告即可获得更多时间，或通过Google Play一次性购买终身版，畅玩不限时。只有在你点击观看时才会出现广告。
+
+★ 注重隐私
+你的手柄操作通过你自己的网络或数据线，从手机直接传到电脑，绝不经过我们的服务器。
+
+★ 适用于
+• 安装了免费 OSapp Server 的 Windows 10 和 Windows 11 电脑。
+• 模拟器以及任何支持游戏手柄的PC游戏。
+• 赛车、动作、体育、格斗和平台跳跃类游戏。
+
+需要帮助？访问 gamepad.space/support，或在应用中使用“联系我们”。每条消息我们都会回复。
+
+GamepadOS：把手机变成PC游戏手柄。
+
+============================================================
+LANGUAGE: Chinese (Traditional) - zh-TW
+============================================================
+
+App name:
+Gamepad：手機變電腦遊戲手把
+
+Short description:
+低延遲電腦遊戲手把：Wi-Fi 或 USB 連線，體感轉向，版面編輯器，不需接收器。
+
+Full description:
+把你的手機變成電腦遊戲手把。GamepadOS 讓你的 Android 手機透過 Wi-Fi 或 USB 傳輸線，成為 Windows 電腦的低延遲遊戲手把。不需接收器，也不需額外硬體：電腦會把它辨識為標準遊戲手把，支援手把的遊戲都能直接玩。
+
+★ 使用方式
+1. 在 Windows 10 或 11 電腦上，從 gamepad.space 安裝免費的 OSapp Server。
+2. 在手機上開啟 GamepadOS，掃描 QR 碼，或用 USB 傳輸線連接。
+3. 開始玩。你的手機現在就是無線或有線的電腦遊戲手把。
+
+★ 低延遲，Wi-Fi 或 USB
+• USB 模式延遲最低，只有幾毫秒。
+• Wi-Fi 模式擺脫線材束縛。5 GHz Wi-Fi 反應最好。
+• 連線穩定，說明清楚：如果電腦沒有回應，點「查看原因」即可依序查看最可能的原因。
+
+★ 真正的手機手把
+• 類比搖桿、扳機鍵、肩鍵、十字鍵與動作按鍵，配置就像遊戲主機手把。
+• 陀螺儀轉向：在賽車遊戲中傾斜手機就能轉彎。
+• 觸控板可控制視角，也能當滑鼠使用。
+• 每次按壓都有強勁清脆的震動。
+• 在 90 Hz 與 120 Hz 螢幕上流暢順手。
+• 內建配置：Standard 與 Standard Racing。
+
+★ 自訂配置
+• 在編輯器中打造自己的手把配置：移動、調整大小，新增按鍵、搖桿與觸控板。
+• 調整右搖桿靈敏度，讓視角轉得更快，或瞄準更精準。
+• 用免費帳號備份配置，換新手機也能找回來。
+
+★ 一起玩
+最多四支手機可連接同一台電腦。每支手機都是獨立的手把，玩家 1 到 4，適合本機多人與同樂合作遊戲。
+
+★ 20 種語言
+整個應用程式提供 20 種語言，預設自動跟隨手機語言。可隨時在設定 → 語言中變更。
+
+★ 成為測試員
+想體驗 Anekbit Labs 具備進階功能的測試版應用程式嗎？在應用程式中點選「加入測試員」。我們加入的測試員可獲得 3 天 GamepadOS 無限遊玩時間，以及 CamOS 進階版免費使用至 12 月 31 日。名額有限。
+
+★ 免費開始
+GamepadOS 可免費下載，每位玩家一開始就有免費遊玩時間，不需帳號。想要更多時間時，隨時觀看一則短廣告；或購買「永久版」無限暢玩，透過 Google Play 一次付清。只有在你點選觀看時才會出現廣告。
+
+★ 重視隱私
+你的手把操作會直接從手機傳到電腦，透過你自己的網路或傳輸線，絕不經過我們的伺服器。
+
+★ 支援
+• 安裝免費 OSapp Server 的 Windows 10 與 Windows 11 電腦。
+• 模擬器，以及任何支援遊戲手把的電腦遊戲。
+• 賽車、動作、運動、格鬥與平台遊戲。
+
+需要協助嗎？請前往 gamepad.space/support，或使用 App 內的「Contact」。每則訊息我們都會回覆。
+
+GamepadOS：把手機變成電腦的遊戲手把。
+
+============================================================
+LANGUAGE: Japanese - ja-JP
+============================================================
+
+App name:
+Gamepad：スマホをPCコントローラーに
+
+Short description:
+低遅延のPCゲームパッド。Wi-FiかUSBで接続、ジャイロ操作、レイアウト編集、レシーバー不要。
+
+Full description:
+スマホがPC用ゲームパッドに。GamepadOSは、AndroidスマホをWindows PC用の低遅延ゲームコントローラーにするアプリです。Wi-FiでもUSBケーブルでも使えます。レシーバーも追加の機器も不要。PCからは標準のゲームコントローラーとして認識されるので、コントローラー対応のゲームならそのまま遊べます。
+
+★ 使い方
+1. Windows 10または11のPCに、gamepad.space から無料の OSapp Server をインストール。
+2. スマホでGamepadOSを開き、QRコードを読み取るか、USBケーブルで接続。
+3. あとは遊ぶだけ。スマホがワイヤレス／有線のPC用ゲームパッドになります。
+
+★ 低遅延、Wi-FiでもUSBでも
+• USBモードなら遅延はわずか数ミリ秒。
+• Wi-Fiモードならケーブルなしで自由に。5 GHzのWi-Fiがおすすめです。
+• つながらないときも安心：PCが応答しない場合は「理由を見る」をタップすると、考えられる原因を順番に確認できます。
+
+★ 本格的なスマホコントローラー
+• アナログスティック、トリガー、バンパー、十字キー、ボタンを家庭用ゲーム機のコントローラーと同じ配置で。
+• ジャイロ操作：スマホを傾けてレースゲームでハンドル操作。
+• タッチパッドで視点操作やマウスのような操作も。
+• ボタンを押すたびに、しっかりとした振動フィードバック。
+• 90 Hz・120 Hzの画面でもなめらか。
+• 内蔵レイアウト：スタンダードとスタンダード・レーシング。
+
+★ レイアウトを自由にカスタマイズ
+• エディターで自分だけのレイアウトを作成：ボタン、スティック、タッチパッドを移動・リサイズ・追加。
+• 右スティックの感度を調整して、視点をすばやく動かしたり、狙いを細かく合わせたり。
+• 無料アカウントでレイアウトをバックアップ。機種変更しても元どおり。
+
+★ みんなで遊べる
+1台のPCに最大4台のスマホを接続できます。それぞれが独立したゲームパッド（プレイヤー1〜4）になるので、ローカル対戦や協力プレイに最適です。
+
+★ 20 言語に対応
+アプリ全体が 20 言語に対応し、標準ではスマホの言語に合わせて自動で切り替わります。設定 → 言語 からいつでも変更できます。
+
+★ テスターになろう
+Anekbit Labs のプレミアム機能つきベータ版アプリを試してみませんか？アプリで「テスターに参加」をタップしてください。追加されたテスターは、GamepadOS を 3 日間無制限で遊べて、CamOS プレミアムが 12 月 31 日まで無料になります。枠には限りがあります。
+
+★ 無料ではじめられる
+GamepadOSは無料でダウンロードでき、最初から無料のプレイ時間があります。アカウント登録は不要です。短い広告を見ればいつでもプレイ時間を追加でき、Google Playで一度購入すればライフタイム版として無制限に遊べます。広告は自分でタップして見るときだけ表示されます。
+
+★ プライバシーに配慮
+コントローラーの操作は、自宅のネットワークまたはケーブルを通ってスマホからPCへ直接届きます。当社のサーバーを経由することはありません。
+
+★ 対応環境
+• 無料の OSapp Server をインストールした Windows 10／Windows 11 のPC。
+• エミュレーターや、ゲームコントローラー対応のあらゆるPCゲーム。
+• レース、アクション、スポーツ、格闘、アクションパズルなど。
+
+お困りのときは gamepad.space/support にアクセスするか、アプリの「お問い合わせ」からご連絡ください。すべてのメッセージにお返事します。
+
+GamepadOS：スマホをPC用ゲームパッドに。
+
+============================================================
+LANGUAGE: Korean - ko-KR
+============================================================
+
+App name:
+Gamepad: 폰을 PC 게임패드로
+
+Short description:
+저지연 PC 게임패드. Wi-Fi·USB 연결, 자이로 조향, 레이아웃 편집기, 동글 불필요.
+
+Full description:
+휴대폰을 PC 게임패드로 바꿔 보세요. GamepadOS는 Android 휴대폰을 Windows PC용 저지연 게임 컨트롤러로 만들어 줍니다. Wi-Fi 또는 USB 케이블로 연결하세요. 동글도, 추가 장비도 필요 없습니다. PC가 표준 게임 컨트롤러로 인식하므로 게임패드를 지원하는 게임은 바로 플레이할 수 있습니다.
+
+★ 사용 방법
+1. gamepad.space에서 무료 OSapp Server를 Windows 10 또는 11 PC에 설치하세요.
+2. 휴대폰에서 GamepadOS를 열고 QR 코드를 스캔하거나 USB 케이블로 연결하세요.
+3. 플레이하세요. 이제 휴대폰이 무선 또는 유선 PC 게임패드입니다.
+
+★ 짧은 지연 시간, Wi-Fi 또는 USB
+• USB 모드는 지연 시간이 가장 짧아 몇 밀리초 수준입니다.
+• Wi-Fi 모드로 선 없이 자유롭게 플레이하세요. 5GHz Wi-Fi에서 반응이 가장 좋습니다.
+• 안정적인 연결과 친절한 도움말: PC가 응답하지 않으면 "원인 보기"를 눌러 가능성이 높은 원인을 순서대로 확인하세요.
+
+★ 휴대폰 속 진짜 컨트롤러
+• 아날로그 스틱, 트리거, 범퍼, 방향 패드, 액션 버튼을 콘솔 게임패드처럼 배치했습니다.
+• 자이로 조향: 레이싱 게임에서 휴대폰을 기울여 핸들을 꺾으세요.
+• 카메라 조작이나 마우스처럼 쓰는 터치패드.
+• 누를 때마다 강하고 또렷한 진동.
+• 90Hz, 120Hz 화면에서도 부드럽게.
+• 기본 레이아웃: Standard, Standard Racing.
+
+★ 나만의 레이아웃
+• 편집기에서 나만의 컨트롤러 레이아웃을 만드세요. 버튼, 스틱, 터치패드를 옮기고, 크기를 바꾸고, 추가할 수 있습니다.
+• 오른쪽 스틱 감도를 조절해 카메라를 더 빠르게 돌리거나 더 정밀하게 조준하세요.
+• 무료 계정으로 레이아웃을 백업하고 새 휴대폰에서 그대로 불러오세요.
+
+★ 함께 플레이
+PC 한 대에 휴대폰을 최대 4대까지 연결할 수 있습니다. 휴대폰마다 독립된 게임패드(플레이어 1~4)가 되어 로컬 멀티플레이와 협동 게임을 즐길 수 있습니다.
+
+★ 20개 언어 지원
+앱 전체가 20개 언어로 제공되며 기본적으로 휴대폰 언어에 맞춰 자동 선택됩니다. 설정 → 언어에서 언제든 바꿀 수 있습니다.
+
+★ 테스터가 되어 보세요
+Anekbit Labs의 프리미엄 기능이 포함된 베타 앱을 써 보고 싶으신가요? 앱에서 '테스터로 참여'을 눌러 주세요. 저희가 추가한 테스터는 GamepadOS를 3일간 무제한으로 즐기고 CamOS 프리미엄을 12월 31일까지 무료로 쓸 수 있습니다. 인원은 한정되어 있습니다.
+
+★ 무료로 시작
+GamepadOS는 무료로 다운로드할 수 있으며, 모든 플레이어가 계정 없이 무료 플레이 시간으로 시작합니다. 원할 때 짧은 광고를 보고 시간을 더 받거나, "평생 이용권"을 구매해 Google Play에서 한 번 결제로 무제한 플레이하세요. 광고는 직접 눌러 볼 때만 나옵니다.
+
+★ 개인정보 보호
+컨트롤러 입력은 내 네트워크나 케이블을 통해 휴대폰에서 PC로 바로 전달됩니다. 저희 서버를 거치지 않습니다.
+
+★ 지원 환경
+• 무료 OSapp Server를 설치한 Windows 10, Windows 11 PC.
+• 에뮬레이터 및 게임 컨트롤러를 지원하는 모든 PC 게임.
+• 레이싱, 액션, 스포츠, 격투, 플랫포머 게임.
+
+도움이 필요하신가요? gamepad.space/support를 방문하거나 앱의 Contact 메뉴를 이용하세요. 모든 메시지에 답장해 드립니다.
+
+GamepadOS: 휴대폰을 PC용 게임패드로.
+
+============================================================
+LANGUAGE: Hindi - hi-IN
+============================================================
+
+App name:
+Gamepad: फ़ोन से PC कंट्रोलर
+
+Short description:
+लो-लेटेंसी PC गेमपैड। Wi-Fi या USB, गायरो स्टीयरिंग, लेआउट एडिटर, बिना डोंगल।
+
+Full description:
+अपने फ़ोन को PC का गेमपैड बनाएँ। GamepadOS आपके Android फ़ोन को Wi-Fi या USB केबल से आपके Windows PC के लिए लो-लेटेंसी गेम कंट्रोलर बना देता है। न डोंगल, न कोई अतिरिक्त हार्डवेयर: आपका PC इसे एक स्टैंडर्ड गेम कंट्रोलर की तरह पहचानता है, इसलिए गेमपैड सपोर्ट करने वाले गेम सीधे चलते हैं।
+
+★ यह कैसे काम करता है
+1. gamepad.space से अपने Windows 10 या 11 PC पर मुफ़्त OSapp Server इंस्टॉल करें।
+2. फ़ोन पर GamepadOS खोलें और QR कोड स्कैन करें, या USB केबल से जोड़ें।
+3. खेलें। अब आपका फ़ोन वायरलेस या वायर्ड PC गेमपैड है।
+
+★ लो लेटेंसी, Wi-Fi या USB
+• सबसे कम लेटेंसी के लिए USB मोड, बस कुछ मिलीसेकंड।
+• केबल से आज़ादी के लिए Wi-Fi मोड। 5 GHz Wi-Fi पर सबसे अच्छा रिस्पॉन्स मिलता है।
+• स्थिर कनेक्शन और साफ़ मदद: अगर PC जवाब न दे, तो "वजह देखें" पर टैप करें और संभावित कारण क्रम से देखें।
+
+★ असली फ़ोन कंट्रोलर
+• एनालॉग स्टिक, ट्रिगर, बंपर, डी-पैड और एक्शन बटन, कंसोल कंट्रोलर जैसे लेआउट में।
+• जायरो स्टीयरिंग: रेसिंग गेम में फ़ोन झुकाकर स्टीयर करें।
+• कैमरा कंट्रोल और माउस जैसे इस्तेमाल के लिए टचपैड।
+• हर बटन दबाने पर दमदार, साफ़ वाइब्रेशन।
+• 90 और 120 Hz स्क्रीन पर स्मूद।
+• बिल्ट-इन लेआउट: स्टैंडर्ड और स्टैंडर्ड रेसिंग।
+
+★ अपना लेआउट बनाएँ
+• एडिटर में अपना कंट्रोलर लेआउट बनाएँ: बटन, स्टिक और टचपैड को हिलाएँ, छोटा-बड़ा करें और जोड़ें।
+• तेज़ कैमरा मूवमेंट या सटीक निशाने के लिए राइट स्टिक सेंसिटिविटी बदलें।
+• मुफ़्त अकाउंट से अपने लेआउट का बैकअप लें और नए फ़ोन पर वापस पाएँ।
+
+★ साथ मिलकर खेलें
+एक PC से चार फ़ोन तक जोड़ें। हर फ़ोन अलग गेमपैड बनता है, प्लेयर 1 से 4 तक, लोकल मल्टीप्लेयर और को-ऑप गेम के लिए।
+
+★ 20 भाषाएँ
+पूरा ऐप 20 भाषाओं में है और डिफ़ॉल्ट रूप से आपके फ़ोन की भाषा अपने-आप चुनता है। इसे कभी भी सेटिंग्स → भाषा में बदल सकते हैं।
+
+★ टेस्टर बनें
+Anekbit Labs के प्रीमियम फ़ीचर वाले बीटा ऐप आज़माना चाहते हैं? ऐप में "टेस्टर के रूप में जुड़ें" पर टैप करें। हमारे जोड़े गए टेस्टर को GamepadOS का 3 दिन असीमित प्लेटाइम और 31 दिसंबर तक CamOS प्रीमियम मुफ़्त मिलता है। सीटें सीमित हैं।
+
+★ शुरुआत मुफ़्त
+GamepadOS मुफ़्त डाउनलोड होता है, और हर खिलाड़ी को शुरुआत में मुफ़्त खेलने का समय मिलता है, अकाउंट की ज़रूरत नहीं। जब चाहें छोटा विज्ञापन देखकर और समय पाएँ, या Google Play पर एक बार भुगतान करके Lifetime लें और बिना सीमा खेलें। विज्ञापन सिर्फ़ तभी दिखते हैं जब आप उन्हें देखने के लिए टैप करते हैं।
+
+★ आपकी प्राइवेसी सुरक्षित
+आपके कंट्रोलर का इनपुट आपके अपने नेटवर्क या केबल से सीधे फ़ोन से PC तक जाता है। यह कभी हमारे सर्वर से होकर नहीं गुज़रता।
+
+★ इनके साथ काम करता है
+• मुफ़्त OSapp Server वाले Windows 10 और Windows 11 PC।
+• एमुलेटर और गेम कंट्रोलर सपोर्ट करने वाला हर PC गेम।
+• रेसिंग, एक्शन, स्पोर्ट्स, फ़ाइटिंग और प्लेटफ़ॉर्म गेम।
+
+मदद चाहिए? gamepad.space/support पर जाएँ या ऐप में Contact इस्तेमाल करें। हम हर मैसेज का जवाब देते हैं।
+
+GamepadOS: अपने फ़ोन को PC का गेमपैड बनाएँ।
+
+============================================================
+LANGUAGE: Indonesian - id
+============================================================
+
+App name:
+Gamepad: Kontroler PC dari HP
+
+Short description:
+Gamepad PC latensi rendah. Wi-Fi atau USB, setir giroskop, editor tata letak.
+
+Full description:
+Ubah HP kamu jadi gamepad PC. GamepadOS membuat HP Android kamu menjadi kontroler game berlatensi rendah untuk PC Windows, lewat Wi-Fi atau kabel USB. Tanpa dongle, tanpa perangkat tambahan: PC mengenalinya sebagai kontroler game standar, jadi game yang mendukung gamepad langsung bisa dimainkan.
+
+★ CARA KERJA
+1. Pasang OSapp Server gratis di PC Windows 10 atau 11 kamu dari gamepad.space.
+2. Buka GamepadOS di HP, lalu pindai kode QR, atau sambungkan dengan kabel USB.
+3. Main. HP kamu sekarang jadi gamepad PC, nirkabel atau pakai kabel.
+
+★ LATENSI RENDAH, WI-FI ATAU USB
+• Mode USB untuk latensi terendah, hanya beberapa milidetik.
+• Mode Wi-Fi untuk main tanpa kabel. Wi-Fi 5 GHz memberi respons terbaik.
+• Koneksi stabil dan bantuan yang jelas: kalau PC tidak merespons, ketuk "Kenapa?" untuk melihat penyebab yang paling mungkin, secara berurutan.
+
+★ KONTROLER SUNGGUHAN DI HP
+• Stik analog, trigger, bumper, D-pad, dan tombol aksi, dengan tata letak seperti kontroler konsol.
+• Setir giroskop: miringkan HP untuk menyetir di game balap.
+• Touchpad untuk menggerakkan kamera atau dipakai seperti mouse.
+• Getaran yang kuat dan tegas di setiap tekanan.
+• Lancar di layar 90 dan 120 Hz.
+• Tata letak bawaan: Standar dan Standar Balap.
+
+★ TATA LETAK SESUKA HATI
+• Buat tata letak kontroler sendiri di editor: pindahkan, ubah ukuran, dan tambahkan tombol, stik, dan touchpad.
+• Atur sensitivitas stik kanan supaya kamera berputar lebih cepat atau bidikan lebih presisi.
+• Cadangkan tata letak kamu dengan akun gratis dan pulihkan di HP baru.
+
+★ MAIN BARENG
+Sambungkan sampai empat HP ke satu PC. Setiap HP jadi gamepad sendiri, Pemain 1 sampai 4, untuk game multiplayer lokal dan co-op.
+
+★ 20 BAHASA
+Seluruh aplikasi tersedia dalam 20 bahasa dan otomatis mengikuti bahasa HP kamu. Ubah kapan saja di Pengaturan → Bahasa.
+
+★ JADILAH PENGUJI
+Mau mencoba aplikasi beta dari Anekbit Labs dengan fitur Premium? Ketuk "Gabung sebagai penguji" di aplikasi. Penguji yang kami tambahkan mendapat 3 hari main GamepadOS tanpa batas dan CamOS Premium gratis sampai 31 Desember. Kuota terbatas.
+
+★ GRATIS UNTUK MULAI
+GamepadOS gratis diunduh, dan setiap pemain langsung dapat waktu main gratis, tanpa perlu akun. Tonton iklan singkat untuk tambahan waktu kapan saja, atau beli Selamanya untuk main tanpa batas, cukup bayar sekali lewat Google Play. Iklan hanya muncul saat kamu mengetuk untuk menontonnya.
+
+★ PRIVASI TERJAGA
+Input kontroler kamu langsung dikirim dari HP ke PC lewat jaringan atau kabel milikmu sendiri. Tidak pernah melewati server kami.
+
+★ BISA DIPAKAI UNTUK
+• PC Windows 10 dan Windows 11 dengan OSapp Server gratis.
+• Emulator dan semua game PC yang mendukung kontroler.
+• Game balap, aksi, olahraga, fighting, dan platformer.
+
+Butuh bantuan? Kunjungi gamepad.space/support atau pakai menu Kontak di aplikasi. Kami membalas setiap pesan.
+
+GamepadOS: ubah HP kamu jadi gamepad untuk PC.
+
+============================================================
+LANGUAGE: Spanish (Spain) - es-ES
+============================================================
+
+App name:
+Gamepad: Mando para PC
+
+Short description:
+Mando para PC de baja latencia: Wi-Fi o USB, giroscopio y editor de diseños.
+
+Full description:
+Convierte tu móvil en un mando para PC. GamepadOS hace de tu móvil Android un mando de baja latencia para tu PC con Windows, por Wi-Fi o con un cable USB. Sin receptor y sin hardware extra: tu PC lo reconoce como un mando estándar, así que los juegos compatibles con mando funcionan al momento.
+
+★ CÓMO FUNCIONA
+1. Instala el OSapp Server gratuito en tu PC con Windows 10 u 11 desde gamepad.space.
+2. Abre GamepadOS en tu móvil y escanea el código QR, o conéctalo con un cable USB.
+3. A jugar. Tu móvil ya es un mando para PC, inalámbrico o con cable.
+
+★ BAJA LATENCIA, WI-FI O USB
+• Modo USB para la latencia más baja, de solo unos milisegundos.
+• Modo Wi-Fi para jugar sin cables. El Wi-Fi de 5 GHz responde mejor.
+• Conexión estable y ayuda clara: si tu PC no responde, toca "¿Por qué?" para ver las causas más probables, en orden.
+
+★ UN MANDO DE VERDAD EN TU MÓVIL
+• Joysticks analógicos, gatillos, botones superiores, cruceta y botones de acción, con la distribución de un mando de consola.
+• Dirección con giroscopio: inclina el móvil para conducir en juegos de carreras.
+• Touchpad para mover la cámara o usarlo como ratón.
+• Vibración fuerte y precisa en cada pulsación.
+• Fluido en pantallas de 90 y 120 Hz.
+• Diseños incluidos: Standard y Standard Racing.
+
+★ DISEÑOS PERSONALIZADOS
+• Crea tu propio diseño de mando en el editor: mueve, cambia el tamaño y añade botones, joysticks y el touchpad.
+• Ajusta la sensibilidad del joystick derecho para girar la cámara más rápido o apuntar con más precisión.
+• Haz una copia de seguridad de tus diseños con una cuenta gratuita y recupéralos en un móvil nuevo.
+
+★ JUEGA EN COMPAÑÍA
+Conecta hasta cuatro móviles a un PC. Cada móvil es un mando independiente, del Jugador 1 al 4, para multijugador local y cooperativo en el sofá.
+
+★ 20 IDIOMAS
+Toda la app está disponible en 20 idiomas y sigue por defecto el idioma de tu móvil. Cámbialo cuando quieras en Ajustes → Idioma.
+
+★ HAZTE TESTER
+¿Quieres probar apps beta de Anekbit Labs con funciones Premium? Toca «Unirme como tester» en la app. Los testers que añadimos reciben 3 días de juego ilimitado en GamepadOS y CamOS Premium gratis hasta el 31 de diciembre. Las plazas son limitadas.
+
+★ GRATIS PARA EMPEZAR
+GamepadOS se descarga gratis, y cada jugador empieza con tiempo de juego gratuito, sin necesidad de cuenta. Mira un anuncio corto para conseguir más tiempo cuando quieras, o consigue "Vitalicio" para jugar sin límite, con un único pago en Google Play. Los anuncios solo aparecen cuando tocas para verlos.
+
+★ PRIVACIDAD ANTE TODO
+Lo que haces con el mando va directo de tu móvil a tu PC, por tu propia red o cable. Nunca pasa por nuestros servidores.
+
+★ FUNCIONA CON
+• PCs con Windows 10 y Windows 11 con el OSapp Server gratuito.
+• Emuladores y cualquier juego de PC compatible con mando.
+• Juegos de carreras, acción, deportes, lucha y plataformas.
+
+¿Necesitas ayuda? Visita gamepad.space/support o usa Contacto en la app. Respondemos a todos los mensajes.
+
+GamepadOS: convierte tu móvil en un mando para PC.
+
+============================================================
+LANGUAGE: Spanish (Latin America) - es-419
+============================================================
+
+App name:
+Gamepad: Control para PC
+
+Short description:
+Control para PC de baja latencia: Wi-Fi o USB, giroscopio y editor de diseños.
+
+Full description:
+Convierte tu celular en un control para PC. GamepadOS hace de tu celular Android un gamepad de baja latencia para tu PC con Windows, por Wi-Fi o con un cable USB. Sin receptor y sin hardware extra: tu PC reconoce un control estándar, así que los juegos compatibles con control funcionan al instante.
+
+★ CÓMO FUNCIONA
+1. Instala el OSapp Server gratuito en tu PC con Windows 10 u 11 desde gamepad.space.
+2. Abre GamepadOS en tu celular y escanea el código QR, o conéctalo con un cable USB.
+3. A jugar. Tu celular ya es un control para PC, inalámbrico o con cable.
+
+★ BAJA LATENCIA, WI-FI O USB
+• Modo USB para la menor latencia, de solo unos milisegundos.
+• Modo Wi-Fi para jugar sin cables. El Wi-Fi de 5 GHz responde mejor.
+• Conexión estable y ayuda clara: si tu PC no responde, toca "¿Por qué?" para ver las causas más probables, en orden.
+
+★ UN CONTROL DE VERDAD EN TU CELULAR
+• Palancas analógicas, gatillos, botones laterales, cruceta y botones de acción, con la distribución de un control de consola.
+• Dirección con giroscopio: inclina tu celular para manejar en juegos de carreras.
+• Touchpad para mover la cámara o usarlo como mouse.
+• Vibración fuerte y precisa en cada toque.
+• Fluido en pantallas de 90 y 120 Hz.
+• Diseños incluidos: Estándar y Estándar Carreras.
+
+★ DISEÑOS PERSONALIZADOS
+• Crea tu propio diseño de control en el editor: mueve, cambia el tamaño y agrega botones, palancas y el touchpad.
+• Ajusta la sensibilidad de la palanca derecha para girar la cámara más rápido o apuntar con más precisión.
+• Respalda tus diseños con una cuenta gratis y recupéralos en un celular nuevo.
+
+★ JUEGA EN EQUIPO
+Conecta hasta cuatro celulares a una PC. Cada celular es un control independiente, del Jugador 1 al 4, para multijugador local y cooperativo en el sofá.
+
+★ 20 IDIOMAS
+Toda la app está disponible en 20 idiomas y sigue por defecto el idioma de tu celular. Cámbialo cuando quieras en Configuración → Idioma.
+
+★ SÉ TESTER
+¿Quieres probar apps beta de Anekbit Labs con funciones Premium? Toca «Unirme como tester» en la app. Los testers que agregamos reciben 3 días de juego ilimitado en GamepadOS y CamOS Premium gratis hasta el 31 de diciembre. Los cupos son limitados.
+
+★ GRATIS PARA EMPEZAR
+GamepadOS se descarga gratis, y cada jugador empieza con tiempo de juego gratis, sin necesidad de cuenta. Mira un anuncio corto para ganar más tiempo cuando quieras, o consigue Vitalicio para jugar sin límite, con un solo pago en Google Play. Los anuncios solo aparecen cuando tocas para verlos.
+
+★ PRIVACIDAD ANTE TODO
+Lo que haces con el control va directo de tu celular a tu PC, por tu propia red o cable. Nunca pasa por nuestros servidores.
+
+★ FUNCIONA CON
+• PCs con Windows 10 y Windows 11 con el OSapp Server gratuito.
+• Emuladores y cualquier juego de PC compatible con control.
+• Juegos de carreras, acción, deportes, peleas y plataformas.
+
+¿Necesitas ayuda? Visita gamepad.space/support o usa Contacto en la app. Respondemos todos los mensajes.
+
+GamepadOS: convierte tu celular en un control para PC.
+
+============================================================
+LANGUAGE: Portuguese (Brazil) - pt-BR
+============================================================
+
+App name:
+Gamepad: Controle para PC
+
+Short description:
+Controle para PC com baixa latência: Wi-Fi ou USB, giroscópio e layouts.
+
+Full description:
+Transforme seu celular em um controle para PC. O GamepadOS faz do seu celular Android um gamepad de baixa latência para o seu PC com Windows, pelo Wi-Fi ou por cabo USB. Sem receptor e sem hardware extra: o PC reconhece um controle padrão, então os jogos que aceitam controle simplesmente funcionam.
+
+★ COMO FUNCIONA
+1. Instale o OSapp Server gratuito no seu PC com Windows 10 ou 11, em gamepad.space.
+2. Abra o GamepadOS no celular e escaneie o QR code, ou conecte com um cabo USB.
+3. Jogue. Seu celular agora é um controle para PC, sem fio ou com fio.
+
+★ BAIXA LATÊNCIA, WI-FI OU USB
+• Modo USB para a menor latência, de poucos milissegundos.
+• Modo Wi-Fi para jogar sem cabos. O Wi-Fi de 5 GHz responde melhor.
+• Conexão estável e ajuda clara: se o PC não responder, toque em "Ver por quê?" para ver as causas mais prováveis, em ordem.
+
+★ UM CONTROLE DE VERDADE NO CELULAR
+• Analógicos, gatilhos, botões de ombro, direcional e botões de ação, no layout de um controle de console.
+• Direção por giroscópio: incline o celular para pilotar em jogos de corrida.
+• Touchpad para controlar a câmera ou usar como mouse.
+• Vibração forte e precisa a cada toque.
+• Fluido em telas de 90 e 120 Hz.
+• Layouts prontos: Padrão e Padrão Corrida.
+
+★ LAYOUTS PERSONALIZADOS
+• Crie o seu próprio layout no editor: mova, redimensione e adicione botões, analógicos e o touchpad.
+• Ajuste a sensibilidade do analógico direito para girar a câmera mais rápido ou mirar com mais precisão.
+• Faça backup dos seus layouts com uma conta grátis e recupere tudo num celular novo.
+
+★ JOGUE JUNTO
+Conecte até quatro celulares em um PC. Cada celular é um controle separado, do Jogador 1 ao 4, para multiplayer local e cooperativo no sofá.
+
+★ 20 IDIOMAS
+O app inteiro está disponível em 20 idiomas e segue por padrão o idioma do seu celular. Mude quando quiser em Configurações → Idioma.
+
+★ SEJA UM TESTER
+Quer testar apps beta da Anekbit Labs com recursos Premium? Toque em "Entrar como tester" no app. Os testers que adicionarmos ganham 3 dias de jogo ilimitado no GamepadOS e CamOS Premium grátis até 31 de dezembro. As vagas são limitadas.
+
+★ GRÁTIS PARA COMEÇAR
+O GamepadOS é gratuito para baixar, e todo jogador começa com tempo de jogo grátis, sem precisar de conta. Assista a um anúncio curto para ganhar mais tempo quando quiser, ou adquira o Vitalício para jogar sem limite, com pagamento único pelo Google Play. Os anúncios só aparecem quando você toca para assistir.
+
+★ PRIVACIDADE EM PRIMEIRO LUGAR
+Os comandos do controle vão direto do celular para o PC, pela sua própria rede ou cabo. Eles nunca passam pelos nossos servidores.
+
+★ COMPATÍVEL COM
+• PCs com Windows 10 e Windows 11 com o OSapp Server gratuito.
+• Emuladores e qualquer jogo de PC que aceite controle.
+• Jogos de corrida, ação, esporte, luta e plataforma.
+
+Precisa de ajuda? Acesse gamepad.space/support ou use Contato no app. Respondemos todas as mensagens.
+
+GamepadOS: transforme seu celular em um controle para PC.
+
+============================================================
+LANGUAGE: Portuguese (Portugal) - pt-PT
+============================================================
+
+App name:
+Gamepad: Comando para PC
+
+Short description:
+Comando para PC com baixa latência: Wi-Fi ou USB, giroscópio e layouts.
+
+Full description:
+Transforme o seu telemóvel num comando para PC. O GamepadOS faz do seu telemóvel Android um comando de baixa latência para o seu PC com Windows, por Wi-Fi ou cabo USB. Sem recetor e sem hardware extra: o PC reconhece-o como um comando normal, por isso os jogos compatíveis com comando funcionam de imediato.
+
+★ COMO FUNCIONA
+1. Instale o OSapp Server gratuito no seu PC com Windows 10 ou 11, a partir de gamepad.space.
+2. Abra o GamepadOS no telemóvel e leia o código QR, ou ligue-o com um cabo USB.
+3. Jogue. O seu telemóvel é agora um comando para PC, sem fios ou com fios.
+
+★ BAIXA LATÊNCIA, WI-FI OU USB
+• Modo USB para a latência mais baixa, de apenas alguns milissegundos.
+• Modo Wi-Fi para jogar sem cabos. O Wi-Fi de 5 GHz responde melhor.
+• Ligação estável e ajuda clara: se o PC não responder, toque em "Ver por quê?" para ver as causas mais prováveis, por ordem.
+
+★ UM COMANDO A SÉRIO NO TELEMÓVEL
+• Manípulos analógicos, gatilhos, botões de ombro, direcional e botões de ação, com a disposição de um comando de consola.
+• Direção por giroscópio: incline o telemóvel para conduzir em jogos de corridas.
+• Touchpad para controlar a câmara ou usar como rato.
+• Vibração forte e precisa em cada toque.
+• Fluido em ecrãs de 90 e 120 Hz.
+• Esquemas incluídos: Standard e Standard Racing.
+
+★ ESQUEMAS PERSONALIZADOS
+• Crie o seu próprio esquema no editor: mova, redimensione e adicione botões, manípulos e o touchpad.
+• Ajuste a sensibilidade do manípulo direito para rodar a câmara mais depressa ou apontar com mais precisão.
+• Faça cópia de segurança dos seus esquemas com uma conta gratuita e recupere-os num telemóvel novo.
+
+★ JOGUEM JUNTOS
+Ligue até quatro telemóveis a um PC. Cada telemóvel é um comando independente, do Jogador 1 ao 4, para multijogador local e cooperativo no sofá.
+
+★ 20 IDIOMAS
+A app inteira está disponível em 20 idiomas e segue por predefinição o idioma do telemóvel. Altere quando quiser em Definições → Idioma.
+
+★ SEJA TESTER
+Quer experimentar apps beta da Anekbit Labs com funcionalidades Premium? Toque em "Aderir como tester" na app. Os testers que adicionarmos recebem 3 dias de jogo ilimitado no GamepadOS e CamOS Premium grátis até 31 de dezembro. As vagas são limitadas.
+
+★ GRÁTIS PARA COMEÇAR
+O GamepadOS é gratuito para transferir, e cada jogador começa com tempo de jogo grátis, sem precisar de conta. Veja um anúncio curto para ganhar mais tempo quando quiser, ou obtenha o "Vitalício" para jogar sem limites, com um único pagamento no Google Play. Os anúncios só aparecem quando toca para os ver.
+
+★ PRIVACIDADE EM PRIMEIRO LUGAR
+Os comandos que faz vão diretamente do telemóvel para o PC, pela sua própria rede ou cabo. Nunca passam pelos nossos servidores.
+
+★ COMPATÍVEL COM
+• PCs com Windows 10 e Windows 11 com o OSapp Server gratuito.
+• Emuladores e qualquer jogo de PC compatível com comando.
+• Jogos de corridas, ação, desporto, luta e plataformas.
+
+Precisa de ajuda? Visite gamepad.space/support ou use Contacto na app. Respondemos a todas as mensagens.
+
+GamepadOS: transforme o seu telemóvel num comando para PC.
+
+============================================================
+LANGUAGE: French - fr-FR
+============================================================
+
+App name:
+Gamepad : Manette pour PC
+
+Short description:
+Manette PC à faible latence : Wi-Fi ou USB, gyroscope, éditeur de layouts.
+
+Full description:
+Transformez votre téléphone en manette pour PC. GamepadOS fait de votre téléphone Android une manette à faible latence pour votre PC Windows, en Wi-Fi ou avec un câble USB. Sans dongle ni matériel supplémentaire : votre PC la reconnaît comme une manette standard, donc les jeux compatibles manette fonctionnent tout de suite.
+
+★ COMMENT ÇA MARCHE
+1. Installez le OSapp Server gratuit sur votre PC Windows 10 ou 11 depuis gamepad.space.
+2. Ouvrez GamepadOS sur votre téléphone et scannez le QR code, ou branchez un câble USB.
+3. Jouez. Votre téléphone est maintenant une manette PC, sans fil ou filaire.
+
+★ FAIBLE LATENCE, WI-FI OU USB
+• Mode USB pour la latence la plus faible, quelques millisecondes à peine.
+• Mode Wi-Fi pour jouer sans câble. Le Wi-Fi 5 GHz offre la meilleure réactivité.
+• Connexion stable et aide claire : si votre PC ne répond pas, appuyez sur « Pourquoi ? » pour voir les causes les plus probables, dans l'ordre.
+
+★ UNE VRAIE MANETTE DANS VOTRE TÉLÉPHONE
+• Sticks analogiques, gâchettes, boutons de tranche, croix directionnelle et boutons d'action, disposés comme sur une manette de console.
+• Direction au gyroscope : inclinez le téléphone pour tourner dans les jeux de course.
+• Pavé tactile pour la caméra ou comme souris.
+• Vibration forte et nette à chaque appui.
+• Fluide sur les écrans 90 et 120 Hz.
+• Dispositions incluses : Standard et Standard Racing.
+
+★ DISPOSITIONS PERSONNALISÉES
+• Créez votre propre disposition dans l'éditeur : déplacez, redimensionnez et ajoutez boutons, sticks et pavé tactile.
+• Réglez la sensibilité du stick droit pour tourner la caméra plus vite ou viser plus finement.
+• Sauvegardez vos dispositions avec un compte gratuit et retrouvez-les sur un nouveau téléphone.
+
+★ JOUEZ ENSEMBLE
+Connectez jusqu'à quatre téléphones à un seul PC. Chaque téléphone est une manette distincte, Joueur 1 à 4, pour le multijoueur local et la coop sur le canapé.
+
+★ 20 LANGUES
+Toute l'application est disponible en 20 langues et suit par défaut la langue de votre téléphone. Changez-la quand vous voulez dans Réglages → Langue.
+
+★ DEVENEZ TESTEUR
+Envie d'essayer les applis bêta d'Anekbit Labs avec des fonctions Premium ? Touchez « Rejoindre les testeurs » dans l'appli. Les testeurs que nous ajoutons reçoivent 3 jours de jeu illimité sur GamepadOS et CamOS Premium gratuit jusqu'au 31 décembre. Les places sont limitées.
+
+★ GRATUIT POUR COMMENCER
+GamepadOS est gratuit à télécharger, et chaque joueur commence avec du temps de jeu offert, sans compte. Regardez une courte pub pour obtenir plus de temps quand vous voulez, ou prenez « Lifetime » pour jouer sans limite, en un seul paiement via Google Play. Les pubs n'apparaissent que si vous appuyez pour en regarder une.
+
+★ RESPECT DE LA VIE PRIVÉE
+Vos commandes vont directement du téléphone au PC, par votre propre réseau ou câble. Elles ne passent jamais par nos serveurs.
+
+★ COMPATIBLE AVEC
+• Les PC Windows 10 et Windows 11 équipés du OSapp Server gratuit.
+• Les émulateurs et tous les jeux PC compatibles manette.
+• Jeux de course, d'action, de sport, de combat et de plateforme.
+
+Besoin d'aide ? Rendez-vous sur gamepad.space/support ou utilisez Contact dans l'application. Nous répondons à chaque message.
+
+GamepadOS : transformez votre téléphone en manette pour votre PC.
+
+============================================================
+LANGUAGE: German - de-DE
+============================================================
+
+App name:
+Gamepad: PC-Controller
+
+Short description:
+PC-Gamepad mit geringer Latenz: WLAN oder USB, Gyro-Lenkung und Layout-Editor.
+
+Full description:
+Mach dein Handy zum PC-Gamepad. GamepadOS verwandelt dein Android-Handy in einen Game-Controller mit geringer Latenz für deinen Windows-PC – per WLAN oder USB-Kabel. Kein Dongle, keine extra Hardware: Dein PC erkennt einen Standard-Controller, also laufen Spiele mit Gamepad-Unterstützung sofort.
+
+★ SO FUNKTIONIERT ES
+1. Installiere den kostenlosen OSapp Server von gamepad.space auf deinem PC mit Windows 10 oder 11.
+2. Öffne GamepadOS auf dem Handy und scanne den QR-Code oder verbinde es per USB-Kabel.
+3. Spielen. Dein Handy ist jetzt ein kabelloses oder kabelgebundenes PC-Gamepad.
+
+★ GERINGE LATENZ, WLAN ODER USB
+• USB-Modus für die geringste Latenz, nur wenige Millisekunden.
+• WLAN-Modus für Freiheit ohne Kabel. 5-GHz-WLAN reagiert am besten.
+• Stabile Verbindung und klare Hilfe: Antwortet dein PC nicht, tippe auf „Warum?“ und sieh die wahrscheinlichsten Ursachen der Reihe nach.
+
+★ EIN ECHTER CONTROLLER AUF DEM HANDY
+• Analogsticks, Trigger, Schultertasten, Steuerkreuz und Aktionstasten, angeordnet wie bei einem Konsolen-Gamepad.
+• Gyro-Lenkung: Neige dein Handy, um in Rennspielen zu lenken.
+• Touchpad für Kamerasteuerung oder als Maus.
+• Kräftige, präzise Vibration bei jedem Druck.
+• Flüssig auf 90- und 120-Hz-Displays.
+• Fertige Layouts: Standard und Standard Racing.
+
+★ EIGENE LAYOUTS
+• Bau dein eigenes Controller-Layout im Editor: Tasten, Sticks und Touchpad verschieben, skalieren und hinzufügen.
+• Stell die Empfindlichkeit des rechten Sticks ein – für schnellere Kameradrehungen oder genaueres Zielen.
+• Sichere deine Layouts mit einem kostenlosen Konto und hol sie dir auf ein neues Handy zurück.
+
+★ GEMEINSAM SPIELEN
+Verbinde bis zu vier Handys mit einem PC. Jedes Handy ist ein eigenes Gamepad, Spieler 1 bis 4, für lokalen Multiplayer und Koop auf der Couch.
+
+★ 20 SPRACHEN
+Die ganze App gibt es in 20 Sprachen, standardmäßig passend zur Sprache deines Handys. Ändere sie jederzeit unter Einstellungen → Sprache.
+
+★ WERDE TESTER
+Du möchtest Beta-Apps von Anekbit Labs mit Premium-Funktionen ausprobieren? Tippe in der App auf „Als Tester beitreten“. Tester, die wir aufnehmen, erhalten 3 Tage unbegrenzte Spielzeit in GamepadOS und CamOS Premium kostenlos bis zum 31. Dezember. Die Plätze sind begrenzt.
+
+★ KOSTENLOS STARTEN
+GamepadOS ist kostenlos, und jeder Spieler startet mit kostenloser Spielzeit, ganz ohne Konto. Sieh dir jederzeit eine kurze Werbung an, um mehr Zeit zu bekommen, oder hol dir „Lifetime“ für unbegrenztes Spielen, einmal bezahlt über Google Play. Werbung erscheint nur, wenn du tippst, um sie anzusehen.
+
+★ PRIVATSPHÄRE ZUERST
+Deine Eingaben gehen direkt vom Handy zum PC, über dein eigenes Netzwerk oder Kabel. Sie laufen nie über unsere Server.
+
+★ FUNKTIONIERT MIT
+• PCs mit Windows 10 und Windows 11 und dem kostenlosen OSapp Server.
+• Emulatoren und jedem PC-Spiel, das einen Game-Controller unterstützt.
+• Renn-, Action-, Sport-, Kampf- und Jump-’n’-Run-Spielen.
+
+Brauchst du Hilfe? Besuche gamepad.space/support oder nutze Contact in der App. Wir beantworten jede Nachricht.
+
+GamepadOS: Mach dein Handy zum Gamepad für deinen PC.
+
+============================================================
+LANGUAGE: Italian - it-IT
+============================================================
+
+App name:
+Gamepad: Controller per PC
+
+Short description:
+Controller per PC a bassa latenza: Wi-Fi o USB, giroscopio ed editor di layout.
+
+Full description:
+Trasforma il telefono in un controller per PC. GamepadOS rende il tuo telefono Android un controller a bassa latenza per il tuo PC Windows, via Wi-Fi o con un cavo USB. Niente dongle, niente hardware extra: il PC lo riconosce come un normale controller, quindi i giochi che supportano il gamepad funzionano subito.
+
+★ COME FUNZIONA
+1. Installa il OSapp Server gratuito sul tuo PC Windows 10 o 11 da gamepad.space.
+2. Apri GamepadOS sul telefono e scansiona il codice QR, oppure collegalo con un cavo USB.
+3. Gioca. Il tuo telefono ora è un controller per PC, wireless o via cavo.
+
+★ BASSA LATENZA, WI-FI O USB
+• Modalità USB per la latenza più bassa, appena pochi millisecondi.
+• Modalità Wi-Fi per giocare senza cavi. Il Wi-Fi a 5 GHz risponde meglio.
+• Connessione stabile e aiuto chiaro: se il PC non risponde, tocca "Perché?" per vedere le cause più probabili, in ordine.
+
+★ UN VERO CONTROLLER NEL TELEFONO
+• Levette analogiche, grilletti, dorsali, croce direzionale e tasti azione, disposti come su un controller da console.
+• Sterzo con giroscopio: inclina il telefono per sterzare nei giochi di corse.
+• Touchpad per la visuale o da usare come mouse.
+• Vibrazione forte e precisa a ogni pressione.
+• Fluido sugli schermi a 90 e 120 Hz.
+• Layout inclusi: Standard e Standard Racing.
+
+★ LAYOUT PERSONALIZZATI
+• Crea il tuo layout nell'editor: sposta, ridimensiona e aggiungi tasti, levette e touchpad.
+• Regola la sensibilità della levetta destra per girare la visuale più in fretta o mirare con più precisione.
+• Fai il backup dei tuoi layout con un account gratuito e ritrovali su un nuovo telefono.
+
+★ GIOCATE INSIEME
+Collega fino a quattro telefoni a un solo PC. Ogni telefono è un controller separato, dal Giocatore 1 al 4, per il multiplayer locale e la co-op sul divano.
+
+★ 20 LINGUE
+L'intera app è disponibile in 20 lingue e segue di default la lingua del telefono. Cambiala quando vuoi in Impostazioni → Lingua.
+
+★ DIVENTA TESTER
+Vuoi provare le app beta di Anekbit Labs con funzioni Premium? Tocca «Partecipa come tester» nell'app. I tester che aggiungiamo ricevono 3 giorni di gioco illimitato su GamepadOS e CamOS Premium gratis fino al 31 dicembre. I posti sono limitati.
+
+★ GRATIS PER INIZIARE
+GamepadOS si scarica gratis e ogni giocatore parte con tempo di gioco gratuito, senza bisogno di account. Guarda una breve pubblicità per avere più tempo quando vuoi, oppure prendi "A vita" per giocare senza limiti, con un unico pagamento su Google Play. Le pubblicità compaiono solo quando tocchi per guardarne una.
+
+★ PRIVACY PRIMA DI TUTTO
+I tuoi comandi vanno direttamente dal telefono al PC, tramite la tua rete o il tuo cavo. Non passano mai dai nostri server.
+
+★ FUNZIONA CON
+• PC con Windows 10 e Windows 11 e il OSapp Server gratuito.
+• Emulatori e qualsiasi gioco per PC che supporta un controller.
+• Giochi di corse, azione, sport, picchiaduro e platform.
+
+Serve aiuto? Visita gamepad.space/support o usa Contact nell'app. Rispondiamo a ogni messaggio.
+
+GamepadOS: trasforma il telefono in un controller per il tuo PC.
+
+============================================================
+LANGUAGE: Russian - ru-RU
+============================================================
+
+App name:
+Gamepad: Джойстик для ПК
+
+Short description:
+Геймпад для ПК с низкой задержкой: Wi-Fi или USB, гироруль и редактор раскладок.
+
+Full description:
+Превратите телефон в геймпад для ПК. GamepadOS делает ваш Android-телефон геймпадом с низкой задержкой для компьютера на Windows — по Wi-Fi или через USB-кабель. Без донгла и дополнительного оборудования: компьютер видит обычный игровой контроллер, поэтому игры с поддержкой геймпада сразу работают.
+
+★ КАК ЭТО РАБОТАЕТ
+1. Установите бесплатный OSapp Server на компьютер с Windows 10 или 11 с сайта gamepad.space.
+2. Откройте GamepadOS на телефоне и отсканируйте QR-код или подключитесь USB-кабелем.
+3. Играйте. Ваш телефон теперь беспроводной или проводной геймпад для ПК.
+
+★ НИЗКАЯ ЗАДЕРЖКА, WI-FI ИЛИ USB
+• Режим USB — минимальная задержка, всего несколько миллисекунд.
+• Режим Wi-Fi — игра без проводов. Лучше всего работает Wi-Fi 5 ГГц.
+• Стабильное соединение и понятная помощь: если компьютер не отвечает, нажмите «Почему?», чтобы увидеть вероятные причины по порядку.
+
+★ НАСТОЯЩИЙ ГЕЙМПАД В ТЕЛЕФОНЕ
+• Аналоговые стики, триггеры, бамперы, крестовина и кнопки действий — раскладка как у консольного геймпада.
+• Руление гироскопом: наклоняйте телефон, чтобы рулить в гонках.
+• Тачпад для управления камерой или как мышь.
+• Сильная и чёткая вибрация при каждом нажатии.
+• Плавная работа на экранах 90 и 120 Гц.
+• Готовые раскладки: Standard и Standard Racing.
+
+★ СВОИ РАСКЛАДКИ
+• Создайте свою раскладку в редакторе: перемещайте, меняйте размер и добавляйте кнопки, стики и тачпад.
+• Настройте чувствительность правого стика для быстрых поворотов камеры или точного прицеливания.
+• Сохраняйте раскладки в бесплатном аккаунте и восстанавливайте их на новом телефоне.
+
+★ ИГРАЙТЕ ВМЕСТЕ
+Подключите до четырёх телефонов к одному компьютеру. Каждый телефон — отдельный геймпад, Игрок 1–4, для локального мультиплеера и кооператива на одном диване.
+
+★ 20 ЯЗЫКОВ
+Всё приложение доступно на 20 языках и по умолчанию использует язык вашего телефона. Изменить его можно в любой момент: Настройки → Язык.
+
+★ СТАНЬТЕ ТЕСТИРОВЩИКОМ
+Хотите попробовать бета-приложения Anekbit Labs с Premium-функциями? Нажмите «Стать тестировщиком» в приложении. Добавленные нами тестировщики получают 3 дня безлимитной игры в GamepadOS и CamOS Premium бесплатно до 31 декабря. Количество мест ограничено.
+
+★ БЕСПЛАТНО ДЛЯ НАЧАЛА
+GamepadOS можно скачать бесплатно, и каждый игрок сразу получает бесплатное игровое время, без аккаунта. Посмотрите короткую рекламу, чтобы получить больше времени, когда захотите, или купите «Навсегда» для игры без ограничений — один платёж через Google Play. Реклама появляется, только когда вы сами нажимаете, чтобы её посмотреть.
+
+★ КОНФИДЕНЦИАЛЬНОСТЬ
+Ваши нажатия идут напрямую с телефона на компьютер — через вашу сеть или кабель. Они никогда не проходят через наши серверы.
+
+★ РАБОТАЕТ С
+• Компьютерами на Windows 10 и Windows 11 с бесплатным OSapp Server.
+• Эмуляторами и любыми играми для ПК с поддержкой геймпада.
+• Гонками, экшенами, спортивными играми, файтингами и платформерами.
+
+Нужна помощь? Зайдите на gamepad.space/support или нажмите Contact в приложении. Мы отвечаем на каждое сообщение.
+
+GamepadOS: превратите телефон в геймпад для ПК.
+
+============================================================
+LANGUAGE: Ukrainian - uk
+============================================================
+
+App name:
+Gamepad: Джойстик для ПК
+
+Short description:
+Геймпад для ПК з низькою затримкою: Wi-Fi чи USB, гіроруль, редактор розкладок.
+
+Full description:
+Перетворіть телефон на геймпад для ПК. GamepadOS робить ваш Android-телефон геймпадом із низькою затримкою для комп'ютера з Windows — через Wi-Fi або USB-кабель. Без донгла й додаткового обладнання: комп'ютер бачить звичайний ігровий контролер, тож ігри з підтримкою геймпада працюють одразу.
+
+★ ЯК ЦЕ ПРАЦЮЄ
+1. Встановіть безкоштовний OSapp Server на комп'ютер з Windows 10 або 11 із сайту gamepad.space.
+2. Відкрийте GamepadOS на телефоні й відскануйте QR-код або підключіться USB-кабелем.
+3. Грайте. Ваш телефон тепер бездротовий або дротовий геймпад для ПК.
+
+★ НИЗЬКА ЗАТРИМКА, WI-FI АБО USB
+• Режим USB — мінімальна затримка, лише кілька мілісекунд.
+• Режим Wi-Fi — гра без дротів. Найкраще працює Wi-Fi 5 ГГц.
+• Стабільне з'єднання й зрозуміла допомога: якщо комп'ютер не відповідає, натисніть «Чому?», щоб побачити ймовірні причини по черзі.
+
+★ СПРАВЖНІЙ ГЕЙМПАД У ТЕЛЕФОНІ
+• Аналогові стіки, тригери, бампери, хрестовина й кнопки дій — розкладка як у консольного геймпада.
+• Кермування гіроскопом: нахиляйте телефон, щоб кермувати в перегонах.
+• Тачпад для керування камерою або як миша.
+• Сильна й чітка вібрація при кожному натисканні.
+• Плавна робота на екранах 90 і 120 Гц.
+• Готові розкладки: Standard і Standard Racing.
+
+★ ВЛАСНІ РОЗКЛАДКИ
+• Створіть власну розкладку в редакторі: переміщуйте, змінюйте розмір і додавайте кнопки, стіки й тачпад.
+• Налаштуйте чутливість правого стіка для швидших поворотів камери або точнішого прицілювання.
+• Зберігайте розкладки в безкоштовному акаунті й відновлюйте їх на новому телефоні.
+
+★ ГРАЙТЕ РАЗОМ
+Підключіть до чотирьох телефонів до одного комп'ютера. Кожен телефон — окремий геймпад, Гравець 1–4, для локального мультиплеєра й кооперативу на одному дивані.
+
+★ 20 МОВ
+Увесь застосунок доступний 20 мовами й за замовчуванням використовує мову вашого телефона. Змінити її можна будь-коли: Налаштування → Мова.
+
+★ СТАНЬТЕ ТЕСТУВАЛЬНИКОМ
+Хочете спробувати бета-застосунки Anekbit Labs із Premium-функціями? Натисніть «Стати тестувальником» у застосунку. Тестувальники, яких ми додаємо, отримують 3 дні безлімітної гри в GamepadOS і CamOS Premium безкоштовно до 31 грудня. Кількість місць обмежена.
+
+★ БЕЗКОШТОВНО НА ПОЧАТОК
+GamepadOS можна завантажити безкоштовно, і кожен гравець одразу отримує безкоштовний ігровий час, без акаунта. Перегляньте коротку рекламу, щоб отримати більше часу, коли захочете, або придбайте «Назавжди» для гри без обмежень — один платіж через Google Play. Реклама з'являється лише тоді, коли ви самі натискаєте, щоб її переглянути.
+
+★ КОНФІДЕНЦІЙНІСТЬ
+Ваші натискання йдуть напряму з телефона на комп'ютер — через вашу мережу або кабель. Вони ніколи не проходять через наші сервери.
+
+★ ПРАЦЮЄ З
+• Комп'ютерами з Windows 10 і Windows 11 та безкоштовним OSapp Server.
+• Емуляторами й будь-якими іграми для ПК з підтримкою геймпада.
+• Перегонами, екшенами, спортивними іграми, файтингами й платформерами.
+
+Потрібна допомога? Відвідайте gamepad.space/support або натисніть Contact у застосунку. Ми відповідаємо на кожне повідомлення.
+
+GamepadOS: перетворіть телефон на геймпад для ПК.
+
+============================================================
+LANGUAGE: Polish - pl-PL
+============================================================
+
+App name:
+Gamepad: Pad do PC z telefonu
+
+Short description:
+Pad do PC z niskim opóźnieniem: Wi-Fi lub USB, żyroskop i edytor układów.
+
+Full description:
+Zamień telefon w pada do PC. GamepadOS zmienia Twój telefon z Androidem w kontroler o niskim opóźnieniu dla komputera z Windows – przez Wi-Fi lub kabel USB. Bez odbiornika i dodatkowego sprzętu: komputer widzi zwykły kontroler do gier, więc gry obsługujące pada działają od razu.
+
+★ JAK TO DZIAŁA
+1. Zainstaluj darmowy OSapp Server ze strony gamepad.space na komputerze z Windows 10 lub 11.
+2. Otwórz GamepadOS na telefonie i zeskanuj kod QR albo połącz się kablem USB.
+3. Graj. Twój telefon to teraz bezprzewodowy lub przewodowy pad do PC.
+
+★ NISKIE OPÓŹNIENIE, WI-FI LUB USB
+• Tryb USB – najniższe opóźnienie, zaledwie kilka milisekund.
+• Tryb Wi-Fi – granie bez kabli. Najlepiej reaguje Wi-Fi 5 GHz.
+• Stabilne połączenie i jasna pomoc: jeśli komputer nie odpowiada, dotknij „Dlaczego?”, aby zobaczyć najbardziej prawdopodobne przyczyny po kolei.
+
+★ PRAWDZIWY PAD W TELEFONIE
+• Gałki analogowe, spusty, bumpery, krzyżak i przyciski akcji w układzie pada konsolowego.
+• Kierowanie żyroskopem: przechylaj telefon, aby skręcać w grach wyścigowych.
+• Touchpad do sterowania kamerą lub jako mysz.
+• Mocne, wyraźne wibracje przy każdym naciśnięciu.
+• Płynna praca na ekranach 90 i 120 Hz.
+• Gotowe układy: Standard i Standard Racing.
+
+★ WŁASNE UKŁADY
+• Zbuduj własny układ pada w edytorze: przesuwaj, zmieniaj rozmiar i dodawaj przyciski, gałki i touchpad.
+• Ustaw czułość prawej gałki, aby szybciej obracać kamerę lub celować precyzyjniej.
+• Zapisz kopię układów na darmowym koncie i odzyskaj je na nowym telefonie.
+
+★ GRAJCIE RAZEM
+Podłącz do czterech telefonów do jednego komputera. Każdy telefon to osobny pad, Gracz 1–4, do lokalnego multiplayera i kooperacji na kanapie.
+
+★ 20 JĘZYKÓW
+Cała aplikacja jest dostępna w 20 językach i domyślnie używa języka telefonu. Zmienisz go w każdej chwili w Ustawienia → Język.
+
+★ ZOSTAŃ TESTEREM
+Chcesz wypróbować aplikacje beta od Anekbit Labs z funkcjami Premium? Dotknij „Dołącz jako tester” w aplikacji. Testerzy, których dodamy, dostają 3 dni nielimitowanej gry w GamepadOS i CamOS Premium za darmo do 31 grudnia. Liczba miejsc jest ograniczona.
+
+★ ZACZNIJ ZA DARMO
+GamepadOS można pobrać za darmo, a każdy gracz zaczyna z darmowym czasem gry, bez zakładania konta. Obejrzyj krótką reklamę, aby dostać więcej czasu, kiedy chcesz, albo kup „Dożywotni”, aby grać bez limitu – jedna płatność przez Google Play. Reklamy pojawiają się tylko wtedy, gdy sam dotkniesz, aby je obejrzeć.
+
+★ PRYWATNOŚĆ PRZEDE WSZYSTKIM
+Twoje sterowanie trafia prosto z telefonu do komputera przez Twoją sieć lub kabel. Nigdy nie przechodzi przez nasze serwery.
+
+★ DZIAŁA Z
+• Komputerami z Windows 10 i Windows 11 z darmowym OSapp Server.
+• Emulatorami i każdą grą na PC obsługującą kontroler.
+• Wyścigami, grami akcji, sportowymi, bijatykami i platformówkami.
+
+Potrzebujesz pomocy? Odwiedź gamepad.space/support lub użyj opcji Contact w aplikacji. Odpowiadamy na każdą wiadomość.
+
+GamepadOS: zamień telefon w pada do swojego PC.
+
+============================================================
+LANGUAGE: Turkish - tr-TR
+============================================================
+
+App name:
+Gamepad: PC Oyun Kumandası
+
+Short description:
+Düşük gecikmeli PC kumandası: Wi-Fi veya USB, jiroskop ve yerleşim düzenleyici.
+
+Full description:
+Telefonunu PC oyun kumandasına çevir. GamepadOS, Android telefonunu Windows bilgisayarın için düşük gecikmeli bir oyun kumandasına dönüştürür; Wi-Fi ya da USB kabloyla. Alıcı yok, ek donanım yok: bilgisayarın onu standart bir oyun kumandası olarak görür, böylece kumanda destekleyen oyunlar hemen çalışır.
+
+★ NASIL ÇALIŞIR
+1. Ücretsiz OSapp Server'ı gamepad.space adresinden Windows 10 veya 11 bilgisayarına kur.
+2. Telefonunda GamepadOS'u aç ve QR kodu tara ya da USB kabloyla bağlan.
+3. Oyna. Telefonun artık kablosuz ya da kablolu bir PC kumandası.
+
+★ DÜŞÜK GECİKME, WI-FI VEYA USB
+• En düşük gecikme için USB modu: sadece birkaç milisaniye.
+• Kablosuz özgürlük için Wi-Fi modu. En iyi tepkiyi 5 GHz Wi-Fi verir.
+• Kararlı bağlantı ve anlaşılır yardım: bilgisayarın yanıt vermezse "Neden?" düğmesine dokun, olası nedenleri sırayla gör.
+
+★ TELEFONUNDA GERÇEK BİR KUMANDA
+• Analog çubuklar, tetikler, omuz tuşları, yön tuşları ve aksiyon tuşları; konsol kumandası düzeninde.
+• Jiroskopla direksiyon: yarış oyunlarında telefonu eğerek yön ver.
+• Kamera kontrolü ya da fare gibi kullanım için touchpad.
+• Her basışta güçlü ve net titreşim.
+• 90 ve 120 Hz ekranlarda akıcı.
+• Hazır düzenler: Standard ve Standard Racing.
+
+★ KENDİ DÜZENİN
+• Editörde kendi kumanda düzenini oluştur: tuşları, çubukları ve touchpad'i taşı, boyutlandır ve ekle.
+• Sağ çubuğun hassasiyetini ayarla: daha hızlı kamera dönüşleri ya da daha hassas nişan.
+• Düzenlerini ücretsiz bir hesapla yedekle, yeni telefonunda geri al.
+
+★ BİRLİKTE OYNA
+Tek bir bilgisayara dört telefona kadar bağla. Her telefon ayrı bir kumanda olur, Oyuncu 1'den 4'e, yerel çok oyunculu ve aynı koltukta co-op oyunlar için.
+
+★ 20 DİL
+Uygulamanın tamamı 20 dilde sunulur ve varsayılan olarak telefonunun dilini kullanır. İstediğin zaman Ayarlar → Dil bölümünden değiştirebilirsin.
+
+★ TEST KULLANICISI OL
+Anekbit Labs'in Premium özellikli beta uygulamalarını denemek ister misin? Uygulamada "Test kullanıcısı olarak katıl" öğesine dokun. Eklediğimiz test kullanıcıları 3 gün sınırsız GamepadOS oyun süresi ve 31 Aralık'a kadar ücretsiz CamOS Premium kazanır. Kontenjan sınırlıdır.
+
+★ BAŞLAMAK ÜCRETSİZ
+GamepadOS'u indirmek ücretsiz ve her oyuncu hesap gerekmeden ücretsiz oyun süresiyle başlar. İstediğin zaman kısa bir reklam izleyerek daha fazla süre kazan ya da sınırsız oyun için "Ömür Boyu" al, Google Play üzerinden tek seferlik ödeme. Reklamlar yalnızca izlemek için dokunduğunda görünür.
+
+★ GİZLİLİK ÖNCELİKLİ
+Kumanda girişlerin kendi ağın ya da kablon üzerinden doğrudan telefonundan bilgisayarına gider. Asla sunucularımızdan geçmez.
+
+★ UYUMLU OLDUĞU
+• Ücretsiz OSapp Server ile Windows 10 ve Windows 11 bilgisayarlar.
+• Emülatörler ve oyun kumandasını destekleyen her PC oyunu.
+• Yarış, aksiyon, spor, dövüş ve platform oyunları.
+
+Yardım mı lazım? gamepad.space/support adresini ziyaret et ya da uygulamadaki Contact bölümünü kullan. Her mesaja yanıt veriyoruz.
+
+GamepadOS: telefonunu bilgisayarın için bir oyun kumandasına çevir.
+
+============================================================
+LANGUAGE: Vietnamese - vi
+============================================================
+
+App name:
+Gamepad: Tay cầm chơi game PC
+
+Short description:
+Tay cầm PC độ trễ thấp: Wi-Fi hoặc USB, lái bằng con quay, trình chỉnh bố cục.
+
+Full description:
+Biến điện thoại thành tay cầm chơi game PC. GamepadOS biến điện thoại Android của bạn thành tay cầm chơi game độ trễ thấp cho máy tính Windows, qua Wi-Fi hoặc cáp USB. Không cần đầu thu, không cần phần cứng thêm: máy tính nhận nó là một tay cầm tiêu chuẩn, nên các game hỗ trợ tay cầm chơi được ngay.
+
+★ CÁCH HOẠT ĐỘNG
+1. Cài OSapp Server miễn phí trên máy tính Windows 10 hoặc 11 từ gamepad.space.
+2. Mở GamepadOS trên điện thoại và quét mã QR, hoặc kết nối bằng cáp USB.
+3. Chơi thôi. Điện thoại của bạn giờ là tay cầm PC không dây hoặc có dây.
+
+★ ĐỘ TRỄ THẤP, WI-FI HOẶC USB
+• Chế độ USB cho độ trễ thấp nhất, chỉ vài mili giây.
+• Chế độ Wi-Fi để chơi không cần dây. Wi-Fi 5 GHz cho phản hồi tốt nhất.
+• Kết nối ổn định, hướng dẫn rõ ràng: nếu máy tính không phản hồi, chạm "Xem lý do?" để xem các nguyên nhân có khả năng nhất, theo thứ tự.
+
+★ TAY CẦM THẬT TRÊN ĐIỆN THOẠI
+• Cần analog, cò, nút vai, D-pad và các nút hành động, bố trí như tay cầm máy chơi game.
+• Lái bằng con quay hồi chuyển: nghiêng điện thoại để đánh lái trong game đua xe.
+• Touchpad để điều khiển góc nhìn hoặc dùng như chuột.
+• Rung mạnh và rõ ở mỗi lần bấm.
+• Mượt trên màn hình 90 và 120 Hz.
+• Bố cục có sẵn: Standard và Standard Racing.
+
+★ BỐ CỤC TÙY CHỈNH
+• Tự tạo bố cục tay cầm trong trình chỉnh sửa: di chuyển, đổi kích thước và thêm nút, cần analog và touchpad.
+• Chỉnh độ nhạy cần phải để xoay góc nhìn nhanh hơn hoặc ngắm chính xác hơn.
+• Sao lưu bố cục bằng tài khoản miễn phí và lấy lại trên điện thoại mới.
+
+★ CHƠI CÙNG NHAU
+Kết nối tối đa bốn điện thoại với một máy tính. Mỗi điện thoại là một tay cầm riêng, Người chơi 1 đến 4, cho game nhiều người chơi tại chỗ và co-op.
+
+★ 20 NGÔN NGỮ
+Toàn bộ ứng dụng có 20 ngôn ngữ và mặc định theo ngôn ngữ điện thoại của bạn. Bạn có thể đổi bất cứ lúc nào trong Cài đặt → Ngôn ngữ.
+
+★ TRỞ THÀNH NGƯỜI THỬ NGHIỆM
+Muốn dùng thử ứng dụng beta của Anekbit Labs với tính năng Premium? Hãy chạm "Tham gia làm người thử nghiệm" trong ứng dụng. Người thử nghiệm do chúng tôi thêm vào sẽ được chơi GamepadOS không giới hạn 3 ngày và dùng CamOS Premium miễn phí đến 31 tháng 12. Số suất có hạn.
+
+★ MIỄN PHÍ ĐỂ BẮT ĐẦU
+GamepadOS tải về miễn phí, và mỗi người chơi được thời gian chơi miễn phí ngay từ đầu, không cần tài khoản. Xem một quảng cáo ngắn để có thêm thời gian bất cứ lúc nào, hoặc mua "Trọn đời" để chơi không giới hạn, thanh toán một lần qua Google Play. Quảng cáo chỉ xuất hiện khi bạn chạm để xem.
+
+★ TÔN TRỌNG QUYỀN RIÊNG TƯ
+Thao tác của bạn đi thẳng từ điện thoại đến máy tính qua mạng hoặc cáp của chính bạn. Không bao giờ đi qua máy chủ của chúng tôi.
+
+★ TƯƠNG THÍCH VỚI
+• Máy tính Windows 10 và Windows 11 có OSapp Server miễn phí.
+• Trình giả lập và mọi game PC hỗ trợ tay cầm.
+• Game đua xe, hành động, thể thao, đối kháng và đi cảnh.
+
+Cần hỗ trợ? Truy cập gamepad.space/support hoặc dùng mục Contact trong ứng dụng. Chúng tôi trả lời mọi tin nhắn.
+
+GamepadOS: biến điện thoại thành tay cầm chơi game cho máy tính.
+
+============================================================
+LANGUAGE: Thai - th
+============================================================
+
+App name:
+Gamepad: จอยเกม PC จากมือถือ
+
+Short description:
+จอยเกม PC หน่วงต่ำ ผ่าน Wi-Fi หรือ USB มีระบบเอียงเลี้ยวและตัวแก้ไขเลย์เอาต์
+
+Full description:
+เปลี่ยนมือถือของคุณให้เป็นจอยเกม PC GamepadOS ทำให้มือถือ Android กลายเป็นจอยเกมความหน่วงต่ำสำหรับคอมพิวเตอร์ Windows ผ่าน Wi-Fi หรือสาย USB ไม่ต้องใช้ดองเกิล ไม่ต้องซื้ออุปกรณ์เพิ่ม คอมพิวเตอร์จะมองเห็นเป็นจอยเกมมาตรฐาน เกมที่รองรับจอยจึงเล่นได้ทันที
+
+★ วิธีใช้งาน
+1. ติดตั้ง OSapp Server ฟรีบนคอมพิวเตอร์ Windows 10 หรือ 11 จาก gamepad.space
+2. เปิด GamepadOS บนมือถือ แล้วสแกนคิวอาร์โค้ด หรือเชื่อมต่อด้วยสาย USB
+3. เล่นได้เลย ตอนนี้มือถือของคุณคือจอยเกม PC แบบไร้สายหรือมีสาย
+
+★ หน่วงต่ำ ผ่าน Wi-Fi หรือ USB
+• โหมด USB หน่วงต่ำที่สุด เพียงไม่กี่มิลลิวินาที
+• โหมด Wi-Fi เล่นได้อิสระไม่มีสาย Wi-Fi 5 GHz ตอบสนองดีที่สุด
+• การเชื่อมต่อเสถียรและมีคำแนะนำชัดเจน ถ้าคอมพิวเตอร์ไม่ตอบสนอง แตะ "ดูสาเหตุ" เพื่อดูสาเหตุที่เป็นไปได้มากที่สุดตามลำดับ
+
+★ จอยเกมของจริงบนมือถือ
+• อนาล็อกสติก ทริกเกอร์ ปุ่มไหล่ ปุ่มทิศทาง และปุ่มแอ็กชัน จัดวางแบบจอยเครื่องเกมคอนโซล
+• บังคับเลี้ยวด้วยไจโร เอียงมือถือเพื่อเลี้ยวในเกมแข่งรถ
+• ทัชแพดสำหรับหมุนมุมกล้องหรือใช้แทนเมาส์
+• สั่นแรงและชัดทุกครั้งที่กด
+• ลื่นไหลบนจอ 90 และ 120 Hz
+• เลย์เอาต์ในตัว: Standard และ Standard Racing
+
+★ เลย์เอาต์ที่ปรับได้เอง
+• สร้างเลย์เอาต์จอยของคุณเองในตัวแก้ไข ย้าย ปรับขนาด และเพิ่มปุ่ม สติก และทัชแพด
+• ปรับความไวของสติกขวา เพื่อหมุนกล้องเร็วขึ้นหรือเล็งได้แม่นขึ้น
+• สำรองเลย์เอาต์ด้วยบัญชีฟรี แล้วกู้คืนบนมือถือเครื่องใหม่ได้
+
+★ เล่นด้วยกัน
+เชื่อมต่อมือถือได้สูงสุดสี่เครื่องกับคอมพิวเตอร์เครื่องเดียว มือถือแต่ละเครื่องเป็นจอยแยกกัน ผู้เล่น 1 ถึง 4 สำหรับเกมหลายผู้เล่นในเครื่องเดียวและเกมเล่นร่วมกัน
+
+★ 20 ภาษา
+แอปทั้งหมดมี 20 ภาษา และใช้ภาษาตามมือถือของคุณโดยค่าเริ่มต้น เปลี่ยนได้ทุกเมื่อที่ การตั้งค่า → ภาษา
+
+★ มาเป็นผู้ทดสอบ
+อยากลองแอปเบต้าจาก Anekbit Labs ที่มีฟีเจอร์ Premium ไหม แตะ "เข้าร่วมเป็นผู้ทดสอบ" ในแอป ผู้ทดสอบที่เราเพิ่มจะได้เล่น GamepadOS แบบไม่จำกัด 3 วัน และใช้ CamOS Premium ฟรีถึง 31 ธันวาคม จำนวนจำกัด
+
+★ เริ่มต้นฟรี
+ดาวน์โหลด GamepadOS ได้ฟรี และผู้เล่นทุกคนได้เวลาเล่นฟรีตั้งแต่เริ่ม ไม่ต้องมีบัญชี ดูโฆษณาสั้น ๆ เพื่อรับเวลาเพิ่มได้ทุกเมื่อ หรือซื้อ "ตลอดชีพ" เพื่อเล่นได้ไม่จำกัด จ่ายครั้งเดียวผ่าน Google Play โฆษณาจะแสดงเฉพาะเมื่อคุณแตะเพื่อดูเท่านั้น
+
+★ ใส่ใจความเป็นส่วนตัว
+การกดปุ่มของคุณส่งตรงจากมือถือไปยังคอมพิวเตอร์ผ่านเครือข่ายหรือสายของคุณเอง ไม่ผ่านเซิร์ฟเวอร์ของเราเลย
+
+★ ใช้งานได้กับ
+• คอมพิวเตอร์ Windows 10 และ Windows 11 ที่ติดตั้ง OSapp Server ฟรี
+• อีมูเลเตอร์และเกม PC ทุกเกมที่รองรับจอยเกม
+• เกมแข่งรถ แอ็กชัน กีฬา ต่อสู้ และแพลตฟอร์ม
+
+ต้องการความช่วยเหลือ? ไปที่ gamepad.space/support หรือใช้เมนู Contact ในแอป เราตอบทุกข้อความ
+
+GamepadOS: เปลี่ยนมือถือให้เป็นจอยเกมสำหรับคอมพิวเตอร์
+

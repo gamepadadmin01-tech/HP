@@ -8,14 +8,14 @@ Gamepad : Manette pour PC
 
 ## Short description (80 max)
 
-Transformez votre téléphone en manette PC à faible latence. Wi-Fi ou USB.
+Manette PC à faible latence : Wi-Fi ou USB, gyroscope, éditeur de layouts.
 
 ## Full description (4000 max)
 
 Transformez votre téléphone en manette pour PC. GamepadOS fait de votre téléphone Android une manette à faible latence pour votre PC Windows, en Wi-Fi ou avec un câble USB. Sans dongle ni matériel supplémentaire : votre PC la reconnaît comme une manette standard, donc les jeux compatibles manette fonctionnent tout de suite.
 
 ★ COMMENT ÇA MARCHE
-1. Installez le Gamepad Server gratuit sur votre PC Windows 10 ou 11 depuis gamepad.space.
+1. Installez le OSapp Server gratuit sur votre PC Windows 10 ou 11 depuis gamepad.space.
 2. Ouvrez GamepadOS sur votre téléphone et scannez le QR code, ou branchez un câble USB.
 3. Jouez. Votre téléphone est maintenant une manette PC, sans fil ou filaire.
 
@@ -40,6 +40,12 @@ Transformez votre téléphone en manette pour PC. GamepadOS fait de votre télé
 ★ JOUEZ ENSEMBLE
 Connectez jusqu'à quatre téléphones à un seul PC. Chaque téléphone est une manette distincte, Joueur 1 à 4, pour le multijoueur local et la coop sur le canapé.
 
+★ 20 LANGUES
+Toute l'application est disponible en 20 langues et suit par défaut la langue de votre téléphone. Changez-la quand vous voulez dans Réglages → Langue.
+
+★ DEVENEZ TESTEUR
+Envie d'essayer les applis bêta d'Anekbit Labs avec des fonctions Premium ? Touchez « Rejoindre les testeurs » dans l'appli. Les testeurs que nous ajoutons reçoivent 3 jours de jeu illimité sur GamepadOS et CamOS Premium gratuit jusqu'au 31 décembre. Les places sont limitées.
+
 ★ GRATUIT POUR COMMENCER
 GamepadOS est gratuit à télécharger, et chaque joueur commence avec du temps de jeu offert, sans compte. Regardez une courte pub pour obtenir plus de temps quand vous voulez, ou prenez « Lifetime » pour jouer sans limite, en un seul paiement via Google Play. Les pubs n'apparaissent que si vous appuyez pour en regarder une.
 
@@ -47,7 +53,7 @@ GamepadOS est gratuit à télécharger, et chaque joueur commence avec du temps 
 Vos commandes vont directement du téléphone au PC, par votre propre réseau ou câble. Elles ne passent jamais par nos serveurs.
 
 ★ COMPATIBLE AVEC
-• Les PC Windows 10 et Windows 11 équipés du Gamepad Server gratuit.
+• Les PC Windows 10 et Windows 11 équipés du OSapp Server gratuit.
 • Les émulateurs et tous les jeux PC compatibles manette.
 • Jeux de course, d'action, de sport, de combat et de plateforme.
 

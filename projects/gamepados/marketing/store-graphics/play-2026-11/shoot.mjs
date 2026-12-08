@@ -17,6 +17,13 @@ const RAW = path.join(HERE, process.env.RAW_DIR || 'raw');   // RAW_DIR=raw-4k S
 fs.mkdirSync(RAW, { recursive: true });
 const DIST = 'D:/AKHIL/HP/projects/gamepados/apps/controller-ui/dist-play/index.html';
 const PORT = 5198;
+// APP_LANG=hi-IN (or es-419, pt-BR, id, tr-TR, ru-RU ...): shoot the app in that language. Buttons are found by their
+// translated text, taken from the app's own locale file, so the same script works for every language.
+const APP_LANG = process.env.APP_LANG || 'en';
+const LOCALE = APP_LANG === 'en' ? {} : JSON.parse(fs.readFileSync(path.join('D:/AKHIL/HP/projects/gamepados/apps/controller-ui/src/app/i18n/locales', APP_LANG + '.json'), 'utf8').replace(/^\uFEFF/, ''));
+const tr = (en) => LOCALE[en] || en;
+const rxEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const rx = (en, exact = false) => new RegExp(exact ? '^' + rxEsc(tr(en)) + '$' : rxEsc(tr(en)));
 const ONLY = process.argv[2];
 
 const server = http.createServer((req, res) => {
@@ -67,7 +74,7 @@ async function page({ w, h, remaining = 1500, link = 'off', storage = {} }) {
   p.on('pageerror', e => console.log('  pageerror:', e.message));
   await p.evaluateOnNewDocument(bridgeScript({ remaining, link }));
   // gp_tester_prompted_v1: the 2.1.3 tester invitation is marked as already shown, so it does not cover the screens.
-  await p.evaluateOnNewDocument((s) => { try { localStorage.clear(); localStorage.setItem('gp_tester_prompted_v1', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); } catch {} }, storage);
+  await p.evaluateOnNewDocument((s) => { try { localStorage.clear(); localStorage.setItem('gp_tester_prompted_v1', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); } catch {} }, { ...storage, ...(APP_LANG !== 'en' ? { gp_language: APP_LANG } : {}) });
   await p.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'load' });
   await wait(2200);
   return p;
@@ -99,13 +106,13 @@ if (process.env.TABLET) { PORTRAIT.w = 1280; PORTRAIT.h = 800; LANDSCAPE.w = 128
 const SHOTS = {
   async controller() {          // the Standard controller, connected
     const p = await page({ ...LANDSCAPE, link: 'connected' });
-    await p.evaluate(() => document.querySelector('button[aria-label="Play Standard Controller"]').click());
+    await p.evaluate(() => document.querySelectorAll('button.calm-pad-preview')[0].click());
     await wait(2600);
     await snap(p, 'controller'); await p.close();
   },
   async racing() {              // the racing layout (gyro steering)
     const p = await page({ ...LANDSCAPE, link: 'connected' });
-    await p.evaluate(() => document.querySelector('button[aria-label="Play Standard Racing Controller"]').click());
+    await p.evaluate(() => document.querySelectorAll('button.calm-pad-preview')[1].click());
     await wait(2600);
     await snap(p, 'racing'); await p.close();
   },
@@ -115,14 +122,14 @@ const SHOTS = {
   },
   async connect() {             // Connect to PC: Wi-Fi or USB
     const p = await page({ ...PORTRAIT });
-    await clickText(p, 'button', /Connect to PC/);
+    await clickText(p, 'button', rx('Connect to PC'));
     await wait(1800);
     await snap(p, 'connect'); await p.close();
   },
   async why() {                 // the PC does not answer -> See why?
     const p = await page({ ...PORTRAIT, link: 'no-reply' });
     await wait(1500);
-    await clickText(p, 'button', /^See why\?$/);
+    await clickText(p, 'button', rx('See why?', true));
     await wait(1400);
     await snap(p, 'why'); await p.close();
   },
@@ -130,19 +137,19 @@ const SHOTS = {
     const p = await page({ ...LANDSCAPE });
     await p.click('[data-testid="create-layout-button"]');
     await wait(1600);
-    await p.evaluate(() => [...document.querySelectorAll('.calm-lay-option')].find((b) => b.textContent.includes('Standard Controller')).click());
+    await p.evaluate((names) => [...document.querySelectorAll('.calm-lay-option')].find((b) => names.some((n) => b.textContent.includes(n))).click(), ['Standard Controller', tr('Standard Controller')]);
     await wait(2800);
     await snap(p, 'editor'); await p.close();
   },
   async settings() {
     const p = await page({ ...PORTRAIT, link: 'connected' });
-    await clickText(p, 'button', /^Settings$/);
+    await clickText(p, 'button', rx('Settings', true));
     await wait(1600);
     await snap(p, 'settings'); await p.close();
   },
   async plans() {
     const p = await page({ ...PORTRAIT, remaining: 1500 });
-    await clickText(p, 'button', /^Plans$/);
+    await clickText(p, 'button', rx('Plans', true));
     await wait(1800);
     await snap(p, 'plans'); await p.close();
   },

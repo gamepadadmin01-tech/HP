@@ -8,14 +8,14 @@ Gamepad: Controle para PC
 
 ## Short description (80 max)
 
-Transforme seu celular em controle para PC com baixa latência. Wi-Fi ou USB.
+Controle para PC com baixa latência: Wi-Fi ou USB, giroscópio e layouts.
 
 ## Full description (4000 max)
 
 Transforme seu celular em um controle para PC. O GamepadOS faz do seu celular Android um gamepad de baixa latência para o seu PC com Windows, pelo Wi-Fi ou por cabo USB. Sem receptor e sem hardware extra: o PC reconhece um controle padrão, então os jogos que aceitam controle simplesmente funcionam.
 
 ★ COMO FUNCIONA
-1. Instale o Gamepad Server gratuito no seu PC com Windows 10 ou 11, em gamepad.space.
+1. Instale o OSapp Server gratuito no seu PC com Windows 10 ou 11, em gamepad.space.
 2. Abra o GamepadOS no celular e escaneie o QR code, ou conecte com um cabo USB.
 3. Jogue. Seu celular agora é um controle para PC, sem fio ou com fio.
 
@@ -40,6 +40,12 @@ Transforme seu celular em um controle para PC. O GamepadOS faz do seu celular An
 ★ JOGUE JUNTO
 Conecte até quatro celulares em um PC. Cada celular é um controle separado, do Jogador 1 ao 4, para multiplayer local e cooperativo no sofá.
 
+★ 20 IDIOMAS
+O app inteiro está disponível em 20 idiomas e segue por padrão o idioma do seu celular. Mude quando quiser em Configurações → Idioma.
+
+★ SEJA UM TESTER
+Quer testar apps beta da Anekbit Labs com recursos Premium? Toque em "Entrar como tester" no app. Os testers que adicionarmos ganham 3 dias de jogo ilimitado no GamepadOS e CamOS Premium grátis até 31 de dezembro. As vagas são limitadas.
+
 ★ GRÁTIS PARA COMEÇAR
 O GamepadOS é gratuito para baixar, e todo jogador começa com tempo de jogo grátis, sem precisar de conta. Assista a um anúncio curto para ganhar mais tempo quando quiser, ou adquira o Vitalício para jogar sem limite, com pagamento único pelo Google Play. Os anúncios só aparecem quando você toca para assistir.
 
@@ -47,7 +53,7 @@ O GamepadOS é gratuito para baixar, e todo jogador começa com tempo de jogo gr
 Os comandos do controle vão direto do celular para o PC, pela sua própria rede ou cabo. Eles nunca passam pelos nossos servidores.
 
 ★ COMPATÍVEL COM
-• PCs com Windows 10 e Windows 11 com o Gamepad Server gratuito.
+• PCs com Windows 10 e Windows 11 com o OSapp Server gratuito.
 • Emuladores e qualquer jogo de PC que aceite controle.
 • Jogos de corrida, ação, esporte, luta e plataforma.
 

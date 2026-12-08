@@ -8,14 +8,14 @@ Gamepad: Controller per PC
 
 ## Short description (80 max)
 
-Trasforma il telefono in un controller per PC a bassa latenza. Wi-Fi o USB.
+Controller per PC a bassa latenza: Wi-Fi o USB, giroscopio ed editor di layout.
 
 ## Full description (4000 max)
 
 Trasforma il telefono in un controller per PC. GamepadOS rende il tuo telefono Android un controller a bassa latenza per il tuo PC Windows, via Wi-Fi o con un cavo USB. Niente dongle, niente hardware extra: il PC lo riconosce come un normale controller, quindi i giochi che supportano il gamepad funzionano subito.
 
 ★ COME FUNZIONA
-1. Installa il Gamepad Server gratuito sul tuo PC Windows 10 o 11 da gamepad.space.
+1. Installa il OSapp Server gratuito sul tuo PC Windows 10 o 11 da gamepad.space.
 2. Apri GamepadOS sul telefono e scansiona il codice QR, oppure collegalo con un cavo USB.
 3. Gioca. Il tuo telefono ora è un controller per PC, wireless o via cavo.
 
@@ -40,6 +40,12 @@ Trasforma il telefono in un controller per PC. GamepadOS rende il tuo telefono A
 ★ GIOCATE INSIEME
 Collega fino a quattro telefoni a un solo PC. Ogni telefono è un controller separato, dal Giocatore 1 al 4, per il multiplayer locale e la co-op sul divano.
 
+★ 20 LINGUE
+L'intera app è disponibile in 20 lingue e segue di default la lingua del telefono. Cambiala quando vuoi in Impostazioni → Lingua.
+
+★ DIVENTA TESTER
+Vuoi provare le app beta di Anekbit Labs con funzioni Premium? Tocca «Partecipa come tester» nell'app. I tester che aggiungiamo ricevono 3 giorni di gioco illimitato su GamepadOS e CamOS Premium gratis fino al 31 dicembre. I posti sono limitati.
+
 ★ GRATIS PER INIZIARE
 GamepadOS si scarica gratis e ogni giocatore parte con tempo di gioco gratuito, senza bisogno di account. Guarda una breve pubblicità per avere più tempo quando vuoi, oppure prendi "A vita" per giocare senza limiti, con un unico pagamento su Google Play. Le pubblicità compaiono solo quando tocchi per guardarne una.
 
@@ -47,7 +53,7 @@ GamepadOS si scarica gratis e ogni giocatore parte con tempo di gioco gratuito, 
 I tuoi comandi vanno direttamente dal telefono al PC, tramite la tua rete o il tuo cavo. Non passano mai dai nostri server.
 
 ★ FUNZIONA CON
-• PC con Windows 10 e Windows 11 e il Gamepad Server gratuito.
+• PC con Windows 10 e Windows 11 e il OSapp Server gratuito.
 • Emulatori e qualsiasi gioco per PC che supporta un controller.
 • Giochi di corse, azione, sport, picchiaduro e platform.
 
