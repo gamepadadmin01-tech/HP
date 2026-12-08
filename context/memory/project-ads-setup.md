@@ -1,0 +1,30 @@
+---
+name: project-ads-setup
+description: "Ads in GamepadOS/CamOS: Play build = AdMob with a portal switch to Unity (1.4.17+), website + Uptodown = Unity; 30-minute ad cap; strict rules after AdMob's Oct 2026 invalid-traffic limit (never tap own ads, test ads on own phone)"
+metadata:
+  type: project
+  updated: 2026-12-08
+---
+
+**Networks per build (`BuildConfig.AD_NETWORK`, `AdsBridge.kt`):**
+- **Google Play build:** AdMob by default (pub-5878015482565093, app com.gamepad.client, one rewarded unit). Since 1.4.17
+  the portal can switch Play builds to **Unity**: App control → "Google Play build · which ad network" (Setting
+  `playAdNetwork`; app asks `/api/app-config?switchable=1` and remembers `ads.network`). Both SDKs are bundled.
+- **Website APK (`direct`) and Uptodown:** Unity only — Game ID `800418226`, placement `BP_Rewarded_Android`
+  (public ids). No Unity server callback: signed-in claims go through `POST /api/ads/unity/claim` (one-time nonce,
+  credited once, under the cap). If cheating appears, ask Unity Support for S2S callbacks.
+- **CamOS:** AdMob, "watch an ad → 45 min HD"; 1.1.0 has live ids, 1.1.1 test ids (closed test).
+- AppLovin MAX refused new publishers (2026-10-30) — don't re-propose it.
+
+**Rules:** ad cap 30 minutes (change server `adtime.js`, app defaults and `GuestQuota.kt` together). **Never tap live
+ads** on his or friends' phones; on his own phone use a test-ads build (`-PtestAds=true`) or an AdMob test device.
+Don't make a second AdMob account. Tell Google only what is true.
+
+**History:** AdMob limited serving 2026-10-23 (invalid traffic: 27% CTR, clicks concentrated in India); AdMob works
+again since 2026-11-08. The coarse-location notice (Nov 2026) doesn't apply: classic `play-services-ads`, no location
+permission — if the Next-Gen SDK or any location permission is ever added, disable location collection and update the
+privacy policy + Data safety.
+
+**Parked idea:** AdMob for a small reward + Unity for a big one in the same Play build ([[project-ideas-parked]]).
+
+Related: [[project-server-switches]], [[feedback-pricing-users-dont-pay]].

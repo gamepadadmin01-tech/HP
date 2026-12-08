@@ -1,0 +1,44 @@
+- [Hidden attribute breaks builds](windows-hidden-attribute-breaks-builds.md) — files on D: get Windows Hidden; Gradle/link.exe/git fail misleadingly; clear the attribute
+- [Motion edits: readable, not metronomic](motion-edits-readable-not-metronomic.md) — reel7 gyro felt mechanical; one action at a time, stable text, hit real accents
+- [GamepadOS final update](gamepados-final-update-1-4-6.md) — called 1.4.6 final, but still ships fixes he asks for (1.4.8 + PC 2.1.4, 2026-10-05)
+- [Don't load his laptop](feedback-dont-load-his-laptop.md) — ask before CPU-heavy tests/probes/virtual devices/long builds; he works on this PC while Claude runs
+- [Keep awake for overnight jobs](feedback-keep-awake-overnight.md) — laptop idle-slept mid-render 2026-10-21; request keep-awake first
+- [Deliver 4K 60 fps](deliverables-4k60.md) — every user-facing video is 4K60 with smooth motion; record 1080p60, master 4K60
+- [F1 overtakes short](f1-overtakes-short.md) — P8→P1 phonk edit on SEM DEMORA, built 2026-10-21; files, pipeline, skill `phonk-edit`
+- [Railway incident: rotate secrets](railway-incident-rotate-secrets-2026-10.md) — env vars may be exposed (2026-10-21); rotate after Hobby deploys work; Google sign-in rollout waits on it
+- [GamepadOS maintenance mode](gamepados-maintenance-mode-2026-10-23.md) — dev stopped 2026-10-23, 1.4.10 last build; never say so publicly; site content + runbook left unfinished
+- [GamepadOS wireless research state](gamepados-wireless-research-state.md) — what is proven, the dev test build, how to resume (2026-10-10)
+- [GamepadOS open-play switch](gamepados-open-play-switch-2026-10-24.md) — OPEN_PLAY_UNTIL = ads-down switch (accounts unlimited, guest free-time button); /api/app-config, kill switch, notice (1.4.11)
+- [Explain in plain English](feedback-explain-in-plain-english.md) — long/technical explanations in simple English, not Tanglish; he could not follow one
+- [AdMob invalid traffic 2026-10](admob-invalid-traffic-2026-10.md) — limit lifted but match rate ~1%; clicks came from India; test-ads rules; what to check
+- [HP folder deleted 2026-10-28](incident-hp-folder-deleted-2026-10-28.md) — Antigravity deleted D:\AKHIL\HP; GitHub has the code; keystore + keys/ lost; recovery plan
+- [Users do not pay — keep price tiny](feedback-users-dont-pay-price-low.md) — his market knowledge; Lifetime ₹19 India / $0.50 world (2026-10-30); do not push higher prices
+- [Unity Ads in direct + uptodown](gamepados-unity-ads-2026-10-30.md) — ids, trust-the-phone claim route, 30-min ad cap, test mode; Play stays AdMob
+- [Pop-up motion rules](gamepados-popup-motion-rules-2026-11-01.md) — every overlay uses motion.ts presets, animates out via AnimatePresence, no backdrop blur; measured by overlay-motion.test.mjs
+- [Railway Agent VM bill](railway-agent-vm-billing-2026-11.md) — 2026-11-02 bill mostly a leftover Railway Agent VM; backend itself ~$3/mo, flat $5 Hobby once gone
+- [Flat redesign: next task](gamepados-flat-redesign-next-task.md) — after ~Dec 2026: flatten UI like Remote Gamepad, one warm accent, solid pad buttons; start with Settings+Connect
+- [Release signing + 1.4.14 state](gamepados-release-signing-2026-11-04.md) — ORIGINAL keystore recovered from pendrive 2026-11-04 (spare new key unused); copies, 1.4.14 files, pending store steps
+- [Next update: Indian flag in app icon](gamepados-next-update-indian-flag-icon.md) — planned 2026-11-05; tricolour accent, no Ashoka Chakra; make 2-3 options first
+- [AdMob works; Play ad-network switch](gamepados-admob-working-two-networks-idea.md) — AdMob works again (2026-11-08); portal switch AdMob/Unity for the Play build built 2026-11-09 (1.4.17+)
+- [No reference-app names in product](feedback-no-reference-app-in-product.md) — never name the design-reference app in code/strings; keep wording our own (copyright worry, 2026-11-08)
+- [Google sign-in: missing Android clients](gamepados-google-signin-android-clients.md) — browser fallback because Cloud project gamepados-512310 has no Android OAuth clients; two SHA-1s to add
+- [Launch glitch: SurfaceView + splash hand-off](launch-glitch-surfaceview-2026-11-09.md) — black SurfaceView (APK 16) and splash hand-off jitter (APK 22): never block drawing with setKeepOnScreenCondition
+- [Animation performance rules](controller-animation-performance-rules.md) — low frames on his 120 Hz phone: animate one layer not SVG children, small element scaled up, always request 120 Hz
+- [Controller open/close = 1.4.16](controller-open-close-flow.md) — LOADING curtain + Android's own turn animation, as in 1.4.16 (89702ef); reuse what he liked before inventing
+- [Razorpay: India only, abroad → Google Play](razorpay-international-off-2026-11-15.md) — foreign cards refused (Individual account); RAZORPAY_INTERNATIONAL=on brings $0.50 back; Udyam pending
+- [AdMob coarse location: not affected](admob-coarse-location-2026-11.md) — Nov 2026 SDK notice; no location permission, classic SDK; what to do if that changes
+- [Next update = app in 20 languages](gamepados-next-update-app-languages.md) — 2.1 goal set 2026-11-18; listing already translated with an 'English for now' line to remove
+- [Archive every real release](feedback-archive-every-release.md) — tools/archive-release.py after each Play build: dated folder, minimal files, git tags, RELEASES.md
+- [Claude pushes HP; owner pushes website](feedback-claude-pushes-hp-repo.md) — push HP with tags after each commit; never push the website repo
+- [Tester accounts list](reference-tester-accounts-list.md) — keys/user-data/tester-accounts.sql: exclude these + Play "test":true from real-user/revenue queries
+- [New tool: phone webcam](project-new-tools-remote-and-webcam.md) — 2026-11-21: build ONLY a DroidCam-style webcam app (GamepadOS theme), shared PC server, Win11 first, one Lifetime; mouse/keyboard app cancelled for now
+- [CamOS 60 fps = direct mode](camos-60fps-direct-mode.md) — Xiaomi gives apps 30; Premium direct mode = real 60 (verified over adb 2026-11-23); Wi-Fi spares untested on phone
+- [CamOS payments](camos-payments-2026-11-26.md) — two one-time plans per app: App only ₹19 / Pack ₹29 (every app); old GamepadOS Lifetime = GamepadOS only; Premium = apps.camos; owner pushes website + makes Play/AdMob items
+- [CamOS Heat Manager](camos-heat-manager-2026-11-29.md) — overheating: 60fps=120fps camera on his phone; quality drops only on user's 'Coolest'; rule picker on main page; Balanced follows PC app fps
+- [Account = "OS account"](account-naming-os-account-2026-11-29.md) — say "Sign in to OS", never "GamepadOS account"; new company name + domain pending (Everybit taken); SITE_HOST/API_ORIGIN are the switch points
+- [CamOS = raw camera by default](feedback-camos-raw-camera-default.md) — no filters/stabilisation/face priority/call tuning unless the user turns them on (KYC blur, 2026-12-01)
+- [CamOS Windows 10: later](camos-windows10-later.md) — deferred 2026-12-02; DirectShow camera + one smart installer planned; say "Windows 11" until then
+- [Company name: Anekbit Labs](company-name-anekbit-labs.md) — owner 2026-12-02; admin portal renamed; products, emails, domain unchanged
+- [CamOS own folder: after Play launch](camos-own-project-folder-later.md) — projects/camos/ for CamOS-only parts; shared UI/server/tools stay in gamepados
+- [CamOS security camera plan](camos-security-camera-plan-2026-12-03.md) — 2026-12-03: settings cleanup + phone-only CCTV approved; storage-full = user's choice; premium as PC; remote viewing parked
+- [Check Applyra after tester release](project-check-applyra-after-tester-release.md) — 2026-12-07: ASO connector for installs/reach; tools weren't loaded that session, retry or use fresh session

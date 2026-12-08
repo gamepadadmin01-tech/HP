@@ -53,6 +53,16 @@ Full detail: **`context/INVENTORY.md`** (the folder map) and **`context/README.m
     tags the exact code (`gamepados-v<v>-code<c>` in HP, `app-v<v>-code<c>` in website); and adds a row to
     `projects/gamepados/RELEASES.md`. Update the status row when Play approves or rejects. Remind him to push WITH
     tags, and to attach the folder's files to a GitHub Release on that tag (the folder itself is not backed up).
+11. **Memory goes through graphify — retrieve from it, update it after every piece of work.** (Owner, 2026-12-08:
+    "I am seeing several inconsistencies in your memory… every time you retrieve information get it from graphify,
+    update it every time you do some work.") From `D:\AKHIL\HP\context`:
+    - **Retrieve:** `graphify query "<question>"` (or read `graphify-out/GRAPH_REPORT.md`) before answering from
+      memory, then open only the memory files it points to.
+    - **Store:** after each piece of work, *rewrite* the affected file in `context/memory/` so it says what is true now
+      (no "UPDATE:" paragraphs piling up), set `updated:`, keep `MEMORY.md`'s line accurate, and refresh
+      `project-open-items.md`. Don't copy what this file already says.
+    - **Re-graph:** run the graphify `--update` flow on `context/memory` (skill `graphify`; Python
+      `C:\Users\akhil\AppData\Local\Graphify\venv\Scripts\python.exe`), then commit and push HP (rule 1).
 
 ## Folder map
 
@@ -74,14 +84,9 @@ D:\AKHIL\HP\
 │   │   ├── marketing/  store-assets/  docs/   (docs/design-reference-2026-11 = the UI reference shots)
 │   ├── camos/                <- CamOS (phone-as-webcam): its own app, releases, test builds, marketing, docs.
 │   │                            Shares the UI source, OSapp Server, tools and website with gamepados (see its README)
-│   ├── flexsquares/          <- sell-the-white-space site
-│   ├── daily-news-app/       <- echonews-ai, unrelated
-│   └── spotify-corizo/       <- Corizo academic project
+│   └── flexsquares/          <- sell-the-white-space site
 ├── toolchain/
-│   ├── android-sdk/          <- SDK root (was "Android/Sdk")
-│   └── android-cli/          <- was "Android/AndroidCLI"
-├── media/capcut/
-├── installers/
+│   └── android-sdk/          <- SDK root (was "Android/Sdk")
 ├── archive-local/            <- untracked old copies (June website backup, June project zip WITH .env)
 └── keys/                     <- PLAINTEXT SECRETS. Never commit, never upload.
                                  keys/user-data/ = exported user lists (personal data)
@@ -131,7 +136,8 @@ account system lives in the main tree. Its 3 unpushed commits are preserved as p
 | ~~`projects/gamepados-account`~~ | `gamepadadmin01-tech/app-with-login` | **deleted 2026-08-14**; 3 unpushed commits saved as patches in `context/archive/` |
 | `projects/flexsquares` | `gamepadadmin01-tech/flexspace` | fine |
 | `projects/gamepados/website` | `gamepadadmin01-tech/gamepad` | fine |
-| `keys/`, `media/capcut/`, `projects/spotify-corizo/`, `projects/daily-news-app/` | none | 🔴 no backup |
+| `keys/` | none | 🔴 no backup |
+| ~~`media/capcut/`, `projects/spotify-corizo/`, `projects/daily-news-app/`, `installers/`, `toolchain/android-cli/`~~ | none | **lost in the 2026-10-28 deletion** (see Scars) |
 
 `D:` is a **local** disk. No cloud sync, no version history, no VSS, no File History. An earlier
 memory claimed the old `F:` drive was Google Drive-synced — that was wrong, and it is why the
@@ -159,11 +165,17 @@ memory claimed the old `F:` drive was Google Drive-synced — that was wrong, an
 - **2026-07-26 — `F:` was formatted.** The whole tree moved to `D:\AKHIL\HP`. Three guide files
   were lost. Every memory path was rewritten to `D:\` on 2026-08-13; any `F:\` you now see is
   deliberate history, not a live path.
+- **2026-10-28 — `D:\AKHIL\HP` deleted by another AI tool (Antigravity).** Permanent delete. Rebuilt from GitHub; the
+  release keystore was later recovered from a pendrive. Lost for good: media/capcut, spotify-corizo, daily-news-app,
+  installers, android-cli, old releases, the Oct latency research. Details: memory `project-incident-hp-deleted-2026-10-28`.
 
 ## Where the context lives
 
 - `context/INVENTORY.md` — every folder, its size, its backup state, its risk
 - `context/REBUILD.md` — how to regenerate anything deleted as cache
 - `context/docs/INDEX.md` — all 108 project documents, indexed
-- `context/memory/` — Claude's memory, merged from three namespaces and path-corrected
-- `projects/gamepados/docs/handoffs/` — the project diary; the newest handoff is the best catch-up
+- `context/memory/` — **Claude's ONE memory store** (rewritten 2026-12-08). `C:\Users\akhil\.claude\projects\D--AKHIL-HP\memory`
+  is an NTFS junction to it, so both paths are the same files. Old notes: `context/memory-archive/2026-12-08/`.
+- `context/graphify-out/` — the graphify knowledge graph of `context/memory` (graph.json, GRAPH_REPORT.md, graph.html).
+  See rule 11.
+- `projects/gamepados/docs/handoffs/` — the project diary (last entry 2026-11-23); the memory files are newer

@@ -1,0 +1,36 @@
+---
+name: feedback-app-motion-rules
+description: "All animation rules for the GamepadOS/CamOS app in one place: controller open/close = the 1.4.16 LOADING curtain, simplest motion that works, one layer with transform/opacity, pop-ups via motion.ts + AnimatePresence, no backdrop blur, judge on the phone"
+metadata:
+  type: feedback
+  updated: 2026-12-08
+---
+
+This merges four older notes (Nov 1–11, 2026) that partly contradicted each other. What is true now:
+
+**1. Controller / editor open-close = version 1.4.16's flow (final decision 2026-11-11).** Doc:
+`projects/gamepados/docs/CONTROLLER_OPEN_CLOSE_FLOW.md`; reference code = 1.4.16, commit 89702ef. Sequence
+(`runCurtainSequence`): LOADING curtain fades in (0.18 s) → at 0.1 s call setScreenOrientation and swap the screen →
+0.18 s later the curtain lifts → Android's own turn animation covers the turn (never JUMPCUT/CROSSFADE).
+Before that Claude tried circle bursts, pop-outs, a fade-through, a follow-the-phone icon (builds 26–32); every one
+glitched on his phone and he was very frustrated. **Before inventing any animation, look at how the last version he
+liked did it and reuse it; change only the visuals unless he asks.**
+
+**2. Keep motion simple.** "Keep it simple as much as possible"; "make it like one motion". Default to the simplest
+motion that works; never stack effects; the same kind of action gets the same motion (`components/Motion.tsx`:
+ChoiceBar glide pill, SwapIn fade-up, Collapse drop-down).
+
+**3. Performance on his 120 Hz phone** (lessons from build 26–28): animate one HTML-level layer with transform/opacity,
+never the children inside the pad's `<svg>`; scale a small element up, never a huge one down; the app must request
+120 Hz (same-resolution modes only). These problems don't show in desktop checks — only on the phone.
+
+**4. Pop-ups, sheets, toasts** (rule since 2026-11-01): use the presets in `src/app/motion.ts` (backdrop/card/sheet/
+toast; exits are quicker than entrances); wrap in `AnimatePresence` so they can animate out (not `{open && …}`, not
+`display:none`); **no backdrop blur** on scrims; no bouncy springs; anything fading out stops taking taps
+(`pointerEvents:"none"` in exit). Tests: `overlay-motion.test.mjs`, `add-popup.test.mjs`, `transitions.test.mjs`.
+
+**How to judge:** when he says an animation is bad, ask for a screen recording and look at it frame by frame before
+changing code. Anything waiting on the OS screen turn must overlap with visible motion.
+
+Related: [[feedback-gyro-user-mandates]], CLAUDE.md "Scars" (launch glitch: never a surface under the WebView, never
+`setKeepOnScreenCondition`).

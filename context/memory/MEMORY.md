@@ -1,75 +1,54 @@
-# Memory Index
+# Memory index (rewritten 2026-12-08)
 
-> 📍 **Durable copy: `D:\AKHIL\HP\context\memory\`, in git.** This directory on `C:` is a cache —
-> a Claude reinstall wipes it. If it comes back empty, restore from `context/`.
-> Session brief: `D:\AKHIL\HP\CLAUDE.md` · Folder map: `context/INVENTORY.md` ·
-> All 108 project docs indexed at `context/docs/INDEX.md` — **read that index rather than
-> loading the large docs.**
+One store: `D:\AKHIL\HP\context\memory\` (in git). The C: memory folder is a junction to it. Old notes:
+`context/memory-archive/2026-12-08/`. **Retrieve via the graph first** (`graphify query "…"` in `D:\AKHIL\HP\context`),
+and after every piece of work rewrite the affected file + update the graph — see the first line below.
+Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md` and are not repeated here.
 
-## ▶ Start here
+## How to work
+- [Memory + graphify rules](feedback-memory-and-graphify.md) — one store, graph first, rewrite (don't append) + update graph after each job
+- [Who Akhil is](user-who-akhil-is.md) — solo dev of GamepadOS + CamOS; "Aukstea" is a customer; replies sign "— GamepadOS"
+- [How to explain](user-how-to-explain.md) — plain English, explain before building, one term at a time, behaviour questions
+- [Who pushes what](feedback-git-push-who.md) — Claude pushes HP with tags; website = owner (he had Claude push it once, 2026-12-08)
+- [Laptop care](feedback-laptop-care.md) — ask before heavy jobs; keep-awake before overnight runs
+- [Challenge own code](feedback-challenge-own-code.md) — measure; remove what adds nothing
+- [Tooling current](feedback-tooling-current.md) — keep versions current, majors deliberately; exact versions in CLAUDE.md
 
-- [Pending tasks](project_pending_tasks.md) — 📋 **the open task list as of 2026-08-25**: 1.4.0 Play closed test in flight, launch bonus deferred, wheel mode owed to a customer, and two scripts quietly broken
+## Product rules
+- [App motion rules](feedback-app-motion-rules.md) — controller open/close = 1.4.16 curtain; simplest motion; motion.ts pop-ups; no blur
+- [Gyro mandates](feedback-gyro-user-mandates.md) — 1 s idle gate; indicator top edge, no glow; don't change
+- [No reference-app names](feedback-no-reference-app-in-product.md) — never name the design reference in the product
+- [Prices stay tiny](feedback-pricing-users-dont-pay.md) — ₹19/$0.50, Pack ₹29/$0.99; never push higher
+- [CamOS raw camera](feedback-camos-raw-camera-default.md) — no picture-changing feature on by default
+- [Video deliverables](feedback-video-deliverables.md) — 4K60 masters, readable one-action-at-a-time motion
 
-## Who / how to work
+## GamepadOS now
+- [Status + versions](project-gamepados-status.md) — 2.1.3 (76) built 2026-12-08, not uploaded; what each 2.1.x has
+- [Open items](project-open-items.md) — everything waiting on the owner or on Claude
+- [Tester program](project-tester-program-2026-12.md) — Activate 3 days, CamOS Premium for testers until 31 Dec
+- [Vibration check](project-vibration-check-2026-12-08.md) — phone blocks vibration; Settings note + phone details in tickets
+- [Flat redesign](project-flat-redesign.md) — shipped from 2.1.0; warm dark, one orange accent, dark only
+- [App languages](project-app-languages.md) — English + 19 since 2.1.0 (no Arabic in-app)
+- [Ads setup](project-ads-setup.md) — Play AdMob (switchable to Unity), website/Uptodown Unity; never tap own ads
+- [Payments + plans](project-payments-and-plans.md) — App only / Pack, Play Billing, Razorpay India-only
+- [Server switches](project-server-switches.md) — app-config, kill switch, OPEN_PLAY_UNTIL, 3-button notices
+- [Signing keys](project-signing-keys.md) — original keystore recovered; SHA-1s; Google sign-in clients done
+- [PC server](project-pc-server.md) — OSapp Server 2.2.9 (Rust), shared with CamOS; unsigned → SAC blocks it
+- [Wireless latency](project-wireless-latency-research.md) — already 10–18 ms; spikes are the radio link; paused
+- [Ideas parked](project-ideas-parked.md) — flag icon, wheel mode (promised), iOS, ad split, CamOS remote/Win10
 
-- [Who Akhil is](user_akhil_identity.md) — solo owner of GamepadOS; **"Aukstea" is his CUSTOMER, not him**; not comfortable with terminals
-- [How he learns](user_akhil_learning_state.md) — strong at flow/behaviour design, near-zero at code mechanics; explain before implementing, one term at a time
-- [Never use worktrees](feedback_no_worktrees.md) — edit his real folders directly; a worktree copy once made him think his site was destroyed
-- [No auto-push](feedback_no_auto_push.md) — never run `git push`; commit and prep only
-- [Git author](feedback_git_author_vercel.md) — commit as gamepadadmin01@gmail.com; Vercel Hobby blocks non-owner authors
-- [No Claude co-author](feedback_no_claude_coauthor.md) — no `Co-Authored-By` trailers
-- [Brand voice](feedback_brand_voice_email.md) — never put his name in outgoing mail; sign as "GamepadOS"
-- [Challenge your own code](feedback_challenge_own_code.md) — remove what measurement shows adds nothing
-- [Windows file encoding](feedback_windows_file_encoding.md) — PowerShell `Set-Content` adds a BOM and flips CRLF→LF; **that breaks `.bat` files silently**. Prefer the Edit tool
-- [Regression checklist](feedback_regression_checklist.md) — run `docs/REGRESSION_CHECKLIST.md` after big changes
-- [Latest tooling](feedback_latest_tooling.md) — now AGP 9.3.1 + **Gradle 9.6.1** (build-verified 2026-08-13)
+## CamOS + company
+- [CamOS status](project-camos-status.md) — own folder, 1.1.0/1.1.1 for upload, security camera, Windows 11 only
+- [CamOS 60 fps + heat](project-camos-60fps-and-heat.md) — direct mode; Heat Manager; quality drops only on "Coolest"
+- [Names](project-company-and-naming.md) — Anekbit Labs, "OS account", "OSapp Server", domain pending
 
-## The drive
+## Website
+- [Website + backend](project-website-and-backend.md) — Vercel + Railway + Supabase + Brevo; secret rotation still pending
+- [Navbar + speed fix](project-website-2026-12-08-navbar-and-speed.md) — lag was glass blur, not hosting; new pill navbar
 
-- [Working drive map](project_fdrive_overview.md) — 🗂️ **reorganised 2026-08-13: `hlooo` → `projects/gamepados`, `Android` → `toolchain/android-sdk`.** All paths corrected; build re-verified
-
-## GamepadOS — the product
-
-- [Wire protocol](reference_wire_protocol.md) — the 20-byte frame, button bits, GRX 41-byte encrypted frame. **The load-bearing contract**
-- [Release checklist](reference_release_checklist.md) — every version touchpoint, the 5 flavours, and the Register & Activate step that keeps getting missed
-- [GRX crypto](project_grx_crypto.md) — encrypted input layer, LIVE. Live = 1.3.24/code 48; 1.3.26 committed but never activated; source builds 1.3.27/code 51
-- [Realtime latency](project_realtime_latency_stack.md) — measured breakdown; Phase 3 native input **3.7× faster, device-verified**; gameplay-feel verdict still the release gate
-- [Wi-Fi latency research verdict](project_wifi_latency_research_verdict.md) — 2026-08-28: the app is **already at 10–18 ms**; L4S/MPTCP/LTE-dual-path/Reed-Solomon/ML all **decided against**; the real gap is **no field telemetry**
-- [Controller UI widgets](project_controller_ui_widgets.md) — live pad widgets in `Widgets.tsx` (`GamepadWidgets.tsx` is DEAD)
-- [Gyro indicator design](feedback_gyro_indicator_design.md) — USER-MANDATED: top edge, 6.5px thick, no glow, behind buttons
-- [Gyro idle gate](feedback_gyro_idle_gate.md) — USER-MANDATED: suppress after 1s of no touch; wakes on button/touch, never on gyro itself
-- [Double-pad bug](project_double_pad_bug.md) — gate `connect()`, never `disconnect()`
-- [Kotlin JNI gotcha](feedback_kotlin_jni_internal.md) — an `external fun` must never be `internal` (name mangling → runtime `UnsatisfiedLinkError`, compiles fine)
-- [Rust server v2](project_rust_server_v2.md) — 🚨 2.0.1 built+pushed but **never activated**; the is_offlan keyless-pairing hole it fixes is still live
-- [iOS/Mac port](project_ios_mac_port.md) — needs a Mac to compile. `GamepadOS-iOS` is the real tree; `ios-client` is superseded
-- [Play production access](project_play_production_access.md) — 🎉 unlocked 2026-08-12; verify which build gets promoted
-- [Play closed test — 1.4.0](project_play_closed_test_140.md) — 📦 the **subscriptions build**; AAB fully verified ready 2026-08-25, **Akhil uploads it**; test account + versionCode 54 are the two traps
-- [Wheel mode 900°](project_wheel_mode_900.md) — customer-requested truck/bus steering: **rotate a mounted phone, don't raise the tilt cap** (that ships a broken feature); build after 1.4.0
-
-- [Code signing / Smart App Control](feedback_code_signing_sac.md) — 🚨 **Windows 11 SAC BLOCKS the unsigned server outright**; no code fix exists, a certificate is the only answer
-
-## Website / platform
-
-- [Website backend](project_website_backend.md) — Express+Prisma ticketing platform, auth, webhook, DNS at Namecheap, known gotchas
-- [Downloads + feedback](project_downloads_feedback.md) — 🚨 the site serves the **amazonstore** APK as the direct download → self-updater dead for website users
-- [Account system](project_gamepados_account.md) — identity rebuild; the account UI now lives in the MAIN tree, not the fork
-
-## Other projects
-
-- [Flexsquares](project_blankspace.md) — sell-the-white-space site
-- [PlayCarys](project_playcarys_hillclimb.md) — FFSD academic project at `D:\AKHIL\ACADEMIC\...`
-- [Antigravity incident](project_antigravity_incident.md) — 2026-07-02, another AI broke pairing/versions; full restore done
-
-## Reference
-
-- [Remote Gamepad protocol](reference_remote_gamepad_protocol.md) — the commercial app GamepadOS was modelled on; hybrid TCP-control + UDP-input
-- [Liquid glass refraction](reference_liquid_glass_refraction.md) — real Snell's-law method; Chromium-only, so viable in the Android WebView
-- [Guide PDF toolchain](reference_guide_pdf_toolchain.md) — use PyMuPDF/pdftotext to read the notes PDFs
-- [Indus update API](reference_indus_update_api.md) — upload script + where the key goes
-- [C: drive audit](reference_c_drive_disk_audit.md) — where C: space actually goes
-
----
-
-**⚠️ App.tsx has repeated strings and NBSP zones.** An automated edit with a non-unique anchor once
-deleted ~133,000 characters of it. Count occurrences first; prefer the Edit tool with a large
-unique context block. Backups and the full story: `context/recovery/README.md`.
+## History + references
+- [HP deleted 2026-10-28](project-incident-hp-deleted-2026-10-28.md) — rebuilt from GitHub; what stayed lost
+- [Wire protocol](reference-wire-protocol.md) · [Controller widgets](reference-controller-ui-widgets.md) · [Double-pad bug](reference-double-pad-bug.md) · [Kotlin JNI gotcha](reference-kotlin-jni-internal.md)
+- [Hidden attribute breaks builds](reference-windows-hidden-attribute.md) · [Reference-app protocol](reference-remote-gamepad-protocol.md) · [Liquid glass](reference-liquid-glass-refraction.md)
+- [Tester accounts list](reference-tester-accounts-list.md) · [Applyra ASO](reference-applyra-connector.md) · [Indus API](reference-indus-update-api.md) · [PDF toolchain](reference-guide-pdf-toolchain.md) · [C: disk audit](reference-c-drive-disk-audit.md)
+- Other projects: [Flexsquares](project-flexsquares.md) · [PlayCarys](project-playcarys.md) · [F1 overtakes short](project-f1-overtakes-short.md)

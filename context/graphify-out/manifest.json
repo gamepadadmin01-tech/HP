@@ -1,0 +1,290 @@
+{
+  "memory/MEMORY.md": {
+    "mtime": 1796738952.7926183,
+    "seen": 1796739355.1699486,
+    "ast_hash": "4826d1ce7f8da00333e1723454cdf719",
+    "semantic_hash": "4826d1ce7f8da00333e1723454cdf719"
+  },
+  "memory/feedback-app-motion-rules.md": {
+    "mtime": 1796738923.4422805,
+    "seen": 1796739355.1699486,
+    "ast_hash": "e1198df629bebea273e96472516b8ea4",
+    "semantic_hash": "e1198df629bebea273e96472516b8ea4"
+  },
+  "memory/feedback-camos-raw-camera-default.md": {
+    "mtime": 1796738923.445376,
+    "seen": 1796739355.1699486,
+    "ast_hash": "b221af692784653ebd57c07449d52707",
+    "semantic_hash": "b221af692784653ebd57c07449d52707"
+  },
+  "memory/feedback-challenge-own-code.md": {
+    "mtime": 1796738923.4474125,
+    "seen": 1796739355.1699486,
+    "ast_hash": "eb7598a5e1d2d32aa6f686f6e322eb05",
+    "semantic_hash": "eb7598a5e1d2d32aa6f686f6e322eb05"
+  },
+  "memory/feedback-git-push-who.md": {
+    "mtime": 1796738923.4493804,
+    "seen": 1796739355.1699486,
+    "ast_hash": "fe0ed88deca306cee850a9db012b5b4a",
+    "semantic_hash": "fe0ed88deca306cee850a9db012b5b4a"
+  },
+  "memory/feedback-gyro-user-mandates.md": {
+    "mtime": 1796738923.45138,
+    "seen": 1796739355.1699486,
+    "ast_hash": "a85475626c64800d16e58a0707df0739",
+    "semantic_hash": "a85475626c64800d16e58a0707df0739"
+  },
+  "memory/feedback-laptop-care.md": {
+    "mtime": 1796738923.453378,
+    "seen": 1796739355.1699486,
+    "ast_hash": "7733195032cb7900bf198ed6f0d13616",
+    "semantic_hash": "7733195032cb7900bf198ed6f0d13616"
+  },
+  "memory/feedback-memory-and-graphify.md": {
+    "mtime": 1796738923.4553719,
+    "seen": 1796739355.1699486,
+    "ast_hash": "75f4e73a71ff343671bfe1267276e379",
+    "semantic_hash": "75f4e73a71ff343671bfe1267276e379"
+  },
+  "memory/feedback-no-reference-app-in-product.md": {
+    "mtime": 1796738923.4583836,
+    "seen": 1796739355.1699486,
+    "ast_hash": "670e01062d3ad1675548209821e8c602",
+    "semantic_hash": "670e01062d3ad1675548209821e8c602"
+  },
+  "memory/feedback-pricing-users-dont-pay.md": {
+    "mtime": 1796738923.4603732,
+    "seen": 1796739355.1699486,
+    "ast_hash": "224663cf6e1c30ca484e3027eb9415b4",
+    "semantic_hash": "224663cf6e1c30ca484e3027eb9415b4"
+  },
+  "memory/feedback-tooling-current.md": {
+    "mtime": 1796738923.4623728,
+    "seen": 1796739355.1699486,
+    "ast_hash": "ee06cd3a10ca0a9ed51088b9c893b09c",
+    "semantic_hash": "ee06cd3a10ca0a9ed51088b9c893b09c"
+  },
+  "memory/feedback-video-deliverables.md": {
+    "mtime": 1796738923.4653718,
+    "seen": 1796739355.1699486,
+    "ast_hash": "8f4dfad174c661dcc124f075adbaa87d",
+    "semantic_hash": "8f4dfad174c661dcc124f075adbaa87d"
+  },
+  "memory/project-ads-setup.md": {
+    "mtime": 1796738923.4683743,
+    "seen": 1796739355.1699486,
+    "ast_hash": "9eb7c72e0c0e37aedb1ad75c9a715cd0",
+    "semantic_hash": "9eb7c72e0c0e37aedb1ad75c9a715cd0"
+  },
+  "memory/project-app-languages.md": {
+    "mtime": 1796738923.4703734,
+    "seen": 1796739355.1699486,
+    "ast_hash": "11eea1b869159f21636a6018f3c553bd",
+    "semantic_hash": "11eea1b869159f21636a6018f3c553bd"
+  },
+  "memory/project-camos-60fps-and-heat.md": {
+    "mtime": 1796738923.4723766,
+    "seen": 1796739355.1699486,
+    "ast_hash": "11ca75f4f86af0249628049591f1a76c",
+    "semantic_hash": "11ca75f4f86af0249628049591f1a76c"
+  },
+  "memory/project-camos-status.md": {
+    "mtime": 1796738923.4743786,
+    "seen": 1796739355.1699486,
+    "ast_hash": "2ea134fd169682ae02274014c7f126c4",
+    "semantic_hash": "2ea134fd169682ae02274014c7f126c4"
+  },
+  "memory/project-company-and-naming.md": {
+    "mtime": 1796738923.4773753,
+    "seen": 1796739355.1699486,
+    "ast_hash": "d97944bebb27f0cc8c36e00645329c76",
+    "semantic_hash": "d97944bebb27f0cc8c36e00645329c76"
+  },
+  "memory/project-f1-overtakes-short.md": {
+    "mtime": 1796738923.491386,
+    "seen": 1796739355.1699486,
+    "ast_hash": "4cc134a1ea16dd9fa7c88bade41166e0",
+    "semantic_hash": "4cc134a1ea16dd9fa7c88bade41166e0"
+  },
+  "memory/project-flat-redesign.md": {
+    "mtime": 1796738923.5059972,
+    "seen": 1796739355.1699486,
+    "ast_hash": "aedca59b84f0eb86fb42cd2aa2814002",
+    "semantic_hash": "aedca59b84f0eb86fb42cd2aa2814002"
+  },
+  "memory/project-flexsquares.md": {
+    "mtime": 1796738923.5209968,
+    "seen": 1796739355.1699486,
+    "ast_hash": "245b8014a9b5d3f491c2d46e0479315e",
+    "semantic_hash": "245b8014a9b5d3f491c2d46e0479315e"
+  },
+  "memory/project-gamepados-status.md": {
+    "mtime": 1796738923.5369947,
+    "seen": 1796739355.1699486,
+    "ast_hash": "a95f1d82cb835301f4fb7cd45389ea3f",
+    "semantic_hash": "a95f1d82cb835301f4fb7cd45389ea3f"
+  },
+  "memory/project-ideas-parked.md": {
+    "mtime": 1796738923.5400753,
+    "seen": 1796739355.1699486,
+    "ast_hash": "443a052c7a1cc47d0ea1cf5f511110a6",
+    "semantic_hash": "443a052c7a1cc47d0ea1cf5f511110a6"
+  },
+  "memory/project-incident-hp-deleted-2026-10-28.md": {
+    "mtime": 1796738923.542077,
+    "seen": 1796739355.1699486,
+    "ast_hash": "22ecb799856ace30cfece1184a92ff0a",
+    "semantic_hash": "22ecb799856ace30cfece1184a92ff0a"
+  },
+  "memory/project-open-items.md": {
+    "mtime": 1796738923.54399,
+    "seen": 1796739355.1699486,
+    "ast_hash": "8e8b9da1b08bf83c3e9ad101e39301ff",
+    "semantic_hash": "8e8b9da1b08bf83c3e9ad101e39301ff"
+  },
+  "memory/project-payments-and-plans.md": {
+    "mtime": 1796738923.5469942,
+    "seen": 1796739355.1699486,
+    "ast_hash": "e2a49b0566a2b40ba185dade4e2de98d",
+    "semantic_hash": "e2a49b0566a2b40ba185dade4e2de98d"
+  },
+  "memory/project-pc-server.md": {
+    "mtime": 1796738923.550207,
+    "seen": 1796739355.1699486,
+    "ast_hash": "7b0e7320594f71ea761f6a4011f4a7f0",
+    "semantic_hash": "7b0e7320594f71ea761f6a4011f4a7f0"
+  },
+  "memory/project-playcarys.md": {
+    "mtime": 1796738923.5724654,
+    "seen": 1796739355.1699486,
+    "ast_hash": "7a16ca1fb04dd490090f01ac8744ade7",
+    "semantic_hash": "7a16ca1fb04dd490090f01ac8744ade7"
+  },
+  "memory/project-server-switches.md": {
+    "mtime": 1796738923.5908852,
+    "seen": 1796739355.1699486,
+    "ast_hash": "a105ed008feed5c60b7c3ec26547f8f4",
+    "semantic_hash": "a105ed008feed5c60b7c3ec26547f8f4"
+  },
+  "memory/project-signing-keys.md": {
+    "mtime": 1796738923.5938816,
+    "seen": 1796739355.1699486,
+    "ast_hash": "029c8f59d5b1c1562620be581e0cbe51",
+    "semantic_hash": "029c8f59d5b1c1562620be581e0cbe51"
+  },
+  "memory/project-tester-program-2026-12.md": {
+    "mtime": 1796738923.5958805,
+    "seen": 1796739355.1699486,
+    "ast_hash": "c8627e60ea31e88068c5d94cdd7c7bee",
+    "semantic_hash": "c8627e60ea31e88068c5d94cdd7c7bee"
+  },
+  "memory/project-vibration-check-2026-12-08.md": {
+    "mtime": 1796738923.5988805,
+    "seen": 1796739355.1699486,
+    "ast_hash": "d3adc5f3b9cb3421022cacd5124322ea",
+    "semantic_hash": "d3adc5f3b9cb3421022cacd5124322ea"
+  },
+  "memory/project-website-2026-12-08-navbar-and-speed.md": {
+    "mtime": 1796738923.6008847,
+    "seen": 1796739355.1699486,
+    "ast_hash": "3df84d6d6de13e3c2938fe5b20e224b0",
+    "semantic_hash": "3df84d6d6de13e3c2938fe5b20e224b0"
+  },
+  "memory/project-website-and-backend.md": {
+    "mtime": 1796738923.60388,
+    "seen": 1796739355.1699486,
+    "ast_hash": "7e0d21f1aae2124485afbc575d62f293",
+    "semantic_hash": "7e0d21f1aae2124485afbc575d62f293"
+  },
+  "memory/project-wireless-latency-research.md": {
+    "mtime": 1796738923.6058922,
+    "seen": 1796739355.1699486,
+    "ast_hash": "8773478a5174c07805a19d8aed1edbaf",
+    "semantic_hash": "8773478a5174c07805a19d8aed1edbaf"
+  },
+  "memory/reference-applyra-connector.md": {
+    "mtime": 1796738935.9871874,
+    "seen": 1796739355.1699486,
+    "ast_hash": "3a5ba24686eb534a1bdcc7645fcb994b",
+    "semantic_hash": "3a5ba24686eb534a1bdcc7645fcb994b"
+  },
+  "memory/reference-c-drive-disk-audit.md": {
+    "mtime": 1796738923.6271002,
+    "seen": 1796739355.1699486,
+    "ast_hash": "9ffeca145671653ef442cf1a0a483149",
+    "semantic_hash": "9ffeca145671653ef442cf1a0a483149"
+  },
+  "memory/reference-controller-ui-widgets.md": {
+    "mtime": 1796738923.6629932,
+    "seen": 1796739355.1699486,
+    "ast_hash": "b3775c3f01a3aef4904ed6944cffcfd5",
+    "semantic_hash": "b3775c3f01a3aef4904ed6944cffcfd5"
+  },
+  "memory/reference-double-pad-bug.md": {
+    "mtime": 1796738923.6933262,
+    "seen": 1796739355.1699486,
+    "ast_hash": "a4896d23e9106aea53e9ce046b15c232",
+    "semantic_hash": "a4896d23e9106aea53e9ce046b15c232"
+  },
+  "memory/reference-guide-pdf-toolchain.md": {
+    "mtime": 1796738923.7257159,
+    "seen": 1796739355.1699486,
+    "ast_hash": "837d58f4b1c85d6fb288d4d4d2be71dc",
+    "semantic_hash": "837d58f4b1c85d6fb288d4d4d2be71dc"
+  },
+  "memory/reference-indus-update-api.md": {
+    "mtime": 1796738923.7599194,
+    "seen": 1796739355.1699486,
+    "ast_hash": "11d588929aa8e8c1ab38a234c16a81b2",
+    "semantic_hash": "11d588929aa8e8c1ab38a234c16a81b2"
+  },
+  "memory/reference-kotlin-jni-internal.md": {
+    "mtime": 1796738923.7978415,
+    "seen": 1796739355.1699486,
+    "ast_hash": "2702d6bbfb4e95d009dc3e7eb3ae6c23",
+    "semantic_hash": "2702d6bbfb4e95d009dc3e7eb3ae6c23"
+  },
+  "memory/reference-liquid-glass-refraction.md": {
+    "mtime": 1796738923.8381705,
+    "seen": 1796739355.1699486,
+    "ast_hash": "f64eb96be019d43d664ca362dcfc81da",
+    "semantic_hash": "f64eb96be019d43d664ca362dcfc81da"
+  },
+  "memory/reference-remote-gamepad-protocol.md": {
+    "mtime": 1796738923.8703353,
+    "seen": 1796739355.1699486,
+    "ast_hash": "aac0a3ca1ef6dbc44f25a2b64a43453f",
+    "semantic_hash": "aac0a3ca1ef6dbc44f25a2b64a43453f"
+  },
+  "memory/reference-tester-accounts-list.md": {
+    "mtime": 1796738923.9006996,
+    "seen": 1796739355.1699486,
+    "ast_hash": "6a3ed9dfb4b6220b4dd66660abdddd14",
+    "semantic_hash": "6a3ed9dfb4b6220b4dd66660abdddd14"
+  },
+  "memory/reference-windows-hidden-attribute.md": {
+    "mtime": 1796738923.9521158,
+    "seen": 1796739355.1699486,
+    "ast_hash": "6cdf673b98ba05db9857a2b52f6dbde5",
+    "semantic_hash": "6cdf673b98ba05db9857a2b52f6dbde5"
+  },
+  "memory/reference-wire-protocol.md": {
+    "mtime": 1796738923.9896207,
+    "seen": 1796739355.1699486,
+    "ast_hash": "d16c16d5cee0a72ec2c2477f878097e9",
+    "semantic_hash": "d16c16d5cee0a72ec2c2477f878097e9"
+  },
+  "memory/user-how-to-explain.md": {
+    "mtime": 1796738924.009477,
+    "seen": 1796739355.1699486,
+    "ast_hash": "d04c53555e29bfec1174abba7f9fd695",
+    "semantic_hash": "d04c53555e29bfec1174abba7f9fd695"
+  },
+  "memory/user-who-akhil-is.md": {
+    "mtime": 1796738924.012716,
+    "seen": 1796739355.1699486,
+    "ast_hash": "85f73b124c173cb7c359c5fd45a3c686",
+    "semantic_hash": "85f73b124c173cb7c359c5fd45a3c686"
+  }
+}
