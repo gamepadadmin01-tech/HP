@@ -9,7 +9,7 @@ no prices). Replaces the 1.4.6 set in `../play-2026-10/` (old look, 4 screenshot
 |---|---|
 | Feature graphic | `feature-graphic-1024x500.png` |
 | Phone screenshots, **in this order** | `01-controller` · `02-home` · `03-connect` · `04-racing` · `05-editor` · `06-settings` · `07-why` · `08-plans` |
-| 7-inch tablet screenshots | the 8 in `out/en-tablet/` (2560x1600, 16:10; made 2026-12-08 from the real app at tablet size) |
+| 7-inch tablet screenshots | the 8 in `out/en-tablet/` (3840x2160, 16:9 as Play Help asks for tablets; made 2026-12-08 from the real app at tablet size) |
 | 10-inch tablet screenshots | the same 8 in `out/en-tablet/` |
 | App icon | unchanged (`../play-icon-512.png`) |
 
