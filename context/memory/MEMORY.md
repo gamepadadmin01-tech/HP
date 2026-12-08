@@ -1,8 +1,8 @@
 # Memory index (rewritten 2026-12-08)
 
 One store: `D:\AKHIL\HP\context\memory\` (in git). The C: memory folder is a junction to it. Old notes:
-`context/memory-archive/2026-12-08/`. **Retrieve via the graph first** (`graphify query "…"` in `D:\AKHIL\HP\context`),
-and after every piece of work rewrite the affected file + update the graph — see the first line below.
+`context/memory-archive/2026-12-08/`. Cheap retrieval: this index first, then `graphify query "…" --budget 800` in
+`D:\AKHIL\HP\context` if needed. After each job rewrite the affected file; re-graph once per session — see the first line.
 Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md` and are not repeated here.
 
 ## How to work
@@ -38,7 +38,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Ideas parked](project-ideas-parked.md) — flag icon, wheel mode (promised), iOS, ad split, CamOS remote/Win10
 
 ## CamOS + company
-- [CamOS status](project-camos-status.md) — own folder, 1.1.0/1.1.1 for upload, security camera, Windows 11 only
+- [CamOS status](project-camos-status.md) — closed testing (3/12 testers, 14 days); 1.1.2 = safety net + webcam vs security camera split
 - [CamOS 60 fps + heat](project-camos-60fps-and-heat.md) — direct mode; Heat Manager; quality drops only on "Coolest"
 - [Names](project-company-and-naming.md) — Anekbit Labs, "OS account", "OSapp Server", domain pending
 

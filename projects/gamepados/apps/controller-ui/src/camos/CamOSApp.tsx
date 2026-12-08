@@ -125,7 +125,7 @@ const DEFAULTS: Settings = {
   // No stabilisation crop, no face-priority focus (it kept focus on the face while an ID card was held up), no call
   // tuning, the camera's own noise reduction; every extra stays a switch in Settings.
   stabilize: false, ev: 0, wb: "auto", antiband: "auto", nr: "normal", torch: false, mirror: true, flipOut: false,
-  lowLight: false, look: "none", smooth: 0, autoDim: false, udp: true, faceExposure: false, callTuning: false, blur: false, blurStrength: 0.6, autoFrame: false,
+  lowLight: false, look: "none", smooth: 0, autoDim: true, udp: true, faceExposure: false, callTuning: false, blur: false, blurStrength: 0.6, autoFrame: false,
   heatRule: "quality", heatPreview: true, heatDim: true, heatHide: true,
   useAs: "webcam", guardStore: "phone", guardMotion: true, guardSens: "medium", guardFull: "delete",
 };
@@ -222,6 +222,13 @@ export default function CamOSApp() {
     setSettingsRaw((old) => ({ ...DEFAULTS, ...old, stabilize: false, faceExposure: false, callTuning: false, nr: "normal",
       look: "none", smooth: 0, lowLight: false, blur: false, autoFrame: false }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Once per install (1.1.2, owner 2026-12-08): one dimming switch for both modes, on by default. Before, the security
+  // camera always dimmed and the webcam switch started off; turn it on once so the security camera keeps dimming.
+  useEffect(() => {
+    if (store.get("camos.dimBothModes", false)) return;
+    store.set("camos.dimBothModes", true);
+    setSettingsRaw((old) => ({ ...DEFAULTS, ...old, autoDim: true }));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const s: Settings = { ...DEFAULTS, ...settings };
   const set = (patch: Partial<Settings>) => setSettingsRaw((old) => ({ ...DEFAULTS, ...old, ...patch }));
   const [premiumTest, setPremiumTest] = useSaved<boolean>("camos.premiumTest", false);
@@ -315,20 +322,23 @@ export default function CamOSApp() {
   }
 
   /** What the phone actually streams: locked extras fall back to what this user has. */
-  const nativeSettings = (st: Settings = s) => JSON.stringify({
+  // Security camera (owner, 2026-12-08): the call-only settings are hidden in that mode, so they must not act on
+  // the clips either — blur or face smoothing left on from a call would otherwise end up in the security footage.
+  const nativeSettings = (st: Settings = s) => { const guard = st.useAs === "guard"; return JSON.stringify({
     ...st,
+    ...(guard ? { shape: "auto", flipOut: false, faceExposure: false, callTuning: false } : {}),
     // Heat Manager "Coolest": 720p / 30 fps for now while the phone cools (govRef, heat.ts).
     quality: st.quality === 1080 && (!hdAllowed || govRef.current.qualityDown) ? 720 : st.quality,
     fps: streamFps(st),
     cameraId: lens.id,
     front: lens.front,
     watermark: !premium,
-    look: premium ? st.look : "none",
-    smooth: premium ? st.smooth : 0,
-    blur: premium && blurAvailable() ? st.blur : false,
-    autoFrame: premium && autoFrameAvailable() ? st.autoFrame : false,
-    lowLight: premium ? st.lowLight : false,
-  });
+    look: premium && !guard ? st.look : "none",
+    smooth: premium && !guard ? st.smooth : 0,
+    blur: premium && !guard && blurAvailable() ? st.blur : false,
+    autoFrame: premium && !guard && autoFrameAvailable() ? st.autoFrame : false,
+    lowLight: premium ? st.lowLight : false,   // "Night view" in Security camera mode
+  }); };
 
   // The camera is drawn BEHIND the page while scanning or live, so the page background must let it through.
   const [scanning, setScanning] = useState(false);
@@ -481,13 +491,14 @@ export default function CamOSApp() {
   const other = lenses.find((l) => l.front !== lens.front);
   const portraitNow = live.portrait ?? s.shape === "portrait";
   const effQuality = s.quality === 1080 && !hdAllowed ? 720 : s.quality;
+  const guardMode = s.useAs === "guard";
   const phoneState = () => JSON.stringify({
     quality: effQuality, fps: s.fps <= 30 ? s.fps : lens.fps.includes(60) ? 60 : 30, portrait: portraitNow, front: lens.front,
     zoom: Math.min(Math.max(s.zoom, lens.zoomMin), lens.zoomMax), zoomMin: lens.zoomMin, zoomMax: lens.zoomMax,
     ev: s.ev, evMin: lens.evMin, evMax: lens.evMax, evStep: lens.evStep,
-    look: premium ? s.look : "none", smooth: premium ? s.smooth : 0, lowLight: premium && s.lowLight,
-    blur: premium && s.blur && blurAvailable(), autoFrame: premium && s.autoFrame && autoFrameAvailable(),
-    torch: lens.flash && s.torch, flipOut: s.flipOut, premium, hd: hdAllowed, flash: lens.flash, otherLens: !!other,
+    look: premium && !guardMode ? s.look : "none", smooth: premium && !guardMode ? s.smooth : 0, lowLight: premium && s.lowLight,
+    blur: premium && !guardMode && s.blur && blurAvailable(), autoFrame: premium && !guardMode && s.autoFrame && autoFrameAvailable(),
+    torch: lens.flash && s.torch, flipOut: !guardMode && s.flipOut, premium, hd: hdAllowed, flash: lens.flash, otherLens: !!other,
     // The PC window's frame-rate row (2026-11-29): only rates this lens can film.
     fpsOptions: [15, 24, 30, 60].filter((f) => f <= 30 || lens.fps.includes(60)),
     // Security camera (2026-12-03): the PC records for the phone when the user chose PC or Automatic.
@@ -1005,6 +1016,13 @@ function GuardHome(p: DashProps & { openSettings: () => void; openHeat: () => vo
         <p className="camos-heat-detail">{p.s.guardFull === "delete" ? "Only old CamOS clips. Never your other videos." : "Stops saving. Deletes nothing."}</p>
       </div>
     </div>
+
+    {/* Owner, 2026-12-08: the webcam's "Low-light boost", named for what a security camera needs. Premium; off by default. */}
+    <div className="calm-section-heading camos-gap"><h2>At night</h2></div>
+    <div className="calm-settings-panel">
+      <CalmSwitch label="Night view" detail={p.premium ? "Brightens dark rooms." : "Premium. Brightens dark rooms."}
+        on={p.premium && p.s.lowLight} onChange={(v) => p.premium ? p.set({ lowLight: v }) : p.goPremium()} />
+    </div>
     <p className="camos-status-actions camos-guard-links">
       <button className="camos-link" onClick={() => { try { bridge()?.openClips?.(); } catch { /* older phone side */ } }}><FolderOpen size={14} aria-hidden="true" />Saved clips</button>
       {!p.premium && <button className="camos-link" onClick={p.goPremium}><Crown size={14} aria-hidden="true" />Get Premium</button>}
@@ -1065,6 +1083,9 @@ function TabSettings(p: DashProps) {
   const wbName: Record<string, string> = { auto: "Auto", daylight: "Sunny", cloudy: "Cloudy", incandescent: "Bulb", fluorescent: "Tube light" };
   const lookName = LOOKS.find((l) => l.value === s.look)?.label ?? "None";
   const q = s.quality === 1080 && !p.hdAllowed ? 720 : s.quality;
+  // Owner, 2026-12-08: the two modes must feel different. Security camera hides what only matters on a video call
+  // (Effects page, picture shape, mirror, Light my face, call tuning); Night view sits on its home instead.
+  const guard = s.useAs === "guard";
 
   const [advanced, setAdvanced] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
@@ -1085,7 +1106,7 @@ function TabSettings(p: DashProps) {
   const pages: { id: Exclude<SettingsPage, "menu">; title: string; Icon: typeof Video; tone?: string; summary: string; badge?: boolean; body: () => React.ReactNode }[] = [
     // ── Camera: what the camera films and sends. Everyday choices first; the rest under "Advanced". ──
     { id: "camera", title: "Camera", Icon: Video, tone: "blue",
-      summary: `${lensShort(lens)} · ${q}p · ${fpsNow} fps${s.flipOut ? " · Mirrored" : ""}${lens.flash && s.torch ? " · Flashlight on" : ""}`,
+      summary: `${lensShort(lens)} · ${q}p · ${fpsNow} fps${s.flipOut && !guard ? " · Mirrored" : ""}${lens.flash && s.torch ? " · Flashlight on" : ""}`,
       body: () => panel(<>
       {p.lenses.length > 1 && <div className="calm-setting-detail camos-first"><h3>Lens</h3>
         <ChoiceBar label="Lens" value={lens.id} onChoose={(id) => { const l = p.lenses.find((x) => x.id === id); if (l) set({ cameraId: l.id, front: l.front, zoom: 1, torch: l.flash && s.torch }); }}
@@ -1105,14 +1126,14 @@ function TabSettings(p: DashProps) {
             : "Smoothest. Uses more battery.")
           : s.fps <= 15 ? "Saves battery. Choppy motion." : "Standard for webcams."}</p></SwapIn>
       </div>
-      <div className="calm-setting-detail"><h3>Picture shape</h3>
+      {!guard && <div className="calm-setting-detail"><h3>Picture shape</h3>
         <ChoiceBar label="Picture shape" value={s.shape} onChoose={(v) => set({ shape: v })}
           choices={[{ value: "auto", label: "Auto", testId: "s-shape-auto" }, { value: "landscape", label: "Wide", testId: "s-shape-wide" }, { value: "portrait", label: "Tall", testId: "s-shape-tall" }]} />
-      </div>
+      </div>}
       {lens.zoomMax > lens.zoomMin && <CamRange label="Zoom" min={lens.zoomMin} max={lens.zoomMax} step={0.1} value={Math.min(Math.max(s.zoom, lens.zoomMin), lens.zoomMax)} shown={`${s.zoom.toFixed(1)}×`}
         onChange={(v) => set({ zoom: v })} testId="s-zoom" />}
       {lens.evMax > lens.evMin && <CamRange label="Brightness" min={lens.evMin} max={lens.evMax} value={s.ev} shown={fmtEv(s.ev, lens.evStep)} onChange={(v) => set({ ev: v })} testId="s-ev" />}
-      <CalmSwitch label="Mirror the picture" detail="Flips what the PC gets." on={s.flipOut} onChange={(v) => set({ flipOut: v })} />
+      {!guard && <CalmSwitch label="Mirror the picture" detail="Flips what the PC gets." on={s.flipOut} onChange={(v) => set({ flipOut: v })} />}
       {lens.flash && <CalmSwitch label="Flashlight" detail="Back camera only." on={s.torch} onChange={(v) => set({ torch: v })} />}
 
       {/* Advanced: right for some users, but not what most people need to see every time. */}
@@ -1150,8 +1171,8 @@ function TabSettings(p: DashProps) {
             choices={[{ value: "off", label: "Off" }, { value: "normal", label: "Normal" }, { value: "strong", label: "Strong" }].map((c) => ({ ...c, testId: `s-nr-${c.value}` }))} />
         </div>
         {lens.stabilize && <CalmSwitch label="Stabilisation" detail="Steadier, slightly softer." on={s.stabilize} onChange={(v) => set({ stabilize: v })} />}
-        <CalmSwitch label="Light my face" detail="Exposure follows your face." on={s.faceExposure} onChange={(v) => set({ faceExposure: v })} />
-        <CalmSwitch label="Phone's video-call tuning" detail="May soften the picture." on={s.callTuning} onChange={(v) => set({ callTuning: v })} />
+        {!guard && <CalmSwitch label="Light my face" detail="Exposure follows your face." on={s.faceExposure} onChange={(v) => set({ faceExposure: v })} />}
+        {!guard && <CalmSwitch label="Phone's video-call tuning" detail="May soften the picture." on={s.callTuning} onChange={(v) => set({ callTuning: v })} />}
       </Collapse>
       </>) },
     // ── Effects (Premium): looks, smoothing, low light, blur, auto-framing. ──
@@ -1180,7 +1201,7 @@ function TabSettings(p: DashProps) {
       body: () => <div className="space-y-2">
         <HeatRulePicker s={s} set={set} />
         {panel(<>
-        <CalmSwitch label="Dim the screen after 30 s" detail="Tap to wake it." on={s.autoDim} onChange={(v) => set({ autoDim: v })} />
+        <CalmSwitch label="Dim the screen after 30 s" detail="Webcam and security camera. Tap to wake it." on={s.autoDim} onChange={(v) => set({ autoDim: v })} />
         {p.lenses.some((l) => l.front) && <CalmSwitch label="Mirror the front preview" detail="Only on this phone." on={s.mirror} onChange={(v) => set({ mirror: v })} />}
         <div className="calm-setting-detail"><h3>When the phone warms up</h3>
           <p>Used as it heats, undone as it cools.</p></div>
@@ -1229,7 +1250,8 @@ function TabSettings(p: DashProps) {
       <CameraReport />
       </>) },
   ];
-  const open = pages.find((x) => x.id === p.page);
+  const shown = guard ? pages.filter((x) => x.id !== "effects") : pages;
+  const open = shown.find((x) => x.id === p.page);
 
   // Same feel as the Camera tab (calm-swap-in, 0.22 s): the new page shows at once and glides in; nothing waits
   // for the old page to leave. No glide on the very first paint (the tab's own fade covers that).
@@ -1245,7 +1267,7 @@ function TabSettings(p: DashProps) {
         ? <div key="menu" className={anim}>
             <h1 className="sr-only">Settings</h1>
             <div className="calm-settings-panel camos-menu">
-              {pages.map(({ id, title, Icon, tone, summary, badge }) =>
+              {shown.map(({ id, title, Icon, tone, summary, badge }) =>
                 <button key={id} type="button" className="calm-setting-row camos-menu-row" data-tone={tone} data-testid={`settings-${id}`} onClick={() => p.setPage(id)}>
                   <span className="camos-menu-icon" aria-hidden="true"><Icon size={18} /></span>
                   <div className="calm-grow"><span className="calm-setting-label">{title}{badge && premiumBadge}</span><p>{summary}</p></div>
@@ -1420,12 +1442,14 @@ function GuardScreen({ g, s, set, lens, lenses, premium, pc, manual, setManual, 
   const store = pc ? s.guardStore : "phone";
   const motionOn = premium && s.guardMotion;
   // A security camera runs for hours: the screen dims 30 s after starting and after each touch (the camera keeps going).
+  // Same switch as the webcam (Settings → Phone, on by default; owner 2026-12-08: one dimming rule for both modes).
   useEffect(() => {
+    if (!s.autoDim) return;
     let t = window.setTimeout(() => bridge()?.dim(true), 30_000);
     const poke = () => { clearTimeout(t); t = window.setTimeout(() => bridge()?.dim(true), 30_000); };
     window.addEventListener("pointerdown", poke);
     return () => { clearTimeout(t); window.removeEventListener("pointerdown", poke); };
-  }, []);
+  }, [s.autoDim]);
   const where = g.recording ? (g.file ? "on this phone" : "on your PC") : "";
   const text = g.error ? g.error
     : g.recording ? `${g.motionClip ? "Motion" : "Recording"} · ${clock(g.sinceMs)}${where ? ` · ${where}` : ""}`
@@ -1511,10 +1535,7 @@ function LiveScreen({ live, s, set, lens, lenses, premium, hdAllowed, goPremium,
           onChange={(v) => premium ? set({ smooth: v / 100 }) : showToast("Face smoothing is part of Premium.")} testId="live-smooth" />
         <CalmSwitch label="Background blur" on={premium && s.blur && blurAvailable()} onChange={(v) => !blurAvailable() ? showToast(blurBlockedWhy()) : premium ? set({ blur: v }) : showToast("Background blur is part of Premium.")} />
         <CalmSwitch label="Mirror the picture" on={s.flipOut} onChange={(v) => set({ flipOut: v })} />
-        <div className="calm-setting-detail"><h3><Thermometer size={13} aria-hidden="true" /> When the phone gets hot</h3>
-          <ChoiceBar label="When the phone gets hot" value={s.heatRule} onChoose={(v) => set({ heatRule: v as HeatRule })}
-            choices={HEAT_RULES.map((r) => ({ value: r.value, label: r.label, testId: `live-heat-${r.value}` }))} />
-        </div>
+        {/* The heat rule left this panel (owner, 2026-12-08: one place per setting) — it lives in Settings → Phone. */}
         <CalmSwitch label="Auto-framing" on={premium && s.autoFrame && autoFrameAvailable()} onChange={(v) => !autoFrameAvailable() ? showToast(AUTOFRAME_BLOCKED) : premium ? set({ autoFrame: v }) : showToast("Auto-framing is part of Premium.")} />
         {!premium && <button className="calm-text-button camos-premium-link" onClick={goPremium}><Crown size={14} aria-hidden="true" />See Premium</button>}
       </motion.div>}

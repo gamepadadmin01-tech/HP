@@ -1,6 +1,6 @@
 ---
 name: project-open-items
-description: "Everything waiting right now (as of 2026-12-08) — owner actions (uploads, replies, rotation) and Claude follow-ups (install vibration build, CamOS CrashGuard). Rewrite this file whenever an item is done or added."
+description: "Everything waiting right now (as of 2026-12-08) — owner actions (uploads, replies, rotation) and Claude follow-ups (install vibration build). CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
 metadata:
   type: project
   updated: 2026-12-08
@@ -9,7 +9,8 @@ metadata:
 **Waiting on the owner:**
 - Upload **GamepadOS 2.1.3 (76)** to Google Play (2.1.2 (75) is built but not uploaded; whether 2.1.1 (74) was sent
   and approved isn't recorded — ask him); update RELEASES.md status after Play's decision. Attach the release folder files to a GitHub Release on the tag.
-- Upload **CamOS 1.1.0 (110)** (production, live ads) and **1.1.1 (111)** (closed test, test ads).
+- Upload **CamOS 1.1.2 (112)** (test ads) to the **closed testing** track. Get to 12 opted-in testers (3 so far) and
+  keep them 14 days; only then can a live-ads build go to production ([[project-camos-status]]).
 - Send the drafted vibration reply to the user Aman ([[project-vibration-check-2026-12-08]]).
 - Send the new **Wireless debugging IP:port** so Claude can install the vibration build on his phone (old
   192.168.1.34:3035 no longer connects).
@@ -19,7 +20,6 @@ metadata:
 
 **Claude follow-ups:**
 - Install and check the vibration check on his phone (Settings → Feel should show the silent-mode note).
-- Rebuild the CamOS UI bundle with the CrashGuard safety net.
 - Check that OSapp Server 2.2.8/2.2.9 are registered in the portal's Releases panel.
 - After every piece of work: update memory + graph ([[feedback-memory-and-graphify]]).
 
