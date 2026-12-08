@@ -56,13 +56,16 @@ Full detail: **`context/INVENTORY.md`** (the folder map) and **`context/README.m
 11. **Memory goes through graphify — retrieve from it, update it after every piece of work.** (Owner, 2026-12-08:
     "I am seeing several inconsistencies in your memory… every time you retrieve information get it from graphify,
     update it every time you do some work.") From `D:\AKHIL\HP\context`:
-    - **Retrieve:** `graphify query "<question>"` (or read `graphify-out/GRAPH_REPORT.md`) before answering from
-      memory, then open only the memory files it points to.
+    **Keep it cheap** (owner, 2026-12-08: "our goal is to burn less credits"):
+    - **Retrieve:** the auto-loaded `MEMORY.md` index first (free). When that isn't enough, `graphify query "<q>"
+      --budget 800` from `D:\AKHIL\HP\context`, then open only the one or two memory files it points to.
     - **Store:** after each piece of work, *rewrite* the affected file in `context/memory/` so it says what is true now
       (no "UPDATE:" paragraphs piling up), set `updated:`, keep `MEMORY.md`'s line accurate, and refresh
-      `project-open-items.md`. Don't copy what this file already says.
-    - **Re-graph:** run the graphify `--update` flow on `context/memory` (skill `graphify`; Python
-      `C:\Users\akhil\AppData\Local\Graphify\venv\Scripts\python.exe`), then commit and push HP (rule 1).
+      `project-open-items.md`. Don't copy what this file already says. This part is cheap — always do it.
+    - **Re-graph in one batch, not after every job:** once at the end of a work session (or when he asks). For a few
+      changed files, do the graphify `--update` flow but write the extraction JSON **inline yourself — no subagents**
+      (a subagent costs ~100k tokens even for 3 small files). Subagents only for a full rebuild he asks for. Python:
+      `C:\Users\akhil\AppData\Local\Graphify\venv\Scripts\python.exe`. Then commit and push HP (rule 1).
 
 ## Folder map
 

@@ -7,8 +7,8 @@ metadata:
 ---
 
 **Waiting on the owner:**
-- Upload **GamepadOS 2.1.3 (76)** to Google Play (2.1.2 (75) was skipped/built only); update RELEASES.md status after
-  Play's decision. Attach the release folder files to a GitHub Release on the tag.
+- Upload **GamepadOS 2.1.3 (76)** to Google Play (2.1.2 (75) is built but not uploaded; whether 2.1.1 (74) was sent
+  and approved isn't recorded — ask him); update RELEASES.md status after Play's decision. Attach the release folder files to a GitHub Release on the tag.
 - Upload **CamOS 1.1.0 (110)** (production, live ads) and **1.1.1 (111)** (closed test, test ads).
 - Send the drafted vibration reply to the user Aman ([[project-vibration-check-2026-12-08]]).
 - Send the new **Wireless debugging IP:port** so Claude can install the vibration build on his phone (old

@@ -20,17 +20,24 @@ never corrected.
   it, so both paths are the same files. The old files are kept in `context/memory-archive/2026-12-08/`.
 - **One graph:** graphify output in `D:\AKHIL\HP\context\graphify-out\` (graph.json, GRAPH_REPORT.md, graph.html),
   built from `context/memory`. The graphify Python is `C:\Users\akhil\AppData\Local\Graphify\venv\Scripts\python.exe`
-  (CLI `graphify`, v0.9.127).
+  (CLI `graphify`, v0.9.127). graphify keeps its per-file extraction cache in `context/memory/graphify-out/cache/` (by
+  design, next to the scanned files) — it makes updates cheap; don't delete it.
+
+**Cost matters (owner, same day: "our goal is to burn less credits").** Measured: the first full graph build cost
+~378k tokens (3 subagents); a 3-file update through a subagent cost ~98k. So:
 
 **How to apply — every session:**
-1. **Retrieve:** before answering from memory, query the graph from `D:\AKHIL\HP\context`:
-   `graphify query "<question>"` (or read GRAPH_REPORT.md), then open only the memory files it points to.
-2. **Store:** after each piece of work, **rewrite** the affected memory file so it states what is true *now* (replace
-   stale lines, don't append "UPDATE:" paragraphs), put the date in `updated:`, and keep MEMORY.md's one-line pointer
-   accurate. If a fact moves to a new file, delete the old line.
-3. **Update the graph:** then run the graphify incremental update on `context/memory` (the skill's `--update` flow;
-   doc changes need the semantic step), and commit + push HP (CLAUDE.md rule 1).
+1. **Retrieve:** the auto-loaded MEMORY.md index first (free). If that isn't enough, `graphify query "<question>"
+   --budget 800` from `D:\AKHIL\HP\context`, then open only the one or two files it points to.
+2. **Store (always, cheap):** after each piece of work, **rewrite** the affected memory file so it states what is true
+   *now* (replace stale lines, don't append "UPDATE:" paragraphs), set `updated:`, keep MEMORY.md's line accurate. If a
+   fact moves to a new file, delete the old line.
+3. **Re-graph in one batch** at the end of a work session (or when he asks), not after every job. For a few files,
+   write the extraction JSON inline yourself — **no subagents**. Subagents only for a full rebuild he asks for. Then
+   commit + push HP (CLAUDE.md rule 1).
 4. Facts that CLAUDE.md already states (standing rules, folder map, build paths, scars) are **not copied** into memory —
    duplicates are what drift. Memory holds the why, the current state and decisions.
+5. Same spirit everywhere: prefer the cheap path — read text instead of screenshots, small tool outputs, no subagents
+   or repeated verification loops unless they are really needed, short reports.
 
 Related: [[project-open-items]], [[user-who-akhil-is]].

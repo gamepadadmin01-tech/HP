@@ -6,7 +6,7 @@ and after every piece of work rewrite the affected file + update the graph — s
 Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md` and are not repeated here.
 
 ## How to work
-- [Memory + graphify rules](feedback-memory-and-graphify.md) — one store, graph first, rewrite (don't append) + update graph after each job
+- [Memory + graphify rules](feedback-memory-and-graphify.md) — one store; burn few credits: index first, graph query --budget 800, rewrite files after each job, re-graph once per session inline (no subagents)
 - [Who Akhil is](user-who-akhil-is.md) — solo dev of GamepadOS + CamOS; "Aukstea" is a customer; replies sign "— GamepadOS"
 - [How to explain](user-how-to-explain.md) — plain English, explain before building, one term at a time, behaviour questions
 - [Who pushes what](feedback-git-push-who.md) — Claude pushes HP with tags; website = owner (he had Claude push it once, 2026-12-08)
