@@ -16,7 +16,7 @@ What changed in the listing text:
 1. "Gamepad Server" is now "OSapp Server" (the PC program's real name).
 2. New short description (English: "Low latency over Wi-Fi or USB cable, gyro steering, layout editor. No dongle."). The 19 translations keep each language's own word for gamepad or controller and add gyro and the layout editor.
 3. Two new blocks before "Free to start": "20 languages" and "Become a tester". The button name in each language is copied from the app's own translation so the words match.
-4. App name: unchanged (tested "GamepadOS: Gamepad for PC": the score dropped from 55 to 50).
+4. App name (English): "GamepadOS: Wireless PC Gamepad" (Applyra 58 against 57 for the old "GamepadOS: PC Phone Controller"; "GamepadOS: Gamepad for PC" scored 50). The old name stays an option.
 
 Tester block: remove it on 31 December (the CamOS offer ends), and again if slots are full.
 Translations are drafts: ask a native speaker to look before upload. The app names in the translated listings still start with "Gamepad:" (the 2.0 names); the live English name is "GamepadOS: PC Phone Controller".

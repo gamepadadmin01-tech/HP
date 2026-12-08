@@ -6,7 +6,7 @@ to see how they were updated and to rebuild `play-translations-2.1.3.txt` and `r
 
 ## App name (30 max)
 
-GamepadOS: PC Phone Controller
+GamepadOS: Wireless PC Gamepad
 
 ## Short description (80 max)
 
