@@ -66,7 +66,8 @@ async function page({ w, h, remaining = 1500, link = 'off', storage = {} }) {
   });
   p.on('pageerror', e => console.log('  pageerror:', e.message));
   await p.evaluateOnNewDocument(bridgeScript({ remaining, link }));
-  await p.evaluateOnNewDocument((s) => { try { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); } catch {} }, storage);
+  // gp_tester_prompted_v1: the 2.1.3 tester invitation is marked as already shown, so it does not cover the screens.
+  await p.evaluateOnNewDocument((s) => { try { localStorage.clear(); localStorage.setItem('gp_tester_prompted_v1', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); } catch {} }, storage);
   await p.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'load' });
   await wait(2200);
   return p;
@@ -93,6 +94,8 @@ async function clickText(p, sel, re) {
 // 1220x2712 px = 20:9, about 407x904 in CSS pixels), so the phone in the store images looks like a real phone.
 const SHAPE = process.env.PHONE === 'poco' ? { w: 407, h: 904 } : { w: 432, h: 768 };
 const PORTRAIT = { w: SHAPE.w, h: SHAPE.h }, LANDSCAPE = { w: SHAPE.h, h: SHAPE.w };
+// TABLET=1: a 10-inch tablet held sideways (1280x800 CSS px, 16:10). Every screen is shot landscape; use RAW_DIR=raw-tablet SCALE=2.
+if (process.env.TABLET) { PORTRAIT.w = 1280; PORTRAIT.h = 800; LANDSCAPE.w = 1280; LANDSCAPE.h = 800; }
 const SHOTS = {
   async controller() {          // the Standard controller, connected
     const p = await page({ ...LANDSCAPE, link: 'connected' });
