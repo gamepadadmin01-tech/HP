@@ -3,10 +3,9 @@ import { Star, MessageSquare } from "lucide-react";
 import { openUrl } from "../platform/native";
 import { introRated } from "../FeatureIntroOverlay";
 import { t } from "../i18n";
-import { TesterStatusButton } from "./TesterStatus";
 
 /** Round buttons under the player's plan / play-time (owner, 2026-12-05): "Rate GamepadOS", "Submit feedback" and, on the
- *  Google Play build, the tester program's button. They used to be a row in Settings and a pill at the end of the Plans page.
+ *  Google Play build, the tester program's button (removed 2026-12-09). They used to be a row in Settings and a pill at the end of the Plans page.
  *
  *  Rate: the Google Play build opens the app's Play page (Google's guidance: a button must not trigger the in-app
  *  rating card, because Play limits that card and may show nothing). Other builds open our own rating popup
@@ -24,7 +23,7 @@ export function RateFeedbackRow() {
     else window.dispatchEvent(new Event("gamepados:rate"));
   };
   const feedback = () => window.dispatchEvent(new Event("gamepados:feedback"));
-  const n = (showRate ? 1 : 0) + 1 + (__PLAY__ ? 1 : 0);
+  const n = (showRate ? 1 : 0) + 1;
   let col = 1;                                  // column 1 is the empty half track
   const next = () => ++col;
   return <div className="calm-round-row" data-testid="rate-feedback-row" style={{ "--n": n } as React.CSSProperties}>
@@ -36,7 +35,7 @@ export function RateFeedbackRow() {
       <span className="calm-round-icon" aria-hidden="true"><MessageSquare size={18} /></span>
       <span className="calm-round-label">{t("Submit feedback")}</span>
     </button>
-    {/* Google Play build only (2026-12-07): the tester program's button; its panel opens under the whole row. */}
-    {__PLAY__ && (() => { const c = next(); return <TesterStatusButton column={c} from={`${((c - 1) / (n + 1)) * 100}%`} />; })()}
+    {/* The tester program's button (Play build, 2026-12-07) was removed from Home on 2026-12-09 (owner: "the tester
+        status should disappear"). TesterStatus.tsx is kept, unused, in case it comes back. */}
   </div>;
 }

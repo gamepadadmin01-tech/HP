@@ -11,6 +11,7 @@ import { getAppConfig, onAppConfigChange, ruleWords } from "../store/appConfig";
 import { requestDashboardTab } from "../store/navIntent";
 import { AdRewardChip, AdRewardStatus } from "./AdRewardChip";
 import { RateFeedbackRow } from "./RateFeedbackRow";
+import { BannerSlider } from "./BannerSlider";
 
 export function connectionName(telemetry?: LinkTelemetry | null) {
   if (telemetry?.connectionType === "usbdebug") return "USB debugging";
@@ -117,6 +118,8 @@ export function DashboardAllowance() {
       </div>
       <AdRewardStatus />
       <RateFeedbackRow />
+      {/* Home banners (2026-12-09): the slider set in the portal, the last thing on Home. Takes no space when none is On. */}
+      <BannerSlider />
     </div>
   );
 }

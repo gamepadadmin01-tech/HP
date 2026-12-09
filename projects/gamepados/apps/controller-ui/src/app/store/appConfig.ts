@@ -22,6 +22,7 @@ import { API_ORIGIN } from "../api/account";
 import { getInstallId } from "../feedback";
 import { adNetwork, canSwitchAdNetwork, getAppInfo, nativeSetAdNetwork, nativeSetGuestRules } from "../platform/native";
 import { noticeAction, noticeTranslations, sanitizeNotes, type AppNote, type NoticeAction } from "./notifications";
+import { sanitizeBanners, type AppBanner } from "./banners";
 
 export type FreeTimeConfig = {
   enabled: boolean;
@@ -43,6 +44,8 @@ export type AppConfig = {
   notice: { id: string; text: string; action?: NoticeAction; translations?: Record<string, { text: string; label?: string }> } | null;
   /** The notifications list (2.2): pinned first, then newest. */
   notifications: AppNote[];
+  /** Home-screen banners (2.1.4, 2026-12-09): the slider at the bottom of Home, only the ones switched On. */
+  banners: AppBanner[];
   kill: { message: string; storeUrl: string } | null;
 };
 
@@ -61,6 +64,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   },
   notice: null,
   notifications: [],
+  banners: [],
   kill: null,
 };
 
@@ -104,6 +108,7 @@ function sanitize(raw: any): AppConfig {
       ? { id: str(n.id, 32) || "notice", text: str(n.text, 800), ...noticeAction(n.action), ...noticeTranslations(n.translations) }
       : null,
     notifications: sanitizeNotes(raw?.notifications),
+    banners: sanitizeBanners(raw?.banners),
     kill: k && k.killed === true && typeof k.storeUrl === "string" && /^https:\/\//.test(k.storeUrl)
       ? { message: str(k.message, 600) || "This version is no longer supported. Please update to keep playing.", storeUrl: k.storeUrl }
       : null,

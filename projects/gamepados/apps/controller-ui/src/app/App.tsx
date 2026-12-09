@@ -21,7 +21,6 @@ import { ShellMotion } from "./components/ShellMotion";
 import { ShellScreenTransition } from "./components/ShellScreenTransition";
 import { SignInScreen } from "./components/SignInScreen";
 import { TesterFlow } from "./components/TesterFlow";
-import { openTesterStatus } from "./components/TesterStatus";
 import { TESTERS_URL } from "./store/testers";
 import { Ticket } from "lucide-react";
 import { playSellsNothing, sendPlayerName, pushHapticLevel } from "./platform/native";
@@ -3014,10 +3013,16 @@ function DashboardScreen({
     else if (a.kind === "connect") onBack();
     else if (a.kind === "signin") openProfile();
     else if (a.kind === "layout") { changeTab('home'); openLayoutDialog(); }
-    // The Tester status button (2026-12-07): the Play build opens its status panel on the Play page; the other builds
-    // have no tester screens, so they open the testers page in the browser.
-    else if (a.kind === "testers") { if (__PLAY__) { changeTab('home'); window.setTimeout(openTesterStatus, 350); } else openExternal(TESTERS_URL); }
+    // The Tester status button (2026-12-07). The status panel left Home on 2026-12-09 (owner: "the tester status should
+    // disappear"), so every build now opens the testers page in the browser.
+    else if (a.kind === "testers") openExternal(TESTERS_URL);
   }
+  // A Home banner's button (components/BannerSlider.tsx, 2026-12-09) goes where a notification's button goes.
+  useEffect(() => {
+    const on = (e: Event) => { const a = (e as CustomEvent<NoticeAction>).detail; if (a && a.kind) handleNoticeAction(a); };
+    window.addEventListener("gamepados:notice-action", on);
+    return () => window.removeEventListener("gamepados:notice-action", on);
+  });
 
   function closeSignIn() {
     setAuthOpen(false);
