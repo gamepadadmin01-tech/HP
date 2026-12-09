@@ -7,6 +7,8 @@ metadata:
 ---
 
 **Waiting on the owner:**
+- **Push the website repo** (fd90c44: portal Home banners). Safe for every app version; banners show only in GamepadOS 2.1.4+.
+- Android website APK file still says **2.1.1 (74)** in /api/version (checked 2026-12-09): activate 2.1.3 in Releases.
 - **GamepadOS 2.1.3 (76) is in Google Play review** (submitted 2026-12-08). When Play decides: update the RELEASES.md row, push HP with tags, attach the release folder files to a GitHub Release on tag gamepados-v2.1.3-code76. Send the tester notification (text in docs/release-2.1.3-draft-texts.md) only after Play approves.
 - Play Console listing (owner pastes): English en-IN + en-US only (he removes the other English variants), 19 translations, what's new, screenshots (English set only; per-language screenshots not offered in his console) — files in projects/gamepados/releases/2.1.3/ (FINAL-1-STORE-LISTING, FINAL-2-DESCRIPTIONS, FINAL-3-RELEASE-NOTES). English app name chosen: "GamepadOS: Wireless PC Gamepad". Translations and the 6 screenshot-language headlines are drafts for a native check. Remove the "Become a tester" block on 31 Dec.
 - **Website APK 2.1.3**: activate in the portal (Releases → Register & Activate, RELEASE_KEY) now that the website repo is pushed. **Uptodown**: upload the uptodown APK + new texts (releases/2.1.3/website-and-uptodown/); description still says "no account and no ads" (outdated); support ticket drafted about low downloads/impressions ("5 per day at the start").
@@ -44,6 +46,7 @@ metadata:
 - Website index.html links CamOS on Play, but CamOS is closed-test only → "not found" for the public (website repo).
 
 **Claude follow-ups:**
+- **GamepadOS 2.1.4** (after Play decides on 2.1.3): Play-link fix (e7e891d) + Home banners (6858de2). `npm run build:all`, copy both bundles, archive.
 - Install and check the vibration check on his phone (Settings → Feel should show the silent-mode note).
 - Check that OSapp Server 2.2.8/2.2.9 are registered in the portal's Releases panel.
 - After every piece of work: update memory + graph ([[feedback-memory-and-graphify]]).
