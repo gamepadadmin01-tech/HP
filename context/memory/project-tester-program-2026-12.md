@@ -22,7 +22,10 @@ page with guest join, status and Activate; CamOS card on the account page; priva
 
 **CamOS sign-in lock (2026-12-09, owner idea):** CamOS 1.1.3+ calls `/api/billing/me?app=camos` → `TesterRequest.camosSignedInAt`.
 Portal switch (Setting `testersNeedCamos`, default Off): On = `/api/testers/activate` answers `needcamos` until that stamp
-exists; already-activated people unaffected. GamepadOS shows the server's English message; the testers page explains it.
+exists; already-activated people unaffected.
+**Auto-approve (2026-12-09, website commit after 3aa1dd6):** the same CamOS sign-in marks a WAITING request Added (+ links a
+guest's row to the account, audit `testers.autoapprove`). Setting `testersAutoApprove`, On by default (portal switch).
+Never creates a row for someone who didn't ask. Play's tester list is still manual unless it becomes a self-join Google Group. GamepadOS shows the server's English message; the testers page explains it.
 
 **Excluding testers from numbers:** see [[reference-tester-accounts-list]].
 
