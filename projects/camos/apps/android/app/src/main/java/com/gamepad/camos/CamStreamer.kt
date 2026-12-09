@@ -759,7 +759,12 @@ class CamStreamer(
                         s.soTimeout = 1500
                         val b = ByteArray(4)
                         DataInputStream(s.getInputStream()).readFully(b)
-                        if (String(b, Charsets.US_ASCII) == "CAMS") { done("127.0.0.1", "PC (USB debugging)", "usb"); return@Thread }
+                        // "CAMS" = the greeting; "CAMA" = an answer straight away, which the PC sends when another phone
+                        // is streaming (busy). Both mean OSapp Server is on this cable (2026-12-09: with a second phone
+                        // streaming, the busy answer was taken for "No PC on the cable"). The home screen's check then
+                        // shows the real state ("busy with another phone").
+                        val hello = String(b, Charsets.US_ASCII)
+                        if (hello == "CAMS" || hello == "CAMA") { done("127.0.0.1", "PC (USB debugging)", "usb"); return@Thread }
                     }
                 } catch (_: Exception) {}
             }

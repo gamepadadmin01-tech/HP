@@ -21,30 +21,27 @@ metadata:
 - **Secret rotation** after the Railway incident — no record it was done ([[project-website-and-backend]]).
 - Code-signing certificate decision ([[project-pc-server]]).
 
-**Connection bugs — ROOT CAUSE FOUND 2026-12-09 on the real devices (fixes in progress):**
-- **Phones can't find the PC = ARP never answered.** His PC: Realtek RTL8852BE Wi-Fi on 5 GHz, "Leisure Power Save"
-  on. The I2219 (2.4 GHz radio of the same router) got "No route to host" (ARP FAILED for 192.168.1.40) while the
-  Xiaomi/tab (5 GHz) worked. As soon as the PC pinged the phone, the phone learned the PC and CamOS connected. Fix: the
-  server introduces itself (ARP to every LAN address every ~30 s, SendARP) → works on any router/Wi-Fi card.
-- **"Play says app not found" on Update** = vivo phones open `market://` in **vivo's App Store**
-  (`com.vivo.appstore`), not Google Play. Fix: open Play links with package `com.android.vending`.
-- CamOS on the Xiaomi streamed 215 s fine once paired. Pressing Stop yourself logs the same "UnexpectedEof" + 2× "stopped
-  streaming", so the afternoon 4–8 s cycles were most likely manual stops. Bug: first tap on Stop is swallowed while the
-  preview is hidden.
-- Devices: Xiaomi 2311DRK48I (his; GamepadOS **2.1.2 sideloaded**, not 2.1.3), I2219 vivo (mother; 2.1.3 + CamOS 1.1.1
-  from Play), tab Phh-Treble Android 12 (2.1.3, no CamOS). All on Wi-Fi "SAINIVAS BSNL" 192.168.1.x; PC 192.168.1.40.
+**Connection fixes 2026-12-09 (tested on his 3 devices; server installed on his PC, apps not yet released):**
+- **Root cause of "PC not answering" / "father's phone never found it" / "GamepadOS connects after 2–3 tries":**
+  the PC's Wi-Fi card (Realtek RTL8852BE, Leisure Power Save) sleeps through the phones' ARP broadcasts, so a phone
+  that doesn't already know the PC's hardware address gets "No route to host". Proven: Wi-Fi off/on on the vivo →
+  3/3 fail; one ResolveIpNetEntry2 from the PC → 3/3 OK (twice). Not a 2.4/5 GHz issue (failed on 5 GHz too).
+- **OSapp Server 2.3.0** (built, installed at D:\Gamepad Server, 2.2.9 kept as GamepadServer-2.2.9-backup.exe; NOT yet
+  committed/installer/website): `announce.rs` introduces the PC to every LAN address it doesn't know (every ~10 s idle,
+  ~60 s while a phone is connected; never flushes a working entry). Measured: phone reaches the PC 7–11 s after
+  rejoining Wi-Fi (was: never). `adb track-devices` = instant USB detection (was up to 30 s). `server.log` in
+  %LOCALAPPDATA%\GamepadServer when started without a console (GamepadOS sessions, adb, Wi-Fi lines).
+- Tested OK with 2.3.0: CamOS Wi-Fi on Xiaomi + vivo; hand-off both ways (kill one phone mid-stream → other connects);
+  GamepadOS Wi-Fi (Xiaomi), USB debugging (tab, "+usb:1"), USB tethering (tab, 192.168.96.x). Not yet: CamOS over USB.
+- **App fixes in source, not yet built/released:** Play links open Google Play by package (vivo opened its own App
+  Store → "app unpublished" = the "update says no app" report) in GamepadOS + CamOS; CamOS quiet re-check every 10 s
+  while "PC not answering" + on return to front; CamOS USB-debugging probe accepts the PC's busy answer ("CAMA") — it
+  said "No PC on the cable" while another phone streamed.
+- The "first tap on Stop does nothing" is the dimmed screen waking — by design. The afternoon 4–8 s CamOS cycles
+  matched manual stops (same log lines).
+- Devices: Xiaomi 2311DRK48I (his; GamepadOS 2.1.2 sideloaded, not 2.1.3), vivo I2219 (mother; dropped off adb after an
+  adb restart — needs a replug/"Allow"; was left streaming CamOS), tab Phh-Treble A12. Wi-Fi "SAINIVAS BSNL", PC .40.
 - Website index.html links CamOS on Play, but CamOS is closed-test only → "not found" for the public (website repo).
-
-**Earlier read-only diagnosis (2026-12-09):**
-- CamOS on his Xiaomi: the phone itself ends the stream 4–8 s after start (server log `camos.log`: "connection closed
-  (UnexpectedEof)", 0 UDP loss; the 2nd "stopped streaming" each cycle is just the app's PC check). Likely a camera/encoder
-  error → `fail()` in `CamStreamer.kt`; nothing logs the reason. Needs a phone logcat or a test APK that shows why it stopped.
-- GamepadOS USB slow: server polls `adb devices` every 10→20→30 s when idle (`pc-server-rs/src/adbreverse.rs:106-141`) —
-  clear cause, server fix.
-- Father's phone not connecting after his: no "one phone only" code found. Suspect: per-IP ticket gate survives the
-  disconnect (`main.rs:697, 871-894`) and a gate expiry removes a session without unplugging the pad. Gamepad server
-  logs only to the console (no file), so there is no record — a `gamepad.log` would fix that.
-- Wi-Fi errors: no error text yet; server drops a pad after 3 s silence while the phone restarts only after 6 s + backoff.
 
 **Claude follow-ups:**
 - Install and check the vibration check on his phone (Settings → Feel should show the silent-mode note).

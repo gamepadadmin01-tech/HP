@@ -26,8 +26,17 @@ use std::time::Duration;
 /// Only `device` state counts — `unauthorized` (no USB-debugging prompt
 /// accepted yet) and `offline` cannot accept a reverse mapping.
 pub fn parse_devices(out: &str) -> Vec<String> {
-    out.lines()
-        .skip(1) // "List of devices attached"
+    // "List of devices attached" first, then one device per line.
+    parse_device_lines(out.lines().skip(1))
+}
+
+/// One `adb track-devices` message body: the same `serial<TAB>state` lines as `adb devices`, no header.
+pub fn parse_track(payload: &str) -> Vec<String> {
+    parse_device_lines(payload.lines())
+}
+
+fn parse_device_lines<'a>(lines: impl Iterator<Item = &'a str>) -> Vec<String> {
+    lines
         .filter_map(|line| {
             let mut p = line.split_whitespace();
             let serial = p.next()?;
@@ -80,6 +89,55 @@ fn new_command(adb: &PathBuf) -> Command {
     c
 }
 
+/// Map the GamepadOS port and CamOS's camera port from the phone back to this PC.
+fn reverse_ports(adb: &PathBuf, serial: &str, port: u16) {
+    for p in [port, crate::camera::CAMERA_PORT] {
+        let _ = new_command(adb)
+            .args(["-s", serial, "reverse", &format!("tcp:{p}"), &format!("tcp:{p}")])
+            .output();
+    }
+}
+
+/// Run `adb track-devices` until it ends, mapping the ports for every device the moment it becomes
+/// usable. The stream is a 4-hex-digit length followed by that many bytes of `serial<TAB>state` lines.
+fn track_devices(adb: &PathBuf, port: u16) {
+    use std::io::Read;
+    let Ok(mut child) = new_command(adb)
+        .arg("track-devices")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+    else {
+        return;
+    };
+    let Some(mut out) = child.stdout.take() else {
+        let _ = child.kill();
+        return;
+    };
+    let mut ready: Vec<String> = Vec::new();
+    loop {
+        let mut len_hex = [0u8; 4];
+        if out.read_exact(&mut len_hex).is_err() {
+            break;
+        }
+        let Some(len) = std::str::from_utf8(&len_hex).ok().and_then(|h| usize::from_str_radix(h, 16).ok()) else {
+            break;
+        };
+        let mut body = vec![0u8; len];
+        if out.read_exact(&mut body).is_err() {
+            break;
+        }
+        let now = parse_track(&String::from_utf8_lossy(&body));
+        for serial in now.iter().filter(|s| !ready.contains(s)) {
+            reverse_ports(adb, serial, port);
+            println!("adb: {serial} connected over USB — tunnel ready");
+        }
+        ready = now;
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
 /// Keep `adb reverse tcp:port tcp:port` alive for every attached device.
 /// No-ops (with one log line) if adb isn't available — Wi-Fi/tether are
 /// unaffected, only the USB-debugging transport needs this.
@@ -89,6 +147,29 @@ pub fn start_adb_reverse_watcher(port: u16) {
         return;
     };
     println!("  adb     : {} (reverse tcp:{port} kept alive)", adb.display());
+
+    // 2026-12-09 (2.3.0): a freshly plugged-in phone was only noticed after up to 30 s, because the idle
+    // check below backs off to 30 s. `adb track-devices` is ONE long-lived adb process that prints the
+    // device list the moment it changes (plug-in, "Allow USB debugging" accepted, unplug) — instant, and
+    // no process spawns at all while nothing changes. The polling loop stays as the fallback.
+    {
+        let adb = adb.clone();
+        std::thread::spawn(move || {
+            let mut failures = 0u32;
+            loop {
+                let started = std::time::Instant::now();
+                track_devices(&adb, port);
+                // adb's own server restarted (another adb version on the PC can do that) or track-devices
+                // isn't supported: try again shortly; after repeated instant failures, leave it to polling.
+                failures = if started.elapsed() < Duration::from_secs(5) { failures + 1 } else { 0 };
+                if failures >= 5 {
+                    println!("adb: live device watch unavailable — checking every few seconds instead");
+                    return;
+                }
+                std::thread::sleep(Duration::from_secs(2));
+            }
+        });
+    }
 
     std::thread::spawn(move || {
         let mut announced: Vec<String> = Vec::new();
@@ -112,11 +193,7 @@ pub fn start_adb_reverse_watcher(port: u16) {
                 serials = parse_devices(&String::from_utf8_lossy(&out.stdout));
                 for serial in &serials {
                     // The GamepadOS port, and CamOS's camera port so CamOS also streams over USB debugging.
-                    for p in [port, crate::camera::CAMERA_PORT] {
-                        let _ = new_command(&adb)
-                            .args(["-s", serial, "reverse", &format!("tcp:{p}"), &format!("tcp:{p}")])
-                            .output();
-                    }
+                    reverse_ports(&adb, serial, port);
                 }
             }
             if serials != announced {
@@ -145,6 +222,13 @@ pub fn start_adb_reverse_watcher(port: u16) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn track_messages_have_no_header_and_skip_unauthorised() {
+        let body = "DAIFEYGEKB89V4QG\tdevice\n10BF4Y2T7L008EE\tunauthorized\nHA1GEZK4\tdevice\n";
+        assert_eq!(parse_track(body), vec!["DAIFEYGEKB89V4QG".to_string(), "HA1GEZK4".to_string()]);
+        assert!(parse_track("").is_empty());
+    }
 
     #[test]
     fn parses_authorised_devices_only() {

@@ -52,6 +52,11 @@ fn set_error(e: impl Into<String>) {
     }
 }
 
+/// The local date and time as written in the logs (also used for server.log's start line, main.rs).
+pub fn now_text() -> String {
+    local_time()
+}
+
 /// Every CamOS connect, stop and error also goes to `%LOCALAPPDATA%\GamepadServer\camos.log` (kept under 1 MB,
 /// the previous one as camos.old.log). A server started from its shortcut has no console, so before this a dropped
 /// stream left no reason behind (owner, 2026-11-23: "keeps on disconnecting, I don't know why").

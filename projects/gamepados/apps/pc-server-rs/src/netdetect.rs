@@ -468,6 +468,19 @@ mod win {
     }
 }
 
+/// Every IPv4 adapter as `(description, ip, prefix_len, interface_index)`, loopback excluded. Used by
+/// `announce.rs`, which needs the interface index for the neighbour (ARP) table. Empty off Windows.
+pub fn adapters_with_index() -> Vec<(String, String, u8, u32)> {
+    #[cfg(windows)]
+    {
+        win::ipv4_adapters_with_index().into_iter().filter(|(_, ip, _, _)| !ip.starts_with("127.")).collect()
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
+}
+
 /// Every IPv4 adapter as `(description, ip, prefix_len)`; `prefix_len` is 0 when
 /// the OS didn't report a usable one. Public so `examples/check_prefix.rs` can
 /// cross-check the FFI offset against `Get-NetIPAddress`.

@@ -209,6 +209,40 @@ fn attach_parent_console() {
     }
 }
 
+/// Started from its shortcut there is no console, so every line the server prints (GamepadOS phones joining
+/// and leaving, refused frames, USB, the Wi-Fi introductions) went nowhere — on 2026-12-09 a phone that could
+/// not connect left no trace at all. Then stdout and stderr go to `%LOCALAPPDATA%\GamepadServer\server.log`
+/// (kept under 1 MB, the previous one as server.old.log), next to camos.log. A terminal or a redirect wins.
+#[cfg(windows)]
+fn log_to_file_without_console() {
+    use std::os::windows::io::IntoRawHandle;
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetStdHandle(id: u32) -> isize;
+        fn SetStdHandle(id: u32, handle: isize) -> i32;
+    }
+    const STD_OUTPUT_HANDLE: u32 = -11i32 as u32;
+    const STD_ERROR_HANDLE: u32 = -12i32 as u32;
+    // SAFETY: plain handle queries/sets; the file handle is intentionally leaked for the process lifetime.
+    unsafe {
+        let out = GetStdHandle(STD_OUTPUT_HANDLE);
+        if out != 0 && out != -1 {
+            return; // a console or a redirect is already there
+        }
+        let Some(dir) = std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join("GamepadServer")) else { return };
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join("server.log");
+        if std::fs::metadata(&path).map(|m| m.len() > 1_000_000).unwrap_or(false) {
+            let _ = std::fs::rename(&path, dir.join("server.old.log"));
+        }
+        let Ok(file) = std::fs::OpenOptions::new().create(true).append(true).open(&path) else { return };
+        let h = file.into_raw_handle() as isize;
+        SetStdHandle(STD_OUTPUT_HANDLE, h);
+        SetStdHandle(STD_ERROR_HANDLE, h);
+    }
+    println!("\n=== OSapp Server {} started {} ===", env!("CARGO_PKG_VERSION"), pc_server_rs::camera::stream::now_text());
+}
+
 /// Modal error box for the paths a windowless launch would otherwise swallow.
 /// Mirrors the Python server, which used tkinter messageboxes for the same two
 /// cases (already-running, driver missing).
@@ -345,6 +379,10 @@ fn main() -> std::io::Result<()> {
     attach_parent_console();
 
     let args = parse_args();
+    #[cfg(windows)]
+    if !args.dry_run {
+        log_to_file_without_console();
+    }
 
     // Single-instance guard FIRST — before the bind, so a duplicate launch gets
     // the real reason instead of a confusing "port in use". This also shares its
@@ -727,6 +765,9 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
     let wlan = pc_server_rs::wlan::WlanTuner::start(
         !args.dry_run || std::env::var("GAMEPAD_WLAN").is_ok_and(|v| v == "1"),
     );
+    // Introduce the PC to every device on its Wi-Fi, so a phone can find it even when the PC's Wi-Fi card
+    // sleeps through broadcasts (2026-12-09: the owner's father's phone, "PC not answering"). See announce.rs.
+    pc_server_rs::announce::start(!args.dry_run || std::env::var("GAMEPAD_ANNOUNCE").is_ok_and(|v| v == "1"));
     // The receive thread outranks ordinary work, but the PROCESS stays
     // ABOVE_NORMAL so the game is never outranked (winperf.rs).
     let thread_prio_ok = pc_server_rs::winperf::raise_receive_thread();
@@ -926,6 +967,7 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
                 // The neutral reset may have cleared a held-back release.
                 due = s.next_due();
                 wlan.set_wanted(s.sessions.udp_count() > 0);
+                pc_server_rs::announce::set_phones_connected(s.sessions.count() > 0);
                 // Publish the live device count for the window. Done HERE, on
                 // the tick we already hold the lock for, so the GUI costs the
                 // input path nothing.

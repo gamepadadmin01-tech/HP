@@ -338,7 +338,8 @@ class MainActivity : AppCompatActivity() {
                             sk.soTimeout = 800
                             val b = ByteArray(4)
                             java.io.DataInputStream(sk.getInputStream()).readFully(b)
-                            String(b, Charsets.US_ASCII) == "CAMS"
+                            // "CAMA" = the PC answered at once because another phone streams (busy): still our PC.
+                            String(b, Charsets.US_ASCII).let { it == "CAMS" || it == "CAMA" }
                         }
                     } catch (_: Exception) { false }
                 }
@@ -656,10 +657,15 @@ class MainActivity : AppCompatActivity() {
         /** A notification's link button (2026-12-01): https only, opened in the phone's browser. */
         @JavascriptInterface fun openUrl(url: String) = runOnUiThread {
             if (!url.startsWith("https://")) return@runOnUiThread
-            try {
-                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
-                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-            } catch (_: Exception) { /* no browser */ }
+            val i = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            // Google Play links open Google Play itself (2026-12-09): on vivo phones they opened vivo's own App
+            // Store, which says "this app is unpublished". No Play on the phone → the browser as before.
+            if (url.startsWith("https://play.google.com/store/apps/")) {
+                try { startActivity(android.content.Intent(i).setPackage("com.android.vending")); return@runOnUiThread }
+                catch (_: android.content.ActivityNotFoundException) { /* no Google Play */ }
+            }
+            try { startActivity(i) } catch (_: Exception) { /* no browser */ }
         }
         /** Every lens and what it can do, for the Settings screen. */
         @JavascriptInterface fun cameras(): String = try { CameraCatalog.describe(this@MainActivity) } catch (_: Exception) { "[]" }

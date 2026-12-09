@@ -1278,6 +1278,14 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                             val i = android.content.Intent(android.content.Intent.ACTION_VIEW,
                                                            android.net.Uri.parse(url))
                             i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            // Google Play links go to Google Play itself (2026-12-09): on vivo phones a bare
+                            // market:// link opened vivo's own App Store, which said "this app is unpublished"
+                            // when the owner tapped Update. No Play on the phone → the normal chooser below.
+                            val play = url.startsWith("market://") || url.startsWith("https://play.google.com/store/apps/")
+                            if (play) {
+                                try { startActivity(android.content.Intent(i).setPackage("com.android.vending")); return@runOnUiThread }
+                                catch (_: android.content.ActivityNotFoundException) { /* no Google Play: fall through */ }
+                            }
                             startActivity(i)
                         } catch (e: Exception) { e.printStackTrace() }
                     }
@@ -1568,7 +1576,13 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                     val allowed = http || asset || dbg
                     if (allowed) return false // let the WebView load it
                     // External link: open in the user's browser, keep it out of ours.
-                    try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, u)) } catch (_: Exception) {}
+                    val view = android.content.Intent(android.content.Intent.ACTION_VIEW, u)
+                    // Play links → Google Play itself, not the phone maker's store (see openUrl, 2026-12-09).
+                    if (u.scheme == "market" || (u.host == "play.google.com" && u.path?.startsWith("/store/apps/") == true)) {
+                        try { startActivity(android.content.Intent(view).setPackage("com.android.vending")); return true }
+                        catch (_: Exception) { /* no Google Play */ }
+                    }
+                    try { startActivity(view) } catch (_: Exception) {}
                     return true
                 }
 

@@ -367,6 +367,19 @@ export default function CamOSApp() {
     const t = window.setTimeout(() => checkPc(), 900);
     return () => clearTimeout(t);
   }, [route, pc?.ip, pc?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Owner, 2026-12-09: a phone that could not reach the PC stayed on "PC not answering" until someone tapped
+  // "Check again". Some PCs only become reachable once OSapp Server 2.3.0 has introduced itself on the Wi-Fi
+  // (every ~30 s, announce.rs), so keep asking quietly while the home screen shows a problem — no "Checking…"
+  // flicker, the answer simply replaces the warning — and ask again whenever the app comes back to the front.
+  useEffect(() => {
+    if (route !== "dashboard" || !pc) return;
+    const problem = pcStatus.status === "unreachable" || pcStatus.status === "busy" || pcStatus.status === "error";
+    const quiet = () => { try { bridge()?.check(pc.ip, pc.key); } catch { /* older phone side */ } };
+    const t = problem ? window.setInterval(quiet, 10_000) : 0;
+    const onFront = () => { if (!document.hidden) checkPc(); };
+    document.addEventListener("visibilitychange", onFront);
+    return () => { if (t) clearInterval(t); document.removeEventListener("visibilitychange", onFront); };
+  }, [route, pc?.ip, pc?.key, pcStatus.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function start(target: PC | null = pc, again = false) {
     if (!target) { setRoute("connect"); return; }
