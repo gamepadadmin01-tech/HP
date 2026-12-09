@@ -42,8 +42,8 @@ android {
         // 110 = 1.1.0, live ads (first Play upload, 2026-12-06). 111 = 1.1.1, the same app with Google's TEST ads for
         // closed testing (built with -PtestAds=true, owner 2026-12-06). 112 = 1.1.2, crash safety net + the two modes
         // made distinct, TEST ads, still closed testing (2026-12-08). Going public: the next code with the live ads.
-        versionCode = 112
-        versionName = "1.1.2"
+        versionCode = 113
+        versionName = "1.1.3"
         // Real phones only (64- and 32-bit ARM). The x86 copies of the native libraries exist only for PC
         // emulators and doubled the app's size once TensorFlow Lite was added.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
