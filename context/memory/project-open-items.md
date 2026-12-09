@@ -7,7 +7,8 @@ metadata:
 ---
 
 **Waiting on the owner:**
-- **Push the website repo** (fd90c44: portal Home banners). Safe for every app version; banners show only in GamepadOS 2.1.4+.
+- Home banners are live on the portal (verified 2026-12-09 end to end with a test banner, deleted). Banners show in GamepadOS 2.1.4+.
+- **Automatic translation is off**: `GOOGLE_TRANSLATE_API_KEY` is not set on Railway, so banners and notifications are English only (portal says so). Owner decision: get a Google Cloud Translation key and add it on Railway.
 - Android website APK file still says **2.1.1 (74)** in /api/version (checked 2026-12-09): activate 2.1.3 in Releases.
 - **GamepadOS 2.1.3 (76) is in Google Play review** (submitted 2026-12-08). When Play decides: update the RELEASES.md row, push HP with tags, attach the release folder files to a GitHub Release on tag gamepados-v2.1.3-code76. Send the tester notification (text in docs/release-2.1.3-draft-texts.md) only after Play approves.
 - Play Console listing (owner pastes): English en-IN + en-US only (he removes the other English variants), 19 translations, what's new, screenshots (English set only; per-language screenshots not offered in his console) — files in projects/gamepados/releases/2.1.3/ (FINAL-1-STORE-LISTING, FINAL-2-DESCRIPTIONS, FINAL-3-RELEASE-NOTES). English app name chosen: "GamepadOS: Wireless PC Gamepad". Translations and the 6 screenshot-language headlines are drafts for a native check. Remove the "Become a tester" block on 31 Dec.
