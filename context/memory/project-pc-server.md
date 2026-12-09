@@ -1,15 +1,25 @@
 ---
 name: project-pc-server
-description: "The Windows PC side: Rust 'OSapp Server' (apps/pc-server-rs, v2.2.9) serves GamepadOS AND CamOS; Python server retired; installer unsigned so Windows 11 Smart App Control blocks it (only a certificate fixes that)"
+description: "The Windows PC side: Rust 'OSapp Server' (apps/pc-server-rs, v2.3.0) serves GamepadOS AND CamOS; Python server retired; installer unsigned so Windows 11 Smart App Control blocks it (only a certificate fixes that)"
 metadata:
   type: project
-  updated: 2026-12-08
+  updated: 2026-12-09
 ---
 
-- **Code:** `projects/gamepados/apps/pc-server-rs` (Rust), `Cargo.toml` version **2.2.9** (2026-12-06, ffa17bd: 2.2.8
-  security-camera recording + area-average 480p/720p fit). Installer on the website as `GamepadServer-Setup-2.2.9.exe`.
-  Installed copy on his PC: `D:\Gamepad Server\` (a program install, not a project file). Releases are listed in the
-  portal's Releases panel — check that 2.2.8/2.2.9 are registered there.
+- **Code:** `projects/gamepados/apps/pc-server-rs` (Rust), version **2.3.0** (2026-12-09, e7e891d). Version lives in 4
+  places: Cargo.toml, build.rs (FileVersion/ProductVersion), src/http.rs `app_version!`, installer/GamepadServer.iss
+  (AppVersion + VersionInfoVersion). Build: add `C:\Users\akhil\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin`
+  to PATH (no .cargo\bin); output is `target/release/pc-server-rs.exe`. 181 lib tests.
+- **2.3.0 is installed on his PC only** (`D:\Gamepad Server\GamepadServer.exe`, 2.2.9 kept as
+  GamepadServer-2.2.9-backup.exe). Not yet: installer build, website download (owner pushes website), portal
+  Releases panel. Website still offers `GamepadServer-Setup-2.2.9.exe`.
+- **2.3.0 changes:** `src/announce.rs` — his Realtek Wi-Fi card (power saving) ignores phones' ARP broadcasts, so a
+  phone that doesn't know the PC's MAC gets "No route to host". The server resolves (ResolveIpNetEntry2, no admin)
+  every LAN address it has no entry for — every 10 s while no phone is connected, 60 s while one is; never touches a
+  working entry (resolving flushes it). Measured: phone reaches the PC 7–11 s after rejoining Wi-Fi (before: never).
+  `adbreverse.rs` — `adb track-devices` = instant USB tunnel (old 10–30 s polling kept as fallback). `main.rs` —
+  `server.log` + `camos.log` in %LOCALAPPDATA%\GamepadServer when started without a console (test by launching via
+  explorer.exe; PowerShell Start-Process attaches a console and nothing is written).
 - **Shared:** one server for GamepadOS (ViGEmBus virtual Xbox 360 pad) and CamOS (Windows 11 virtual camera,
   `\\.\pipe\CamOSApps`, camera turn/fit). The PC app follows the phone's language (sent inside the 48-byte "GPN" name
   frame's padding, `src/player.rs`).

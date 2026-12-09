@@ -1,9 +1,9 @@
 ---
 name: project-camos-status
-description: "CamOS (phone-as-webcam + security camera, GamepadOS theme) on 2026-12-08: in Google Play closed testing (3 of 12 testers, 14-day rule); 1.1.2 (112) built with test ads = crash safety net + Webcam/Security camera made distinct; Windows 11 only; shared UI/server/key with GamepadOS"
+description: "CamOS (phone-as-webcam + security camera, GamepadOS theme) on 2026-12-08: in Google Play closed testing (3 of 12 testers, 14-day rule); 1.1.3 (113) built 2026-12-09 with test ads = safety net + Webcam/Security camera split + Play-link and reconnect fixes; Windows 11 only; shared UI/server/key with GamepadOS"
 metadata:
   type: project
-  updated: 2026-12-08
+  updated: 2026-12-09
 ---
 
 **What:** the phone is a webcam for the PC ("CamOS Camera" virtual camera) or a phone-only security camera, in the
@@ -24,9 +24,12 @@ then. A new upload to the same closed track does not reset the 14 days. Closed-t
 (`-PtestAds=true`); the public build will be the next code with live ads. Testers get Premium free until 31 Dec
 ([[project-tester-program-2026-12]]).
 
-**Versions:** 1.0.0–1.0.4 never uploaded. 1.1.0 (110) live ads, 1.1.1 (111) test ads. **1.1.2 (112)**, built
-2026-12-08 with test ads for the closed track: CrashGuard safety net ("Something went wrong" + Reopen instead of a
-blank screen) + the mode split below.
+**Versions:** 1.0.0–1.0.4 never uploaded. 1.1.0 (110) live ads, 1.1.1 (111) test ads (on his family's phones from
+Play). 1.1.2 (112) superseded before upload. **1.1.3 (113)**, built 2026-12-09 with test ads for the closed track
+(220b05b, tag camos-v1.1.3-code113): CrashGuard safety net + the mode split below + Play links open Google Play by
+package (vivo's own store said "unpublished") + quiet PC re-check every 10 s while "PC not answering" + USB-debugging
+probe accepts the PC's busy answer. Pairs with OSapp Server 2.3.0 ([[project-pc-server]]). Play-installed copies are
+Play-signed, so local test APKs can't be installed over them without an uninstall (loses pairing).
 
 **The two modes (owner, 2026-12-08: "no greater diff between webcam for PC and security cam"; decisions he picked):**
 - **Webcam for PC** = how you look on a call: Effects page (looks, smoothing, low-light, blur, auto-framing), picture

@@ -33,12 +33,12 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Payments + plans](project-payments-and-plans.md) — App only / Pack, Play Billing, Razorpay India-only
 - [Server switches](project-server-switches.md) — app-config, kill switch, OPEN_PLAY_UNTIL, 3-button notices
 - [Signing keys](project-signing-keys.md) — original keystore recovered; SHA-1s; Google sign-in clients done
-- [PC server](project-pc-server.md) — OSapp Server 2.2.9 (Rust), shared with CamOS; unsigned → SAC blocks it
+- [PC server](project-pc-server.md) — OSapp Server 2.3.0 (Rust) introduces the PC to phones (ARP fix), instant USB; unsigned → SAC blocks it
 - [Wireless latency](project-wireless-latency-research.md) — already 10–18 ms; spikes are the radio link; paused
 - [Ideas parked](project-ideas-parked.md) — flag icon, wheel mode (promised), iOS, ad split, CamOS remote/Win10
 
 ## CamOS + company
-- [CamOS status](project-camos-status.md) — closed testing (3/12 testers, 14 days); 1.1.2 = safety net + webcam vs security camera split
+- [CamOS status](project-camos-status.md) — closed testing (3/12 testers, 14 days); 1.1.3 = 1.1.2 split + Play-link/reconnect fixes (not uploaded)
 - [CamOS 60 fps + heat](project-camos-60fps-and-heat.md) — direct mode; Heat Manager; quality drops only on "Coolest"
 - [Names](project-company-and-naming.md) — Anekbit Labs, "OS account", "OSapp Server", domain pending
 
