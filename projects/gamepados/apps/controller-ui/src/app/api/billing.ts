@@ -152,8 +152,10 @@ export function getPlans(channel: string, currency: string = __PLAY__ ? "INR" : 
   return request<{ success: true } & Catalogue>(`/api/billing/plans${q}`);
 }
 
-export function getMe(token: string) {
-  return request<{ success: true } & Entitlement>("/api/billing/me", { token });
+/** `app: "camos"` (CamOS 1.1.3+, 2026-12-09) tells the server this account is signed in inside CamOS: that unlocks
+ *  the tester Activate when the portal's "Activate only after signing in to CamOS" switch is On. */
+export function getMe(token: string, app?: "camos") {
+  return request<{ success: true } & Entitlement>(app ? `/api/billing/me?app=${app}` : "/api/billing/me", { token });
 }
 
 export function redeemPromo(token: string, code: string) {

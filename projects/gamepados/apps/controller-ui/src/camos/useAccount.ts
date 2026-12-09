@@ -57,7 +57,7 @@ export function useAccount(): Account {
     if (!s) { setLifetime(false); setPack(false); writeCache(null, false); return; }
     setChecking(true);
     try {
-      const me = await getMe(s.token);
+      const me = await getMe(s.token, "camos");
       // Only the server's per-app answer counts. An older server (no `apps`) can't tell CamOS apart: no Premium.
       const lt = me.apps?.camos === true;
       const pk = me.pack === true;
