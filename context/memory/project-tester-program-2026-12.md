@@ -3,7 +3,7 @@ name: project-tester-program-2026-12
 description: "The Dec 2026 tester program (GamepadOS Play build 2.1.3 + CamOS closed test): Play email for guests, Activate = 3 days unlimited once (until 31 Dec), CamOS Premium for Added testers, 3-button notifications, testers page/portal"
 metadata:
   type: project
-  updated: 2026-12-08
+  updated: 2026-12-09
 ---
 
 **Why:** Google Play's closed test for CamOS (new personal account rule: testers for 14 days) and more engaged GamepadOS
@@ -19,6 +19,10 @@ button kind); 51 new strings in all 19 languages. Fix 82d12eb: the app tolerates
 Activate (3 days unlimited, once, until 31 Dec 2026), **CamOS Premium free for Added testers until 31 December**; portal
 Testers section (counts, Play email, source, import); notification editor with up to 3 buttons; `gamepad.space/testers`
 page with guest join, status and Activate; CamOS card on the account page; privacy policy has a tester section.
+
+**CamOS sign-in lock (2026-12-09, owner idea):** CamOS 1.1.3+ calls `/api/billing/me?app=camos` → `TesterRequest.camosSignedInAt`.
+Portal switch (Setting `testersNeedCamos`, default Off): On = `/api/testers/activate` answers `needcamos` until that stamp
+exists; already-activated people unaffected. GamepadOS shows the server's English message; the testers page explains it.
 
 **Excluding testers from numbers:** see [[reference-tester-accounts-list]].
 
