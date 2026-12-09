@@ -1,9 +1,9 @@
 ---
 name: project-gamepados-status
-description: "Where GamepadOS stands on 2026-12-08: latest build 2.1.3 (76) built, not uploaded; what each 2.1.x release contains; branch redesign-flat; development is active again (the Oct 'maintenance mode' is over) but never announce an end publicly"
+description: "Where GamepadOS stands on 2026-12-09: latest build 2.1.3 (76) submitted to Google Play review 2026-12-08; what each 2.1.x release contains; branch redesign-flat; development is active again (the Oct 'maintenance mode' is over) but never announce an end publicly"
 metadata:
   type: project
-  updated: 2026-12-08
+  updated: 2026-12-09
 ---
 
 **Source of truth for versions:** `projects/gamepados/RELEASES.md` (+ git tags `gamepados-v<v>-code<c>` in HP and
@@ -16,7 +16,7 @@ GitHub `main` = latest released code (pushed as `redesign-flat:main`).
 | 2.1.0 | 73 | flat redesign + app in 20 languages ([[project-flat-redesign]], [[project-app-languages]]) | uploaded to Play 2026-11-19, replaced by 2.1.1 before review |
 | 2.1.1 | 74 | 2.1.0 + Google "Don't share" stays in app, Wi-Fi optional in manifest, es-ES/pt-PT fixes | built 2026-11-19 "to be sent to Play (Production)" — upload/review result not recorded; ask him |
 | 2.1.2 | 75 | Rate + Feedback buttons on the Play page, Settings spacing, slider dots | built 2026-12-07, not uploaded |
-| 2.1.3 | 76 | tester program in the app ([[project-tester-program-2026-12]]), crash safety net, blank-screen fix, Play tab card + ad button side by side, vibration check + phone details in feedback ([[project-vibration-check-2026-12-08]]) | built 2026-12-08, not uploaded; Play listing 2.1.3 texts ready |
+| 2.1.3 | 76 | tester program in the app ([[project-tester-program-2026-12]]), crash safety net, blank-screen fix, Play tab card + ad button side by side, vibration check + phone details in feedback ([[project-vibration-check-2026-12-08]]) | built 2026-12-08, **submitted to Google Play review 2026-12-08** (owner); website APK is in the website repo (pushed), activation in the portal + Uptodown upload still to do. Play listing texts, 20-language release notes and screenshots: `projects/gamepados/releases/2.1.3/` (FINAL-1/2/3 files, play-upload-kit, SCREENSHOTS-TO-UPLOAD, website-and-uptodown; git-ignored, not backed up) |
 
 Test APK on his phone may still be "2.1.2 (75) testers PLAY-TEST" in `test-builds/`.
 
