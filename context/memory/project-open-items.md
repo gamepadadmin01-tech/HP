@@ -7,6 +7,7 @@ metadata:
 ---
 
 **Waiting on the owner:**
+- **Tester claims (2026-12-09):** 21 Added, only 2 activated; 8 of the 21 never signed in with their tester email. Drafted: tester notification (3 buttons: Play opt-in, install CamOS, Activate) + payments-fixed notification (See plans) — waiting for his yes to post. Banner "Tester access approved" saved **Off** in the portal (shows from 2.1.4). Proposed: Activate only after a CamOS sign-in (needs a small CamOS change: billing/me has no app marker; put it in 1.1.3 before upload) and auto-approve testers on CamOS sign-in (removes manual Play adding if the closed test uses a self-join Google Group).
 - Home banners are live on the portal (verified 2026-12-09 end to end with a test banner, deleted). Banners show in GamepadOS 2.1.4+.
 - **Automatic translation is off**: `GOOGLE_TRANSLATE_API_KEY` is not set on Railway, so banners and notifications are English only (portal says so). Owner decision: get a Google Cloud Translation key and add it on Railway.
 - Android website APK file still says **2.1.1 (74)** in /api/version (checked 2026-12-09): activate 2.1.3 in Releases.
