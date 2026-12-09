@@ -11,8 +11,9 @@ metadata:
   (AppVersion + VersionInfoVersion). Build: add `C:\Users\akhil\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin`
   to PATH (no .cargo\bin); output is `target/release/pc-server-rs.exe`. 181 lib tests.
 - **2.3.0 is installed on his PC only** (`D:\Gamepad Server\GamepadServer.exe`, 2.2.9 kept as
-  GamepadServer-2.2.9-backup.exe). Not yet: installer build, website download (owner pushes website), portal
-  Releases panel. Website still offers `GamepadServer-Setup-2.2.9.exe`.
+  GamepadServer-2.2.9-backup.exe). Installer built 2026-12-09: `releases/2026-12-09_OSappServer-2.3.0/`, SHA-256
+  b9bda211…8ad1, tag osapp-server-v2.3.0; staged in the website repo (49e14f0, owner pushes). Live only after the
+  owner Registers & Activates 2.3.0 in the portal Releases panel; until then the website serves 2.2.9.
 - **2.3.0 changes:** `src/announce.rs` — his Realtek Wi-Fi card (power saving) ignores phones' ARP broadcasts, so a
   phone that doesn't know the PC's MAC gets "No route to host". The server resolves (ResolveIpNetEntry2, no admin)
   every LAN address it has no entry for — every 10 s while no phone is connected, 60 s while one is; never touches a
