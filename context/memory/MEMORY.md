@@ -38,7 +38,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Ideas parked](project-ideas-parked.md) — flag icon, wheel mode (promised), iOS, ad split, CamOS remote/Win10
 
 ## CamOS + company
-- [CamOS status](project-camos-status.md) — closed testing (3/12 testers, 14 days); 1.1.3 = 1.1.2 split + Play-link/reconnect fixes (not uploaded)
+- [CamOS status](project-camos-status.md) — closed testing (3/12 testers, 14 days); 1.1.3 approved in closed testing 2026-12-09 (split, Play-link, reconnect, tester sign-in signal)
 - [CamOS 60 fps + heat](project-camos-60fps-and-heat.md) — direct mode; Heat Manager; quality drops only on "Coolest"
 - [Names](project-company-and-naming.md) — Anekbit Labs, "OS account", "OSapp Server", domain pending
 

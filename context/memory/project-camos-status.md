@@ -47,3 +47,5 @@ Play-signed, so local test APKs can't be installed over them without an uninstal
 **Windows 11 only** (MFCreateVirtualCamera); Windows 10 deferred (DirectShow filter + smart installer).
 
 Related: [[project-company-and-naming]], [[project-open-items]].
+
+**1.1.3 (113) approved for closed testing 2026-12-09** (rebuilt build, HP a5e8a5c / tag camos-v1.1.3-code113-build2; reports the CamOS sign-in for the tester lock + auto-approve).
