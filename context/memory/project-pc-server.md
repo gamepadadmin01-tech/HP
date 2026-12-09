@@ -10,7 +10,7 @@ metadata:
   places: Cargo.toml, build.rs (FileVersion/ProductVersion), src/http.rs `app_version!`, installer/GamepadServer.iss
   (AppVersion + VersionInfoVersion). Build: add `C:\Users\akhil\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin`
   to PATH (no .cargo\bin); output is `target/release/pc-server-rs.exe`. 181 lib tests.
-- **2.3.0 is installed on his PC only** (`D:\Gamepad Server\GamepadServer.exe`, 2.2.9 kept as
+- **2.3.0** installed on his PC (`D:\Gamepad Server\GamepadServer.exe`, 2.2.9 kept as
   GamepadServer-2.2.9-backup.exe). Installer built 2026-12-09: `releases/2026-12-09_OSappServer-2.3.0/`, SHA-256
   b9bda211…8ad1, tag osapp-server-v2.3.0; staged in the website repo (49e14f0, owner pushes). Live only after the
   owner Registers & Activates 2.3.0 in the portal Releases panel; until then the website serves 2.2.9.
