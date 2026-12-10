@@ -393,8 +393,8 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                 //   1. motors with amplitude control      -> a one-shot at 204 of 255 (80% of the motor's maximum),
                 //      long enough (14-16 ms) for the motor to actually reach that strength;
                 //   2. motors with composition primitives only -> the CLICK/TICK primitive at scale 0.8;
-                //   3. on/off motors (no amplitude)       -> 13 ms pulses (full was 16). The press stays ONE atomic
-                //      effect, so the release tick cannot cancel it mid-play (Moto G84).
+                //   3. on/off motors (no amplitude)       -> the phone's own click (since 2.1.4; the old 13 ms pulses
+                //      were too short to feel on these motors), no release tick.
                 // Played as a plain vibration (vibrateTouch), so the phone's touch-feedback setting does not shrink it.
                 val release = event == "tick" || event == "uiToggle" || event == "buttonRelease"
                 val trigger = event == "triggerPull"
@@ -412,12 +412,27 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                                else android.os.VibrationEffect.Composition.PRIMITIVE_CLICK
                     vibrateTouch(v, android.os.VibrationEffect.startComposition().addPrimitive(prim, (0.8f * f).coerceIn(0.05f, 1f)).compose())
                 } else if (android.os.Build.VERSION.SDK_INT >= 26) {
-                    val effect = when {
-                        release -> android.os.VibrationEffect.createOneShot(pulse(8), android.os.VibrationEffect.DEFAULT_AMPLITUDE)
-                        trigger -> android.os.VibrationEffect.createOneShot(pulse(13), android.os.VibrationEffect.DEFAULT_AMPLITUDE)
-                        else    -> android.os.VibrationEffect.createWaveform(longArrayOf(0, pulse(13), 30, pulse(13)), -1)   // full strength was 16 ms pulses
+                    // SIMPLE ON/OFF MOTORS (no strength control, no click primitives), 2.1.4 (owner, 2026-12-10).
+                    // Measured on his mother's vivo I2219 (Android 16): our 9-15 ms pulses all "finished" but could not
+                    // be felt: this kind of motor needs ~50 ms to spin up (vivo's own taps there are 50-65 ms), while
+                    // game rumble (35-105 ms) was felt. So these phones get THE PHONE'S OWN CLICK, which the maker tunes
+                    // for its motor; the slider picks light / normal / heavy. The release tick is dropped here: too short
+                    // to feel, and it cut the press buzz short. Phones with better motors (the two branches above) are
+                    // unchanged.
+                    val buttonRelease = event == "buttonRelease"
+                    if (buttonRelease) return@runOnUiThread
+                    if (android.os.Build.VERSION.SDK_INT >= 29) {
+                        val kind = when {
+                            release || f < 0.75f -> android.os.VibrationEffect.EFFECT_TICK        // tick / UI toggle, or slider 1-3
+                            f > 1.35f            -> android.os.VibrationEffect.EFFECT_HEAVY_CLICK // slider 9-10
+                            else                 -> android.os.VibrationEffect.EFFECT_CLICK       // slider 4-8 (default 7)
+                        }
+                        vibrateTouch(v, android.os.VibrationEffect.createPredefined(kind))
+                    } else {
+                        // Android 8-9 have no phone click to borrow: one pulse long enough to spin the motor up.
+                        val ms = if (release) 25L else (40f * f).toLong().coerceIn(30L, 60L)
+                        vibrateTouch(v, android.os.VibrationEffect.createOneShot(ms, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
                     }
-                    vibrateTouch(v, effect)
                 } else {
                     // API 24-25: plain on/off vibration at about 80% (full was 22 ms / 255 and 14 ms / 150).
                     doVibrate(pulse(if (release) 11 else 18).toInt(), ((if (release) 120 else 204) * f).toInt().coerceIn(1, 255))
