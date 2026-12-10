@@ -1,9 +1,9 @@
 {
   "memory/MEMORY.md": {
-    "mtime": 1796738952.7926183,
-    "seen": 1796739355.1699486,
-    "ast_hash": "4826d1ce7f8da00333e1723454cdf719",
-    "semantic_hash": "4826d1ce7f8da00333e1723454cdf719"
+    "mtime": 1796921063.875108,
+    "seen": 1796921289.2388532,
+    "ast_hash": "39ff9698d355def70c27fffcaa943904",
+    "semantic_hash": "39ff9698d355def70c27fffcaa943904"
   },
   "memory/feedback-app-motion-rules.md": {
     "mtime": 1796738923.4422805,
@@ -42,10 +42,10 @@
     "semantic_hash": "7733195032cb7900bf198ed6f0d13616"
   },
   "memory/feedback-memory-and-graphify.md": {
-    "mtime": 1796740658.7580314,
-    "seen": 1796740832.305913,
-    "ast_hash": "5e23a963452262de8cfa6ca1f0ff340f",
-    "semantic_hash": "5e23a963452262de8cfa6ca1f0ff340f"
+    "mtime": 1796740859.2743692,
+    "seen": 1796921289.2388532,
+    "ast_hash": "ee22e59cc53cbdfb5e03a265ae14a2dc",
+    "semantic_hash": "ee22e59cc53cbdfb5e03a265ae14a2dc"
   },
   "memory/feedback-no-reference-app-in-product.md": {
     "mtime": 1796738923.4583836,
@@ -90,10 +90,10 @@
     "semantic_hash": "11ca75f4f86af0249628049591f1a76c"
   },
   "memory/project-camos-status.md": {
-    "mtime": 1796738923.4743786,
-    "seen": 1796739355.1699486,
-    "ast_hash": "2ea134fd169682ae02274014c7f126c4",
-    "semantic_hash": "2ea134fd169682ae02274014c7f126c4"
+    "mtime": 1796835987.0090318,
+    "seen": 1796921289.2388532,
+    "ast_hash": "67f8d58bc45f82e72aefc14abebda2be",
+    "semantic_hash": "67f8d58bc45f82e72aefc14abebda2be"
   },
   "memory/project-company-and-naming.md": {
     "mtime": 1796738923.4773753,
@@ -120,10 +120,10 @@
     "semantic_hash": "245b8014a9b5d3f491c2d46e0479315e"
   },
   "memory/project-gamepados-status.md": {
-    "mtime": 1796740655.4688578,
-    "seen": 1796740832.305913,
-    "ast_hash": "ab7e6f00020ab06b2006b0d77d396c65",
-    "semantic_hash": "ab7e6f00020ab06b2006b0d77d396c65"
+    "mtime": 1796815510.81577,
+    "seen": 1796921289.2388532,
+    "ast_hash": "476087f2d26aebfb02cc92d3ef12cb80",
+    "semantic_hash": "476087f2d26aebfb02cc92d3ef12cb80"
   },
   "memory/project-ideas-parked.md": {
     "mtime": 1796738923.5400753,
@@ -138,10 +138,10 @@
     "semantic_hash": "22ecb799856ace30cfece1184a92ff0a"
   },
   "memory/project-open-items.md": {
-    "mtime": 1796740657.257514,
-    "seen": 1796740832.305913,
-    "ast_hash": "213fb458fea29bc6e78ae43ca345f6c7",
-    "semantic_hash": "213fb458fea29bc6e78ae43ca345f6c7"
+    "mtime": 1796921058.7312136,
+    "seen": 1796921289.2388532,
+    "ast_hash": "20431a2d46e68649dffc23a1ba40d68b",
+    "semantic_hash": "20431a2d46e68649dffc23a1ba40d68b"
   },
   "memory/project-payments-and-plans.md": {
     "mtime": 1796738923.5469942,
@@ -150,10 +150,10 @@
     "semantic_hash": "e2a49b0566a2b40ba185dade4e2de98d"
   },
   "memory/project-pc-server.md": {
-    "mtime": 1796738923.550207,
-    "seen": 1796739355.1699486,
-    "ast_hash": "7b0e7320594f71ea761f6a4011f4a7f0",
-    "semantic_hash": "7b0e7320594f71ea761f6a4011f4a7f0"
+    "mtime": 1796818917.6049352,
+    "seen": 1796921289.2388532,
+    "ast_hash": "846693d9c6770646895a606475df3319",
+    "semantic_hash": "846693d9c6770646895a606475df3319"
   },
   "memory/project-playcarys.md": {
     "mtime": 1796738923.5724654,
@@ -162,10 +162,10 @@
     "semantic_hash": "7a16ca1fb04dd490090f01ac8744ade7"
   },
   "memory/project-server-switches.md": {
-    "mtime": 1796738923.5908852,
-    "seen": 1796739355.1699486,
-    "ast_hash": "a105ed008feed5c60b7c3ec26547f8f4",
-    "semantic_hash": "a105ed008feed5c60b7c3ec26547f8f4"
+    "mtime": 1796823051.5358498,
+    "seen": 1796921289.2388532,
+    "ast_hash": "ecdd9ffba3f43f8e7274f7592f06949b",
+    "semantic_hash": "ecdd9ffba3f43f8e7274f7592f06949b"
   },
   "memory/project-signing-keys.md": {
     "mtime": 1796738923.5938816,
@@ -174,16 +174,16 @@
     "semantic_hash": "029c8f59d5b1c1562620be581e0cbe51"
   },
   "memory/project-tester-program-2026-12.md": {
-    "mtime": 1796738923.5958805,
-    "seen": 1796739355.1699486,
-    "ast_hash": "c8627e60ea31e88068c5d94cdd7c7bee",
-    "semantic_hash": "c8627e60ea31e88068c5d94cdd7c7bee"
+    "mtime": 1796831906.1104777,
+    "seen": 1796921289.2388532,
+    "ast_hash": "b254eea3383ffde84d46da9087774b95",
+    "semantic_hash": "b254eea3383ffde84d46da9087774b95"
   },
   "memory/project-vibration-check-2026-12-08.md": {
-    "mtime": 1796738923.5988805,
-    "seen": 1796739355.1699486,
-    "ast_hash": "d3adc5f3b9cb3421022cacd5124322ea",
-    "semantic_hash": "d3adc5f3b9cb3421022cacd5124322ea"
+    "mtime": 1796921058.661099,
+    "seen": 1796921289.2388532,
+    "ast_hash": "402e29ac3a27c4f9725e12d4343e2ea0",
+    "semantic_hash": "402e29ac3a27c4f9725e12d4343e2ea0"
   },
   "memory/project-website-2026-12-08-navbar-and-speed.md": {
     "mtime": 1796738923.6008847,
@@ -204,10 +204,10 @@
     "semantic_hash": "8773478a5174c07805a19d8aed1edbaf"
   },
   "memory/reference-applyra-connector.md": {
-    "mtime": 1796738935.9871874,
-    "seen": 1796739355.1699486,
-    "ast_hash": "3a5ba24686eb534a1bdcc7645fcb994b",
-    "semantic_hash": "3a5ba24686eb534a1bdcc7645fcb994b"
+    "mtime": 1796920938.015383,
+    "seen": 1796921289.2388532,
+    "ast_hash": "d5f13fb84dc3aef785c0a1946c9059a9",
+    "semantic_hash": "d5f13fb84dc3aef785c0a1946c9059a9"
   },
   "memory/reference-c-drive-disk-audit.md": {
     "mtime": 1796738923.6271002,

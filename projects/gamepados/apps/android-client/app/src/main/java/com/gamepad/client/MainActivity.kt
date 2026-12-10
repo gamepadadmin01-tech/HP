@@ -365,6 +365,30 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     // App vibration strength (2.1.2, owner 2026-11-27): a 10-point slider; point 7 (the default) = factor 1.2 = 20%
     // stronger than 2.1.1. Kept here (and saved) because the native touch engine buzzes without asking the page.
     @Volatile internal var hapticFactor: Float = 1.2f
+    // Simple on/off motors (2.1.4): when the current tap ends, so the let-go tap can wait for it. Main thread only.
+    private var simplePressEndsAt = 0L
+    private val tapHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+    /** What the phone's vibration motor can do, read ONCE (2.1.4). Asking on every tap is a call into the system
+     *  each time, and the answer never changes while the app runs. Research behind the four kinds (2026-12-10):
+     *  - AMPLITUDE: the motor can play any strength, almost always a linear motor with a driver chip that starts and
+     *    stops it in ~10 ms, so a 9-16 ms tap is crisp (owner's POCO X6 Pro). Checked first, as before.
+     *  - PRIMITIVES: no free strength, but the maker's tuned click/tick building blocks; also crisp.
+     *  - ONOFF: neither, so full strength only, usually a spinning-weight (ERM) motor that needs ~20-50 ms just to reach
+     *    speed (TI app notes) and coasts after power stops. Short taps are not felt (his mother's vivo I2219).
+     *  - LEGACY: Android 7, plain vibrate(ms). */
+    private enum class Motor { AMPLITUDE, PRIMITIVES, ONOFF, LEGACY }
+    private val motor: Motor by lazy {
+        val v = vib()
+        when {
+            android.os.Build.VERSION.SDK_INT >= 26 && v.hasAmplitudeControl() -> Motor.AMPLITUDE
+            android.os.Build.VERSION.SDK_INT >= 30 && v.areAllPrimitivesSupported(
+                android.os.VibrationEffect.Composition.PRIMITIVE_CLICK,
+                android.os.VibrationEffect.Composition.PRIMITIVE_TICK) -> Motor.PRIMITIVES
+            android.os.Build.VERSION.SDK_INT >= 26 -> Motor.ONOFF
+            else -> Motor.LEGACY
+        }
+    }
     internal fun setHapticLevel(level: Int) {
         val l = level.coerceIn(1, 10)
         hapticFactor = 0.3f + (l - 1) * 0.15f
@@ -393,45 +417,52 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                 //   1. motors with amplitude control      -> a one-shot at 204 of 255 (80% of the motor's maximum),
                 //      long enough (14-16 ms) for the motor to actually reach that strength;
                 //   2. motors with composition primitives only -> the CLICK/TICK primitive at scale 0.8;
-                //   3. on/off motors (no amplitude)       -> the phone's own click (since 2.1.4; the old 13 ms pulses
-                //      were too short to feel on these motors), no release tick.
+                //   3. on/off motors (no amplitude)       -> one pulse whose LENGTH follows the slider (2.1.4; the old 13 ms pulses
+                //      were too short to feel on these motors) and a let-go tap after it; see the Motor notes above.
                 // Played as a plain vibration (vibrateTouch), so the phone's touch-feedback setting does not shrink it.
                 val release = event == "tick" || event == "uiToggle" || event == "buttonRelease"
                 val trigger = event == "triggerPull"
-                if (android.os.Build.VERSION.SDK_INT >= 26 && v.hasAmplitudeControl()) {
+                val kind = motor
+                if (kind == Motor.AMPLITUDE && android.os.Build.VERSION.SDK_INT >= 26) {
                     val effect = when {
                         release -> android.os.VibrationEffect.createOneShot(ms(9), amp)
                         trigger -> android.os.VibrationEffect.createOneShot(ms(16), amp)
                         else    -> android.os.VibrationEffect.createOneShot(ms(14), amp)
                     }
                     vibrateTouch(v, effect)
-                } else if (android.os.Build.VERSION.SDK_INT >= 30 && v.areAllPrimitivesSupported(
-                        android.os.VibrationEffect.Composition.PRIMITIVE_CLICK,
-                        android.os.VibrationEffect.Composition.PRIMITIVE_TICK)) {
+                } else if (kind == Motor.PRIMITIVES && android.os.Build.VERSION.SDK_INT >= 30) {
                     val prim = if (release) android.os.VibrationEffect.Composition.PRIMITIVE_TICK
                                else android.os.VibrationEffect.Composition.PRIMITIVE_CLICK
                     vibrateTouch(v, android.os.VibrationEffect.startComposition().addPrimitive(prim, (0.8f * f).coerceIn(0.05f, 1f)).compose())
-                } else if (android.os.Build.VERSION.SDK_INT >= 26) {
-                    // SIMPLE ON/OFF MOTORS (no strength control, no click primitives), 2.1.4 (owner, 2026-12-10).
-                    // Measured on his mother's vivo I2219 (Android 16): our 9-15 ms pulses all "finished" but could not
-                    // be felt: this kind of motor needs ~50 ms to spin up (vivo's own taps there are 50-65 ms), while
-                    // game rumble (35-105 ms) was felt. So these phones get THE PHONE'S OWN CLICK, which the maker tunes
-                    // for its motor; the slider picks light / normal / heavy. The release tick is dropped here: too short
-                    // to feel, and it cut the press buzz short. Phones with better motors (the two branches above) are
-                    // unchanged.
-                    val buttonRelease = event == "buttonRelease"
-                    if (buttonRelease) return@runOnUiThread
-                    if (android.os.Build.VERSION.SDK_INT >= 29) {
-                        val kind = when {
-                            release || f < 0.75f -> android.os.VibrationEffect.EFFECT_TICK        // tick / UI toggle, or slider 1-3
-                            f > 1.35f            -> android.os.VibrationEffect.EFFECT_HEAVY_CLICK // slider 9-10
-                            else                 -> android.os.VibrationEffect.EFFECT_CLICK       // slider 4-8 (default 7)
-                        }
-                        vibrateTouch(v, android.os.VibrationEffect.createPredefined(kind))
+                } else if (kind == Motor.ONOFF && android.os.Build.VERSION.SDK_INT >= 26) {
+                    // SIMPLE ON/OFF MOTORS (2.1.4, owner 2026-12-10). Measured on his mother's vivo I2219 (Android 16, no
+                    // strength control, no tuned effects at all): our 9-15 ms taps "finished" but were not felt; the
+                    // phone's own 50 ms click felt "negligible"; game rumble (35-105 ms) was felt. Such a motor can only
+                    // feel stronger by running LONGER, so here the slider sets the tap length:
+                    //   press  40 ms (point 1) .. 100 ms (point 10), 80 ms at the default point 7. Below ~40 ms a
+                    //          spinning-weight motor barely reaches speed (it needs ~20-50 ms even when driven hard);
+                    //   let-go 60% of the press, never under 40 ms, so it is felt too;
+                    //   "tick" the let-go length. NOTE: tick is not only the stick rim / gyro edge / pad edge: the D-pad
+                    //          and View/Home/Menu (light buttons, App.tsx STD_BTN_HAPTIC <= 30) PRESS with "tick" too,
+                    //          so a tick is treated exactly like a light press and is never skipped. How often ticks fire
+                    //          is already limited where they come from (once per full deflection / bottom-out / edge).
+                    // The let-go tap WAITS for the tap before it to end plus 50 ms: a new vibration cuts off the one
+                    // playing, and this motor keeps spinning a moment after power stops, so without the gap the two taps
+                    // blur into one (owner wants press + let-go = two taps, as on his phone). Any new tap drops a let-go
+                    // tap still waiting, so fast tapping never queues up late buzzes.
+                    val pressMs = (40f + (f - 0.3f) / 1.35f * 60f).coerceIn(40f, 100f).toLong()
+                    val smallMs = (pressMs * 0.6f).toLong().coerceAtLeast(40L)
+                    val now = android.os.SystemClock.uptimeMillis()
+                    fun buzz(ms: Long) = vibrateTouch(v, android.os.VibrationEffect.createOneShot(ms, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+                    if (event == "buttonRelease") {
+                        val wait = (simplePressEndsAt + 50L - now).coerceAtLeast(0L)
+                        if (wait == 0L) buzz(smallMs)
+                        else tapHandler.postDelayed({ try { buzz(smallMs) } catch (_: Exception) {} }, wait)
                     } else {
-                        // Android 8-9 have no phone click to borrow: one pulse long enough to spin the motor up.
-                        val ms = if (release) 25L else (40f * f).toLong().coerceIn(30L, 60L)
-                        vibrateTouch(v, android.os.VibrationEffect.createOneShot(ms, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+                        val ms = if (release) smallMs else pressMs   // tick / uiToggle : press / trigger pull
+                        tapHandler.removeCallbacksAndMessages(null)
+                        simplePressEndsAt = now + ms
+                        buzz(ms)
                     }
                 } else {
                     // API 24-25: plain on/off vibration at about 80% (full was 22 ms / 255 and 14 ms / 150).
@@ -2463,6 +2494,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
 
     override fun onDestroy() {
         super.onDestroy()
+        try { tapHandler.removeCallbacksAndMessages(null) } catch (_: Exception) {}   // a let-go tap still waiting (2.1.4)
         // Before anything else: a payment SDK can call back on its own thread
         // well after this point, and the sink it would reach is about to die.
         PurchaseRelay.detach()

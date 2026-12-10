@@ -1,9 +1,9 @@
 ---
 name: project-open-items
-description: "Everything waiting right now (as of 2026-12-08) — owner actions (uploads, replies, rotation) and Claude follow-ups (install vibration build). CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
+description: "Everything waiting right now (as of 2026-12-10) — owner actions (uploads, replies, rotation) and Claude follow-ups (install vibration build). CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
 metadata:
   type: project
-  updated: 2026-12-09
+  updated: 2026-12-10
 ---
 
 **Waiting on the owner:**
@@ -20,8 +20,9 @@ metadata:
 - Upload **CamOS 1.1.2 (112)** (test ads) to the **closed testing** track. Get to 12 opted-in testers (3 so far) and
   keep them 14 days; only then can a live-ads build go to production ([[project-camos-status]]).
 - Send the drafted vibration reply to the user Aman ([[project-vibration-check-2026-12-08]]).
-- Send the new **Wireless debugging IP:port** so Claude can install the vibration build on his phone (old
-  192.168.1.34:3035 no longer connects).
+- Feel-test the **simple-motor taps** test copy: on his mother's vivo (plug in again: it does not have the final copy
+  yet), and press face buttons / D-pad / Menu on his POCO so Claude can confirm its taps are unchanged in the log
+  ([[project-vibration-check-2026-12-08]]). His POCO: use a cable (wireless `adb pair` fails on Windows).
 - Confirm the Railway start command is `node start.js`.
 - **Secret rotation** after the Railway incident — no record it was done ([[project-website-and-backend]]).
 - Code-signing certificate decision ([[project-pc-server]]).
@@ -49,8 +50,7 @@ metadata:
 - Website index.html links CamOS on Play, but CamOS is closed-test only → "not found" for the public (website repo).
 
 **Claude follow-ups:**
-- **GamepadOS 2.1.4** (after Play decides on 2.1.3): Play-link fix (e7e891d) + Home banners (6858de2) + phone's own click on simple vibration motors (2026-12-10). `npm run build:all`, copy both bundles, archive.
-- Install and check the vibration check on his phone (Settings → Feel should show the silent-mode note).
+- **GamepadOS 2.1.4** (after Play decides on 2.1.3): Play-link fix (e7e891d) + Home banners (6858de2) + simple-motor taps (motor profiles, slider-length taps, let-go tap; commit 2026-12-10, after the feel test). `npm run build:all`, copy both bundles, archive.
 - Check that OSapp Server 2.2.8/2.2.9 are registered in the portal's Releases panel.
 - After every piece of work: update memory + graph ([[feedback-memory-and-graphify]]).
 
