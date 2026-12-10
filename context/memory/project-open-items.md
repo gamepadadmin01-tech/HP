@@ -49,7 +49,7 @@ metadata:
 - Website index.html links CamOS on Play, but CamOS is closed-test only → "not found" for the public (website repo).
 
 **Claude follow-ups:**
-- **GamepadOS 2.1.4** (after Play decides on 2.1.3): Play-link fix (e7e891d) + Home banners (6858de2). `npm run build:all`, copy both bundles, archive.
+- **GamepadOS 2.1.4** (after Play decides on 2.1.3): Play-link fix (e7e891d) + Home banners (6858de2) + phone's own click on simple vibration motors (2026-12-10). `npm run build:all`, copy both bundles, archive.
 - Install and check the vibration check on his phone (Settings → Feel should show the silent-mode note).
 - Check that OSapp Server 2.2.8/2.2.9 are registered in the portal's Releases panel.
 - After every piece of work: update memory + graph ([[feedback-memory-and-graphify]]).
