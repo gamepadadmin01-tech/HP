@@ -1,9 +1,9 @@
 ---
 name: project-open-items
-description: "Everything waiting right now (as of 2026-12-10) — owner actions (uploads, replies, rotation) and Claude follow-ups (install vibration build). CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
+description: "Everything waiting right now (as of 2026-12-11) — owner actions (uploads, replies, rotation) and Claude follow-ups (install vibration build). CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
 metadata:
   type: project
-  updated: 2026-12-10
+  updated: 2026-12-11
 ---
 
 **Waiting on the owner:**
@@ -23,6 +23,16 @@ metadata:
 - Feel-test the **simple-motor taps** test copy: on his mother's vivo (plug in again: it does not have the final copy
   yet), and press face buttons / D-pad / Menu on his POCO so Claude can confirm its taps are unchanged in the log
   ([[project-vibration-check-2026-12-08]]). His POCO: use a cable (wireless `adb pair` fails on Windows).
+- **Crash / stuck-gyro report (2026-12-11), not reproduced yet.** His POCO: Android exit records show NO crash or ANR since
+  the 2.1.3 test copy (2026-12-10 22:13); every exit was a swipe-away, plus one background memory kill at 07:24 on 12-11 (a cold
+  start afterwards looks like a crash from the lock screen). Gyro sensor re-registered fine after the lock screen (19:42) and
+  delivered 200 Hz to the end; during his 2-min button test the phone lay flat, so the 1 s idle gate locked the gyro by design.
+  Next: he reproduces while plugged in (recorder script: scratchpad watch-phone.sh: lean logcat + sensor check every 2 s),
+  notes the time and whether "Idle" shows; and says what "lockout" means. Check with `dumpsys activity exit-info com.gamepad.client`.
+- Wi-Fi stutter (2026-12-11 A/B): 0 pauses >100 ms while pressing (125 pkt/s); 2 pauses (109/111 ms) when idle (31 pkt/s), PC
+  keep-awake did not help → phone radio dozing. Proposed: ~3x faster idle keep-alive from the phone (test build, not made yet)
+  ([[project-wireless-latency-research]]).
+- Applyra brief ready for him: projects/gamepados/docs/aso/applyra-brief-2026-12-12.md ([[reference-applyra-connector]]).
 - Confirm the Railway start command is `node start.js`.
 - **Secret rotation** after the Railway incident — no record it was done ([[project-website-and-backend]]).
 - Code-signing certificate decision ([[project-pc-server]]).
