@@ -10,7 +10,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Who Akhil is](user-who-akhil-is.md) — solo dev of GamepadOS + CamOS; "Aukstea" is a customer; replies sign "— GamepadOS"
 - [How to explain](user-how-to-explain.md) — plain English, explain before building, one term at a time, behaviour questions
 - [Who pushes what](feedback-git-push-who.md) — Claude pushes HP with tags; website = owner (he had Claude push it once, 2026-12-08)
-- [Laptop care](feedback-laptop-care.md) — ask before heavy jobs; keep-awake before overnight runs
+- [Laptop care](feedback-laptop-care.md) — ask before heavy jobs; keep-awake before overnight runs; "day complete" = save, push, shut down now
 - [Challenge own code](feedback-challenge-own-code.md) — measure; remove what adds nothing
 - [Tooling current](feedback-tooling-current.md) — keep versions current, majors deliberately; exact versions in CLAUDE.md
 
