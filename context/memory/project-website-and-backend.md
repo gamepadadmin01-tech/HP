@@ -41,8 +41,14 @@ fewer downloads or R2 does.
 Last period (Oct 14–Nov 14) invoice $8.07 = usage ~$6.84; the backend alone was ~$2.9 (memory $2.1, egress $0.8), the rest
 very likely the leftover Agent VM. This period usage $3.64 (projected $4.01) → pays $5.90. Memory: rss ~295 MB while JS heap
 is only ~26 MB (native: Prisma engine + per-connection buffers + malloc arenas); 85 MB right after a restart.
-Done: `MALLOC_ARENA_MAX=2` set on Railway (2026-12-12); pool cap `connection_limit=5` committed in server.js (cac63ba,
-unpushed until the memory result is read). Rules for new apps: put them in the SAME `gamepad` service (a new service = its
+Done: `MALLOC_ARENA_MAX=2` set on Railway (2026-12-12); pool cap `connection_limit=5` live (cac63ba). Memory result still
+unknown: ask him to say "check memory" in the evening (baseline to beat: ~295 MB after hours; 108 MB 35 min after restart).
+**Database plan (2026-12-12):** audit + design in `projects/gamepados/docs/DATABASE_PLAN_2026-12.md` (29 MB used, nothing
+fake of note, 6 test-like users to check by hand). Step 1 done: `rls_auto_enable()` public execute revoked in Supabase
+(advisor now 0 findings); website 37166c1 (live 06:16 UTC) adds `retention.js`, a daily clean-up that is in **dry-run until
+the Setting row `retentionApply` = `on`** (logs `[retention] dry-run, would delete | ...`; counts on 12-12: 40 expired
+sessions, 21 abandoned checkouts >30 d, 2,808 heartbeats >30 d, 12 layout tombstones >90 d) + 2 FK indexes. Next steps in
+that doc: hash session tokens, `app` column + `device` table, blobs to R2, real migrations, rollups. Rules for new apps: put them in the SAME `gamepad` service (a new service = its
 own ~100–300 MB base); big files → R2; watch Supabase free limits (500 MB DB) and prune UsageLedger/Download/AdOutcome
 before ~200 MB. Later options: Cloudflare in front for cached public GETs; newer Prisma (no Rust engine). Read logs with
 `get-logs` filter `rss` / `egress` (the `[mem]` bracket filter returns nothing).
