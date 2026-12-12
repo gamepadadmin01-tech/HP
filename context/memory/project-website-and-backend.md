@@ -48,7 +48,15 @@ fake of note, 6 test-like users to check by hand). Step 1 done: `rls_auto_enable
 (advisor now 0 findings); website 37166c1 (live 06:16 UTC) adds `retention.js`, a daily clean-up that is in **dry-run until
 the Setting row `retentionApply` = `on`** (logs `[retention] dry-run, would delete | ...`; counts on 12-12: 40 expired
 sessions, 21 abandoned checkouts >30 d, 2,808 heartbeats >30 d, 12 layout tombstones >90 d) + 2 FK indexes. Next steps in
-that doc: hash session tokens, `app` column + `device` table, blobs to R2, real migrations, rollups. Rules for new apps: put them in the SAME `gamepad` service (a new service = its
+that doc: `app` column + `Device` table, blobs to R2, real migrations, rollups. Session tokens hashed (`h1:` sha256,
+`sessionToken.js`, website 30db0e3: old plain rows keep working and upgrade on first use). **Daily backup built (website
+193d08f, committed, NOT pushed until he says):** `backup.js` dumps every table to a PRIVATE R2 bucket `gamepados-backups`
+(`daily/YYYY-MM-DD.ndjson.gz`, 30 days kept), inactive until Railway has `BACKUP_R2_ACCOUNT_ID/BUCKET/ACCESS_KEY_ID/SECRET_ACCESS_KEY`
+(owner creates bucket + token; steps in `projects/gamepados/docs/DATABASE_BACKUP_AND_RESTORE.md`); owner-only
+`GET /api/admin/backup`, `POST /api/admin/backup/run`; `restore-backup.js` restores into an empty DB. **Staging Supabase
+project `gamepados-staging` (id pnogmclsnrnlfvivpmfw, ap-south-1, free)** holds the schema + the `app` columns + `Device` table
+trial; restore drill passed (35 tables, checksums match; old backup into new schema works since the restore skips columns not
+in the backup). Claude has no staging DB password (only the Supabase MCP). Rotation of secrets: owner parked it (2026-12-12). Rules for new apps: put them in the SAME `gamepad` service (a new service = its
 own ~100–300 MB base); big files → R2; watch Supabase free limits (500 MB DB) and prune UsageLedger/Download/AdOutcome
 before ~200 MB. Later options: Cloudflare in front for cached public GETs; newer Prisma (no Rust engine). Read logs with
 `get-logs` filter `rss` / `egress` (the `[mem]` bracket filter returns nothing).
