@@ -49,6 +49,15 @@ metadata:
   Phase 3 Gyro aim -> right stick (Settings > More > Aim: switch + speed; rate from rotation-vector deltas in MainActivity,
   native engine only). Phase 4 gyro -> mouse (ACK caps byte + aim frames + SendInput) NOT started. Next: test APK on his
   POCO + server test exe, check aim signs (left/up), then Phase 4, then version bump 2.2.0 / OSapp Server 2.4.0.
+  **Gyro "locked to the right" (owner, 2026-12-12) — fixed in test APK `2.2.0-gyro-lock-fix-TEST` (not yet on his phone):**
+  root cause = onPause stops the sensor but the C++ keep-alive kept re-sending the LAST payload, so the PC held the
+  tilt (shade, pop-ups, lock screen). Fixes: NativeInputEngine.onHostPaused (release touches, centre touchpads, send
+  neutral) + gyro/aim count only while the newest sample is < 250 ms old + watchdog rebuild; page path drops tilt on
+  stale samples and when hidden; wheel mode tracks continuous travel from the first sample (an old zero / reset turn
+  counter used to add a whole turn = full lock); gyro setting changes re-send at once; C++ keeps timestamps strictly
+  increasing with fine bits. Also: touchpad keeps 8% dead zone (3% let resting-finger noise creep); stale tests fixed
+  (GuestQuotaTest still expected 30 free min since 2026-11-09; parity golden + touchpad-fuzz + settings-panel).
+  All 42 phone unit tests, 186 server tests and all 39 page tests pass (browser ones need the controller-ui preview on 5187).
 - Applyra brief ready for him: projects/gamepados/docs/aso/applyra-brief-2026-12-12.md ([[reference-applyra-connector]]).
 - Confirm the Railway start command is `node start.js`.
 - **Secret rotation** after the Railway incident — no record it was done ([[project-website-and-backend]]).

@@ -2122,6 +2122,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
 
     override fun onResume() {
         super.onResume()
+        if (::nativeInput.isInitialized) nativeInput.onHostResumed()
         screenAwakePolicy.resumed = true
         updateScreenAwake()
         if (isEngineRunning) {
@@ -2157,6 +2158,12 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         super.onPause()
         screenAwakePolicy.resumed = false
         sensorManager.unregisterListener(this)
+        // The UDP engine keeps running while paused (see the note below) and re-sends the
+        // LAST payload as its keep-alive. With the sensor now off, that froze whatever tilt
+        // was in it: notification shade, a pop-up over the game or the lock screen left the
+        // PC holding the wheel to one side ("gyro locked to the right", 2026-12-12). Tell
+        // the native engine so it drops the gyro and every held touch, and sends neutral.
+        if (::nativeInput.isInitialized) nativeInput.onHostPaused()
         mainHandler.removeCallbacks(usbWatchRunnable)
 
         // ── Release everything that only makes sense while the user is here ──
@@ -2301,6 +2308,14 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         // is decoupled from the WebView AND the display refresh (the Phase 3a goal).
         // No-op unless the overlay is active and gyro is on.
         if (::nativeInput.isInitialized) nativeInput.onGyroSample()
+    }
+
+    /** ms since the newest fused sample; huge when there has never been one. The sensor stops on pause and
+     *  can stop silently on some phones — a tilt older than this must never keep steering. */
+    internal fun gyroSampleAgeMs(): Float {
+        val last = lastSensorEventNs
+        if (last == 0L) return Float.MAX_VALUE
+        return (android.os.SystemClock.elapsedRealtimeNanos() - last) / 1e6f
     }
 
     /** Gyro aim: hand over the turn since the last call ([0] yaw deg, [1] pitch deg, [2] seconds) and reset. */

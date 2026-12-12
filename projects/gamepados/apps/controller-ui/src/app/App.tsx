@@ -32,7 +32,7 @@ import { CONTROLLER } from "./themeVariant";
 import { CustomPadEditor } from "./components/CustomPadEditor";
 import { FeatureIntroOverlay, recordSessionEnd, noteControllerOpened, suppressIntroOnce, introRated, askForRating } from "./FeatureIntroOverlay";
 import { FEEDBACK_URL, initFeedbackSync, markFeedbackSent, withPhoneDetails } from "./feedback";
-import { stickFeel, stickResponse, installStickFeelToggle } from "./stickFeel";
+import { stickFeel, stickResponse, installStickFeelToggle, STICK_DEADZONE, PAD_DEADZONE } from "./stickFeel";
 // Saved layouts are owned by the store, not by this component. mkUid lives
 // there too because pad migrations mint widget ids.
 import {
@@ -824,6 +824,11 @@ function useGyro(maxAngle: number = 45, deadzone: number = 0, onGyroChange?: () 
       let dispBx = 0;     // displayed (glided) bar position
       let lastFrameTs = 0; // rAF timestamp of the previous frame (for dt)
       let ageSum = 0, ageN = 0, lastAgeLog = Date.now(); // staleness telemetry
+      // Wheel mode: continuous travel counted from the first sample by the shortest step each read (mirror of
+      // NativeInputEngine). "Roll minus stored zero" could be a whole turn out after a restart or a landscape
+      // flip (the native turn counter restarts) = the wheel locked to one side.
+      let wheelLast = NaN, wheelAcc = 0;
+      const fold = (d: number) => ((d + 180) % 360 + 360) % 360 - 180;
 
       // ── WHY THIS IS A FUNCTION CALLED FROM rAF, NOT A setInterval ──────────
       // MEASURED 2026-07-20 (CDP probe, 762 taps): Chromium's renderer scheduler
@@ -847,6 +852,14 @@ function useGyro(maxAngle: number = 45, deadzone: number = 0, onGyroChange?: () 
             return;
           }
           const data = JSON.parse(bridge.getGyroscopeDataJson());
+          // A sample older than 250 ms (app paused, sensor stopped) must never keep steering — the packet
+          // builder would hold that tilt on the PC indefinitely (2026-12-12 "gyro locked to the right").
+          if (typeof data.age !== "number" || data.age < 0 || data.age > 250) {
+            tiltRef.current = { left: 0, right: 0, x: 0, y: 0 };
+            targetBx = 0;
+            wheelLast = NaN;
+            return;
+          }
           // Resting-flat idle from the native detector. Update the render mirror
           // only on a transition (this loop runs ~120x/s; setIdle every frame
           // would thrash React).
@@ -866,7 +879,15 @@ function useGyro(maxAngle: number = 45, deadzone: number = 0, onGyroChange?: () 
           // so "wherever the phone is held when you tap CALIBRATE" becomes centre.
           rawRef.current = { x: data.nx || 0, y: data.ny || 0 };
           const deltaX = (data.nx || 0) - zeroRef.current.x;
-          const nx = wheel ? deltaX : ((deltaX + 180) % 360 + 360) % 360 - 180;
+          let nx: number;
+          if (wheel) {
+            wheelAcc = Number.isNaN(wheelLast) ? fold(deltaX) : wheelAcc + fold(deltaX - wheelLast);
+            wheelLast = deltaX;
+            nx = wheelAcc;
+          } else {
+            wheelLast = NaN;
+            nx = fold(deltaX);
+          }
           const ny = (data.ny || 0) - zeroRef.current.y;
           const gateX = Math.abs(nx) < dzDeg ? 0 : nx;
           const gateY = Math.abs(ny) < dzDeg ? 0 : ny;
@@ -1336,13 +1357,14 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
     
     // The response (deadzone, curve, sensitivity) lives in stickFeel.ts so a test can hold it equal to the
     // phone engine's StickMath.response. gain is 1 for the left stick and the player's right-stick sensitivity.
-    const processStick = (x: number, y: number, gain = 1) => {
-      const r = stickResponse(x, y, gain);
+    const processStick = (x: number, y: number, gain = 1, dz = STICK_DEADZONE) => {
+      const r = stickResponse(x, y, gain, stickFeel.curveExp, stickFeel.antiDz, dz);
       return { x: r.x * 60, y: r.y * 60 };
     };
 
     const finalLs = processStick(lx, ly);
-    const finalRs = processStick(rx, ry, stickFeel.rightGain);
+    // A touchpad on the right stick keeps the 8% dead zone (resting-finger noise; see PAD_DEADZONE).
+    const finalRs = processStick(rx, ry, stickFeel.rightGain, padSticksRef.current.size ? PAD_DEADZONE : STICK_DEADZONE);
 
     // Center on 128 (true neutral for a 0-255 axis). At rest finalLs/Rs = 0 →
     // exactly 128, so the PC's virtual stick sits dead-center and the Windows
@@ -1420,7 +1442,15 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
     // Engine runs at a fixed ~60Hz JS heartbeat (native C++ TX thread does the
     // real 1000Hz send). This re-sends current state so dropped packets recover.
     const id = setInterval(() => sendTelemetryRef.current(), 16);
-    return () => clearInterval(id);
+    // Hidden page (app paused, phone locked): the gyro pump runs on animation frames, which stop, so its
+    // last tilt would sit in tiltRef and this heartbeat could keep sending it. Drop it and send neutral tilt.
+    const onHide = () => {
+      if (document.visibilityState !== "hidden") return;
+      gyroTilt.tiltRef.current = { left: 0, right: 0, x: 0, y: 0 };
+      sendTelemetryRef.current();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", onHide); };
   }, [isActive]);
 
   // Input STREAMING follows the controller screen, and nothing else. Without

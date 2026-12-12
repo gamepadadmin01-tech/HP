@@ -498,6 +498,11 @@ void* txThreadLoop(void* arg) {
     GamepadPayload networkPayload;
     // buttons..rightStickY (8 bytes) + the 16 fine stick bits (2 bytes, app 2.2.0).
     uint8_t lastSentInput[10];
+    // Last timestamp written into a frame. With fine bits in the low 16 bits, two frames
+    // stamped within one 65.5 us bucket could go out with the LATER one carrying a smaller
+    // timestamp — and the PC drops a frame older than the last one it accepted. Kept
+    // strictly increasing below (event-driven sends can be microseconds apart).
+    uint64_t lastStampedTs = 0;
     memset(lastSentInput, 0xFF, sizeof(lastSentInput)); // != neutral → forces the first send
     uint64_t lastSendNs = 0;
     // The actual send rate is variable by design (event-driven input plus
@@ -570,7 +575,12 @@ void* txThreadLoop(void* arg) {
         // Under 66 us of the nanosecond clock carry the fine bits; ordering (frames are
         // >= 2 ms apart) and the ACK round trip can't tell. rawTimestamp itself stays
         // exact for the keep-alive timing below.
-        networkPayload.timestamp = htole64(fineOn ? ((rawTimestamp & ~0xFFFFULL) | fineBits) : rawTimestamp);
+        uint64_t stamped = fineOn ? ((rawTimestamp & ~0xFFFFULL) | fineBits) : rawTimestamp;
+        if (stamped <= lastStampedTs) {
+            stamped = fineOn ? ((((lastStampedTs >> 16) + 1) << 16) | fineBits) : (lastStampedTs + 1);
+        }
+        lastStampedTs = stamped;
+        networkPayload.timestamp = htole64(stamped);
         networkPayload.buttons = htole16(networkPayload.buttons);
         networkPayload.authToken = htole32(expectedHash);
         // Note: uint8_t analog values do not require endianness swapping.

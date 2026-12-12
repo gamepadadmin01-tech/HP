@@ -64,6 +64,8 @@ class NativeInputEngine(private val activity: MainActivity) {
         // the push fades in so a steady hand holds still.
         const val AIM_FULL_DPS = 180f
         const val AIM_HOLD_DPS = 2f
+        // Older than this (ms) a gyro sample no longer steers (the sensor runs at ~200 Hz = 5 ms).
+        const val GYRO_STALE_MS = 250f
     }
 
     private class Widget(
@@ -135,6 +137,20 @@ class NativeInputEngine(private val activity: MainActivity) {
     // Gyro aim (2.2.0): 0 = off, 1 = right stick. Turning the phone moves the right stick while a thumb
     // is on the right half of the screen (owner: "thumb touching"). Rate-based: it stops when the phone does.
     private var aimMode = 0
+    // ── Never steer from an old sample (2026-12-12) ──
+    // The C++ engine re-sends the last payload as its keep-alive, so any gyro value baked into it is HELD on
+    // the PC until something rebuilds the payload. If the sensor stops (app paused, phone locked, a sensor
+    // that goes quiet), nothing did — the wheel stayed locked to one side. Now: gyro and gyro aim count only
+    // while the newest sample is fresh, pause drops them at once, and a watchdog rebuilds the payload when
+    // samples stop arriving.
+    @Volatile private var hostPaused = false
+    private var lastBuildHadGyro = false
+    private var gyroWatchdogScheduled = false
+    // Wheel mode: steering is tracked as continuous travel from the first sample (see buildAndInjectLocked),
+    // never as "fused roll minus a stored zero". The fused roll's turn counter restarts on every launch and
+    // landscape flip, so a zero saved in an earlier session could sit a whole turn away = instant full lock.
+    private var wheelNx = 0f
+    private var wheelLastDelta = Float.NaN
     private var aimSens = 1f
     private var aimX = 0f; private var aimY = 0f          // smoothed turn rate, deg/s
     private val aimBuf = FloatArray(3)
@@ -339,7 +355,7 @@ class NativeInputEngine(private val activity: MainActivity) {
             // the user touched anything. Guarded on has(): an older JS bundle that
             // doesn't send these must leave the current zero alone rather than
             // silently re-zeroing to flat.
-            if (o.has("zx")) gyroZeroX = o.optDouble("zx", 0.0).toFloat()
+            if (o.has("zx")) { gyroZeroX = o.optDouble("zx", 0.0).toFloat(); wheelLastDelta = Float.NaN }
             if (o.has("zy")) gyroZeroY = o.optDouble("zy", 0.0).toFloat()
             gyroThrottle = o.optBoolean("throttle", false)
             gyroHaptic = o.optBoolean("haptic", false)
@@ -349,6 +365,9 @@ class NativeInputEngine(private val activity: MainActivity) {
             // up-vector is available); default ON to match the JS default.
             activity.gyroIdleDetectEnabled = o.optBoolean("idleDetect", true)
         } catch (e: Exception) { android.util.Log.e("NIN", "gyro config parse failed", e) }
+        // Re-send at once: switching gyro off (or changing its range or zero) must reach the PC now, not at the
+        // next touch — the keep-alive would otherwise keep holding the old tilt.
+        synchronized(lock) { if (active) buildAndInjectLocked() }
     }
 
     /** Zero the tilt at the current hold — native twin of useGyro's calibrate(). */
@@ -356,6 +375,7 @@ class NativeInputEngine(private val activity: MainActivity) {
         val sample = activity.gyroCalibrationSnapshot()
         gyroZeroX = sample.first
         gyroZeroY = sample.second
+        wheelLastDelta = Float.NaN
         JSONObject().put("x", gyroZeroX.toDouble()).put("y", gyroZeroY.toDouble()).toString()
     }
 
@@ -374,6 +394,38 @@ class NativeInputEngine(private val activity: MainActivity) {
         }
     }
 
+    private fun gyroFresh(): Boolean = !hostPaused && activity.gyroSampleAgeMs() < GYRO_STALE_MS
+
+    /** App paused (shade, pop-up, lock screen): let go of every touch, drop gyro and aim, send neutral. */
+    fun onHostPaused() {
+        hostPaused = true
+        synchronized(lock) {
+            for (b in bindings.values) if (b.widget !== FWD_WIDGET && !b.inert) releaseLocked(b, cancelled = true)
+            bindings.clear()
+            // A released touchpad eases home on frame callbacks, which stop while paused: centre it now.
+            for (w in widgets) { w.padMath?.reset(); w.padFull = false }
+            aimX = 0f; aimY = 0f
+            wheelLastDelta = Float.NaN
+            if (active) buildAndInjectLocked()
+        }
+        scheduleVisuals()
+    }
+
+    fun onHostResumed() { hostPaused = false }
+
+    /** Rebuild once samples have gone stale, so a gyro value is never left inside the keep-alive. */
+    private fun ensureGyroWatchdog() {
+        if (gyroWatchdogScheduled) return
+        gyroWatchdogScheduled = true
+        turboHandler.postDelayed({
+            gyroWatchdogScheduled = false
+            synchronized(lock) {
+                if (!active || !lastBuildHadGyro) return@synchronized
+                if (gyroFresh()) ensureGyroWatchdog() else buildAndInjectLocked()
+            }
+        }, GYRO_STALE_MS.toLong() + 50L)
+    }
+
     /** Gyro aim: turn rate since the last sample, lightly smoothed, with a soft hold for hand tremor. */
     private fun updateAimLocked() {
         activity.drainAimTurn(aimBuf)
@@ -390,7 +442,7 @@ class NativeInputEngine(private val activity: MainActivity) {
     /** The aim's right-stick push, -1..1 each. Below AIM_HOLD_DPS it fades in smoothly (a still hand
      *  shakes a degree or two a second); full push at AIM_FULL_DPS / aimSens. */
     private fun aimStickLocked(): Pair<Float, Float> {
-        if (aimMode != 1 || !aimThumbOnLocked() || activity.gyroRestingFlat) return 0f to 0f
+        if (!active || aimMode != 1 || !aimThumbOnLocked() || activity.gyroRestingFlat || !gyroFresh()) return 0f to 0f
         fun soft(r: Float): Float { val a = kotlin.math.abs(r); return if (a >= AIM_HOLD_DPS) r else r * (a / AIM_HOLD_DPS) }
         var x = -soft(aimX) * aimSens / AIM_FULL_DPS      // turning left -> stick left
         var y = -soft(aimY) * aimSens / AIM_FULL_DPS      // top toward you (look up) -> stick up
@@ -814,6 +866,7 @@ class NativeInputEngine(private val activity: MainActivity) {
 
         // Stick radial deadzone (App.tsx processStick), normalized -1..1.
         var lsXn: Float; var lsYn: Float; var rsXn: Float; var rsYn: Float
+        var rsAimOn = false
         run {
             val (x, y) = radialDeadzone(lsX, lsY); lsXn = x; lsYn = y
         }
@@ -821,15 +874,19 @@ class NativeInputEngine(private val activity: MainActivity) {
             // Touchpads push the right stick too: summed with the real stick, then held inside its
             // circle (mirror of the page's packet builder in App.tsx).
             var rx = rsX; var ry = rsY
+            var padOn = false
             for (w in widgets) {
                 val m = w.padMath ?: continue
-                if (m.x != 0.0 || m.y != 0.0) { rx += m.x.toFloat(); ry += m.y.toFloat() }
+                if (m.x != 0.0 || m.y != 0.0) { rx += m.x.toFloat(); ry += m.y.toFloat(); padOn = true }
             }
             val rm = hypot(rx.toDouble(), ry.toDouble()).toFloat()
             if (rm > STICK_MAX_R) { rx = rx / rm * STICK_MAX_R; ry = ry / rm * STICK_MAX_R }
-            val (x, y) = radialDeadzone(rx, ry, rightGain); rsXn = x; rsYn = y
+            // A touchpad keeps the 8% dead zone (resting-finger noise; StickMath.PAD_DEADZONE).
+            val (x, y) = StickMath.response(rx, ry, rightGain, curveExp, antiDz, if (padOn) StickMath.PAD_DEADZONE else StickMath.DEADZONE)
+            rsXn = x; rsYn = y
             // Gyro aim adds on top of the right stick (same as a second thumb on it), kept in range.
             val (ax, ay) = aimStickLocked()
+            rsAimOn = ax != 0f || ay != 0f
             if (ax != 0f || ay != 0f) { rsXn = (rsXn + ax).coerceIn(-1f, 1f); rsYn = (rsYn + ay).coerceIn(-1f, 1f) }
         }
 
@@ -839,12 +896,23 @@ class NativeInputEngine(private val activity: MainActivity) {
         // authoritative flat+still detector — see MainActivity.gyroRestingFlat).
         // This is the correct fix for "phone set down walks the PC volume to
         // 100%": it never idles a HELD phone at any angle, only a resting one.
-        if (gyroOn && !activity.gyroRestingFlat) {
+        var hadGyro = false
+        // `active`: the "release everything" frame sent when the overlay turns off must carry no tilt.
+        if (active && gyroOn && !activity.gyroRestingFlat && gyroFresh()) {
+            hadGyro = true
             val deltaX = activity.fusedRollDeg - gyroZeroX
             // Normal tilt represents a pose, not accumulated revolutions. Keeping
             // whole turns here pins the stick after rotating/putting down the phone.
-            // Wheel mode must retain its continuous multi-turn travel.
-            val nx = if (activity.wheelModeOn) deltaX else GyroAngle.shortest(deltaX)
+            // Wheel mode keeps continuous multi-turn travel, but counted from the
+            // first sample (within half a turn of centre) and then by the shortest
+            // step each sample, so a reset turn counter or an old zero can't add a
+            // whole turn and lock the wheel.
+            val nx = if (activity.wheelModeOn) {
+                if (wheelLastDelta.isNaN()) wheelNx = GyroAngle.shortest(deltaX)
+                else wheelNx += GyroAngle.shortest(deltaX - wheelLastDelta)
+                wheelLastDelta = deltaX
+                wheelNx
+            } else { wheelLastDelta = Float.NaN; GyroAngle.shortest(deltaX) }
             val ny = activity.fusedPitchDeg - gyroZeroY
             val gateX = if (kotlin.math.abs(nx) < gyroDzDeg) 0f else nx
             val gateY = if (kotlin.math.abs(ny) < gyroDzDeg) 0f else ny
@@ -870,6 +938,9 @@ class NativeInputEngine(private val activity: MainActivity) {
         // keeps them when it stamps the time) and buttons bit 15 says so. An older OSapp
         // Server ignores bit 15 and reads the byte alone, exactly as before.
         val lx = axis12(lsXn); val ly = axis12(lsYn); val rx = axis12(rsXn); val ry = axis12(rsYn)
+        if (!hadGyro) wheelLastDelta = Float.NaN
+        lastBuildHadGyro = hadGyro || rsAimOn
+        if (lastBuildHadGyro) ensureGyroWatchdog()
         p[12] = (lx shr 4).toByte()
         p[13] = (ly shr 4).toByte()
         p[14] = (rx shr 4).toByte()

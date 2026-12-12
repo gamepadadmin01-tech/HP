@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { TouchpadState, STICK_R } from "./src/app/touchpad.ts";
-import { stickResponse, applyStickGain } from "./src/app/stickFeel.ts";
+import { stickResponse, applyStickGain, PAD_DEADZONE, STICK_DEADZONE } from "./src/app/stickFeel.ts";
 import { buildGolden } from "./golden.mjs";
 
 const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -57,15 +57,17 @@ for (const [feel, sens, amp] of [["speed", 1, 0.25], ["speed", 1, 0.5], ["speed"
 console.log("  resting finger, stick peaks (dead zone = " + DEADZONE.toFixed(1) + "):\n    " + jit.join("\n    "));
 
 // ── 3. sensitivity: what the customer asked for, as numbers
+const HALF = STICK_DEADZONE + (60 - STICK_DEADZONE) / 2;   // half-way between the dead zone and full
 assert.equal(stickResponse(60, 0, 1, 1).x, 1, "at 100% a full push is a full push, exactly as before this setting existed");
 assert.equal(stickResponse(60, 0, 0.5, 1).x, 0.5, "at 50% a full push gives HALF the camera speed");
 assert.equal(stickResponse(60, 0, 0.2, 1).x, 0.2, "at the lowest, 20%");
 assert.equal(stickResponse(60, 0, 2, 1).x, 1, "at 200% full is still only full, never more");
-assert.equal(stickResponse(4.7, 0, 0.5, 1).x, 0, "the dead zone still ignores tiny movements at any sensitivity");
-assert.equal(stickResponse(4.7, 0, 2, 1).x, 0);
-assert.ok(Math.abs(stickResponse(32.4, 0, 1, 1).x - 0.5) < 1e-9, "at 100% a half-way push is 0.5");
-assert.ok(Math.abs(stickResponse(32.4, 0, 0.5, 1).x - 0.25) < 1e-9, "at 50% the same push is 0.25: smoother, slower");
-assert.ok(Math.abs(stickResponse(32.4, 0, 2, 1).x - 1) < 1e-9, "at 200% the same push already reaches full");
+assert.equal(stickResponse(STICK_DEADZONE - 0.1, 0, 0.5, 1, 0).x, 0, "the dead zone still ignores tiny movements at any sensitivity");
+assert.equal(stickResponse(4.7, 0, 0.5, 1, 0, PAD_DEADZONE).x, 0, "with a touchpad pushing, the 8% dead zone still swallows resting-finger noise");
+assert.equal(stickResponse(STICK_DEADZONE - 0.1, 0, 2, 1, 0).x, 0);
+assert.ok(Math.abs(stickResponse(HALF, 0, 1, 1).x - 0.5) < 1e-9, "at 100% a half-way push is 0.5");
+assert.ok(Math.abs(stickResponse(HALF, 0, 0.5, 1).x - 0.25) < 1e-9, "at 50% the same push is 0.25: smoother, slower");
+assert.ok(Math.abs(stickResponse(HALF, 0, 2, 1).x - 1) < 1e-9, "at 200% the same push already reaches full");
 for (const g of [0.2, 0.5, 1, 2]) {   // direction is never bent by the setting (only the strength)
   const a = stickResponse(30, 30, g, 1);
   assert.ok(Math.abs(a.x - a.y) < 1e-12, `a diagonal stays a true diagonal at ${g * 100}%`);

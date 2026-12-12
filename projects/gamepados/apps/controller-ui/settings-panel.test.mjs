@@ -53,9 +53,10 @@ try {
 
     // drag by the header: follows the finger 1:1
     const g = await grip(p);
-    await drag(p, g, { x: g.x - 250, y: g.y + 120 });
+    // +60, not +120: since 2.2.0 the panel has a Turbo row, so at 780x360 it meets the bottom edge after ~77 px
+    await drag(p, g, { x: g.x - 250, y: g.y + 60 });
     const moved = await rect(p, '[data-testid="widget-settings-panel"]');
-    assert.ok(Math.abs((moved.l - pn.l) + 250) < 2 && Math.abs((moved.t - pn.t) - 120) < 2, `${w}x${h}: panel follows the finger 1:1 (moved ${(moved.l - pn.l).toFixed(0)}, ${(moved.t - pn.t).toFixed(0)})`);
+    assert.ok(Math.abs((moved.l - pn.l) + 250) < 2 && Math.abs((moved.t - pn.t) - 60) < 2, `${w}x${h}: panel follows the finger 1:1 (moved ${(moved.l - pn.l).toFixed(0)}, ${(moved.t - pn.t).toFixed(0)})`);
 
     // far past every edge: it stops at the edge, fully visible
     for (const [dx, dy, name] of [[-2000, -2000, "top-left"], [2000, 2000, "bottom-right"], [2000, -2000, "top-right"], [-2000, 2000, "bottom-left"]]) {

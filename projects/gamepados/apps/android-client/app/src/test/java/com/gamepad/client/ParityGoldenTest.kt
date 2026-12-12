@@ -53,6 +53,6 @@ class ParityGoldenTest {
 
     @Test fun stickConstantsAreTheDocumentedOnes() {
         assertEquals(60f, StickMath.MAX_R, 0f)            // the page's STICK_MAX_R
-        assertEquals(4.8f, StickMath.DEADZONE, 1e-6f)     // the page's STICK_DEADZONE (8% of 60)
+        assertEquals(1.8f, StickMath.DEADZONE, 1e-6f)     // the page's STICK_DEADZONE (3% of 60, 8% until 2.2.0)
     }
 }

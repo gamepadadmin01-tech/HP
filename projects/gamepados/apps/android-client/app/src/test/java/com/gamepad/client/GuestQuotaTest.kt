@@ -3,8 +3,8 @@ package com.gamepad.client
 import org.junit.Assert.*
 import org.junit.Test
 
-// Signed-out play time, rules of 2026-09-30: no daily free time, a ONE-TIME 30 minutes,
-// ads stack and never expire, ads offered only while under 30 minutes are left (2026-10-30).
+// Signed-out play time: no daily free time, a ONE-TIME 20 minutes (30 until 2026-11-09),
+// ads stack and never expire, ads offered only while under 1 hour is left (30 min until 2026-11-09).
 class GuestQuotaTest {
     private val noon = 1789128000000L
     private val min = 60000L
@@ -19,22 +19,22 @@ class GuestQuotaTest {
         val q = GuestQuota(zoneId = "UTC")
         assertTrue(q.ensureWelcome())
         assertFalse(q.ensureWelcome())                       // a second call gives nothing
-        assertEquals(30 * min, q.bankMs)
+        assertEquals(20 * min, q.bankMs)
         // After a restart the saved flag stops a second grant.
         val restored = GuestQuota(q.usedMs, q.resetsAt, q.zoneId, q.lastWall, q.bankMs, q.welcomeGranted)
         assertFalse(restored.ensureWelcome())
-        assertEquals(30 * min, restored.bankMs)
+        assertEquals(20 * min, restored.bankMs)
     }
     @Test fun chargesOnlyControllerTimeAndSurvivesRestart() {
         val q = GuestQuota(zoneId = "UTC"); q.ensureWelcome()
         q.setActive(true, noon, 0)
         q.setActive(false, noon + 10 * min, 10 * min)          // 10 min on the controller
         q.advance(noon + 15 * min, 15 * min)                    // 5 min off it: not charged
-        assertEquals(20 * min, q.remainingMs())
+        assertEquals(10 * min, q.remainingMs())
         val restored = GuestQuota(q.usedMs, q.resetsAt, q.zoneId, q.lastWall, q.bankMs, q.welcomeGranted)
         restored.setActive(true, noon + 20 * min, 10)
         restored.advance(noon + 21 * min, min + 10)
-        assertEquals(19 * min, restored.remainingMs())
+        assertEquals(9 * min, restored.remainingMs())
     }
     @Test fun delayedTickExhaustsExactlyAndRollbackDoesNotRefund() {
         val q = GuestQuota(zoneId = "UTC"); q.ensureWelcome()
@@ -47,10 +47,10 @@ class GuestQuotaTest {
     @Test fun midnightGivesNothingBack() {
         val q = GuestQuota(zoneId = "UTC"); q.ensureWelcome()
         q.setActive(true, noon, 0)
-        q.advance(noon + 20 * min, 20 * min)                   // 20 of the 30 minutes played
-        q.setActive(false, noon + 20 * min, 20 * min)
-        q.advance(q.resetsAt + 1, 20 * min + 100)              // next day, idle
-        assertEquals(10 * min, q.remainingMs())                // still 10 — no daily refill
+        q.advance(noon + 15 * min, 15 * min)                   // 15 of the 20 minutes played
+        q.setActive(false, noon + 15 * min, 15 * min)
+        q.advance(q.resetsAt + 1, 15 * min + 100)              // next day, idle
+        assertEquals(5 * min, q.remainingMs())                 // still 5 — no daily refill
     }
     @Test fun adsStackAndReopenAnEmptyQuota() {
         val q = GuestQuota(zoneId = "UTC", welcomeGranted = true)
@@ -73,15 +73,15 @@ class GuestQuotaTest {
         val restored = GuestQuota(q.usedMs, q.resetsAt, q.zoneId, q.lastWall, q.bankMs, q.welcomeGranted)
         assertEquals(45 * min, restored.bankMs)
     }
-    @Test fun adsOfferedOnlyUnderThirtyMinutes() {
-        val q = GuestQuota(zoneId = "UTC", bankMs = 29 * min + 59_000, welcomeGranted = true)
-        assertTrue(q.canEarnAd())                              // 29:59 left: one more allowed
+    @Test fun adsOfferedOnlyUnderOneHour() {
+        val q = GuestQuota(zoneId = "UTC", bankMs = 59 * min + 59_000, welcomeGranted = true)
+        assertTrue(q.canEarnAd())                              // 59:59 left: one more allowed
         q.credit(1000)
-        assertFalse(q.canEarnAd())                             // exactly 30 minutes: no more
-        val under = GuestQuota(zoneId = "UTC", bankMs = 15 * min, welcomeGranted = true)
+        assertFalse(q.canEarnAd())                             // exactly 1 hour: no more
+        val under = GuestQuota(zoneId = "UTC", bankMs = 45 * min, welcomeGranted = true)
         assertTrue(under.canEarnAd())
         under.credit(30 * min)                                 // one ad still adds the full 30
-        assertEquals(45 * min, under.remainingMs())
+        assertEquals(75 * min, under.remainingMs())
         assertFalse(under.canEarnAd())
     }
     // 1.4.11: the rules come from the server, clamped here.
@@ -103,9 +103,9 @@ class GuestQuotaTest {
     }
     @Test fun defaultsUntilTheServerAnswers() {
         val q = GuestQuota(zoneId = "UTC")
-        assertEquals(30 * min, q.welcomeMs)
+        assertEquals(20 * min, q.welcomeMs)
         assertEquals(30 * min, q.adRewardMs)
-        assertEquals(30 * min, q.adCapMs)
+        assertEquals(60 * min, q.adCapMs)
     }
     // "Get free time": only while under the threshold, so a guest holds at most 59 min.
     @Test fun freeTimeOnlyUnderThirtyMinutes() {

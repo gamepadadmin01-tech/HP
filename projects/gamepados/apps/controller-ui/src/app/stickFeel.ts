@@ -26,6 +26,11 @@ export const STICK_MAX_R = 60;
  *  its own 10-25% dead zone on top — 8% of ours stacked on that made small pushes do nothing, then jump. */
 export const STICK_DEADZONE = 0.03 * STICK_MAX_R;
 
+/** While a TOUCHPAD is pushing the right stick, the right stick keeps the old 8% dead zone: a resting finger on
+ *  a pad (shaky hand, sensor noise) peaks at up to ~2.6 units (touchpad-fuzz.test.mjs), which 3% would let
+ *  through as a slow camera creep. Mirrors StickMath.PAD_DEADZONE. */
+export const PAD_DEADZONE = 0.08 * STICK_MAX_R;
+
 /** Anti-dead-zone (2.2.0, owner: "the sticks should act like real controllers"). The smallest push that
  *  moves the stick at all is sent as this much, so it lands just past the GAME's own dead zone and the first
  *  millimetre of thumb already turns the camera. 0 = off (the default: nothing changes for anyone who never
@@ -190,10 +195,10 @@ export function stickMaxOffset(widgetR: number): number {
  * StickMath.response is its line-for-line mirror in the phone engine: a test replays the same inputs through
  * both (stickFeel.test.mjs writes them, StickMathTest.kt reads them), so they cannot drift apart unseen.
  */
-export function stickResponse(x: number, y: number, gain = 1, curveExp = stickFeel.curveExp, antiDz = stickFeel.antiDz): { x: number; y: number } {
+export function stickResponse(x: number, y: number, gain = 1, curveExp = stickFeel.curveExp, antiDz = stickFeel.antiDz, dz = STICK_DEADZONE): { x: number; y: number } {
   const distance = Math.sqrt(x * x + y * y);
-  if (distance >= STICK_DEADZONE && distance > 0) {
-    const f = (distance - STICK_DEADZONE) / (STICK_MAX_R - STICK_DEADZONE);
+  if (distance >= dz && distance > 0) {
+    const f = (distance - dz) / (STICK_MAX_R - dz);
     const factor = applyAntiDeadzone(applyStickGain(curveExp === 1 ? f : Math.pow(f, curveExp), gain), antiDz);
     return { x: (x / distance) * factor, y: (y / distance) * factor };
   }
