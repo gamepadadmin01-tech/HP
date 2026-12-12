@@ -27,6 +27,10 @@ exists; already-activated people unaffected.
 guest's row to the account, audit `testers.autoapprove`). Setting `testersAutoApprove`, On by default (portal switch).
 Never creates a row for someone who didn't ask. Play's tester list is still manual unless it becomes a self-join Google Group. GamepadOS shows the server's English message; the testers page explains it.
 
+**Remind button (owner, 2026-12-12):** mails only Added testers with no CamOS sign-in (`camosSignedInAt` empty), 3 days not
+started, no live LIFETIME entitlement (any source, matched by account id or email), never reminded. The portal list shows a
+"💎 Lifetime" pill. Website commit 6cbfb04 — owner pushes (website repo).
+
 **Excluding testers from numbers:** see [[reference-tester-accounts-list]].
 
 Related: [[project-camos-status]], [[project-gamepados-status]].
