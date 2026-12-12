@@ -25,7 +25,7 @@ Read-only audit of the live Supabase database (`gamepad`, 34 tables, **29 MB**, 
 | `Setting` row `playPurchaseAttempts` = 39 KB and `playPurchaseFailers` = 13 KB of JSON in ONE row, rewritten on every update | `Setting` is 20 rows but holds the two biggest blobs | move into real tables with a retention rule |
 | `Setting` keys `broadcastTo:*` (temporary per-broadcast lists) | 2 leftovers | delete after the broadcast, or own table |
 | 40 expired `UserSession` rows | no cleanup job | hourly `delete where expiresAt < now()` |
-| `UsageLedger` heartbeats: 7,375 rows, 5,034 older than 30 days (the table is the fastest grower: 13k rows for 403 users) | each play minute adds a row | keep 30 days raw, delete older (daily totals already live in `UsagePeriod`) |
+| `UsageLedger` heartbeats: 7,375 rows, 2,808 of them older than 30 days (the table is the fastest grower: 13k rows for 403 users) | each play minute adds a row | keep 30 days raw, delete older (daily totals already live in `UsagePeriod`) |
 | `Layout` tombstones: 91 of 425 rows (21%) | needed only until every device has synced | purge tombstones older than 60 days |
 | `SharedPad`: 29 of 66 codes never imported | harmless | purge unimported codes older than 90 days |
 | `Download`: 813 rows older than 90 days; `AuditLog`: 470 older than 60 days | pure history | monthly rollup then delete raw |
@@ -100,3 +100,14 @@ before destructive, one step per deploy, and read the payment tests (`npm test`)
 At today's growth the database stays far below the free limit (29 MB of 500 MB). The first things that would grow it are the
 heartbeat ledger (~7k rows per 400 users), `AppSeen` (one row per device per day) and `AdOutcome`. With the retention rules
 above, 100k users stays in the low hundreds of MB. When that nears 400 MB, the move is the Supabase Pro plan, not a redesign.
+
+## 8. Step 1 status (2026-12-12)
+
+- **Done in production:** `revoke execute on function public.rls_auto_enable() from public, anon, authenticated` (Supabase migration
+  `revoke_rls_auto_enable_public_execute`). The Supabase security advisor now reports **0 findings**. To undo: grant execute back.
+- **Committed in the website repo, pushed only when the owner says so:** `retention.js` (+ test, wired into `server.js`), and the two
+  missing foreign-key indexes in `schema.prisma` (created by `db push` on the next deploy; additive).
+- **Retention starts in dry-run.** First run 10 min after a deploy, then daily, one log line `[retention] dry-run, would delete | ...`.
+  Today it would count: 40 expired user sessions, 0 admin sessions, 0 phone approvals, 21 abandoned checkouts (> 30 days),
+  2,808 raw heartbeats (> 30 days), 12 deleted-layout markers (> 90 days). To switch deleting on: set the `Setting` row
+  `retentionApply` to `on` (there is no portal button yet). To switch off: any other value.
