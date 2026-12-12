@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { WHEEL_RANGES, vibeFactor } from "../store/prefs";
 import { previewHaptic, previewRumble, pushHapticLevel } from "../platform/native";
 import { Gauge, Vibrate, Cpu, Crosshair, Globe, ChevronRight, Check } from "lucide-react";
-import { stickFeel, setRightGain, RIGHT_GAIN_MIN, RIGHT_GAIN_MAX } from "../stickFeel";
+import { stickFeel, setRightGain, RIGHT_GAIN_MIN, RIGHT_GAIN_MAX, setAntiDeadzone, ANTI_DZ_MAX } from "../stickFeel";
 import { Collapse } from "./Motion";
 import { EASE } from "../motion";
 import { LANGS, setLangChoice, t, useLang, type LangChoice } from "../i18n";
@@ -124,6 +124,14 @@ function RightStickSensitivity() {
   </>;
 }
 
+/** Anti-dead-zone (2.2.0): small pushes land just past the game's own dead zone. Both sticks. */
+function AntiDeadzone() {
+  const [pct, setPct] = useState(() => Math.round(stickFeel.antiDz * 100));
+  const set = (v: number) => { setPct(v); setAntiDeadzone(v / 100); noteSettingsChanged(); };
+  useEffect(() => onSettingsRestored(() => setPct(Math.round(stickFeel.antiDz * 100))), []);
+  return <Range label="Anti-dead zone" detail="Raise it if small stick pushes do nothing in a game." min={0} max={Math.round(ANTI_DZ_MAX * 100)} step={1} unit="%" value={pct} onChange={set} />;
+}
+
 /** Language: Automatic (follows the phone) or one of LANGS, each in its own name. Away from English the row also
  *  says "Language" in English, so someone who lands in a language they cannot read can still find it. */
 function LanguageRow() {
@@ -205,6 +213,7 @@ export function CalmSettings(p:CalmSettingsProps) {
       <Collapse open={more} id={moreId}>
         <section data-tone="blue" className="calm-settings-section"><h2><Crosshair size={15} />{t("Aim")}</h2><div className="calm-settings-panel">
           <RightStickSensitivity />
+          <AntiDeadzone />
         </div></section>
         {p.gyroOn && <section data-tone="blue" className="calm-settings-section"><h2><Gauge size={15} />{t("Tilt steering")}</h2><div className="calm-settings-panel">
           <CalmSwitch label="Wheel mode" on={p.gyroWheel} onChange={p.setGyroWheel}/>

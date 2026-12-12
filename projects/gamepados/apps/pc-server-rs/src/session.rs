@@ -63,6 +63,9 @@ pub struct Report {
     pub ls_y: u8,
     pub rs_x: u8,
     pub rs_y: u8,
+    /// Fine stick bits (app 2.2.0+, `wire::FINE_FLAG`); 0 for older phones.
+    /// Without this a movement smaller than one byte step was never written.
+    pub fine: u16,
 }
 
 impl Report {
@@ -75,6 +78,7 @@ impl Report {
             ls_y: p.ls_y,
             rs_x: p.rs_x,
             rs_y: p.rs_y,
+            fine: p.fine_bits(),
         }
     }
 }
@@ -453,7 +457,7 @@ mod tests {
         let t0 = Instant::now();
         {
             let s = m.acquire("10.0.0.1", addr(1), t0).unwrap();
-            s.should_write(Report { buttons: 1, lt: 0, rt: 0, ls_x: 128, ls_y: 128, rs_x: 128, rs_y: 128 });
+            s.should_write(Report { buttons: 1, lt: 0, rt: 0, ls_x: 128, ls_y: 128, rs_x: 128, rs_y: 128, fine: 0 });
             assert!(!s.is_neutral);
         }
         // still fresh -> nothing
@@ -557,7 +561,7 @@ mod tests {
         let mut m = SessionManager::new();
         let t = Instant::now();
         let s = m.acquire("10.0.0.1", addr(1), t).unwrap();
-        let r = Report { buttons: 5, lt: 10, rt: 0, ls_x: 128, ls_y: 200, rs_x: 128, rs_y: 128 };
+        let r = Report { buttons: 5, lt: 10, rt: 0, ls_x: 128, ls_y: 200, rs_x: 128, rs_y: 128, fine: 0 };
         assert!(s.should_write(r), "first report must be written");
         assert!(!s.should_write(r), "identical report must be skipped");
         let r2 = Report { buttons: 7, ..r };

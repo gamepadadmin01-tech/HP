@@ -1547,6 +1547,7 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
         stickFollow: stickFeel.follow,
         curveExp: stickFeel.curveExp,
         rightGain: stickFeel.rightGain,
+        antiDz: stickFeel.antiDz,
         hapticsEnabled: (window as any).hapticsEnabled !== false,
       });
     };

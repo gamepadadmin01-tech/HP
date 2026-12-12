@@ -486,5 +486,7 @@
  "Your phone is on silent. Some phones stop app vibration then.": "โทรศัพท์ของคุณอยู่ในโหมดเงียบ โทรศัพท์บางรุ่นจะหยุดการสั่นของแอปในโหมดนี้",
  "Do Not Disturb is on. Some phones stop app vibration then.": "โหมดห้ามรบกวนเปิดอยู่ โทรศัพท์บางรุ่นจะหยุดการสั่นของแอปในโหมดนี้",
  "Open battery settings": "เปิดการตั้งค่าแบตเตอรี่",
- "Open sound settings": "เปิดการตั้งค่าเสียง"
+ "Open sound settings": "เปิดการตั้งค่าเสียง",
+ "Anti-dead zone": "แอนตี้เดดโซน",
+ "Raise it if small stick pushes do nothing in a game.": "เพิ่มค่านี้หากขยับสติ๊กเล็กน้อยแล้วไม่มีผลในเกม"
 }

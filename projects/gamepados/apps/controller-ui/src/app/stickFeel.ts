@@ -21,8 +21,26 @@
 /** Knob travel in design units. Mirrors NativeInputEngine.STICK_MAX_R. */
 export const STICK_MAX_R = 60;
 
-/** 8% circular deadzone. Mirrors NativeInputEngine.STICK_DEADZONE. */
-export const STICK_DEADZONE = 0.08 * STICK_MAX_R;
+/** 3% circular deadzone (was 8% until 2.2.0). Mirrors StickMath.DEADZONE.
+ *  It only keeps a resting thumb at zero: a touch stick releases to exact centre anyway, and every game adds
+ *  its own 10-25% dead zone on top — 8% of ours stacked on that made small pushes do nothing, then jump. */
+export const STICK_DEADZONE = 0.03 * STICK_MAX_R;
+
+/** Anti-dead-zone (2.2.0, owner: "the sticks should act like real controllers"). The smallest push that
+ *  moves the stick at all is sent as this much, so it lands just past the GAME's own dead zone and the first
+ *  millimetre of thumb already turns the camera. 0 = off (the default: nothing changes for anyone who never
+ *  opens it). Applies to both sticks. Mirrors StickMath.ANTI_DZ_MAX / applyAntiDeadzone. */
+export const ANTI_DZ_MAX = 0.3;
+
+export function clampAntiDz(v: number): number {
+  return Number.isFinite(v) ? Math.min(ANTI_DZ_MAX, Math.max(0, v)) : 0;
+}
+
+/** factor 0..1 (after deadzone, curve and gain) → output 0..1 that starts at `a` instead of 0. A stick at
+ *  rest stays at rest; full stays full. */
+export function applyAntiDeadzone(factor: number, a: number): number {
+  return a === 0 || factor <= 0 ? factor : Math.min(1, a + (1 - a) * factor);
+}
 
 /** Right-stick sensitivity (owner, 2026-11-02; a customer asked: "some games feel very high sensitivity
  *  even when it's set to lowest in game"). A multiplier on the right stick's final value: 0.5 means full
@@ -40,6 +58,15 @@ export function clampRightGain(v: number): number {
  *  gain 1 returns the input untouched, so the default is byte-identical to before. */
 export function applyStickGain(factor: number, gain: number): number {
   return gain === 1 ? factor : Math.min(1, factor * gain);
+}
+
+function readAntiDz(): number {
+  try {
+    const raw = localStorage.getItem("gp_anti_dz");
+    return raw == null ? 0 : clampAntiDz(parseFloat(raw));
+  } catch {
+    return 0;
+  }
 }
 
 function readRightGain(): number {
@@ -81,7 +108,18 @@ export const stickFeel = {
   follow: readFollow(),
   curveExp: readCurve(),
   rightGain: readRightGain(),
+  antiDz: readAntiDz(),
 };
+
+/** The settings slider's setter for the anti-dead-zone (0..0.3). Returns the clamped value. */
+export function setAntiDeadzone(v: number): number {
+  stickFeel.antiDz = clampAntiDz(v);
+  try {
+    localStorage.setItem("gp_anti_dz", String(stickFeel.antiDz));
+  } catch {}
+  onFeelChange?.();
+  return stickFeel.antiDz;
+}
 
 /** The settings slider's setter: remember it, use it, and tell the native engine. Returns the clamped value. */
 export function setRightGain(v: number): number {
@@ -116,11 +154,11 @@ export function stickMaxOffset(widgetR: number): number {
  * StickMath.response is its line-for-line mirror in the phone engine: a test replays the same inputs through
  * both (stickFeel.test.mjs writes them, StickMathTest.kt reads them), so they cannot drift apart unseen.
  */
-export function stickResponse(x: number, y: number, gain = 1, curveExp = stickFeel.curveExp): { x: number; y: number } {
+export function stickResponse(x: number, y: number, gain = 1, curveExp = stickFeel.curveExp, antiDz = stickFeel.antiDz): { x: number; y: number } {
   const distance = Math.sqrt(x * x + y * y);
   if (distance >= STICK_DEADZONE && distance > 0) {
     const f = (distance - STICK_DEADZONE) / (STICK_MAX_R - STICK_DEADZONE);
-    const factor = applyStickGain(curveExp === 1 ? f : Math.pow(f, curveExp), gain);
+    const factor = applyAntiDeadzone(applyStickGain(curveExp === 1 ? f : Math.pow(f, curveExp), gain), antiDz);
     return { x: (x / distance) * factor, y: (y / distance) * factor };
   }
   return { x: 0, y: 0 };

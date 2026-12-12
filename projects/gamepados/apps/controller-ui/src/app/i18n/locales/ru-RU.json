@@ -486,5 +486,7 @@
  "Your phone is on silent. Some phones stop app vibration then.": "Телефон в беззвучном режиме. Некоторые телефоны в нём отключают вибрацию приложений.",
  "Do Not Disturb is on. Some phones stop app vibration then.": "Включён режим «Не беспокоить». Некоторые телефоны в нём отключают вибрацию приложений.",
  "Open battery settings": "Открыть настройки батареи",
- "Open sound settings": "Открыть настройки звука"
+ "Open sound settings": "Открыть настройки звука",
+ "Anti-dead zone": "Анти-мёртвая зона",
+ "Raise it if small stick pushes do nothing in a game.": "Увеличьте, если небольшие движения стика ничего не делают в игре."
 }

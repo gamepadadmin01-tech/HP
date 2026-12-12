@@ -486,5 +486,7 @@
  "Your phone is on silent. Some phones stop app vibration then.": "手機處於靜音模式。有些手機在靜音時會停止應用程式的震動。",
  "Do Not Disturb is on. Some phones stop app vibration then.": "零打擾模式已開啟。有些手機在零打擾時會停止應用程式的震動。",
  "Open battery settings": "開啟電池設定",
- "Open sound settings": "開啟音效設定"
+ "Open sound settings": "開啟音效設定",
+ "Anti-dead zone": "反死區",
+ "Raise it if small stick pushes do nothing in a game.": "如果在遊戲中輕推搖桿沒有反應，請調高此項。"
 }

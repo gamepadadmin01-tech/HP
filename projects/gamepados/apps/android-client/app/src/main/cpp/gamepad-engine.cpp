@@ -251,6 +251,9 @@ bool payloadDirty = false; // guarded by payloadMutex
 // never delayed. The PC server (2.1.4+) also holds presses 20 ms; the two do not
 // add up — the server measures from when IT wrote the press.
 static const uint64_t MIN_PRESS_NS = 30000000ULL; // 30 ms
+// Buttons bit 15: "fine stick bits ride in the timestamp's low 16 bits" (app 2.2.0,
+// OSapp Server 2.4.0+ reads them; older servers ignore bit 15). See wire.rs FINE_FLAG.
+static const uint16_t FINE_FLAG = 0x8000;
 static uint64_t pressAtNs[16] = {0};
 static uint16_t lastInjectedButtons = 0;
 
@@ -262,7 +265,8 @@ static inline uint64_t monoNowNs() {
 
 // Call with payloadMutex held, after currentPayload was written.
 static inline void notePressesLocked() {
-    uint16_t now = currentPayload.buttons;
+    // Bit 15 is the fine-sticks flag (FINE_FLAG), not a button: never hold it.
+    uint16_t now = currentPayload.buttons & (uint16_t)0x7FFF;
     uint16_t rising = now & (uint16_t)~lastInjectedButtons;
     if (rising) {
         uint64_t t = monoNowNs();
@@ -370,8 +374,9 @@ static const uint64_t ACTIVE_TAIL_NS      = 250000000ULL; // 250 ms
 
 // "Neutral" = nothing pressed, triggers released, sticks within ±2 of centre.
 // in = buttons(2) LT RT LSX LSY RSX RSY, as in curInput below.
+// in[1] & 0x7F: bit 15 of buttons is the fine-sticks flag, not a press.
 static inline bool inputIsNeutral(const uint8_t in[8]) {
-    if (in[0] | in[1] | in[2] | in[3]) return false;
+    if (in[0] | (in[1] & 0x7F) | in[2] | in[3]) return false;
     for (int i = 4; i < 8; i++) if (in[i] < 126 || in[i] > 130) return false;
     return true;
 }
@@ -491,7 +496,8 @@ void* txThreadLoop(void* arg) {
     adpf::start((int32_t)gettid(), 2000000LL);
 
     GamepadPayload networkPayload;
-    uint8_t lastSentInput[8];
+    // buttons..rightStickY (8 bytes) + the 16 fine stick bits (2 bytes, app 2.2.0).
+    uint8_t lastSentInput[10];
     memset(lastSentInput, 0xFF, sizeof(lastSentInput)); // != neutral → forces the first send
     uint64_t lastSendNs = 0;
     // The actual send rate is variable by design (event-driven input plus
@@ -525,12 +531,22 @@ void* txThreadLoop(void* arg) {
         // the input changed, plus a ~30Hz keep-alive so the link/ACK stays warm and
         // dropped packets recover. Real input still goes out within one 2ms poll, so
         // responsiveness is unchanged. (buttons..rightStickY = 8 contiguous bytes.)
-        uint8_t curInput[8];
+        // Fine sticks (app 2.2.0): when Kotlin sets FINE_FLAG (buttons bit 15) it
+        // writes 4 extra bits per axis into the low 16 bits of the timestamp field
+        // (LX, LY, RX, RY nibbles). They are kept through the time stamp below and
+        // count as input, so a movement smaller than one byte step is still sent.
+        // The flag is read from what was INJECTED (held presses never add bit 15),
+        // so a neutral latch (buttons = 0) also drops the fine bits.
+        const bool fineOn = (networkPayload.buttons & FINE_FLAG) != 0;
+        const uint16_t fineBits = fineOn ? (uint16_t)(networkPayload.timestamp & 0xFFFFULL) : 0;
+        uint8_t curInput[10];
         memcpy(curInput, &networkPayload.buttons, 8);
+        curInput[8] = (uint8_t)(fineBits & 0xFF);
+        curInput[9] = (uint8_t)(fineBits >> 8);
         struct timespec now;
         clock_gettime(CLOCK_MONOTONIC, &now);
         uint64_t rawTimestamp = (uint64_t)now.tv_sec * 1000000000LL + now.tv_nsec;
-        bool changed   = (memcmp(curInput, lastSentInput, 8) != 0);
+        bool changed   = (memcmp(curInput, lastSentInput, sizeof(curInput)) != 0);
         // Adaptive keep-alive: ~30Hz normally (the thermal/CPU win noted above), but
         // ~60Hz while rumble is active. The PC only emits fresh RMB in reply to an
         // inbound frame, so when the pad is held steady during rumble a 30Hz uplink
@@ -551,7 +567,10 @@ void* txThreadLoop(void* arg) {
         bool redundant = (redundancyRemaining > 0);
         bool doSend    = changed || heartbeat || redundant;
 
-        networkPayload.timestamp = htole64(rawTimestamp);
+        // Under 66 us of the nanosecond clock carry the fine bits; ordering (frames are
+        // >= 2 ms apart) and the ACK round trip can't tell. rawTimestamp itself stays
+        // exact for the keep-alive timing below.
+        networkPayload.timestamp = htole64(fineOn ? ((rawTimestamp & ~0xFFFFULL) | fineBits) : rawTimestamp);
         networkPayload.buttons = htole16(networkPayload.buttons);
         networkPayload.authToken = htole32(expectedHash);
         // Note: uint8_t analog values do not require endianness swapping.
@@ -638,7 +657,7 @@ void* txThreadLoop(void* arg) {
                     rateWindowStartNs = rawTimestamp;
                     rateWindowPackets = 0;
                 }
-                memcpy(lastSentInput, curInput, 8);   // remember what we sent
+                memcpy(lastSentInput, curInput, sizeof(curInput));   // remember what we sent
                 lastSendNs = rawTimestamp;
                 // ADPF: report what this wake→send actually cost. rawTimestamp was
                 // taken before the send decision, so this covers the whole unit of

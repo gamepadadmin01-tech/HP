@@ -486,5 +486,7 @@
  "Your phone is on silent. Some phones stop app vibration then.": "Телефон у беззвучному режимі. Деякі телефони в ньому вимикають вібрацію застосунків.",
  "Do Not Disturb is on. Some phones stop app vibration then.": "Увімкнено режим «Не турбувати». Деякі телефони в ньому вимикають вібрацію застосунків.",
  "Open battery settings": "Відкрити налаштування батареї",
- "Open sound settings": "Відкрити налаштування звуку"
+ "Open sound settings": "Відкрити налаштування звуку",
+ "Anti-dead zone": "Антимертва зона",
+ "Raise it if small stick pushes do nothing in a game.": "Збільште, якщо невеликі рухи стіка нічого не роблять у грі."
 }

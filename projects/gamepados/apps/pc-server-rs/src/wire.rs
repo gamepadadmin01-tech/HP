@@ -105,12 +105,79 @@ pub fn axis(v: u8) -> f64 {
 /// `left_joystick_float(y_value_float=-_AXIS_LUT[ls_y])`. Getting this wrong
 /// inverts every stick in every game, so it is encoded here once and tested.
 pub fn pad_axes(p: &Packet) -> PadAxes {
+    if p.has_fine() {
+        let f = p.fine_axes();
+        return PadAxes {
+            left_x: fine_axis(f[0]),
+            left_y: -fine_axis(f[1]),
+            right_x: fine_axis(f[2]),
+            right_y: -fine_axis(f[3]),
+        };
+    }
     PadAxes {
         left_x: axis(snap(p.ls_x)),
         left_y: -axis(snap(p.ls_y)),
         right_x: axis(snap(p.rs_x)),
         right_y: -axis(snap(p.rs_y)),
     }
+}
+
+/// Button bit 15 — "this frame carries fine stick bits" (added for app 2.2.0).
+///
+/// The wire stays 20 bytes. Bit 15 was never a button (the pad maps bits 0-14
+/// one by one, so an older server simply ignores it), and the low 16 bits of
+/// the timestamp carry four extra bits per axis: ts bits 0-3 = LX, 4-7 = LY,
+/// 8-11 = RX, 12-15 = RY. The timestamp is monotonic NANOSECONDS, so this moves
+/// it by under 66 µs — invisible to ordering (frames are >= 2 ms apart) and to
+/// the ACK round-trip figure. Each axis becomes 12-bit: `byte << 4 | nibble`,
+/// centre 2048, +-2032 full scale — 16x finer than the byte alone. An older
+/// server reads just the byte and behaves exactly as before.
+pub const FINE_FLAG: u16 = 1 << 15;
+
+/// Centre of a 12-bit fine axis.
+pub const FINE_CENTRE: i32 = 2048;
+/// Full-scale distance from centre (127 byte steps x 16).
+pub const FINE_SCALE: f64 = 2032.0;
+
+impl Packet {
+    /// True when the phone sent fine stick bits (button bit 15).
+    pub fn has_fine(&self) -> bool {
+        self.buttons & FINE_FLAG != 0
+    }
+
+    /// The four 12-bit axes `[LX, LY, RX, RY]`. Only meaningful when
+    /// [`Packet::has_fine`]; otherwise the nibbles are timestamp noise.
+    pub fn fine_axes(&self) -> [u16; 4] {
+        let low = (self.ts & 0xFFFF) as u16;
+        let nib = |i: u32| (low >> (4 * i)) & 0xF;
+        [
+            (self.ls_x as u16) << 4 | nib(0),
+            (self.ls_y as u16) << 4 | nib(1),
+            (self.rs_x as u16) << 4 | nib(2),
+            (self.rs_y as u16) << 4 | nib(3),
+        ]
+    }
+
+    /// The fine bits that matter for "did the stick move?" — zero for frames
+    /// without the flag, so old phones dedupe exactly as before.
+    pub fn fine_bits(&self) -> u16 {
+        if self.has_fine() {
+            (self.ts & 0xFFFF) as u16
+        } else {
+            0
+        }
+    }
+}
+
+/// 12-bit fine axis → XInput float axis. The centre snap is +-2 fine counts
+/// (0.1%) — the byte path's +-1 byte (0.8%) was a hidden extra dead zone, and
+/// a touch stick releases to exact centre anyway.
+pub fn fine_axis(v: u16) -> f64 {
+    let d = v as i32 - FINE_CENTRE;
+    if d.abs() <= 2 {
+        return 0.0;
+    }
+    (d as f64 / FINE_SCALE).clamp(-1.0, 1.0)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -201,4 +268,61 @@ pub fn buttons_pressed(mask: u16) -> Vec<&'static str> {
         .filter(|(bit, _)| mask & (1u16 << bit) != 0)
         .map(|(_, name)| *name)
         .collect()
+}
+
+#[cfg(test)]
+mod fine_tests {
+    use super::*;
+
+    fn pkt(buttons: u16, ts: u64, b: [u8; 4]) -> Packet {
+        Packet { ts, buttons, lt: 0, rt: 0, ls_x: b[0], ls_y: b[1], rs_x: b[2], rs_y: b[3], auth_token: 0 }
+    }
+
+    #[test]
+    fn without_flag_the_byte_path_is_untouched() {
+        // Random-looking timestamp nibbles must change nothing for an old phone.
+        let a = pkt(0, 0xDEAD_BEEF_1234_5678, [200, 60, 128, 129]);
+        let b = pkt(0, 0, [200, 60, 128, 129]);
+        assert_eq!(pad_axes(&a), pad_axes(&b));
+        assert_eq!(a.fine_bits(), 0);
+    }
+
+    #[test]
+    fn fine_axes_decode_and_scale() {
+        // LX = 0x80 << 4 | 0x5 = 2053 (just past the snap), RY full right.
+        let p = pkt(FINE_FLAG, 0x0000_0000_0000_F005, [0x80, 0x80, 0x80, 0xFF]);
+        assert_eq!(p.fine_axes(), [2053, 2048, 2048, 4095]);
+        let a = pad_axes(&p);
+        assert!((a.left_x - 5.0 / 2032.0).abs() < 1e-12);
+        assert_eq!(a.left_y, 0.0);
+        assert_eq!(a.right_y, -1.0, "Y stays negated and clamps");
+    }
+
+    #[test]
+    fn fine_snap_is_two_counts() {
+        assert_eq!(fine_axis(2050), 0.0);
+        assert_eq!(fine_axis(2046), 0.0);
+        assert!(fine_axis(2051) > 0.0);
+        assert!(fine_axis(2045) < 0.0);
+    }
+
+    #[test]
+    fn fine_flag_is_not_a_pad_button() {
+        assert!(buttons_pressed(FINE_FLAG).is_empty());
+    }
+
+    #[test]
+    fn phone_encoding_round_trips() {
+        // Mirror of the phone: v = round(2048 + n * 2032), byte = v >> 4.
+        for i in -100..=100 {
+            let n = i as f64 / 100.0;
+            let v = (2048.0 + n * 2032.0).round() as u16;
+            let byte = (v >> 4) as u8;
+            let ts = (v & 0xF) as u64;
+            let p = pkt(FINE_FLAG, ts, [byte, 128, 128, 128]);
+            let got = pad_axes(&p).left_x;
+            let want = if (v as i32 - 2048).abs() <= 2 { 0.0 } else { n };
+            assert!((got - want).abs() <= 0.5 / 2032.0 + 1e-12, "n={n} got={got}");
+        }
+    }
 }

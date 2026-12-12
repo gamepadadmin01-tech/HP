@@ -486,5 +486,7 @@
  "Your phone is on silent. Some phones stop app vibration then.": "Ponselmu dalam mode senyap. Beberapa ponsel menghentikan getaran aplikasi saat itu.",
  "Do Not Disturb is on. Some phones stop app vibration then.": "Jangan Ganggu aktif. Beberapa ponsel menghentikan getaran aplikasi saat itu.",
  "Open battery settings": "Buka pengaturan baterai",
- "Open sound settings": "Buka pengaturan suara"
+ "Open sound settings": "Buka pengaturan suara",
+ "Anti-dead zone": "Anti-zona mati",
+ "Raise it if small stick pushes do nothing in a game.": "Naikkan jika dorongan kecil pada stik tidak berpengaruh dalam game."
 }

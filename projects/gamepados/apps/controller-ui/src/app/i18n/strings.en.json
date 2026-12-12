@@ -458,5 +458,7 @@
  "Your phone is on silent. Some phones stop app vibration then.",
  "Do Not Disturb is on. Some phones stop app vibration then.",
  "Open battery settings",
- "Open sound settings"
+ "Open sound settings",
+ "Anti-dead zone",
+ "Raise it if small stick pushes do nothing in a game."
 ]

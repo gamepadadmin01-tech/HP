@@ -486,5 +486,7 @@
  "Your phone is on silent. Some phones stop app vibration then.": "Ton téléphone est en silencieux. Certains téléphones coupent alors la vibration des applis.",
  "Do Not Disturb is on. Some phones stop app vibration then.": "Ne pas déranger est activé. Certains téléphones coupent alors la vibration des applis.",
  "Open battery settings": "Ouvrir les réglages de batterie",
- "Open sound settings": "Ouvrir les réglages du son"
+ "Open sound settings": "Ouvrir les réglages du son",
+ "Anti-dead zone": "Anti-zone morte",
+ "Raise it if small stick pushes do nothing in a game.": "Augmentez-la si les petits mouvements du stick ne font rien dans un jeu."
 }

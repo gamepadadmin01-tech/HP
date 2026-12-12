@@ -486,5 +486,7 @@
  "Your phone is on silent. Some phones stop app vibration then.": "Điện thoại đang ở chế độ im lặng. Một số điện thoại sẽ dừng rung của ứng dụng khi đó.",
  "Do Not Disturb is on. Some phones stop app vibration then.": "Không làm phiền đang bật. Một số điện thoại sẽ dừng rung của ứng dụng khi đó.",
  "Open battery settings": "Mở cài đặt pin",
- "Open sound settings": "Mở cài đặt âm thanh"
+ "Open sound settings": "Mở cài đặt âm thanh",
+ "Anti-dead zone": "Chống vùng chết",
+ "Raise it if small stick pushes do nothing in a game.": "Tăng lên nếu đẩy cần nhẹ không có tác dụng trong game."
 }

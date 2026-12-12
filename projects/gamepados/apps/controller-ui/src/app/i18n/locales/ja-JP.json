@@ -486,5 +486,7 @@
  "Your phone is on silent. Some phones stop app vibration then.": "スマホがマナーモード(サイレント)です。機種によってはアプリの振動も止まります。",
  "Do Not Disturb is on. Some phones stop app vibration then.": "おやすみモード(サイレント モード)がオンです。機種によってはアプリの振動も止まります。",
  "Open battery settings": "バッテリー設定を開く",
- "Open sound settings": "音の設定を開く"
+ "Open sound settings": "音の設定を開く",
+ "Anti-dead zone": "アンチデッドゾーン",
+ "Raise it if small stick pushes do nothing in a game.": "ゲームでスティックを少し動かしても反応しない場合は上げてください。"
 }

@@ -486,5 +486,7 @@
  "Your phone is on silent. Some phones stop app vibration then.": "手机处于静音模式。有些手机在静音时会停止应用的振动。",
  "Do Not Disturb is on. Some phones stop app vibration then.": "勿扰模式已开启。有些手机在勿扰时会停止应用的振动。",
  "Open battery settings": "打开电池设置",
- "Open sound settings": "打开声音设置"
+ "Open sound settings": "打开声音设置",
+ "Anti-dead zone": "反死区",
+ "Raise it if small stick pushes do nothing in a game.": "如果在游戏中轻推摇杆没有反应，请调高此项。"
 }

@@ -55,7 +55,7 @@ class NativeInputEngine(private val activity: MainActivity) {
         const val K_TRIG = 3; const val K_MODE = 4
         const val K_PAD = 5                  // touchpad: a finger slid on it pushes the RIGHT stick (TouchpadMath)
         const val STICK_MAX_R = StickMath.MAX_R          // useStick(60): knob travel in design units
-        const val STICK_DEADZONE = StickMath.DEADZONE    // processStick: 8% of 60 (one definition: StickMath)
+        const val STICK_DEADZONE = StickMath.DEADZONE    // processStick: 3% of 60 (one definition: StickMath)
         const val TRIG_THRESHOLD = 0.85f     // hair-trigger: (100-15)/100
     }
 
@@ -122,6 +122,7 @@ class NativeInputEngine(private val activity: MainActivity) {
     private var stickFollow = true
     private var curveExp = 1f
     private var rightGain = 1f               // right-stick sensitivity (StickMath); 1 = unchanged
+    private var antiDz = 0f                  // anti-dead-zone, both sticks (StickMath, 2.2.0); 0 = off
 
     // Gyro config (pushed from JS; zero captured natively on calibrate)
     @Volatile private var gyroOn = false
@@ -200,7 +201,8 @@ class NativeInputEngine(private val activity: MainActivity) {
             append(o.optString("stickMode")); append('|')
             append(o.optBoolean("stickFollow", true)); append('|')
             append(o.optDouble("curveExp", 1.0)); append('|')
-            append(o.optDouble("rightGain", 1.0))
+            append(o.optDouble("rightGain", 1.0)); append('|')
+            append(o.optDouble("antiDz", 0.0))
         }
         if (sig == lastGeometrySig && haveMatrix) {
             val exArr = o.optJSONArray("exclusions") ?: JSONArray()
@@ -276,6 +278,7 @@ class NativeInputEngine(private val activity: MainActivity) {
             // linear, never what anyone wants here); above 3 is unusable.
             curveExp = o.optDouble("curveExp", curveExp.toDouble()).toFloat().coerceIn(1f, 3f)
             rightGain = StickMath.clampGain(o.optDouble("rightGain", rightGain.toDouble()).toFloat())
+            antiDz = StickMath.clampAntiDz(o.optDouble("antiDz", antiDz.toDouble()).toFloat())
             hapticsEnabled = o.optBoolean("hapticsEnabled", hapticsEnabled)
             clearAllInputLocked()
         }
@@ -770,10 +773,18 @@ class NativeInputEngine(private val activity: MainActivity) {
             }
         }
 
-        p[12] = axisByte(lsXn)
-        p[13] = axisByte(lsYn)
-        p[14] = axisByte(rsXn)
-        p[15] = axisByte(rsYn)
+        // Fine sticks (2.2.0): each axis is 12-bit — the byte goes where it always did,
+        // the 4 extra bits ride in p[0..1] (the timestamp's low 16 bits; the C++ TX thread
+        // keeps them when it stamps the time) and buttons bit 15 says so. An older OSapp
+        // Server ignores bit 15 and reads the byte alone, exactly as before.
+        val lx = axis12(lsXn); val ly = axis12(lsYn); val rx = axis12(rsXn); val ry = axis12(rsYn)
+        p[12] = (lx shr 4).toByte()
+        p[13] = (ly shr 4).toByte()
+        p[14] = (rx shr 4).toByte()
+        p[15] = (ry shr 4).toByte()
+        p[0] = ((lx and 0xF) or ((ly and 0xF) shl 4)).toByte()
+        p[1] = ((rx and 0xF) or ((ry and 0xF) shl 4)).toByte()
+        p[9] = (p[9].toInt() or 0x80).toByte()
         // Throwable, not Exception: a JNI linkage failure raises an Error, and it
         // must never take down the app from the sensor/touch threads.
         try { activity.injectPayload(p) } catch (e: Throwable) { /* engine not loaded */ }
@@ -781,15 +792,16 @@ class NativeInputEngine(private val activity: MainActivity) {
 
     /** The stick response lives in StickMath.response (unit-tested against the page's stickResponse). */
     private fun radialDeadzone(x: Float, y: Float, gain: Float = 1f): Pair<Float, Float> =
-        StickMath.response(x, y, gain, curveExp)
+        StickMath.response(x, y, gain, curveExp, antiDz)
 
     private fun trigByte(fill: Float): Byte {
         val f = min(1f, fill / TRIG_THRESHOLD)
         return (f * 255f).roundToInt().coerceIn(0, 255).toByte()
     }
 
-    private fun axisByte(norm: Float): Byte =
-        (128f + norm * 127f).roundToInt().coerceIn(0, 255).toByte()
+    /** -1..1 → 12-bit axis, centre 2048, +-2032 (= 127 byte steps x 16). Mirrors wire.rs FINE_SCALE. */
+    private fun axis12(norm: Float): Int =
+        (2048f + norm * 2032f).roundToInt().coerceIn(16, 4080)
 
     // ═══════════════════════════ Haptics ═══════════════════════════
 

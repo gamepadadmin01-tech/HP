@@ -486,5 +486,7 @@
  "Your phone is on silent. Some phones stop app vibration then.": "휴대폰이 무음 모드예요. 일부 휴대폰은 이때 앱 진동도 멈춰요.",
  "Do Not Disturb is on. Some phones stop app vibration then.": "방해 금지 모드가 켜져 있어요. 일부 휴대폰은 이때 앱 진동도 멈춰요.",
  "Open battery settings": "배터리 설정 열기",
- "Open sound settings": "소리 설정 열기"
+ "Open sound settings": "소리 설정 열기",
+ "Anti-dead zone": "안티 데드존",
+ "Raise it if small stick pushes do nothing in a game.": "게임에서 스틱을 조금 움직여도 반응이 없으면 높이세요."
 }

@@ -486,5 +486,7 @@
  "Your phone is on silent. Some phones stop app vibration then.": "Telefonun sessizde. Bazı telefonlar bu modda uygulama titreşimini durdurur.",
  "Do Not Disturb is on. Some phones stop app vibration then.": "Rahatsız Etmeyin açık. Bazı telefonlar bu modda uygulama titreşimini durdurur.",
  "Open battery settings": "Pil ayarlarını aç",
- "Open sound settings": "Ses ayarlarını aç"
+ "Open sound settings": "Ses ayarlarını aç",
+ "Anti-dead zone": "Ölü bölge telafisi",
+ "Raise it if small stick pushes do nothing in a game.": "Bir oyunda küçük çubuk hareketleri bir şey yapmıyorsa artırın."
 }
