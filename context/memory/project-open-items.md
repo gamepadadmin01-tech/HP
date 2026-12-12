@@ -3,7 +3,7 @@ name: project-open-items
 description: "Everything waiting right now (as of 2026-12-11) — owner actions (uploads, replies, rotation) and Claude follow-ups (install vibration build). CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
 metadata:
   type: project
-  updated: 2026-12-11
+  updated: 2026-12-12
 ---
 
 **Waiting on the owner:**
@@ -32,6 +32,10 @@ metadata:
 - Wi-Fi stutter (2026-12-11 A/B): 0 pauses >100 ms while pressing (125 pkt/s); 2 pauses (109/111 ms) when idle (31 pkt/s), PC
   keep-awake did not help → phone radio dozing. Proposed: ~3x faster idle keep-alive from the phone (test build, not made yet)
   ([[project-wireless-latency-research]]).
+- **Next GamepadOS version (owner, 2026-12-12) is pitched as: even faster, lower latency, adaptable haptics (motor-kind
+  taps), optimized game rumble.** Use these words in its release notes and listing (plus "gyro steering" early, for ASO).
+  He wants one NEW feature too; suggested 2026-12-12: finish 900° wheel mode (built, untested, promised), auto layout per
+  game (PC server sees the running game), turbo buttons, live latency badge. Waiting for his pick.
 - Applyra brief ready for him: projects/gamepados/docs/aso/applyra-brief-2026-12-12.md ([[reference-applyra-connector]]).
 - Confirm the Railway start command is `node start.js`.
 - **Secret rotation** after the Railway incident — no record it was done ([[project-website-and-backend]]).
