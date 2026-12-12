@@ -3,7 +3,7 @@ name: project-website-and-backend
 description: "How the GamepadOS/CamOS website + backend is hosted and wired (Vercel site, Railway Express+Prisma backend, Supabase Postgres, Brevo mail, Namecheap DNS), the gotchas, the Railway bill, and the still-pending secret rotation"
 metadata:
   type: project
-  updated: 2026-12-08
+  updated: 2026-12-12
 ---
 
 **Repo:** `D:\AKHIL\HP\projects\gamepados\website` = GitHub gamepadadmin01-tech/gamepad (its own repo, see
@@ -27,6 +27,15 @@ no login rate limit/CSRF; `prisma db push` in prestart (no migrations); in-memor
 **Railway bill:** Hobby = flat $5 while usage stays under $5 (backend ≈ $3/month). The Nov 2026 spike was a leftover
 Railway **Agent** VM — if the bill rises, check Usage for VM lines first. Cheapest later move: serve APK/installer
 downloads from GitHub Releases.
+
+**Downloads on Cloudflare R2 (2026-12-12):** Railway egress was the bill's growing part (24.9 GB = $1.24 of $3.64; memory
+$2.35, CPU $0.04). Public R2 bucket `gamepados-downloads` (free: 10 GB, zero egress) at
+`https://pub-1a7a5f4b582b4972b5c3e73392ea9a60.r2.dev`; Railway var `DOWNLOAD_CDN_BASE` set to it → `/api/download/:asset`
+(host `supportportal.gamepad.space`) answers 302 to R2 (verified for pc + app). `cdnDownload.js` redirects only if R2's
+Content-Length equals the local file, so the file must be in BOTH places: **every release = commit to `backend/downloads/`
+AND upload the same file to the R2 bucket root.** `backend/downloads` now holds only the live + previous build (app 2.1.3/2.1.2,
+PC 2.3.0/2.2.9, CamOS 1.0.7; older ones in git history; website commit bb61fce). Deleting files never lowers egress; only
+fewer downloads or R2 does.
 
 **Pending — secret rotation:** Railway had a security incident on 2026-10-21 (env vars possibly exposed). Variables to
 roll (names only): DATABASE_URL/DIRECT_URL, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET, BREVO_API_KEY, ADMIN_PASSWORD,
