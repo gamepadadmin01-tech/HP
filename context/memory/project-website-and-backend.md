@@ -37,6 +37,16 @@ AND upload the same file to the R2 bucket root.** `backend/downloads` now holds 
 PC 2.3.0/2.2.9, CamOS 1.0.7; older ones in git history; website commit bb61fce). Deleting files never lowers egress; only
 fewer downloads or R2 does.
 
+**Railway plan facts (2026-12-12):** Hobby = $5/month flat INCLUDING $5 usage (+18% GST → $5.90); usage above $5 is added.
+Last period (Oct 14–Nov 14) invoice $8.07 = usage ~$6.84; the backend alone was ~$2.9 (memory $2.1, egress $0.8), the rest
+very likely the leftover Agent VM. This period usage $3.64 (projected $4.01) → pays $5.90. Memory: rss ~295 MB while JS heap
+is only ~26 MB (native: Prisma engine + per-connection buffers + malloc arenas); 85 MB right after a restart.
+Done: `MALLOC_ARENA_MAX=2` set on Railway (2026-12-12); pool cap `connection_limit=5` committed in server.js (cac63ba,
+unpushed until the memory result is read). Rules for new apps: put them in the SAME `gamepad` service (a new service = its
+own ~100–300 MB base); big files → R2; watch Supabase free limits (500 MB DB) and prune UsageLedger/Download/AdOutcome
+before ~200 MB. Later options: Cloudflare in front for cached public GETs; newer Prisma (no Rust engine). Read logs with
+`get-logs` filter `rss` / `egress` (the `[mem]` bracket filter returns nothing).
+
 **Pending — secret rotation:** Railway had a security incident on 2026-10-21 (env vars possibly exposed). Variables to
 roll (names only): DATABASE_URL/DIRECT_URL, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET, BREVO_API_KEY, ADMIN_PASSWORD,
 INBOUND_WEBHOOK_TOKEN, RELEASE_KEY, DOWNLOAD_SALT, SESSION_TICKET_ED25519_PRIVATE_KEY. Rotate in one quiet window:
