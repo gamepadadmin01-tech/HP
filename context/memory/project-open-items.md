@@ -34,8 +34,11 @@ metadata:
   ([[project-wireless-latency-research]]).
 - **Next GamepadOS version (owner, 2026-12-12) is pitched as: even faster, lower latency, adaptable haptics (motor-kind
   taps), optimized game rumble.** Use these words in its release notes and listing (plus "gyro steering" early, for ASO).
-  He wants one NEW feature too. Suggested 2026-12-12 (after checking the code): gyro aim for shooters (gyro moves the
-  camera like a mouse, rate-based), turbo buttons, auto layout per game, stick response curves. Waiting for his pick.
+  New features he picked 2026-12-12: (1) gyro aim for shooters, (2) turbo buttons, (3) sticks that act like a real
+  controller so most famous games work. Found in code: sticks are 8-bit on the wire (255 steps; 20-byte packet, wire.rs)
+  vs 16-bit on a real pad; our 8% deadzone stacks on each game's own deadzone; circular deadzone, curve (curveExp 1-3),
+  stickFollow and right-stick gain already exist. Plan explained, waiting on his answers (gyro aim: mouse vs right stick,
+  on-while-touching; turbo speed; finer sticks need OSapp Server update too). Not started.
 - Applyra brief ready for him: projects/gamepados/docs/aso/applyra-brief-2026-12-12.md ([[reference-applyra-connector]]).
 - Confirm the Railway start command is `node start.js`.
 - **Secret rotation** after the Railway incident — no record it was done ([[project-website-and-backend]]).
