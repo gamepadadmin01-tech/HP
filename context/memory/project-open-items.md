@@ -9,8 +9,8 @@ metadata:
 **Waiting on the owner:**
 - **Backend / database (2026-12-12):** read the dry-run log line `[retention] dry-run` in Railway tomorrow, then say "switch retention on"
   (Setting `retentionApply` = `on`) — Claude sets it. Say "check memory" in the evening (compare with ~295 MB). Next DB steps are in
-  projects/gamepados/docs/DATABASE_PLAN_2026-12.md. **Backups need the owner:** create private R2 bucket `gamepados-backups` + API
-  token + 4 Railway variables (docs/DATABASE_BACKUP_AND_RESTORE.md), then Claude runs + proves a real backup. Website repo has 2 unpushed
+  projects/gamepados/docs/DATABASE_PLAN_2026-12.md. **Backups are live (first one OK 2026-12-12)** in private R2 bucket `gamepados-backups` (owner made bucket + API
+  token + 4 Railway variables (docs/DATABASE_BACKUP_AND_RESTORE.md), then Claude runs + proves a real backup. Website repo is pushed (backups + hashed tokens live);
   commits (30db0e3 hashed tokens, 193d08f backups) — push only when he says. Secret rotation parked by him. Check the 6 test-like users before deleting any.
   Set a Railway usage alert (~$4). Press Remind for the remaining 27 testers. Every release file goes to `backend/downloads/` AND the R2 bucket.
 - **Testers not claiming (2026-12-09 evening):** 29 requests, 11 guests never signed in anywhere, 0 CamOS sign-ins, 2 claimed. Owner: notification first, rethink joining in the next app version, keep the Activate tap. Live (website d7fcb3f): portal "Remind who hasn't claimed" mail + automatic "Unlocked" mail on the first CamOS sign-in. Done 2026-12-09: reminder mailed to 27 (0 failed); notification "your 3 days haven't started yet" posted (Install CamOS / Sign in / Activate), the morning's tester notification deleted. The old pinned "Already have a GamepadOS account? Join testers" notification was deleted (owner OK); live now: the claim notification (PINNED 2026-12-09, top, also what older app versions show) + payments-fixed.

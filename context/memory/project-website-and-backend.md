@@ -50,8 +50,9 @@ the Setting row `retentionApply` = `on`** (logs `[retention] dry-run, would dele
 sessions, 21 abandoned checkouts >30 d, 2,808 heartbeats >30 d, 12 layout tombstones >90 d) + 2 FK indexes. Next steps in
 that doc: `app` column + `Device` table, blobs to R2, real migrations, rollups. Session tokens hashed (`h1:` sha256,
 `sessionToken.js`, website 30db0e3: old plain rows keep working and upgrade on first use). **Daily backup built (website
-193d08f, committed, NOT pushed until he says):** `backup.js` dumps every table to a PRIVATE R2 bucket `gamepados-backups`
-(`daily/YYYY-MM-DD.ndjson.gz`, 30 days kept), inactive until Railway has `BACKUP_R2_ACCOUNT_ID/BUCKET/ACCESS_KEY_ID/SECRET_ACCESS_KEY`
+193d08f, pushed + live 2026-12-12 08:05 UTC; FIRST REAL BACKUP OK 08:21 UTC: 31,300 rows, 35 tables, 1.9 MB, size verified on R2;
+variables set by owner):** `backup.js` dumps every table to a PRIVATE R2 bucket `gamepados-backups`
+(`daily/YYYY-MM-DD.ndjson.gz`, 30 days kept, one per IST day after 03:00; log line `[backup] ok ...`), needs `BACKUP_R2_ACCOUNT_ID/BUCKET/ACCESS_KEY_ID/SECRET_ACCESS_KEY`
 (owner creates bucket + token; steps in `projects/gamepados/docs/DATABASE_BACKUP_AND_RESTORE.md`); owner-only
 `GET /api/admin/backup`, `POST /api/admin/backup/run`; `restore-backup.js` restores into an empty DB. **Staging Supabase
 project `gamepados-staging` (id pnogmclsnrnlfvivpmfw, ap-south-1, free)** holds the schema + the `app` columns + `Device` table
