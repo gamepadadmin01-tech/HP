@@ -59,8 +59,10 @@ project `gamepados-staging` (id pnogmclsnrnlfvivpmfw) is PAUSED (owner can delet
 delete tool and no DB password for it). Restore drill passed on it (35 tables, checksums match; old backup into a newer schema
 works since the restore skips columns not in the backup). **2026-12-12: `app` column (default 'gamepados') applied to the REAL
 DB** on Plan, Entitlement, Payment, Release, Download, AppSeen, AdOutcome, GuestFreeTap, PlaySession (SQL = Prisma's own diff,
-rehearsed on staging first; all rows = gamepados; schema.prisma commit 5ff44be). `Device` table deliberately NOT created (no code
-writes it yet: add it together with the code that fills it). `retentionApply` = `on` since 2026-12-12. Rotation of secrets: owner parked it (2026-12-12). Rules for new apps: put them in the SAME `gamepad` service (a new service = its
+rehearsed on staging first; all rows = gamepados; schema.prisma commit 5ff44be). `Device` table created 2026-12-12 (one row per install; 2,548 backfilled from AppSeen; filled by `recordSeen` in
+appcontrol.js, website commit 5202ce8; table + read-only-role policy already in the live DB). Next: analytics.js still loads ALL
+AppSeen rows into memory per call; make it read first-seen from Device, then prune AppSeen older than ~90 days (retention.js).
+Backups now cover 36 tables (auto-discovered). `retentionApply` = `on` since 2026-12-12. Rotation of secrets: owner parked it (2026-12-12). Rules for new apps: put them in the SAME `gamepad` service (a new service = its
 own ~100–300 MB base); big files → R2; watch Supabase free limits (500 MB DB) and prune UsageLedger/Download/AdOutcome
 before ~200 MB. Later options: Cloudflare in front for cached public GETs; newer Prisma (no Rust engine). Read logs with
 `get-logs` filter `rss` / `egress` (the `[mem]` bracket filter returns nothing).
