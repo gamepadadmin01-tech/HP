@@ -488,5 +488,10 @@
  "Open battery settings": "Akku-Einstellungen öffnen",
  "Open sound settings": "Toneinstellungen öffnen",
  "Anti-dead zone": "Anti-Totzone",
- "Raise it if small stick pushes do nothing in a game.": "Erhöhen, wenn kleine Stickbewegungen in einem Spiel nichts bewirken."
+ "Raise it if small stick pushes do nothing in a game.": "Erhöhen, wenn kleine Stickbewegungen in einem Spiel nichts bewirken.",
+ "Turbo": "Turbo",
+ "Hold to press about 12 times a second.": "Halten, um etwa 12-mal pro Sekunde zu drücken.",
+ "Gyro aim": "Gyro-Zielen",
+ "Turn the phone to aim while your thumb is on the right half of the screen.": "Drehe das Handy zum Zielen, solange dein Daumen auf der rechten Bildschirmhälfte liegt.",
+ "Gyro aim speed": "Gyro-Zielgeschwindigkeit"
 }

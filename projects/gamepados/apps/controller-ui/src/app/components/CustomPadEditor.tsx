@@ -927,6 +927,35 @@ export function CustomPadEditor({
               </div>
             )}
 
+            {/* Turbo (2.2.0) — while held, the button presses itself ~12 times a second (one fixed
+                speed, owner 2026-12-12). Buttons, combo buttons and triggers. */}
+            {(selectedBtn.type === "button" || selectedBtn.type === "macro" || selectedBtn.type === "trigger") && (
+              <div className="flex flex-col gap-1 mt-4">
+                <span className="text-[10px] uppercase font-bold text-zinc-500 tracking-wider">Turbo</span>
+                <div className="flex gap-2">
+                  <button
+                    data-testid="turbo-off"
+                    onClick={() => updateSelectedBtn({ turbo: false })}
+                    className={`flex-1 py-2 rounded-xl text-xs font-bold transition-colors ${
+                      selectedBtn.turbo !== true ? "bg-primary text-black" : "bg-white/5 text-zinc-400 hover:bg-white/10"
+                    }`}
+                  >
+                    Normal
+                  </button>
+                  <button
+                    data-testid="turbo-on"
+                    onClick={() => updateSelectedBtn({ turbo: true })}
+                    className={`flex-1 py-2 rounded-xl text-xs font-bold transition-colors ${
+                      selectedBtn.turbo === true ? "bg-primary text-black" : "bg-white/5 text-zinc-400 hover:bg-white/10"
+                    }`}
+                  >
+                    Turbo
+                  </button>
+                </div>
+                <span className="text-[11px] text-zinc-500">Hold to press about 12 times a second.</span>
+              </div>
+            )}
+
             {/* Trigger response mode — Throttle (analog, drag 0-100%) vs Normal
                 (digital, tap = instant 100%). Applies to every "trigger" widget
                 (LT/RT and custom ones like GAS/BRAKE/AIM/FIRE). */}

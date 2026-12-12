@@ -52,6 +52,8 @@ export type CustomBtnDef = {
   // instantly gives full 100%, like a regular button. Default true preserves the
   // existing analog behavior for pads saved before this option existed.
   analogTrigger?: boolean;
+  /** 2.2.0: while held, the button (or trigger) presses itself ~12 times a second. Off when missing. */
+  turbo?: boolean;
   // Touchpad widgets only (undefined everywhere else). Read through cleanTouchpadOptions() in
   // touchpad.ts, so a missing or odd value always becomes the recommended default
   // (speed / instant / 1). tpFeel: "speed" | "distance"; tpRelease: "instant" | "glide"; tpSens 0.3-3.

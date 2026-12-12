@@ -488,5 +488,10 @@
  "Open battery settings": "배터리 설정 열기",
  "Open sound settings": "소리 설정 열기",
  "Anti-dead zone": "안티 데드존",
- "Raise it if small stick pushes do nothing in a game.": "게임에서 스틱을 조금 움직여도 반응이 없으면 높이세요."
+ "Raise it if small stick pushes do nothing in a game.": "게임에서 스틱을 조금 움직여도 반응이 없으면 높이세요.",
+ "Turbo": "터보",
+ "Hold to press about 12 times a second.": "길게 누르면 1초에 약 12번 눌립니다.",
+ "Gyro aim": "자이로 조준",
+ "Turn the phone to aim while your thumb is on the right half of the screen.": "엄지가 화면 오른쪽 절반에 있는 동안 휴대폰을 돌려 조준하세요.",
+ "Gyro aim speed": "자이로 조준 속도"
 }

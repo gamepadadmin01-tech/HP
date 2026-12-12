@@ -488,5 +488,10 @@
  "Open battery settings": "Pil ayarlarını aç",
  "Open sound settings": "Ses ayarlarını aç",
  "Anti-dead zone": "Ölü bölge telafisi",
- "Raise it if small stick pushes do nothing in a game.": "Bir oyunda küçük çubuk hareketleri bir şey yapmıyorsa artırın."
+ "Raise it if small stick pushes do nothing in a game.": "Bir oyunda küçük çubuk hareketleri bir şey yapmıyorsa artırın.",
+ "Turbo": "Turbo",
+ "Hold to press about 12 times a second.": "Basılı tutunca saniyede yaklaşık 12 kez basar.",
+ "Gyro aim": "Jiroskopla nişan",
+ "Turn the phone to aim while your thumb is on the right half of the screen.": "Başparmağınız ekranın sağ yarısındayken nişan almak için telefonu çevirin.",
+ "Gyro aim speed": "Jiroskopla nişan hızı"
 }

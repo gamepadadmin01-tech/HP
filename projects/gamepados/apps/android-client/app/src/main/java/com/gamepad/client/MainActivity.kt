@@ -102,6 +102,16 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     private var rotationSensor: android.hardware.Sensor? = null
     private val fusionRotMatrix = FloatArray(9)
     private val fusionRemapped  = FloatArray(9)
+    // Gyro aim (2.2.0): how far the phone TURNED since the native engine last asked, in the
+    // landscape-view frame. Rate-based aim needs rotation speed, not the pose roll/pitch above.
+    // Guarded by sensorStateLock. aimYaw = turning left (about the screen's up axis) + steering
+    // left (about the screen normal); aimPitch = top of the phone coming toward you (looking up).
+    private val aimPrevR = FloatArray(9)
+    private var aimHavePrev = false
+    private var aimAccYawDeg = 0f
+    private var aimAccPitchDeg = 0f
+    private var aimAccNs = 0L
+    private var aimPrevNs = 0L
     // internal (not private): the PHASE 3 NativeInputEngine reads these directly on
     // its native gyro→payload path (same values the JS bridge poll exposes).
     @Volatile internal var fusedRollDeg = 0f   // roll = left/right steering (deg), 1€-filtered
@@ -2228,12 +2238,30 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
             resetRollUnwrap()
             pitchFilter.reset()
             lastSteeringRotation = rotation
+            aimHavePrev = false   // the view frame flipped: never difference across it
         }
         val (axisX, axisY) = if (rotation == android.view.Surface.ROTATION_270)
             android.hardware.SensorManager.AXIS_MINUS_Y to android.hardware.SensorManager.AXIS_X
         else
             android.hardware.SensorManager.AXIS_Y to android.hardware.SensorManager.AXIS_MINUS_X
         android.hardware.SensorManager.remapCoordinateSystem(fusionRotMatrix, axisX, axisY, fusionRemapped)
+
+        // Gyro aim: the small rotation from the previous sample to this one, D = Rprev^T * R
+        // (both map view -> world, row-major). For a small turn D ~ I + [w]x, so the turn
+        // about each view axis is read off D's skew part, in radians.
+        if (aimHavePrev) {
+            val r = fusionRemapped; val q = aimPrevR
+            fun d(a: Int, b: Int) = q[a] * r[b] + q[3 + a] * r[3 + b] + q[6 + a] * r[6 + b]
+            val wx = (d(2, 1) - d(1, 2)) * 0.5f      // about screen-right: top toward you
+            val wy = (d(0, 2) - d(2, 0)) * 0.5f      // about screen-up: turning left
+            val wz = (d(1, 0) - d(0, 1)) * 0.5f      // about the screen normal: steering left
+            aimAccYawDeg += Math.toDegrees((wy + wz).toDouble()).toFloat()
+            aimAccPitchDeg += Math.toDegrees(wx.toDouble()).toFloat()
+            aimAccNs += (event.timestamp - aimPrevNs).coerceIn(0L, 100_000_000L)
+        }
+        System.arraycopy(fusionRemapped, 0, aimPrevR, 0, 9)
+        aimPrevNs = event.timestamp
+        aimHavePrev = true
 
         // World-up in the remapped view frame (3rd row). Level phone (screen vertical,
         // facing you) → up ≈ (0, 1, 0).
@@ -2273,6 +2301,14 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         // is decoupled from the WebView AND the display refresh (the Phase 3a goal).
         // No-op unless the overlay is active and gyro is on.
         if (::nativeInput.isInitialized) nativeInput.onGyroSample()
+    }
+
+    /** Gyro aim: hand over the turn since the last call ([0] yaw deg, [1] pitch deg, [2] seconds) and reset. */
+    internal fun drainAimTurn(out: FloatArray) {
+        synchronized(sensorStateLock) {
+            out[0] = aimAccYawDeg; out[1] = aimAccPitchDeg; out[2] = aimAccNs / 1e9f
+            aimAccYawDeg = 0f; aimAccPitchDeg = 0f; aimAccNs = 0L
+        }
     }
 
     // Display rotation, version-safe (Activity.display on API 30+, else WindowManager).

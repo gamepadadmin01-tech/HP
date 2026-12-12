@@ -34,11 +34,15 @@ metadata:
   ([[project-wireless-latency-research]]).
 - **Next GamepadOS version (owner, 2026-12-12) is pitched as: even faster, lower latency, adaptable haptics (motor-kind
   taps), optimized game rumble.** Use these words in its release notes and listing (plus "gyro steering" early, for ASO).
-  New features he picked 2026-12-12: (1) gyro aim for shooters, (2) turbo buttons, (3) sticks that act like a real
-  controller so most famous games work. Found in code: sticks are 8-bit on the wire (255 steps; 20-byte packet, wire.rs)
-  vs 16-bit on a real pad; our 8% deadzone stacks on each game's own deadzone; circular deadzone, curve (curveExp 1-3),
-  stickFollow and right-stick gain already exist. Plan explained, waiting on his answers (gyro aim: mouse vs right stick,
-  on-while-touching; turbo speed; finer sticks need OSapp Server update too). Not started.
+  **GamepadOS 2.2.0 features (owner picked 2026-12-12; answers: gyro aim only while thumb on right half, OSapp Server
+  update OK, turbo one fixed speed, ship in 2.2.0).** Plan + design: projects/gamepados/docs/plans/2.2.0-sticks-turbo-gyro-aim.md.
+  2.1.4 stays buildable from tag `gamepados-2.1.4-base` (e90826c). Built 2026-12-12 (code, not yet phone-tested):
+  Phase 1 fine 12-bit sticks (buttons bit 15 + timestamp low 16 bits; old servers ignore it; server wire.rs/session.rs,
+  C++ engine keeps the bits, Kotlin axis12) + own dead zone 8%->3% + Anti-dead zone slider (Settings > More > Aim);
+  Phase 2 Turbo switch in the layout editor (button/combo/trigger, 42 ms down/up ~12/s, native engine; page path buttons only);
+  Phase 3 Gyro aim -> right stick (Settings > More > Aim: switch + speed; rate from rotation-vector deltas in MainActivity,
+  native engine only). Phase 4 gyro -> mouse (ACK caps byte + aim frames + SendInput) NOT started. Next: test APK on his
+  POCO + server test exe, check aim signs (left/up), then Phase 4, then version bump 2.2.0 / OSapp Server 2.4.0.
 - Applyra brief ready for him: projects/gamepados/docs/aso/applyra-brief-2026-12-12.md ([[reference-applyra-connector]]).
 - Confirm the Railway start command is `node start.js`.
 - **Secret rotation** after the Railway incident — no record it was done ([[project-website-and-backend]]).

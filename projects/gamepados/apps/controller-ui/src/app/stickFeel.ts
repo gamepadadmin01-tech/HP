@@ -109,7 +109,43 @@ export const stickFeel = {
   curveExp: readCurve(),
   rightGain: readRightGain(),
   antiDz: readAntiDz(),
+  /** Gyro aim (2.2.0): 0 = off, 1 = right stick. Native engine only (NativeInputEngine.aimStickLocked). */
+  gyroAim: readGyroAim(),
+  /** Gyro aim speed, 0.25 - 3 (1 = a 180 deg/s turn is a full right-stick push). */
+  aimSens: readAimSens(),
 };
+
+function readGyroAim(): number {
+  try { return localStorage.getItem("gp_gyro_aim") === "1" ? 1 : 0; } catch { return 0; }
+}
+
+export const AIM_SENS_MIN = 0.25;
+export const AIM_SENS_MAX = 3;
+export function clampAimSens(v: number): number {
+  return Number.isFinite(v) ? Math.min(AIM_SENS_MAX, Math.max(AIM_SENS_MIN, v)) : 1;
+}
+function readAimSens(): number {
+  try {
+    const raw = localStorage.getItem("gp_aim_sens");
+    return raw == null ? 1 : clampAimSens(parseFloat(raw));
+  } catch {
+    return 1;
+  }
+}
+
+/** Settings setters for gyro aim. Both republish the geometry so the native engine hears at once. */
+export function setGyroAim(on: boolean): number {
+  stickFeel.gyroAim = on ? 1 : 0;
+  try { localStorage.setItem("gp_gyro_aim", String(stickFeel.gyroAim)); } catch {}
+  onFeelChange?.();
+  return stickFeel.gyroAim;
+}
+export function setAimSens(v: number): number {
+  stickFeel.aimSens = clampAimSens(v);
+  try { localStorage.setItem("gp_aim_sens", String(stickFeel.aimSens)); } catch {}
+  onFeelChange?.();
+  return stickFeel.aimSens;
+}
 
 /** The settings slider's setter for the anti-dead-zone (0..0.3). Returns the clamped value. */
 export function setAntiDeadzone(v: number): number {

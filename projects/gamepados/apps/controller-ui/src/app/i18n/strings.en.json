@@ -460,5 +460,10 @@
  "Open battery settings",
  "Open sound settings",
  "Anti-dead zone",
- "Raise it if small stick pushes do nothing in a game."
+ "Raise it if small stick pushes do nothing in a game.",
+ "Turbo",
+ "Hold to press about 12 times a second.",
+ "Gyro aim",
+ "Turn the phone to aim while your thumb is on the right half of the screen.",
+ "Gyro aim speed"
 ]

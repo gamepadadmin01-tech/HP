@@ -488,5 +488,10 @@
  "Open battery settings": "Відкрити налаштування батареї",
  "Open sound settings": "Відкрити налаштування звуку",
  "Anti-dead zone": "Антимертва зона",
- "Raise it if small stick pushes do nothing in a game.": "Збільште, якщо невеликі рухи стіка нічого не роблять у грі."
+ "Raise it if small stick pushes do nothing in a game.": "Збільште, якщо невеликі рухи стіка нічого не роблять у грі.",
+ "Turbo": "Турбо",
+ "Hold to press about 12 times a second.": "Утримуйте — близько 12 натискань на секунду.",
+ "Gyro aim": "Гіроприціл",
+ "Turn the phone to aim while your thumb is on the right half of the screen.": "Повертайте телефон, щоб цілитися, поки палець на правій половині екрана.",
+ "Gyro aim speed": "Швидкість гіроприцілу"
 }

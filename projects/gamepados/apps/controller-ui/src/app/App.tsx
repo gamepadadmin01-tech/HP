@@ -546,15 +546,15 @@ function buildNativeGeometry(pad: CustomPad): any[] {
       const isLeft = btn.label.toUpperCase().startsWith("L");
       // Standard triggers press via useHeld.dn → STD_BTN_HAPTIC (full value, not halved).
       widgets.push({ k: "trig", x: btn.x, y: btn.y, w: btn.w ?? btn.r * 2, h: btn.h ?? btn.r * 5.85,
-        side: isLeft ? "L" : "R", digital: btn.analogTrigger === false,
+        side: isLeft ? "L" : "R", digital: btn.analogTrigger === false, turbo: btn.turbo === true,
         vis: isLeft ? "LT" : "RT", std: true, hap: tier(STD_BTN_HAPTIC[isLeft ? "LT" : "RT"] ?? 50) });
     } else { // button | macro
       let bits = bitFor(btn.label);
       if (btn.type === "macro") btn.macroBits.forEach((mb) => { bits |= (BTN_MAP[mb] ?? 0); });
       if (btn.w != null && btn.h != null) {
-        widgets.push({ k: "btn", shape: "rect", x: btn.x, y: btn.y, w: btn.w, h: btn.h, bits, vis: btn.uid, hap });
+        widgets.push({ k: "btn", shape: "rect", x: btn.x, y: btn.y, w: btn.w, h: btn.h, bits, vis: btn.uid, hap, turbo: btn.turbo === true });
       } else {
-        widgets.push({ k: "btn", shape: "circle", x: btn.x, y: btn.y, r: btn.r, bits, vis: btn.uid, hap });
+        widgets.push({ k: "btn", shape: "circle", x: btn.x, y: btn.y, r: btn.r, bits, vis: btn.uid, hap, turbo: btn.turbo === true });
       }
     }
   });
@@ -1197,12 +1197,14 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
   // changes — NOT on every packet (this used to be reconstructed per send).
   // "button"/"macro" pass btn.uid as id; compound widgets use "${uid}_subkey";
   // face_cluster/dpad_grid use hardcoded canonical ids directly (no lookup).
-  const { uidBitMap, macroDefs } = useMemo(() => {
+  const { uidBitMap, macroDefs, turboUids } = useMemo(() => {
     const map: Record<string, string> = {};
     const macros: { uid: string; bits: string[] }[] = [];
+    const turbo = new Set<string>();
     activePad.buttons.forEach((btn: CustomBtnDef) => {
       if (btn.type === "button" || btn.type === "macro") {
         map[btn.uid] = CUSTOM_LABEL_MAP[btn.label] ?? btn.label;
+        if (btn.turbo === true) turbo.add(btn.uid);
         if (btn.type === "macro") macros.push({ uid: btn.uid, bits: btn.macroBits });
       } else if (btn.type === "dpad") {
         map[`${btn.uid}_up`]    = "up";
@@ -1216,7 +1218,7 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
         map[`${btn.uid}_y`] = "Y";
       }
     });
-    return { uidBitMap: map, macroDefs: macros };
+    return { uidBitMap: map, macroDefs: macros, turboUids: turbo };
   }, [activePad]);
 
   // Reuse one 20-byte packet across all sends instead of allocating per call.
@@ -1224,6 +1226,7 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
   // structured clone (copy), and the native JSI path reads the buffer before we
   // return — so the next mutation never races a previous send.
   const packetRef = useRef<{ buffer: ArrayBuffer; view: DataView } | null>(null);
+  const turboStartRef = useRef(0);   // when the current Turbo hold began (page path; 0 = none held)
   if (packetRef.current === null) {
     const buffer = new ArrayBuffer(20);
     packetRef.current = { buffer, view: new DataView(buffer) };
@@ -1269,6 +1272,22 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
       const bit = BTN_MAP[btnId];
       if (bit) bitmask |= bit;
     });
+
+    // Turbo (2.2.0) — mirror of NativeInputEngine.buildAndInjectLocked for buttons and macros (Turbo
+    // triggers are native-only: this page path is the rarely used fallback). Every other 42 ms a held
+    // Turbo button is let go; a bit that a normal held widget also presses stays down.
+    if (turboUids.size) {
+      let tBits = 0, nBits = 0;
+      heldCustomSet.forEach(id => {
+        let b = BTN_MAP[uidBitMap[id] ?? id] ?? 0;
+        macroDefs.forEach((m) => { if (m.uid === id) m.bits.forEach((mb) => { b |= BTN_MAP[mb as BtnId] ?? 0; }); });
+        if (turboUids.has(id)) tBits |= b; else nBits |= b;
+      });
+      if (tBits) {
+        if (!turboStartRef.current) turboStartRef.current = now;
+        if (Math.floor((now - turboStartRef.current) / 42) % 2 === 1) bitmask &= ~(tBits & ~nBits);
+      } else turboStartRef.current = 0;
+    }
 
     view.setUint16(8, bitmask, true);
 
@@ -1374,7 +1393,7 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
         console.error("Native sendGamepadPacket failed:", err);
       }
     }
-  }, [uidBitMap, macroDefs, gyroOn]);
+  }, [uidBitMap, macroDefs, turboUids, gyroOn]);
 
   useEffect(() => {
     sendTelemetryRef.current = sendGamepadTelemetry;
@@ -1548,6 +1567,8 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
         curveExp: stickFeel.curveExp,
         rightGain: stickFeel.rightGain,
         antiDz: stickFeel.antiDz,
+        aim: stickFeel.gyroAim,
+        aimSens: stickFeel.aimSens,
         hapticsEnabled: (window as any).hapticsEnabled !== false,
       });
     };

@@ -488,5 +488,10 @@
  "Open battery settings": "เปิดการตั้งค่าแบตเตอรี่",
  "Open sound settings": "เปิดการตั้งค่าเสียง",
  "Anti-dead zone": "แอนตี้เดดโซน",
- "Raise it if small stick pushes do nothing in a game.": "เพิ่มค่านี้หากขยับสติ๊กเล็กน้อยแล้วไม่มีผลในเกม"
+ "Raise it if small stick pushes do nothing in a game.": "เพิ่มค่านี้หากขยับสติ๊กเล็กน้อยแล้วไม่มีผลในเกม",
+ "Turbo": "เทอร์โบ",
+ "Hold to press about 12 times a second.": "กดค้างไว้เพื่อกดประมาณ 12 ครั้งต่อวินาที",
+ "Gyro aim": "เล็งด้วยไจโร",
+ "Turn the phone to aim while your thumb is on the right half of the screen.": "หมุนโทรศัพท์เพื่อเล็งขณะที่นิ้วโป้งอยู่บนครึ่งขวาของหน้าจอ",
+ "Gyro aim speed": "ความเร็วการเล็งด้วยไจโร"
 }

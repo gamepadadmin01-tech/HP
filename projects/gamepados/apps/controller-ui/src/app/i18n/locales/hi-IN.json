@@ -488,5 +488,10 @@
  "Open battery settings": "बैटरी सेटिंग्स खोलें",
  "Open sound settings": "साउंड सेटिंग्स खोलें",
  "Anti-dead zone": "एंटी-डेड ज़ोन",
- "Raise it if small stick pushes do nothing in a game.": "अगर किसी गेम में स्टिक को थोड़ा हिलाने पर कुछ नहीं होता, तो इसे बढ़ाएँ।"
+ "Raise it if small stick pushes do nothing in a game.": "अगर किसी गेम में स्टिक को थोड़ा हिलाने पर कुछ नहीं होता, तो इसे बढ़ाएँ।",
+ "Turbo": "टर्बो",
+ "Hold to press about 12 times a second.": "दबाए रखें, यह सेकंड में लगभग 12 बार दबेगा।",
+ "Gyro aim": "जाइरो एम",
+ "Turn the phone to aim while your thumb is on the right half of the screen.": "जब आपका अंगूठा स्क्रीन के दाएँ आधे हिस्से पर हो, तब निशाना लगाने के लिए फ़ोन घुमाएँ।",
+ "Gyro aim speed": "जाइरो एम की स्पीड"
 }

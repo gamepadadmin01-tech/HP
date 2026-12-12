@@ -488,5 +488,10 @@
  "Open battery settings": "開啟電池設定",
  "Open sound settings": "開啟音效設定",
  "Anti-dead zone": "反死區",
- "Raise it if small stick pushes do nothing in a game.": "如果在遊戲中輕推搖桿沒有反應，請調高此項。"
+ "Raise it if small stick pushes do nothing in a game.": "如果在遊戲中輕推搖桿沒有反應，請調高此項。",
+ "Turbo": "連發",
+ "Hold to press about 12 times a second.": "按住即可每秒約按 12 次。",
+ "Gyro aim": "陀螺儀瞄準",
+ "Turn the phone to aim while your thumb is on the right half of the screen.": "拇指放在螢幕右半邊時，轉動手機即可瞄準。",
+ "Gyro aim speed": "陀螺儀瞄準速度"
 }

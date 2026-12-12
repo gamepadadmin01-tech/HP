@@ -57,6 +57,13 @@ class NativeInputEngine(private val activity: MainActivity) {
         const val STICK_MAX_R = StickMath.MAX_R          // useStick(60): knob travel in design units
         const val STICK_DEADZONE = StickMath.DEADZONE    // processStick: 3% of 60 (one definition: StickMath)
         const val TRIG_THRESHOLD = 0.85f     // hair-trigger: (100-15)/100
+        // Turbo: 42 ms down, 42 ms up ≈ 12 presses a second (owner: one fixed speed). Both are longer than
+        // the 30 ms minimum press (C++) and the server's 20 ms hold, so no pulse is merged or stretched.
+        const val TURBO_HALF_MS = 42L
+        // Gyro aim: a turn this fast (deg/s) is a full right-stick push at speed 100%; under AIM_HOLD_DPS
+        // the push fades in so a steady hand holds still.
+        const val AIM_FULL_DPS = 180f
+        const val AIM_HOLD_DPS = 2f
     }
 
     private class Widget(
@@ -74,12 +81,14 @@ class NativeInputEngine(private val activity: MainActivity) {
         val mode: Char,                      // mode selector: 'L' / 'R'
         val hap: String,                     // press-haptic tier ("" = off)
         val round: Boolean = false,          // touchpad only: a circle / ellipse instead of a rectangle
+        val turbo: Boolean = false,          // btn/trig (2.2.0): while held, presses itself ~12x a second
         val padMath: TouchpadMath? = null    // touchpad only: the movement rules + this pad's live state
     ) {
         var padFull = false                  // touchpad only: stick is at its stop (one edge tick per arrival)
     }
 
     private class Binding(val widget: Widget) {
+        var rightSide = false                // touched down on the right half (gyro aim's "thumb on")
         var dirUp = false; var dirDown = false; var dirLeft = false; var dirRight = false
         var atRim = false                    // stick edge-tick re-arm
         // Hybrid sticks resolve L/R at PRESS time so a mid-hold mode switch can
@@ -123,6 +132,12 @@ class NativeInputEngine(private val activity: MainActivity) {
     private var curveExp = 1f
     private var rightGain = 1f               // right-stick sensitivity (StickMath); 1 = unchanged
     private var antiDz = 0f                  // anti-dead-zone, both sticks (StickMath, 2.2.0); 0 = off
+    // Gyro aim (2.2.0): 0 = off, 1 = right stick. Turning the phone moves the right stick while a thumb
+    // is on the right half of the screen (owner: "thumb touching"). Rate-based: it stops when the phone does.
+    private var aimMode = 0
+    private var aimSens = 1f
+    private var aimX = 0f; private var aimY = 0f          // smoothed turn rate, deg/s
+    private val aimBuf = FloatArray(3)
 
     // Gyro config (pushed from JS; zero captured natively on calibrate)
     @Volatile private var gyroOn = false
@@ -202,7 +217,9 @@ class NativeInputEngine(private val activity: MainActivity) {
             append(o.optBoolean("stickFollow", true)); append('|')
             append(o.optDouble("curveExp", 1.0)); append('|')
             append(o.optDouble("rightGain", 1.0)); append('|')
-            append(o.optDouble("antiDz", 0.0))
+            append(o.optDouble("antiDz", 0.0)); append('|')
+            append(o.optInt("aim", 0)); append('|')
+            append(o.optDouble("aimSens", 1.0))
         }
         if (sig == lastGeometrySig && haveMatrix) {
             val exArr = o.optJSONArray("exclusions") ?: JSONArray()
@@ -259,6 +276,7 @@ class NativeInputEngine(private val activity: MainActivity) {
                 mode = (w.optString("mode", "L").firstOrNull() ?: 'L'),
                 hap = w.optString("hap", ""),
                 round = kind == K_PAD && w.optBoolean("round", false),
+                turbo = (kind == K_BTN || kind == K_TRIG) && w.optBoolean("turbo", false),
                 padMath = if (kind == K_PAD) TouchpadMath(
                     w.optString("feel", ""), w.optString("release", ""), w.optDouble("sens", 1.0)) else null
             ))
@@ -279,6 +297,8 @@ class NativeInputEngine(private val activity: MainActivity) {
             curveExp = o.optDouble("curveExp", curveExp.toDouble()).toFloat().coerceIn(1f, 3f)
             rightGain = StickMath.clampGain(o.optDouble("rightGain", rightGain.toDouble()).toFloat())
             antiDz = StickMath.clampAntiDz(o.optDouble("antiDz", antiDz.toDouble()).toFloat())
+            aimMode = o.optInt("aim", aimMode).coerceIn(0, 1)
+            aimSens = o.optDouble("aimSens", aimSens.toDouble()).toFloat().let { if (it.isNaN()) 1f else it.coerceIn(0.25f, 3f) }
             hapticsEnabled = o.optBoolean("hapticsEnabled", hapticsEnabled)
             clearAllInputLocked()
         }
@@ -346,8 +366,40 @@ class NativeInputEngine(private val activity: MainActivity) {
      * refresh. The C++ memcmp suppresses sends when the quantized bytes are equal.
      */
     fun onGyroSample() {
-        if (!active || !gyroOn) return
-        synchronized(lock) { if (active) buildAndInjectLocked() }
+        if (!active || (!gyroOn && aimMode == 0)) return
+        synchronized(lock) {
+            if (!active) return
+            if (aimMode != 0) updateAimLocked()
+            buildAndInjectLocked()
+        }
+    }
+
+    /** Gyro aim: turn rate since the last sample, lightly smoothed, with a soft hold for hand tremor. */
+    private fun updateAimLocked() {
+        activity.drainAimTurn(aimBuf)
+        val dt = aimBuf[2]
+        if (dt <= 0f) return
+        if (!aimThumbOnLocked() || activity.gyroRestingFlat) { aimX = 0f; aimY = 0f; return }
+        // ~10 ms smoothing at 200 Hz: kills sample-to-sample noise without a felt lag.
+        aimX += (aimBuf[0] / dt - aimX) * 0.45f
+        aimY += (aimBuf[1] / dt - aimY) * 0.45f
+    }
+
+    private fun aimThumbOnLocked(): Boolean = bindings.values.any { it.rightSide }
+
+    /** The aim's right-stick push, -1..1 each. Below AIM_HOLD_DPS it fades in smoothly (a still hand
+     *  shakes a degree or two a second); full push at AIM_FULL_DPS / aimSens. */
+    private fun aimStickLocked(): Pair<Float, Float> {
+        if (aimMode != 1 || !aimThumbOnLocked() || activity.gyroRestingFlat) return 0f to 0f
+        fun soft(r: Float): Float { val a = kotlin.math.abs(r); return if (a >= AIM_HOLD_DPS) r else r * (a / AIM_HOLD_DPS) }
+        var x = -soft(aimX) * aimSens / AIM_FULL_DPS      // turning left -> stick left
+        var y = -soft(aimY) * aimSens / AIM_FULL_DPS      // top toward you (look up) -> stick up
+        val m = hypot(x.toDouble(), y.toDouble()).toFloat()
+        if (m <= 0f) return 0f to 0f
+        // Clamp to the circle, then lift past the game's dead zone like the sticks do.
+        val out = StickMath.applyAntiDeadzone(min(1f, m), antiDz)
+        x = x / m * out; y = y / m * out
+        return x to y
     }
 
     // ═══════════════════════════ Touch handling ═══════════════════════════
@@ -368,17 +420,22 @@ class NativeInputEngine(private val activity: MainActivity) {
                 // WebView receives it natively.
                 if (primary && inExclusion(cssX, cssY)) return false
                 val hit = if (haveMatrix) hitTest(designX(cssX, cssY), designY(cssX, cssY)) else null
+                val onRight = vx > overlay.width / 2f
                 if (hit == null) {
-                    if (primary) return false        // whole gesture → WebView
+                    // Gyro aim: a thumb resting on empty space on the right half still counts as
+                    // "thumb on", so keep it (replayed as a tap on release, like a merged pointer).
+                    if (primary && !(aimMode != 0 && onRight)) return false        // whole gesture → WebView
                     // Merged pointer we can't decline: remember it and replay as a
                     // synthetic tap on release so HUD taps work mid-play.
                     val b = Binding(FWD_WIDGET)
                     b.fwdCssX = cssX; b.fwdCssY = cssY; b.fwdDownMs = SystemClock.uptimeMillis()
+                    b.rightSide = onRight
                     synchronized(lock) { bindings[pid] = b }
                     return true
                 }
                 synchronized(lock) {
                     val b = Binding(hit)
+                    b.rightSide = onRight
                     // useStick/DpadBase own ONE pointer (pid guard) — a second finger
                     // on the same stick/d-pad is ignored, never a second driver.
                     if ((hit.kind == K_STICK || hit.kind == K_DPAD || hit.kind == K_PAD) &&
@@ -659,6 +716,25 @@ class NativeInputEngine(private val activity: MainActivity) {
         buttonsMask = m
     }
 
+    // ── Turbo ticker (2.2.0) ──
+    // A held finger sends no touch events, so while any Turbo widget is held this re-builds the packet at
+    // each half-period edge. The first press goes out at once (phase 0 = down); nothing runs when idle.
+    private var turboStartMs = 0L
+    private var turboTickScheduled = false
+    private val turboHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val turboTick = Runnable {
+        turboTickScheduled = false
+        synchronized(lock) { if (active && turboStartMs != 0L) buildAndInjectLocked() }
+    }
+
+    /** Called with the lock held, from buildAndInjectLocked: arm the next half-period edge. */
+    private fun ensureTurboTicker() {
+        if (turboTickScheduled) return
+        turboTickScheduled = true
+        val into = (SystemClock.uptimeMillis() - turboStartMs) % TURBO_HALF_MS
+        turboHandler.postDelayed(turboTick, TURBO_HALF_MS - into + 1)
+    }
+
     // ── Touchpad ticker ──
     // A finger that stops moving sends no more touch events, but the "speed" feel must still bring
     // the stick back to centre, and a "glide" release must still ease home. So while any pad is
@@ -718,10 +794,23 @@ class NativeInputEngine(private val activity: MainActivity) {
         // [0..7] timestamp + [16..19] authToken: the C++ TX thread stamps both on
         // every send — leave zeroed.
         p.fill(0)
-        p[8] = (buttonsMask and 0xFF).toByte()
-        p[9] = ((buttonsMask shr 8) and 0xFF).toByte()
-        p[10] = trigByte(ltFill)
-        p[11] = trigByte(rtFill)
+        // Turbo (2.2.0): a held Turbo button/trigger is let go for every other TURBO_HALF_MS, so the game
+        // sees ~12 presses a second. A bit also held by a normal (non-Turbo) widget stays down.
+        var turboBits = 0; var normalBits = 0; var turboL = false; var turboR = false
+        for (b in bindings.values) {
+            val w = b.widget
+            if (w.kind == K_BTN) { if (w.turbo) turboBits = turboBits or w.bits else normalBits = normalBits or w.bits }
+            else if (w.kind == K_TRIG && w.turbo) { if (w.sideLeft) turboL = true else turboR = true }
+        }
+        val anyTurbo = turboBits != 0 || turboL || turboR
+        val nowMs = SystemClock.uptimeMillis()
+        if (anyTurbo) { if (turboStartMs == 0L) turboStartMs = nowMs; ensureTurboTicker() } else turboStartMs = 0L
+        val turboUp = anyTurbo && ((nowMs - turboStartMs) / TURBO_HALF_MS) % 2L == 1L
+        val mask = if (turboUp) buttonsMask and (turboBits and normalBits.inv()).inv() else buttonsMask
+        p[8] = (mask and 0xFF).toByte()
+        p[9] = ((mask shr 8) and 0xFF).toByte()
+        p[10] = if (turboUp && turboL) 0 else trigByte(ltFill)
+        p[11] = if (turboUp && turboR) 0 else trigByte(rtFill)
 
         // Stick radial deadzone (App.tsx processStick), normalized -1..1.
         var lsXn: Float; var lsYn: Float; var rsXn: Float; var rsYn: Float
@@ -739,6 +828,9 @@ class NativeInputEngine(private val activity: MainActivity) {
             val rm = hypot(rx.toDouble(), ry.toDouble()).toFloat()
             if (rm > STICK_MAX_R) { rx = rx / rm * STICK_MAX_R; ry = ry / rm * STICK_MAX_R }
             val (x, y) = radialDeadzone(rx, ry, rightGain); rsXn = x; rsYn = y
+            // Gyro aim adds on top of the right stick (same as a second thumb on it), kept in range.
+            val (ax, ay) = aimStickLocked()
+            if (ax != 0f || ay != 0f) { rsXn = (rsXn + ax).coerceIn(-1f, 1f); rsYn = (rsYn + ay).coerceIn(-1f, 1f) }
         }
 
         // Gyro merged AFTER the deadzone — identical formula + signs to the JS

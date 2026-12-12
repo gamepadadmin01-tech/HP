@@ -488,5 +488,10 @@
  "Open battery settings": "Otwórz ustawienia baterii",
  "Open sound settings": "Otwórz ustawienia dźwięku",
  "Anti-dead zone": "Anty-martwa strefa",
- "Raise it if small stick pushes do nothing in a game.": "Zwiększ, jeśli małe ruchy drążka nic nie robią w grze."
+ "Raise it if small stick pushes do nothing in a game.": "Zwiększ, jeśli małe ruchy drążka nic nie robią w grze.",
+ "Turbo": "Turbo",
+ "Hold to press about 12 times a second.": "Przytrzymaj, aby naciskać około 12 razy na sekundę.",
+ "Gyro aim": "Celowanie żyroskopem",
+ "Turn the phone to aim while your thumb is on the right half of the screen.": "Obracaj telefon, aby celować, gdy kciuk jest na prawej połowie ekranu.",
+ "Gyro aim speed": "Szybkość celowania żyroskopem"
 }

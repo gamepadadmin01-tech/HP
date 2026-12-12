@@ -488,5 +488,10 @@
  "Open battery settings": "Buka pengaturan baterai",
  "Open sound settings": "Buka pengaturan suara",
  "Anti-dead zone": "Anti-zona mati",
- "Raise it if small stick pushes do nothing in a game.": "Naikkan jika dorongan kecil pada stik tidak berpengaruh dalam game."
+ "Raise it if small stick pushes do nothing in a game.": "Naikkan jika dorongan kecil pada stik tidak berpengaruh dalam game.",
+ "Turbo": "Turbo",
+ "Hold to press about 12 times a second.": "Tahan untuk menekan sekitar 12 kali per detik.",
+ "Gyro aim": "Bidik giroskop",
+ "Turn the phone to aim while your thumb is on the right half of the screen.": "Putar ponsel untuk membidik saat ibu jari Anda ada di separuh kanan layar.",
+ "Gyro aim speed": "Kecepatan bidik giroskop"
 }

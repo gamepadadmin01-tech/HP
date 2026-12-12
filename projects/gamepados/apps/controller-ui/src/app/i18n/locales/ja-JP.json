@@ -488,5 +488,10 @@
  "Open battery settings": "バッテリー設定を開く",
  "Open sound settings": "音の設定を開く",
  "Anti-dead zone": "アンチデッドゾーン",
- "Raise it if small stick pushes do nothing in a game.": "ゲームでスティックを少し動かしても反応しない場合は上げてください。"
+ "Raise it if small stick pushes do nothing in a game.": "ゲームでスティックを少し動かしても反応しない場合は上げてください。",
+ "Turbo": "ターボ",
+ "Hold to press about 12 times a second.": "長押しで1秒に約12回押します。",
+ "Gyro aim": "ジャイロエイム",
+ "Turn the phone to aim while your thumb is on the right half of the screen.": "親指が画面の右半分にある間、スマホを動かして狙えます。",
+ "Gyro aim speed": "ジャイロエイムの速度"
 }
