@@ -133,6 +133,114 @@ fn start_link_sampler() {
     });
 }
 
+/// The PC's own Wi-Fi card against the router, 10 times a second (added 2026-12-13 after the first 4-hour F1 recording
+/// showed ~0.5 s freezes where a whole pile of frames arrived together). If the router's replies freeze at the same
+/// moment, the hold is the PC's Wi-Fi card (or the router); if the router answers normally while the phone's frames
+/// are held, the hold is on the phone's side of the link. One tiny packet each way per probe; own thread.
+#[cfg(windows)]
+mod probe {
+    use super::write_line;
+    use std::time::{Duration, Instant};
+
+    #[link(name = "iphlpapi")]
+    unsafe extern "system" {
+        fn IcmpCreateFile() -> isize;
+        fn IcmpCloseHandle(h: isize) -> i32;
+        fn IcmpSendEcho(h: isize, dest: u32, data: *const u8, size: u16, opts: *const u8, reply: *mut u8, reply_size: u32, timeout_ms: u32) -> u32;
+        fn GetBestRoute(dest: u32, src: u32, row: *mut u8) -> u32;
+    }
+
+    /// The default gateway: the next hop Windows would use for an outside address (MIB_IPFORWARDROW.dwForwardNextHop).
+    fn gateway() -> Option<u32> {
+        let mut row = [0u8; 64];
+        let rc = unsafe { GetBestRoute(u32::from_ne_bytes([8, 8, 8, 8]), 0, row.as_mut_ptr()) };
+        if rc != 0 {
+            return None;
+        }
+        let hop = u32::from_ne_bytes([row[12], row[13], row[14], row[15]]);
+        (hop != 0).then_some(hop)
+    }
+
+    pub fn start() {
+        let _ = std::thread::Builder::new().name("conn-rec-ping".into()).spawn(|| {
+            let h = unsafe { IcmpCreateFile() };
+            if h == -1 || h == 0 {
+                return;
+            }
+            let mut gw = gateway();
+            let mut gw_checked = Instant::now();
+            let payload = [0u8; 16];
+            let mut reply = [0u8; 256];
+            let (mut sec_start, mut sec_max, mut sec_lost, mut sec_n) = (Instant::now(), 0u32, 0u32, 0u32);
+            let (mut min_start, mut min_n, mut min_slow, mut min_lost, mut min_max) = (Instant::now(), 0u32, 0u32, 0u32, 0u32);
+            loop {
+                if gw_checked.elapsed() > Duration::from_secs(30) {
+                    gw = gateway();
+                    gw_checked = Instant::now();
+                }
+                let t = Instant::now();
+                if let Some(g) = gw {
+                    let n = unsafe { IcmpSendEcho(h, g, payload.as_ptr(), payload.len() as u16, std::ptr::null(), reply.as_mut_ptr(), reply.len() as u32, 1000) };
+                    let ok = n > 0 && u32::from_ne_bytes([reply[4], reply[5], reply[6], reply[7]]) == 0;
+                    // ICMP's own timer is in whole milliseconds and reads 0 for a sub-millisecond reply; use ours too.
+                    let rtt = if ok {
+                        (u32::from_ne_bytes([reply[8], reply[9], reply[10], reply[11]])).max(t.elapsed().as_millis() as u32)
+                    } else {
+                        1000
+                    };
+                    sec_n += 1;
+                    min_n += 1;
+                    sec_max = sec_max.max(rtt);
+                    min_max = min_max.max(rtt);
+                    if !ok {
+                        sec_lost += 1;
+                        min_lost += 1;
+                    }
+                    if rtt >= 100 {
+                        min_slow += 1;
+                    }
+                }
+                if sec_start.elapsed() >= Duration::from_secs(1) {
+                    if sec_max >= 100 || sec_lost > 0 {
+                        write_line(&format!(
+                            "PING    router replies: slowest {:>4} ms, {} of {} lost  (PC Wi-Fi card <-> router)",
+                            sec_max, sec_lost, sec_n
+                        ));
+                    }
+                    sec_start = Instant::now();
+                    sec_max = 0;
+                    sec_lost = 0;
+                    sec_n = 0;
+                }
+                if min_start.elapsed() >= Duration::from_secs(60) {
+                    write_line(&format!(
+                        "pingmin {} probes | slow(>=100 ms) {} | lost {} | slowest {} ms",
+                        min_n, min_slow, min_lost, min_max
+                    ));
+                    min_start = Instant::now();
+                    min_n = 0;
+                    min_slow = 0;
+                    min_lost = 0;
+                    min_max = 0;
+                }
+                let spent = t.elapsed();
+                if spent < Duration::from_millis(100) {
+                    std::thread::sleep(Duration::from_millis(100) - spent);
+                }
+            }
+            #[allow(unreachable_code)]
+            unsafe {
+                IcmpCloseHandle(h);
+            }
+        });
+    }
+}
+
+#[cfg(not(windows))]
+mod probe {
+    pub fn start() {}
+}
+
 /// One second's worth of numbers.
 #[derive(Clone, Copy, Default)]
 struct Bucket {
@@ -189,6 +297,7 @@ impl Recorder {
         }
         self.on = true;
         start_link_sampler();
+        probe::start();
         write_line(&format!(
             "---- connection recorder started (OSapp Server {}) ---- a line is written for every second with a gap or delay of {STALL_MS} ms or more",
             env!("CARGO_PKG_VERSION")
