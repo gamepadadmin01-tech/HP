@@ -49,3 +49,5 @@ Play-signed, so local test APKs can't be installed over them without an uninstal
 Related: [[project-company-and-naming]], [[project-open-items]].
 
 **1.1.3 (113) approved for closed testing 2026-12-09** (rebuilt build, HP a5e8a5c / tag camos-v1.1.3-code113-build2; reports the CamOS sign-in for the tester lock + auto-approve).
+
+**Numbers 2026-12-13 (live DB):** CamOS tester requests 131 (128 Added, 3 new today; first on 2026-12-08), 126 with a Play email; only 7 have signed in to CamOS (3 on 12-10, 2 on 12-11, 2 on 12-12), 8 activated, 103 reminded. No CamOS plan/entitlement rows (Premium for testers is the free-until-31-Dec rule). Latest build is still 1.1.3 (113) in closed testing. Play opt-in count and the 14-day clock are only visible in Play Console (earliest possible production date if 12 opted in on 12-08: 12-22). Server traffic: /api/camos/ready 150–360 requests/hour.
