@@ -670,6 +670,7 @@ fn start_server(
             println!("  ViGEmBus : connected — a virtual Xbox 360 pad appears per phone.");
             let mut srv = Server::new(sink, auth);
             srv.grx_psk = Some(grx_psk);
+            srv.recorder.enable(); // connection-record.log (recorder.rs): observation only
             run(sock, srv, &args, auto_detect_tether, status)
         }
         #[cfg(not(windows))]

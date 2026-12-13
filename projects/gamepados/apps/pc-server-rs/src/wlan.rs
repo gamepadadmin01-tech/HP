@@ -241,6 +241,35 @@ mod imp {
         unsafe { (a.set)(h, g, op, 4, &v as *const u32 as *const c_void, std::ptr::null()) }
     }
 
+    /// `wlan_intf_opcode_current_connection`: WLAN_CONNECTION_ATTRIBUTES. The association attributes start at
+    /// byte 520 (state 4 + mode 4 + 256-wchar profile name 512); inside them the SSID is 36 bytes, BssType 4,
+    /// BSSID 6 (+2 pad), PhyType 4, PhyIndex 4, then SignalQuality, RxRate, TxRate (kbps) at 576/580/584.
+    pub fn link_snapshot() -> Option<crate::recorder::Link> {
+        let a = api()?;
+        let h = open(a)?;
+        let mut out = None;
+        if let Some(g) = connected(a, h).first() {
+            let mut size = 0u32;
+            let mut data: *mut c_void = std::ptr::null_mut();
+            let rc = unsafe { (a.query)(h, g, 7, std::ptr::null(), &mut size, &mut data, std::ptr::null_mut()) };
+            if rc == 0 && !data.is_null() {
+                if size >= 588 {
+                    unsafe {
+                        let p = data as *const u8;
+                        let bssid = (p.add(560) as *const u32).read_unaligned();
+                        let sig = (p.add(576) as *const u32).read_unaligned();
+                        let rx = (p.add(580) as *const u32).read_unaligned();
+                        let tx = (p.add(584) as *const u32).read_unaligned();
+                        out = Some(crate::recorder::Link { signal_pct: sig, rx_mbps: rx / 1000, tx_mbps: tx / 1000, bssid });
+                    }
+                }
+                unsafe { (a.free)(data) };
+            }
+        }
+        unsafe { (a.close)(h, std::ptr::null()) };
+        out
+    }
+
     /// Phone connected: stop background scans, ask for streaming mode.
     pub fn apply() {
         let Some(a) = api() else {
@@ -328,6 +357,16 @@ mod imp {
     pub fn apply() {}
     pub fn restore() {}
     pub fn restore_leftover() {}
+    pub fn link_snapshot() -> Option<crate::recorder::Link> {
+        None
+    }
+}
+
+/// The PC's current Wi-Fi link (signal, speeds, access point) for the connection recorder. Windows only; `None`
+/// when there is no Wi-Fi or the API is missing. Takes a few ms: call it from a background thread, never the
+/// receive thread.
+pub fn link_snapshot() -> Option<crate::recorder::Link> {
+    imp::link_snapshot()
 }
 
 #[cfg(test)]

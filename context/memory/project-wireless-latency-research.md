@@ -3,7 +3,7 @@ name: project-wireless-latency-research
 description: "What is known about GamepadOS input latency over Wi-Fi: the stack is already ~10-18 ms; L4S/MPTCP/LTE/FEC rejected; the remaining spikes come from the radio link, not our code; research paused since Oct 2026"
 metadata:
   type: project
-  updated: 2026-12-08
+  updated: 2026-12-13
 ---
 
 **Stack (Aug 2026):** phone UI in the WebView → C++ NDK UDP engine (`gamepad-engine.cpp`: 2 ms poll, send-on-change +
@@ -20,6 +20,20 @@ echoes ≥100 ms → the residual spikes are the radio link. His PC adapter: Rea
 Next steps need him (disable Leisure Power Save, try another band/router). Nothing from that research was shipped.
 The Oct research folder (`projects/gamepados/research/`) is **not on disk any more** (lost in the 2026-10-28 deletion or
 never restored); a debug test-pattern APK (`com.gamepad.client.dev`) may still be on his phone.
+
+**2026-12-13 — "stalls in F1 25 over Wi-Fi, fine on LAN cable" (owner report; investigation, nothing fixed yet):**
+- Ruled out by measurement: the 2.3.0 ARP "introduce" rounds (`announce.rs`, ~250 lookups per round) do NOT disturb the PC's
+  Wi-Fi — router ping every 0.1 s stayed median 2 ms, no spike >63 ms, with rounds running (`GAMEPAD_ANNOUNCE=1 pc-server-rs
+  --dry-run --no-gui --no-ws --no-qr` runs only that module). ~250 tiny frames per round is also too little airtime to matter.
+- Not regressions: phone's Wi-Fi low-latency lock + multicast lock (since before Aug); C++ send loop / server receive loop
+  unchanged since Oct (1.4.8: 8 ms active keep-alive while anything is held = ~125 pps each way).
+- His PC adapter now: Realtek RTL8852BE, Leisure Power Save **Low**, **Multi-Channel Concurrent Enabled**, Roaming Middle, 5 GHz
+  ch 36, signal 90 %, SSID "SAINIVAS BSNL". MCC time-slices the radio between channels when a second Wi-Fi link exists.
+- The server's own 5 s stats lines in `%LOCALAPPDATA%\GamepadServer\server.log` (gaps>50/100/250 ms, longest, stale) are the
+  only field data; the log held only the 2026-12-09 test sessions (a 460 s Wi-Fi run: bursts of >100 ms gaps every ~15 s, one
+  burst of 38 gaps + 2 stale at ~80 s, then calm). F1 25 sessions are not in it.
+- Next: ask him which input feels slow (buttons vs gyro wheel), roughly how often, which app/server version; then a recorded
+  F1 session. Candidate A/B (needs admin on his PC): MCC off, Leisure Power Save off, Windows power plan "maximum performance".
 
 **How to apply:** ask before CPU-heavy runs ([[feedback-laptop-care]]); measure before optimising
 ([[feedback-challenge-own-code]]).

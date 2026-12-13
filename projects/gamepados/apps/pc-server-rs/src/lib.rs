@@ -29,6 +29,7 @@ pub mod pairing;
 pub mod pktinfo;
 pub mod player;
 pub mod qr;
+pub mod recorder;
 pub mod session;
 pub mod singleton;
 pub mod status;

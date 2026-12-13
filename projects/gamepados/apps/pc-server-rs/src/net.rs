@@ -221,6 +221,8 @@ pub struct Server<S: PadSink> {
     /// Player names the phones sent (crate::player), by session key, with when they were last heard. A phone
     /// with the controller open repeats its name every 5 s; one not heard for NAME_KEEP is forgotten.
     names: std::collections::HashMap<String, (String, Instant)>,
+    /// Connection recorder (recorder.rs): off until the real server enables it.
+    pub recorder: crate::recorder::Recorder,
 }
 
 /// How long a player name is kept without being repeated (the phone repeats it every 5 s).
@@ -251,6 +253,7 @@ impl<S: PadSink> Server<S> {
             held_releases: 0,
             neutralized: 0,
             names: std::collections::HashMap::new(),
+            recorder: crate::recorder::Recorder::new(),
         }
     }
 
@@ -603,6 +606,15 @@ impl<S: PadSink> Server<S> {
             return out;
         };
 
+        // ── Connection recorder (observation only; see recorder.rs) ──────────
+        if hold && !is_new {
+            let arrival = now.saturating_duration_since(sess.last_seen).as_millis() as u64;
+            let phone = (newest.ts.saturating_sub(base) / 1_000_000).min(10_000);
+            // The phone's gap is only meaningful for an ordinary forward step of its own clock.
+            let phone = if base != 0 && newest.ts >= base { Some(phone) } else { None };
+            self.recorder.observe(now, &ip, Some(arrival), phone, newest.ts, pkts.len() as u64);
+        }
+
         // ── Wi-Fi health: how long was this phone silent? ────────────────────
         if hold && !is_new {
             let gap = now.saturating_duration_since(sess.last_seen).as_millis() as u64;
@@ -648,6 +660,7 @@ impl<S: PadSink> Server<S> {
 
     /// Anti-stuck + reap. Call ~1 Hz.
     pub fn idle_tick(&mut self, now: Instant) {
+        self.recorder.tick(now);
         self.names.retain(|_, (_, t)| now.saturating_duration_since(*t) < NAME_KEEP);
         for action in self.sessions.idle_tick(now) {
             match action {
