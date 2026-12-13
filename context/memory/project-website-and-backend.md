@@ -63,8 +63,12 @@ rehearsed on staging first; all rows = gamepados; schema.prisma commit 5ff44be).
 appcontrol.js, website commit 5202ce8; table + read-only-role policy already in the live DB). DONE 2026-12-13 (website 65dc4aa, live): analytics.js reads
 ever/new-per-day/trackingSince from Device; retention rule 7 deletes AppSeen older than 180 days. All 458 player session tokens are
 now hashed ('h1:' + sha256) in the live DB (converted by one UPDATE; nobody signed out). Ticket pictures = 277 kB in 4 rows, so R2
-move is NOT worth it until they pass ~50 MB. Remaining plan steps: hash 6-digit codes, trim Payment.raw, playPurchase blobs out of
-Setting, real prisma migrations. GitHub push hangs when Git Credential Manager shows a 'Select an account' window: the owner clicks it.
+move is NOT worth it until they pass ~50 MB.
+DONE 2026-12-13 (website b9e6298, live): player email codes (verify/reset) stored hashed ('h1:'+sha256 of email+code, accountCodes.js; old plain 6-digit
+codes still accepted until expiry); 5 wrong tries burn the code, 30/connection/15 min; player sign-in limit 8 per email / 20 per connection / 15 min
+(in memory, one instance). Payment.raw no longer keeps buyer email/phone/UPI/card (grant.js withoutPersonal; 5 old Razorpay rows scrubbed). Found: the
+verify/reset/sign-in endpoints had NO guess limit before. Skipped on purpose: playPurchaseAttempts/Failers blobs (39+13 kB, not worth it). Left in the
+plan: real prisma migrations (db push stays non-fatal) — only worth it when a destructive schema change is needed. GitHub push hangs when Git Credential Manager shows a 'Select an account' window: the owner clicks it.
 Backups now cover 36 tables (auto-discovered). `retentionApply` = `on` since 2026-12-12. Rotation of secrets: owner parked it (2026-12-12). Rules for new apps: put them in the SAME `gamepad` service (a new service = its
 own ~100–300 MB base); big files → R2; watch Supabase free limits (500 MB DB) and prune UsageLedger/Download/AdOutcome
 before ~200 MB. Later options: Cloudflare in front for cached public GETs; newer Prisma (no Rust engine). Read logs with
