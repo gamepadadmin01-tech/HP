@@ -35,6 +35,14 @@ never restored); a debug test-pattern APK (`com.gamepad.client.dev`) may still b
 - Next: ask him which input feels slow (buttons vs gyro wheel), roughly how often, which app/server version; then a recorded
   F1 session. Candidate A/B (needs admin on his PC): MCC off, Leisure Power Save off, Windows power plan "maximum performance".
 
+- **Recordings (2026-12-13, `recorder.rs` in OSapp Server, log `%LOCALAPPDATA%\GamepadServer\connection-record.log`):** 4 h F1 run:
+  PC Wi-Fi link constant 89 % / 866 Mbps; ~5 % of seconds had a 60 ms+ hiccup (mostly 60-99 ms); **23 freezes of ~520 ms**
+  (a pile of 32 frames arriving together, phone's own send gaps small = frames HELD on the way, ~1 per 10 min); 374 hiccups where
+  the phone itself paused 60-240 ms. Final 1 h run with a router-ping probe (PC card <-> router, 10/s): 3 freezes of ~520 ms,
+  router replies NORMAL at all 3 -> the hold is on the phone's side of the link (phone radio scan / power management) or the
+  phone-to-router hop, not the PC card. PC card itself: 7 slow (>=100 ms) of 37 082 probes, no match with the freezes.
+  Next: phone-side Wi-Fi event log + check the app's low-latency Wi-Fi lock is really held (needs the POCO on USB); phone
+  settings to test (Wi-Fi scanning / smart network switch / battery saver off). Nothing shipped for it yet.
 **How to apply:** ask before CPU-heavy runs ([[feedback-laptop-care]]); measure before optimising
 ([[feedback-challenge-own-code]]).
 
