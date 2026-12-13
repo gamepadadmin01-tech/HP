@@ -370,6 +370,7 @@ static const long RX_POLL_NS = 2000000L; // 2 ms
 // every 8 ms. Cost: ~125 small packets/s, below what gyro steering already
 // sends; idle stays at 33 ms, so menus and pauses cost nothing extra.
 static const uint64_t ACTIVE_KEEPALIVE_NS = 8000000ULL;   // 8 ms
+static const uint64_t STEADY_HEARTBEAT_NS = 8000000ULL;   // 8 ms, always (Wi-Fi keep-awake test)
 static const uint64_t ACTIVE_TAIL_NS      = 250000000ULL; // 250 ms
 
 // "Neutral" = nothing pressed, triggers released, sticks within ±2 of centre.
@@ -559,7 +560,11 @@ void* txThreadLoop(void* arg) {
         // moment rumble clears (rumbleLeft/Right are the last values the PC sent us).
         bool rumbleActive = (rumbleLeft.load(std::memory_order_relaxed) != 0) ||
                             (rumbleRight.load(std::memory_order_relaxed) != 0);
-        uint64_t heartbeatNs = rumbleActive ? 16000000ULL : 33000000ULL;
+        // 2026-12-13 TEST: the PC recordings showed ~0.5 s Wi-Fi freezes ONLY while the phone sent slowly
+        // (30-60 frames/s); none in 81 min at ~110/s. A Wi-Fi radio that sees sparse traffic dozes and wakes
+        // in beacon steps (102 ms x 5). So send a steady ~125/s heartbeat (tiny 20-byte frames) always.
+        uint64_t heartbeatNs = STEADY_HEARTBEAT_NS;
+        (void)rumbleActive;
         // 8 ms while anything is held or input changed recently (ACTIVE_KEEPALIVE_NS).
         if (!inputIsNeutral(curInput) || (rawTimestamp - lastChangeNs) < ACTIVE_TAIL_NS) {
             heartbeatNs = ACTIVE_KEEPALIVE_NS;

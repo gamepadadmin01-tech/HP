@@ -49,6 +49,15 @@ never restored); a debug test-pattern APK (`com.gamepad.client.dev`) may still b
   wifi-lock state, minute lines). Still to do: (1) he connects once with the cable in so I confirm the file exists, (2) he unplugs and plays F1
   over Wi-Fi 30-45 min (PC test server `GamepadServer-2.3.0-recorder2-TEST.exe` records router pings + stalls), (3) I `adb pull` the phone file and
   line it up by time with the PC `connection-record.log`. Then fix the cause on the phone side (scan / power save / lock not effective).
+- **Swarm research 2026-12-13 (7 read-only agents):** (1) PC receive thread blocked is RULED OUT (newest frame in each 32-pile is itself ~500 ms old; piles are
+  16/32/64 = hold length / the phone's heartbeat spacing). (2) Phone engine has no 500 ms timer; frames are held AFTER send(). (3) Big events happen ONLY while the
+  phone sends slowly (30-60 frames/s: idle 33 ms, or 16 ms while the game rumbles); 0 events in 81 min at ~110/s (8 ms active heartbeat) - P~6e-6. (4) The 60-150 ms
+  hiccups sit on a rigid 14.32 s grid (= 140 x 102.4 ms beacon TU), the big ones are ~5 beacons (512 ms): a Wi-Fi radio dozing between sparse frames and waking in
+  beacon steps (PC card Leisure power save is the prime suspect; my 10/s router ping may have kept it awake - 3 events/h with ping vs ~6/h without). Other findings:
+  since 2.2.0 gyro/touch can send 360-600 pkts/s (3x redundancy per 12-bit change) - cap it; ADPF reported after every send; recorder writes files on the recv thread
+  (move to a thread); announce ARP flood 2.3.0 not matching. TEST BUILD `test-builds/GamepadOS-2.1.3-code76-2.2.0-steady-heartbeat-TEST.apk`: heartbeat always 8 ms
+  (STEADY_HEARTBEAT_NS in gamepad-engine.cpp). Next: install (phone must be plugged in), he plays one F1 Wi-Fi session, I compare big-event count with the PC log.
+  If it fixes it: ship 8-10 ms heartbeat while streaming + cap analog redundancy; also try PC power plan "wireless adapter max performance"/driver power save off.
 **How to apply:** ask before CPU-heavy runs ([[feedback-laptop-care]]); measure before optimising
 ([[feedback-challenge-own-code]]).
 
