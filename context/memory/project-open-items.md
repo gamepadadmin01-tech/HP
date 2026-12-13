@@ -23,6 +23,7 @@ metadata:
 - **Website APK 2.1.3**: activate in the portal (Releases → Register & Activate, RELEASE_KEY) now that the website repo is pushed. **Uptodown**: upload the uptodown APK + new texts (releases/2.1.3/website-and-uptodown/); description still says "no account and no ads" (outdated); support ticket drafted about low downloads/impressions ("5 per day at the start").
 - Data safety form in Play: email address collected (testers/guests), privacy link to the updated page.
 - Play warning seen: advertising-ID permission missing in "one of your active artifacts" — 2.1.3 has AD_ID, so an older active file is the cause; ignore, check if it persists after 2.1.3 is live.
+- **CamOS 1.1.4 test APK (2026-12-13)** is ready in `projects/camos/test-builds/` for the owner to install and try on his phones (R8 shrink + Android 15 edge-to-edge); then build the Play AAB + archive. See [[project-camos-status]].
 - Upload **CamOS 1.1.2 (112)** (test ads) to the **closed testing** track. Get to 12 opted-in testers (3 so far) and
   keep them 14 days; only then can a live-ads build go to production ([[project-camos-status]]).
 - Send the drafted vibration reply to the user Aman ([[project-vibration-check-2026-12-08]]).

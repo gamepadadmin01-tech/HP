@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 15+ (2026-12-13, after Google Play's "deprecated APIs for edge-to-edge" notice on 1.1.3).
+     From Android 15 an app is always drawn under the status and navigation bars and the system makes the bars see-through
+     by itself, so the old statusBarColor / navigationBarColor / shortEdges settings in values/themes.xml are not needed
+     here (and are what Google flags). `always` is the current form of "also draw under the notch". Older Android versions
+     keep using values/themes.xml unchanged. -->
+<resources>
+    <style name="Theme.CamOS" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/camos_page</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
+</resources>

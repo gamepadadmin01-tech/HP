@@ -42,8 +42,9 @@ android {
         // 110 = 1.1.0, live ads (first Play upload, 2026-12-06). 111 = 1.1.1, the same app with Google's TEST ads for
         // closed testing (built with -PtestAds=true, owner 2026-12-06). 112 = 1.1.2, crash safety net + the two modes
         // made distinct, TEST ads, still closed testing (2026-12-08). Going public: the next code with the live ads.
-        versionCode = 113
-        versionName = "1.1.3"
+        // 113 = 1.1.3 (closed testing, approved 2026-12-09). 114 = 1.1.4: shrunk with R8 + Android 15 edge-to-edge theme (Play notices of 2026-12-13).
+        versionCode = 114
+        versionName = "1.1.4"
         // Real phones only (64- and 32-bit ARM). The x86 copies of the native libraries exist only for PC
         // emulators and doubled the app's size once TensorFlow Lite was added.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
@@ -70,9 +71,11 @@ android {
         }
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
-            // Not shrunk yet: MediaPipe, ML Kit and Play Billing all load code by name, and shrinking was never tested
-            // on the phone. Bigger download, nothing that can break at launch.
-            isMinifyEnabled = false
+            // Shrunk and renamed (1.1.4): Google Play warned "DEX code optimisation 0%" (deadline Feb 2027). The code reached
+            // by name is kept in proguard-rules.pro. Test every feature on a phone before a build like this goes to Play.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (admobLive) {
                 buildConfigField("String", "ADMOB_REWARDED_ID", "\"$admobLiveRewardedId\"")
                 manifestPlaceholders["admobAppId"] = admobLiveAppId
