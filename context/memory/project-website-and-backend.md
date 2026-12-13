@@ -55,8 +55,8 @@ variables set by owner):** `backup.js` dumps every table to a PRIVATE R2 bucket 
 (`daily/YYYY-MM-DD.ndjson.gz`, 30 days kept, one per IST day after 03:00; log line `[backup] ok ...`), needs `BACKUP_R2_ACCOUNT_ID/BUCKET/ACCESS_KEY_ID/SECRET_ACCESS_KEY`
 (owner creates bucket + token; steps in `projects/gamepados/docs/DATABASE_BACKUP_AND_RESTORE.md`); owner-only
 `GET /api/admin/backup`, `POST /api/admin/backup/run`; `restore-backup.js` restores into an empty DB. **ONE real database** (`gwxectcmjzisbggiffrd`). The test
-project `gamepados-staging` (id pnogmclsnrnlfvivpmfw) is PAUSED (owner can delete it in the Supabase dashboard; Claude has no
-delete tool and no DB password for it). Restore drill passed on it (35 tables, checksums match; old backup into a newer schema
+project `gamepados-staging` was DELETED by the owner on 2026-12-13 (Supabase now lists only `gamepad`; Claude has no delete tool, so a new scratch project
+for a restore test of a real R2 backup file would have to be created fresh and deleted after). Restore drill passed on it (35 tables, checksums match; old backup into a newer schema
 works since the restore skips columns not in the backup). **2026-12-12: `app` column (default 'gamepados') applied to the REAL
 DB** on Plan, Entitlement, Payment, Release, Download, AppSeen, AdOutcome, GuestFreeTap, PlaySession (SQL = Prisma's own diff,
 rehearsed on staging first; all rows = gamepados; schema.prisma commit 5ff44be). `Device` table created 2026-12-12 (one row per install; 2,548 backfilled from AppSeen; filled by `recordSeen` in
