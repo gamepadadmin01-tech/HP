@@ -67,7 +67,10 @@ move is NOT worth it until they pass ~50 MB.
 DONE 2026-12-13 (website b9e6298, live): player email codes (verify/reset) stored hashed ('h1:'+sha256 of email+code, accountCodes.js; old plain 6-digit
 codes still accepted until expiry); 5 wrong tries burn the code, 30/connection/15 min; player sign-in limit 8 per email / 20 per connection / 15 min
 (in memory, one instance). Payment.raw no longer keeps buyer email/phone/UPI/card (grant.js withoutPersonal; 5 old Razorpay rows scrubbed). Found: the
-verify/reset/sign-in endpoints had NO guess limit before. Skipped on purpose: playPurchaseAttempts/Failers blobs (39+13 kB, not worth it). Left in the
+verify/reset/sign-in endpoints had NO guess limit before. Skipped on purpose: playPurchaseAttempts/Failers blobs (39+13 kB, not worth it). Query report 2026-12-13 (Supabase pg_stat_statements): DB time is mostly pooler overhead (DISCARD ALL 35%, pgbouncer get_auth 21% = connection churn, not our queries; nothing slow).
+Fixed in website 140d92d: reconcile.js asked Razorpay about EVERY abandoned CREATED checkout every 5 min for ever (oldest 50 first, could starve a fresh stuck payment); now
+newest first and back-off by age (<1 day every pass, <1 week hourly, older 6-hourly; pickOrdersToCheck). Not done, not needed yet: PlaySession (state,leaseExpiresAt) index
+(table 3.7k rows, 30 s sweep ~0.3 ms), analytics Download ipHash group-by (grows with downloads). Left in the
 plan: real prisma migrations (db push stays non-fatal) — only worth it when a destructive schema change is needed. GitHub push hangs when Git Credential Manager shows a 'Select an account' window: the owner clicks it.
 Backups now cover 36 tables (auto-discovered). `retentionApply` = `on` since 2026-12-12. Rotation of secrets: owner parked it (2026-12-12). Rules for new apps: put them in the SAME `gamepad` service (a new service = its
 own ~100–300 MB base); big files → R2; watch Supabase free limits (500 MB DB) and prune UsageLedger/Download/AdOutcome
