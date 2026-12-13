@@ -43,6 +43,12 @@ never restored); a debug test-pattern APK (`com.gamepad.client.dev`) may still b
   phone-to-router hop, not the PC card. PC card itself: 7 slow (>=100 ms) of 37 082 probes, no match with the freezes.
   Next: phone-side Wi-Fi event log + check the app's low-latency Wi-Fi lock is really held (needs the POCO on USB); phone
   settings to test (Wi-Fi scanning / smart network switch / battery saver off). Nothing shipped for it yet.
+- **Waiting on the owner (2026-12-13 evening):** test APK `test-builds/GamepadOS-2.1.3-code76-2.2.0-phone-recorder-TEST.apk` is installed on
+  his POCO (DAIFEYGEKB89V4QG; phone and PC clocks agree within 1 s). `ConnectionLog.kt` writes
+  `/sdcard/Android/data/com.gamepad.client/files/connection-log.txt` (ACK-SILENCE >=120 ms, Wi-Fi scan/rssi/state events, thermal, battery saver,
+  wifi-lock state, minute lines). Still to do: (1) he connects once with the cable in so I confirm the file exists, (2) he unplugs and plays F1
+  over Wi-Fi 30-45 min (PC test server `GamepadServer-2.3.0-recorder2-TEST.exe` records router pings + stalls), (3) I `adb pull` the phone file and
+  line it up by time with the PC `connection-record.log`. Then fix the cause on the phone side (scan / power save / lock not effective).
 **How to apply:** ask before CPU-heavy runs ([[feedback-laptop-care]]); measure before optimising
 ([[feedback-challenge-own-code]]).
 

@@ -567,6 +567,20 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     // (API 29+) is the strongest hint; we fall back to HIGH_PERF on older OSes.
     private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
 
+    // Phone-side connection recorder (ConnectionLog.kt): writes what the Wi-Fi did around a freeze to
+    // /sdcard/Android/data/com.gamepad.client/files/connection-log.txt. Observation only.
+    private var connLog: ConnectionLog? = null
+    private fun startConnLog() {
+        try {
+            connLog?.stop()
+            connLog = ConnectionLog(applicationContext, { getMsSinceLastAck() }, { getNativeLastRttMs() }, { getNativePacketRateHz() }, wifiLock).also { it.start() }
+        } catch (e: Exception) { connLog = null }
+    }
+    private fun stopConnLog() {
+        try { connLog?.stop() } catch (_: Exception) {}
+        connLog = null
+    }
+
     // ── Continuous USB-tether watcher ─────────────────────────────────────────
     // Polls the USB interface every second for the entire app lifetime and
     // notifies the web layer on any change. This covers every ordering needed
@@ -960,6 +974,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
 
                                 startChargeBypass()
                                 initNetworkNative(serverIp, serverPort, serverKey)
+                                startConnLog()   // phone half of the connection recorder (ConnectionLog.kt)
                                 // GRX: socket is up now → start the handshake (sends CLIENT_HELLO
                                 // via nativeGrxSendRaw). Null-safe → no-op unless GRX_ENABLED.
                                 try { grx?.start() } catch (e: Exception) {}
@@ -987,6 +1002,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                                 // and release the guard so the user can retry.
                                 android.util.Log.e("GamepadOS", "connectToPC failed: ${e.message}")
                                 isEngineRunning = false
+                                stopConnLog()
                                 try { stopNetworkNative() } catch (ignored: Exception) {}
                                 // Release the Wi-Fi/multicast locks acquired above —
                                 // otherwise a failed connect leaks them (a retry
@@ -1017,6 +1033,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                     runOnUiThread {
                         isEngineRunning = false
                         isTransitioning.set(false)
+                        stopConnLog()
                         try { stopNetworkNative() } catch (e: Exception) {}
                         try {
                             multicastLock?.let { if (it.isHeld) it.release() }
@@ -2050,6 +2067,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         isEngineRunning = false
         isTransitioning.set(false)
         stopChargeBypass()
+        stopConnLog()
         stopNetworkNative()
 
         // Release MulticastLock safely to prevent battery drainage
@@ -2503,6 +2521,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
             // Single engine / single TX thread: tear down any existing Wi-Fi or
             // tether session first (mirrors connectToPC's transition guard).
             if (isEngineRunning) {
+                stopConnLog()
                 try { stopNetworkNative() } catch (e: Exception) {}
                 try {
                     multicastLock?.let { if (it.isHeld) it.release() }; multicastLock = null
@@ -2559,6 +2578,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         isTransitioning.set(false)
         if (isEngineRunning) {
             stopChargeBypass()
+            stopConnLog()
             stopNetworkNative()
         }
         isEngineRunning = false
