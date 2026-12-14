@@ -32,6 +32,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [App languages](project-app-languages.md) — English + 19 since 2.1.0 (no Arabic in-app)
 - [Ads setup](project-ads-setup.md) — Play AdMob (switchable to Unity), website/Uptodown Unity; never tap own ads
 - [Payments + plans](project-payments-and-plans.md) — App only / Pack, Play Billing, Razorpay India-only
+- [Pack in GamepadOS 2.2.0](project-gpos-pack-plan-2026-12-14.md) — sell Pack in-app: one-time Play product gpos_pack (not subscription), UI + logic + test matrix, he tests 2026-12-14
 - [Server switches](project-server-switches.md) — app-config, kill switch, OPEN_PLAY_UNTIL, 3-button notices, Home banners slider
 - [Signing keys](project-signing-keys.md) — original keystore recovered; SHA-1s; Google sign-in clients done
 - [PC server](project-pc-server.md) — OSapp Server 2.3.0 (Rust) introduces the PC to phones (ARP fix), instant USB; unsigned → SAC blocks it

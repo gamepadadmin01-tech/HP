@@ -101,3 +101,4 @@ metadata:
 badge, navbar + speed); Applyra ASO check done for the 2.1.3 listing (app name chosen, 94c4b11).
 
 Related: [[project-gamepados-status]], [[project-camos-status]].
+- **Pack in GamepadOS 2.2.0 (2026-12-14):** he creates Play one-time product `gpos_pack`; Claude adds the card + logic; he tests today. Plan: [[project-gpos-pack-plan-2026-12-14]].
