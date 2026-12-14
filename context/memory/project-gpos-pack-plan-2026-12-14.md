@@ -54,3 +54,4 @@ the Pack is the highlighted card).** Built, not yet pushed/uploaded:
   into the 19 languages. New tests: `plan-panel-pack-dom.test.mjs`, Pack cases in `purchase-play.test.mjs` / `play-plans-dom.test.mjs`.
 - *Release candidate:* versionCode 77 / 2.2.0. The phone connection recorder is now opt-in (file `connection-log.on` in the app's
   external files dir) and the experimental steady 8 ms heartbeat is NOT in it (commit e880388 holds it; re-apply for the F1 retest).
+- Refunds checked 2026-12-14: Play refunds/voided purchases are NOT automatic for any plan (by design, see routes.googleplay.js header); revoking is manual and plan-agnostic (`revokeEntitlement` in grant.js by source + externalRef), so a Pack refund is revoked the same way as Lifetime.
