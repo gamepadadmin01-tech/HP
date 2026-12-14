@@ -40,3 +40,17 @@ copy that pattern. **What is missing:** the GamepadOS `PlanPanel.tsx` (Play buil
 
 **Open questions for him:** does the website APK / Uptodown build also sell the Pack through Razorpay? Is Pack the
 default highlighted card? Anything to say in the in-app text ("Every app, once")?
+
+**Progress 2026-12-14 (owner answered YES to both questions: website APK/Uptodown also sell the Pack via Razorpay, India only;
+the Pack is the highlighted card).** Built, not yet pushed/uploaded:
+- *Website repo (owner pushes):* `plans.js` ON_SALE_PLANS now `[LIFETIME, PACK_LIFETIME]`; `routes.js` lists the Pack only when
+  the client asks `?pack=1` (older builds never see it); `seed.js` adds PACK_LIFETIME rows (INR 2900 / USD 99, playProductId
+  `gpos_pack`) created at boot; `eligibility.js` — Pack sellable to anyone not owning it at list price (even a Lifetime owner,
+  no credit), a Pack owner can buy nothing; `routes.razorpay.js` accepts PACK_LIFETIME and cancels renewals like Lifetime.
+  Server tests: whole `npm test` passes (routes/admin/adtime/eligibility fixtures updated + new Pack cases).
+- *App (controller-ui):* `PlanCode` gains PACK_LIFETIME; `getPlans` sends `&pack=1`; `PlanPanel` offers the Pack to FREE and to
+  Lifetime/unlimited owners (an unlimited account used to be shown nothing), none to `ent.pack` owners (server still reports a
+  Pack owner as plan LIFETIME for old builds, so `pack` is the truth); Pack card is `data-featured`; 3 new strings translated
+  into the 19 languages. New tests: `plan-panel-pack-dom.test.mjs`, Pack cases in `purchase-play.test.mjs` / `play-plans-dom.test.mjs`.
+- *Release candidate:* versionCode 77 / 2.2.0. The phone connection recorder is now opt-in (file `connection-log.on` in the app's
+  external files dir) and the experimental steady 8 ms heartbeat is NOT in it (commit e880388 holds it; re-apply for the F1 retest).

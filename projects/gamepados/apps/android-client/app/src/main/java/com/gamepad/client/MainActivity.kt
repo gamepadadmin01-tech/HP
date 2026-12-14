@@ -571,6 +571,11 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     // /sdcard/Android/data/com.gamepad.client/files/connection-log.txt. Observation only.
     private var connLog: ConnectionLog? = null
     private fun startConnLog() {
+        // Off unless asked for: a release build must not write a log nobody requested. To record a session:
+        //   adb shell "run-as com.gamepad.client touch files/connection-log.on"  (debug-signed)  or create the file
+        //   /sdcard/Android/data/com.gamepad.client/files/connection-log.on  with a file manager, then connect.
+        val on = try { java.io.File(getExternalFilesDir(null), "connection-log.on").exists() } catch (_: Exception) { false }
+        if (!on) return
         try {
             connLog?.stop()
             connLog = ConnectionLog(applicationContext, { getMsSinceLastAck() }, { getNativeLastRttMs() }, { getNativePacketRateHz() }, wifiLock).also { it.start() }

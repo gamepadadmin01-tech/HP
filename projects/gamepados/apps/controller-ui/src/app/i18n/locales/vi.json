@@ -493,5 +493,8 @@
  "Hold to press about 12 times a second.": "Giữ để nhấn khoảng 12 lần mỗi giây.",
  "Gyro aim": "Ngắm bằng con quay",
  "Turn the phone to aim while your thumb is on the right half of the screen.": "Xoay điện thoại để ngắm khi ngón cái đặt trên nửa phải màn hình.",
- "Gyro aim speed": "Tốc độ ngắm bằng con quay"
+ "Gyro aim speed": "Tốc độ ngắm bằng con quay",
+ "The Pack": "Gói",
+ "Every app, once": "Mọi ứng dụng, chỉ trả một lần",
+ "Every app: GamepadOS and CamOS": "Mọi ứng dụng: GamepadOS và CamOS"
 }

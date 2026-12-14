@@ -21,7 +21,9 @@
 import { ApiError, API_ORIGIN, apiFetch, type ApiRequest } from "./account";
 import { canBuyWithPlay } from "../platform/native";
 
-export type PlanCode = "FREE" | "THREE_DAY" | "QUARTERLY" | "LIFETIME";
+// PACK_LIFETIME: the Pack (every app), sold inside GamepadOS from 2.2.0. /billing/me still reports a Pack owner as
+// LIFETIME (older builds); `pack` tells them apart.
+export type PlanCode = "FREE" | "THREE_DAY" | "QUARTERLY" | "LIFETIME" | "PACK_LIFETIME";
 
 /** One row of the catalogue from GET /api/billing/plans. */
 export type CataloguePlan = {
@@ -147,7 +149,8 @@ export function regionCurrency(): "INR" | "USD" {
 export function getPlans(channel: string, currency: string = __PLAY__ ? "INR" : regionCurrency()) {
   // `playBilling=1`: this Play build can pay through Google Play. Without it the server never offers an
   // older Play build (no billing code inside) a buy button.
-  const q = `?channel=${encodeURIComponent(channel || "direct")}&currency=${encodeURIComponent(currency)}`
+  // `pack=1`: this build knows the Pack plan, so the server may list it (older builds are never sent it).
+  const q = `?channel=${encodeURIComponent(channel || "direct")}&currency=${encodeURIComponent(currency)}&pack=1`
     + (channel === "playstore" && canBuyWithPlay() ? "&playBilling=1" : "");
   return request<{ success: true } & Catalogue>(`/api/billing/plans${q}`);
 }

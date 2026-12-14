@@ -101,4 +101,4 @@ metadata:
 badge, navbar + speed); Applyra ASO check done for the 2.1.3 listing (app name chosen, 94c4b11).
 
 Related: [[project-gamepados-status]], [[project-camos-status]].
-- **Pack in GamepadOS 2.2.0 (2026-12-14):** he creates Play one-time product `gpos_pack`; Claude adds the card + logic; he tests today. Plan: [[project-gpos-pack-plan-2026-12-14]].
+- **Pack in GamepadOS 2.2.0 (2026-12-14) — built, waiting for HIM:** (1) Play Console: create one-time product `gpos_pack` (₹29 / $0.99, Active), confirm `gpos_lifetime` Active, add his Gmail as license tester; (2) push the website repo (commit 55c9b44) so Railway serves the Pack (non-Play card + Razorpay); (3) upload `test-builds/2.2.0-pack/…PACK-TEST.aab` to INTERNAL testing, install website APK for Razorpay; (4) run the test matrix in the plan. Not in this build: the F1 steady-heartbeat experiment (retest APK still on his POCO). Plan: [[project-gpos-pack-plan-2026-12-14]].

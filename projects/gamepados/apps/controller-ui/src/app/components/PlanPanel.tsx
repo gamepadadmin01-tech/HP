@@ -49,6 +49,7 @@ const PLAN_LABEL: Record<PlanCode, string> = {
   THREE_DAY: "3-Day Pass",
   QUARTERLY: "Quarterly",
   LIFETIME: "Lifetime",
+  PACK_LIFETIME: "The Pack",
 };
 
 /**
@@ -66,6 +67,7 @@ const PLAN_RANK: Record<PlanCode, number> = {
   THREE_DAY: 1,
   QUARTERLY: 2,
   LIFETIME: 3,
+  PACK_LIFETIME: 4,
 };
 
 /** What each plan actually gives, in the terms the buyer is deciding in. */
@@ -75,7 +77,8 @@ function planBullets(p: CataloguePlan): string[] {
   else if (p.dailySeconds) out.push(`${Math.round(p.dailySeconds / 3600)} hours a day`);
   if (p.durationHours) out.push(`Lasts ${p.durationHours} hours`);
   else if (p.durationMonths) out.push(`Lasts ${p.durationMonths} months`);
-  else if (p.code === "LIFETIME") out.push("Yours forever");
+  else if (p.code === "LIFETIME" || p.code === "PACK_LIFETIME") out.push("Yours forever");
+  if (p.code === "PACK_LIFETIME") out.push("Every app: GamepadOS and CamOS");
   return out;
 }
 
@@ -165,6 +168,7 @@ export function PlanPanel() {
   const isGift = ent.source === "PROMO" || ent.source === "MANUAL";
   const name = isGift
     ? (ent.unlimited ? "Unlimited" : PLAN_LABEL[ent.plan] || ent.plan)
+    : ent.pack ? PLAN_LABEL.PACK_LIFETIME
     : (catalogue?.plans.find((p) => p.code === ent.plan)?.displayName
         || PLAN_LABEL[ent.plan] || ent.plan);
 
@@ -181,15 +185,21 @@ export function PlanPanel() {
   // `unlimited` covers the gift/promo path (source PROMO or MANUAL), where the
   // plan code can still be a lower tier while the entitlement is effectively
   // uncapped — those users must not be sold a "limit" they do not have either.
-  const offers = (catalogue?.purchasable && !ent.unlimited ? catalogue.plans : [])
+  //
+  // The Pack (every app) is the one exception to "unlimited sees nothing": a Lifetime owner (App only) or a gifted
+  // unlimited account may still buy it. A Pack owner is offered nothing. The server reports a Pack owner's plan as
+  // LIFETIME for older builds, so ownership comes from `ent.pack`, never from the plan code.
+  const currentRank = ent.pack ? PLAN_RANK.PACK_LIFETIME : (PLAN_RANK[ent.plan] ?? 0);
+  const offers = (catalogue?.purchasable && !ent.pack ? catalogue.plans : [])
     .filter(
       (p) =>
         p.code !== "FREE" &&
         p.purchasable &&
-        (PLAN_RANK[p.code] ?? 0) > (PLAN_RANK[ent.plan] ?? 0)
+        (!ent.unlimited || p.code === "PACK_LIFETIME") &&
+        (PLAN_RANK[p.code] ?? 0) > currentRank
     );
   // Outside India (2026-11-15): Lifetime is bought on Google Play for now, so that card stands in for the plans.
-  const onPlay = !!catalogue?.buyOnGooglePlay && !ent.unlimited && ent.plan !== "LIFETIME";
+  const onPlay = !!catalogue?.buyOnGooglePlay && !ent.pack;
 
   return (
     <>
@@ -258,7 +268,7 @@ export function PlanPanel() {
           and for anyone already unlimited. ── */}
       {offers.length > 0 && (
         <PlansHero
-          title={ent.plan === "FREE" ? "Play without the limit" : "Change plan"}
+          title={ent.plan === "FREE" ? "Play without the limit" : ent.unlimited ? "Every app, once" : "Change plan"}
           offers={offers}
         />
       )}
@@ -318,7 +328,7 @@ export function GooglePlayCard({ url, guest = false }: { url?: string; guest?: b
       </ul>
       <p className="text-xs mt-2.5 leading-relaxed" style={{ color: MUTED }}>
         Payments from outside India are made on Google Play for now. Get GamepadOS from Google Play,
-        {guest ? " sign in" : " sign in with this same account"} and buy Lifetime there. It then works on every
+        {guest ? " sign in" : " sign in with this same account"} and buy Lifetime or the Pack there. It then works on every
         phone you sign in on. If Google Play can't install it, remove this copy first.
       </p>
       <button
@@ -383,6 +393,8 @@ export function PlanCard({ plan, onChoose }: { plan: CataloguePlan; onChoose?: (
 
   return (
     <motion.div className="console-plan-card" data-plan={plan.code} data-testid={`plan-${plan.code.toLowerCase()}-card`}
+      data-featured={plan.code === "PACK_LIFETIME" ? "true" : undefined}
+      style={plan.code === "PACK_LIFETIME" ? { borderColor: "rgba(255,104,38,0.45)" } : undefined}
       initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .1 }} transition={{ type: 'spring', stiffness: 320, damping: 28 }}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">

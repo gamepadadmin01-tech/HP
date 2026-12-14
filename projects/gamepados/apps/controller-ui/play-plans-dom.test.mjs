@@ -29,16 +29,17 @@ async function bundle(play) {
 }
 const htmlPlay = await bundle(true), htmlWeb = await bundle(false);
 const requested = [];
+let packAsked = 0;
 
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
 const errors = [];
 // intl: Razorpay takes payments from abroad (RAZORPAY_INTERNATIONAL on). Off = the server sends buyers abroad to Google Play.
-async function open({ channel, billing, playPrice = null, tz = "Asia/Kolkata", langs = null, intl = true }) {
+async function open({ channel, billing, playPrice = null, playPackPrice = null, tz = "Asia/Kolkata", langs = null, intl = true }) {
   const page = await browser.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
   await page.emulateTimezone(tz);
   if (langs) await page.evaluateOnNewDocument((l) => { Object.defineProperty(navigator, "languages", { get: () => l }); Object.defineProperty(navigator, "language", { get: () => l[0] }); }, langs);
-  await page.evaluateOnNewDocument((channel, billing, playPrice) => {
+  await page.evaluateOnNewDocument((channel, billing, playPrice, playPackPrice) => {
     try { localStorage.clear(); } catch {}
     const bridge = {
       getDistributionChannel: () => channel, getAppVersionName: () => "1.4.13", getAppVersionCode: () => 67,
@@ -47,9 +48,9 @@ async function open({ channel, billing, playPrice = null, tz = "Asia/Kolkata", l
     };
     if (billing) bridge.startPlayPurchase = () => {};
     // Google Play's answer to "what does gpos_lifetime cost?" (null = Play cannot say, e.g. a test install)
-    if (billing && playPrice) bridge.queryPlayPrices = () => setTimeout(() => window.onPlayPrices(JSON.stringify({ gpos_lifetime: playPrice })), 30);
+    if (billing && (playPrice || playPackPrice)) bridge.queryPlayPrices = () => setTimeout(() => window.onPlayPrices(JSON.stringify({ ...(playPrice ? { gpos_lifetime: playPrice } : {}), ...(playPackPrice ? { gpos_pack: playPackPrice } : {}) })), 30);
     window.AndroidBridge = bridge;
-  }, channel, billing, playPrice);
+  }, channel, billing, playPrice, playPackPrice);
   await page.setRequestInterception(true);
   page.on("request", (r) => {
     const u = new URL(r.url());
@@ -63,11 +64,16 @@ async function open({ channel, billing, playPrice = null, tz = "Asia/Kolkata", l
       const playOnly = !intl && (ch === "direct" || ch === "uptodown") && cur !== "INR";
       const purchasable = !playOnly && (ch === "direct" || ch === "uptodown" || (ch === "playstore" && u.searchParams.get("playBilling") === "1"));
       requested.push(cur);
+      // The Pack is listed only to a client that asks for it (?pack=1), exactly like the real server.
+      const wantsPack = u.searchParams.get("pack") === "1";
+      if (wantsPack) packAsked++;
       return json({
         success: true, channel: ch, currency: cur, purchasable,
         ...(playOnly ? { buyOnGooglePlay: true, playStoreUrl: "https://play.google.com/store/apps/details?id=com.gamepad.client" } : {}),
         plans: [{ code: "LIFETIME", displayName: "Lifetime", currency: cur, priceMinor: cur === "USD" ? 50 : 1900, unlimited: true, dailySeconds: null,
-          durationHours: null, durationMonths: null, purchasable, priceFromStore: ch === "playstore", playProductId: ch === "playstore" ? "gpos_lifetime" : undefined }],
+          durationHours: null, durationMonths: null, purchasable, priceFromStore: ch === "playstore", playProductId: ch === "playstore" ? "gpos_lifetime" : undefined },
+          ...(wantsPack ? [{ code: "PACK_LIFETIME", displayName: "The Pack", currency: cur, priceMinor: cur === "USD" ? 99 : 2900, unlimited: true, dailySeconds: null,
+          durationHours: null, durationMonths: null, purchasable, priceFromStore: ch === "playstore", playProductId: ch === "playstore" ? "gpos_pack" : undefined }] : [])],
       });
     }
     if (u.pathname === "/api/app-config") return json({ success: true, ads: { available: true, message: "" }, guest: { welcomeSeconds: 1800, adRewardSeconds: 1800, adCapSeconds: 1800, freeTime: { enabled: false, seconds: 1800, belowSeconds: 1800, perDay: 6, title: "", body: "" } }, notice: null, kill: null });
@@ -88,6 +94,21 @@ try {
     assert.match(t, /Lifetime/, "the Play build with billing shows the Lifetime plan");
     assert.match(t, /US\$0\.50/, "with Google Play's own price, in the player's currency");
     assert.match(t, /Buy for US\$0\.50/, "and the button says what it costs");
+    assert.doesNotMatch(t, /₹/, "never our rupee price instead of Play's");
+    await p.close();
+  }
+  // (a1) The Pack (2026-12-14): the app asks for it, and it sits next to Lifetime with Google Play's own price
+  {
+    const before = packAsked;
+    const p = await open({ channel: "playstore", billing: true, playPrice: "US$0.50", playPackPrice: "US$0.99", tz: "America/New_York" });
+    const t = await text(p);
+    assert.ok(packAsked > before, "the app asks the server for the Pack (?pack=1)");
+    assert.match(t, /Lifetime/, "Lifetime is still there");
+    assert.match(t, /The Pack/, "the Pack card is shown");
+    assert.match(t, /Every app/, "and says what it covers");
+    assert.match(t, /Buy for US\$0\.99/, "with Google Play's price for gpos_pack");
+    assert.ok(await p.$('[data-plan="PACK_LIFETIME"][data-featured="true"]'), "the Pack is the highlighted card");
+    assert.ok(!(await p.$('[data-plan="LIFETIME"][data-featured="true"]')), "Lifetime is not");
     assert.doesNotMatch(t, /₹/, "never our rupee price instead of Play's");
     await p.close();
   }

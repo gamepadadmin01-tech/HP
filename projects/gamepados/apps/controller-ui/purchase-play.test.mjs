@@ -195,5 +195,26 @@ reset(); answer({ status: "ok", provider: "play", purchaseToken: "PT-7" });
 r = await mod.purchase(LIFETIME);
 await new Promise((x) => setTimeout(x, 10));
 assert.equal(globalThis.__t.reported.length, 0, "a successful purchase is not reported");
+// ── The Pack (2026-12-14): the sheet opens for gpos_pack and the server's answer decides the plan ─────────
+const PACK = { code: "PACK_LIFETIME", currency: "INR", displayName: "The Pack", purchasable: true, playProductId: "gpos_pack", priceFromStore: true };
+reset(); globalThis.__verifyAnswer = { success: true, plan: "PACK_LIFETIME", acknowledged: true };
+answer({ status: "ok", provider: "play", purchaseToken: "PT-PACK", productId: "gpos_pack" });
+r = await mod.purchase(PACK);
+assert.deepEqual(globalThis.__t.started, [["gpos_pack", "u1"]], "the Pack opens Play's gpos_pack product");
+assert.deepEqual(globalThis.__t.verified, [["tok", "PT-PACK"]], "only the token goes to the server");
+assert.equal(r.ok, true);
+assert.equal(r.plan, "PACK_LIFETIME", "the plan shown comes from the server");
+assert.equal(globalThis.__t.refreshed, 1);
+
+reset(); answer({ status: "cancelled" });
+r = await mod.purchase(PACK);
+assert.deepEqual([r.ok, r.cancelled], [false, true], "backing out of the Pack sheet is not an error");
+
+// A Lifetime owner buying the Pack: Play says "already own" only for the SAME product; here it is a new one.
+reset(); globalThis.__verifyAnswer = { success: true, plan: "PACK_LIFETIME", acknowledged: true };
+answer({ status: "ok", provider: "play", purchaseToken: "PT-PACK2" });
+r = await mod.purchase({ ...PACK, playProductId: undefined });
+assert.equal(r.ok, false, "a plan with no Play product id is refused");
+
 console.log("purchase-play.test.mjs — all assertions passed");
 process.exit(0);
