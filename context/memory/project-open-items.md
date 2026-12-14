@@ -3,8 +3,14 @@ name: project-open-items
 description: "Everything waiting right now (as of 2026-12-11) — owner actions (uploads, replies, rotation) and Claude follow-ups (install vibration build). CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
 metadata:
   type: project
-  updated: 2026-12-12
+  updated: 2026-12-14
 ---
+
+**CamOS launch day checklist (15 Dec 2026 6 PM IST; website pages + backend are pushed, see [[project-website-and-backend]]):**
+- Owner: publish CamOS to production in Play (needs the 12-testers × 14-days; check the Play Console count — not visible to Claude).
+- Owner: build the **website APK** (live ads, Android 7+) named `CamOS-<ver>.apk` → `backend/downloads/` + same file to the R2 bucket → push → portal Releases → CamOS → Register & Activate. Until then `/api/download/camos` 404s even after launch.
+- Owner: answer the co-owner permissions question; decide if CamOS Premium should also be sold on the website (Razorpay plan rows) — now Play only.
+- Claude after the push: confirm Railway deploy SUCCESS for 3f9f4fd; try `/api/download/camos?early=<key>` once the APK is in place.
 
 **Waiting on the owner:**
 - **Backend / database (2026-12-12):** read the dry-run log line `[retention] dry-run` in Railway tomorrow, then say "switch retention on"

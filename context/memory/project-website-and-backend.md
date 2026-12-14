@@ -3,7 +3,7 @@ name: project-website-and-backend
 description: "How the GamepadOS/CamOS website + backend is hosted and wired (Vercel site, Railway Express+Prisma backend, Supabase Postgres, Brevo mail, Namecheap DNS), the gotchas, the Railway bill, and the still-pending secret rotation"
 metadata:
   type: project
-  updated: 2026-12-12
+  updated: 2026-12-14
 ---
 
 **Repo:** `D:\AKHIL\HP\projects\gamepados\website` = GitHub gamepadadmin01-tech/gamepad (its own repo, see
@@ -77,6 +77,19 @@ Backups now cover 36 tables (auto-discovered). `retentionApply` = `on` since 202
 own ~100–300 MB base); big files → R2; watch Supabase free limits (500 MB DB) and prune UsageLedger/Download/AdOutcome
 before ~200 MB. Later options: Cloudflare in front for cached public GETs; newer Prisma (no Rust engine). Read logs with
 `get-logs` filter `rss` / `egress` (the `[mem]` bracket filter returns nothing).
+
+**CamOS on the website (2026-12-14, website 3f9f4fd, pushed by Claude under the owner's "push until I say stop" grant; launch = 15 Dec 2026 6 PM IST):**
+- **Releases:** `backend/releaseAssets.js` (`assetForFile`, `pickCamosFile`) makes CamOS a third release type 'camos'. Portal Releases shows a "CamOS Releases" table
+  (file `CamOS-<a.b.c>.apk` in `backend/downloads/`, also on R2; Register & Activate = Go Live per type). `/api/download/camos` serves the live row, else the newest file;
+  404 before launch unless `?early=<CAMOS_EARLY_KEY>`. **The website APK (Android 7+, live ads) is NOT built yet** — only test builds exist.
+  Fixed a latent bug: `downloadCounts()` had no `camos` key, so `/api/admin/downloads` threw (500) since camos tracking was added.
+- **Mail/tickets:** `ticketSchema.app` = gamepados|camos; CamOS tickets get tag `camos`, admin subject "New CamOS Support Ticket", customer mail signs "CamOS Support".
+  Contact form has "Which app?" (`/contact?app=camos` preselects). No separate CamOS mailbox: all CamOS mail uses the same support address/inbound webhook.
+- **Pages:** `frontend/camos.html` (countdown banner reusing `camos-banner.js`; download buttons use `data-camos-live`/`data-camos-pre`, shown/hidden at launch time; plans, FAQ),
+  3 guides in `guides-src/` (category "CamOS": setup, troubleshooting, **how-camos-keeps-webcam-delay-low** — design choices only, NO measured ms, no competitor names),
+  CamOS link in every nav + footer, `build-guides.mjs` has a CamOS category + CamOS footer/dlbar. Account page: "Your apps" card (GamepadOS/CamOS/Pack from `billing.apps`+`pack`).
+- **No web purchase of CamOS Premium:** the DB has no `CAMOS_LIFETIME`/`PACK_LIFETIME` Plan rows (only THREE_DAY, QUARTERLY, LIFETIME), so CamOS plans are bought in the app via Google Play only; the pages say so. Adding web (Razorpay) plans is an owner decision.
+- Co-owner permissions: recommendation given (make price/plan edits, lifetime grants, ticket deletion, broadcast mail owner-only); owner has not answered, nothing changed.
 
 **Pending — secret rotation:** Railway had a security incident on 2026-10-21 (env vars possibly exposed). Variables to
 roll (names only): DATABASE_URL/DIRECT_URL, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET, BREVO_API_KEY, ADMIN_PASSWORD,
