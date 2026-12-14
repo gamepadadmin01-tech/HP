@@ -8,9 +8,9 @@ metadata:
 
 **CamOS launch day checklist (15 Dec 2026 6 PM IST; website pages + backend are pushed, see [[project-website-and-backend]]):**
 - Owner: publish CamOS to production in Play (needs the 12-testers × 14-days; check the Play Console count — not visible to Claude).
-- Owner: build the **website APK** (live ads, Android 7+) named `CamOS-<ver>.apk` → `backend/downloads/` + same file to the R2 bucket → push → portal Releases → CamOS → Register & Activate. Until then `/api/download/camos` 404s even after launch.
+- **Website APK built + pushed 2026-12-14** (`CamOS-1.1.4.apk`, 114, live AdMob ids, minSdk 24, upload-key signed, website b2b2234; archive `projects/camos/releases/2026-12-14_CamOS-1.1.4_code114-website/`). Owner still: upload the same file to the R2 bucket root (optional; without it the file is served from Railway) and portal Releases → CamOS → Register & Activate (or leave it: with no live row the newest file is served). It is the R8-shrunk build, **never tried on a phone** — try the test APK first. Never tap its ads.
 - Owner: answer the co-owner permissions question; decide if CamOS Premium should also be sold on the website (Razorpay plan rows) — now Play only.
-- Claude after the push: confirm Railway deploy SUCCESS for 3f9f4fd; try `/api/download/camos?early=<key>` once the APK is in place.
+- Claude: Railway deploy of 3f9f4fd was SUCCESS; for b2b2234 confirm SUCCESS. `/api/download/camos` answers 404 until launch time unless `?early=<CAMOS_EARLY_KEY>` (Claude did not use the key).
 
 **Waiting on the owner:**
 - **Backend / database (2026-12-12):** read the dry-run log line `[retention] dry-run` in Railway tomorrow, then say "switch retention on"
