@@ -787,8 +787,10 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         // 3. Transparent high-performance WebView to host our "Smart React Brain" on top
         val webViewInstance = android.webkit.WebView(this).apply {
             setBackgroundColor(Color.parseColor("#1A1210"))   // see-through only while the camera is on (cameraBehindPage)
-            setLayerType(View.LAYER_TYPE_HARDWARE, null) // Hardware acceleration for ultra-low latency rendering
-            
+            // No setLayerType(HARDWARE) here (removed 2026-12-15): the window is already hardware-accelerated, and an
+            // extra layer is an off-screen copy of the page that Android may drop while the app is behind the lock
+            // screen or in recents. The page did not repaint it, so the app sometimes came back BLANK.
+
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
@@ -1684,6 +1686,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
 
                 override fun onPageFinished(view: android.webkit.WebView?, url: String?) {
                     super.onPageFinished(view, url)
+                    if (url != null && url.startsWith("https://appassets.androidplatform.net")) pageLoadedOnce = true
 
                     // Replay the legacy file:// origin's localStorage into the new
                     // origin exactly once, then reload so React boots from the
@@ -2175,6 +2178,27 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         // already on an AOA session).
         handleAccessoryIntent(intent)
         handleAuthIntent(intent)
+        checkPageAfterResume()
+    }
+
+    // Set once the page has loaded; until then an empty page is just "still starting".
+    @Volatile private var pageLoadedOnce = false
+
+    /** Back from the lock screen / recents: make sure the page is really on screen (blank-screen reports 2026-12-15).
+     *  Repaint it, and if the page itself came back empty (its content was lost while hidden), load it again. */
+    private fun checkPageAfterResume() {
+        val wv = webView ?: return
+        wv.invalidate()
+        if (!pageLoadedOnce) return
+        mainHandler.postDelayed({
+            if (isFinishing || webView !== wv) return@postDelayed
+            wv.evaluateJavascript("(function(){var r=document.getElementById('root');return r?r.childElementCount:-1})()") { n ->
+                if (n == "0" || n == "-1") {
+                    android.util.Log.w("GamepadOS", "page empty after resume ($n) - reloading")
+                    wv.loadUrl(APP_URL)
+                } else wv.invalidate()
+            }
+        }, 400)
     }
 
     override fun onPause() {

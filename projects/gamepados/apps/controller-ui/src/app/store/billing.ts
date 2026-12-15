@@ -116,6 +116,18 @@ onSessionChange(() => {
   void refresh();
 });
 
+// The Play screen reads the saved copy. Re-read the server when the app opens and each time it comes back to the
+// front (at most once a minute): a days-old copy (bank over 1 hour) hid the ad button at 30 minutes left (2026-12-15).
+let lastFetchedAt = 0;
+function refreshIfOld() {
+  if (!getSession() || Date.now() - lastFetchedAt < 60_000) return;
+  void refresh();
+}
+if (typeof document !== "undefined") {
+  setTimeout(refreshIfOld, 0);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshIfOld(); });
+}
+
 // ─── The clock ────────────────────────────────────────────────────────────────
 
 function noteServerTime(iso: string) {
@@ -169,6 +181,7 @@ export function refresh(): Promise<void> {
         api.getPlans(channel).catch(() => null),   // a missing catalogue hides
       ]);                                          // the cards, not the plan
       noteServerTime(me.serverTime);
+      lastFetchedAt = Date.now();
       settleOfflineAd(me);
       state = {
         status: "ready",
