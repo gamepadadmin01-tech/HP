@@ -100,10 +100,29 @@ export function adCapReached(): boolean {
  *  one is already in progress). */
 export function watchAd(): boolean {
   if (state.phase === "loading" || state.phase === "crediting") return false;
-  const session = getSession();
-  bankBefore = session ? bankNow() : 0;
   if (settleTimer) clearTimeout(settleTimer);
   set({ phase: "loading", message: "Loading an ad…" });
+  void startAd();
+  return true;
+}
+
+async function startAd() {
+  const session = getSession();
+  if (session) {
+    // Read the REAL bank before the ad (2026-12-15). The saved copy can be days old: it said 0
+    // while the server held 60 minutes, so the server refused the ad (cap), the re-read after it
+    // showed 60 > 0, and the player was told "+30 min added" for nothing.
+    try { await refreshBilling(); } catch { /* refresh fails soft */ }
+    if (getBillingState().status !== "ready") {
+      settle("error", "Can't reach our server right now, so this ad couldn't be counted. Try again in a minute.");
+      return;
+    }
+    if (!canShowAdButton()) {
+      settle("error", `You already have ${ruleWords().cap} or more saved, so there's no need for an ad.`);
+      return;
+    }
+  }
+  bankBefore = session ? bankNow() : 0;
   if (!showRewardedAd(session?.user.id ?? "")) {
     settle("error", "Ads are not available in this version of the app.");
     return false;
