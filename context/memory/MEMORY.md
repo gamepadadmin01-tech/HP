@@ -13,6 +13,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Laptop care](feedback-laptop-care.md) — ask before heavy jobs; keep-awake before overnight runs; "day complete" = save, push, shut down now
 - [Challenge own code](feedback-challenge-own-code.md) — measure; remove what adds nothing
 - [Check query cost](feedback-check-query-cost.md) — every backend change: count round trips, batch reads, compare page speed before/after (analytics slowdown 2026-12-13)
+- [Start PC server for tests](feedback-start-pc-server-for-tests.md) — never launch GamepadServer from Claude's shell for a play test: its log silently goes nowhere; he starts it from the shortcut (wasted test 2026-12-15)
 - [Tooling current](feedback-tooling-current.md) — keep versions current, majors deliberately; exact versions in CLAUDE.md
 
 ## Product rules
