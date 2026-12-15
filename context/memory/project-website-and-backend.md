@@ -99,3 +99,8 @@ baked into the PC server and app, so rotating it needs new releases. **No record
 (The Oct 2026 HP deletion also exposed nothing new but lost `keys/` copies; see [[project-incident-hp-deleted-2026-10-28]].)
 
 Related: [[project-website-2026-12-08-navbar-and-speed]], [[project-payments-and-plans]].
+
+## Download counter (fixed 2026-12-15, website commit 8b2a6bf)
+- Before: `req.ip` behind Railway was Railway's relay address, so the portal's "unique" downloads merged strangers (PC showed 77 all-time; Railway's http log showed ~408 real people in one week, Dec 8-15; Android APK ~70 that week). Rate limits keyed on req.ip were lumped the same way.
+- Now: on Railway, req.ip = `X-Real-IP` (set by Railway's edge). New downloads from bots / link fetchers / non-browser agents are not counted; the PC server's own fetches (UA GamepadServer/OSapp) count as updates.
+- Old rows (before 2026-12-15) stay as they were: they undercount and can't be recovered (Railway keeps http logs 7 days).
