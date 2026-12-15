@@ -109,13 +109,22 @@ open class AdsBridge(activity: MainActivity) : UpdaterBridgeBase(activity) {
     @JavascriptInterface
     fun showRewardedAd(userId: String) {
         activity.runOnUiThread {
-            gatherConsent { problem ->
-                if (problem != null) { report("consent", problem); return@gatherConsent }
-                if (useUnity) { showUnity(userId); return@gatherConsent }
+            val go: (String?) -> Unit = go@{ problem ->
+                if (problem != null) { report("consent", problem); return@go }
+                if (useUnity) { showUnity(userId); return@go }
                 startSdk()
                 val ready = ad
                 if (ready != null) show(ready, userId)
                 else { waitingUser = userId; load() }
+            }
+            // Speed (owner, 2026-12-15: "the ad comes very slowly"): once consent is known, the tap
+            // goes straight to the ad. Re-asking Google on every tap was a network round trip before
+            // anything could start; the saved answer is still refreshed in the background.
+            if (consent.canRequestAds()) {
+                go(null)
+                consent.requestConsentInfoUpdate(activity, ConsentRequestParameters.Builder().build(), { }, { })
+            } else {
+                gatherConsent(go)
             }
         }
     }

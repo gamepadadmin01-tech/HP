@@ -82,6 +82,8 @@ export const KEYS = {
   // authoritative when reachable, but this is what governs offline and what
   // stops a clear-data wipe from restoring a spent quota.
   playtime: "gp_playtime",
+  // Ad time given on the phone while our server could not be reached (billing.ts).
+  offlineAd: "gp_offline_ad",
   guestTrial: "gp_guest_trial_preview",
 
   // Set once the user has actually sent app feedback, so the launch notice can

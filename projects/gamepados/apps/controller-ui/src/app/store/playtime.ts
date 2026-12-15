@@ -42,7 +42,7 @@
 import * as api from "../api/billing";
 import { ApiError } from "../api/account";
 import { getSession } from "./account";
-import { getBillingState, refresh as refreshBilling } from "./billing";
+import { getBillingState, offlineAdSeconds, refresh as refreshBilling } from "./billing";
 import { playSellsNothing, sendPlaytimeTicket } from "../platform/native";
 import { readJson, writeJson, KEYS } from "./storage";
 import { guestTrial } from "./guestTrial";
@@ -444,6 +444,8 @@ export async function beginPlay(): Promise<void> {
   // for every free player -- reading it alone locked them all out before play.
   if (ent && !ent.unlimited && typeof ent.today.remainingSeconds === "number") {
     limitSeconds = ent.today.usedSeconds + ent.today.remainingSeconds;
+    // Server unreachable: ad time watched meanwhile is held on the phone (billing.ts) and counts.
+    if (!fresh) limitSeconds += offlineAdSeconds();
   }
   if (ent) {
     reconcile(Math.max(local.usedSeconds, ent.today.usedSeconds), ent.resetsAt);

@@ -169,6 +169,7 @@ export function refresh(): Promise<void> {
         api.getPlans(channel).catch(() => null),   // a missing catalogue hides
       ]);                                          // the cards, not the plan
       noteServerTime(me.serverTime);
+      settleOfflineAd(me);
       state = {
         status: "ready",
         entitlement: me,
@@ -203,13 +204,58 @@ export async function redeemPromo(code: string): Promise<api.PlanCode> {
   return r.plan;
 }
 
+// ─── Ad time given while our server was down ──────────────────────────────────
+//
+// Owner, 2026-12-15: a player who watches an ad while our server cannot be reached still gets the
+// time, on the phone, at once. Google keeps retrying its reward call to our server, so the server
+// banks the same 30 minutes once it is back; this phone-side copy only bridges the gap and is
+// dropped when a fresh read shows the server's bank has grown, or after OFFLINE_AD_TTL_MS at most
+// (so it can never turn into free time for good). Honest-player mechanism, like the playtime clock.
+
+type OfflineAd = { email: string; seconds: number; bankAt: number; at: number };
+const OFFLINE_AD_TTL_MS = 3 * 60 * 60 * 1000;
+
+function readOfflineAd(): OfflineAd | null {
+  const s = getSession();
+  const v = readJson<OfflineAd | null>(KEYS.offlineAd, null);
+  if (!s || !v || v.email !== s.user.email || Date.now() - v.at > OFFLINE_AD_TTL_MS) return null;
+  return v;
+}
+
+/** Seconds of ad time this phone is holding for the server. 0 when none. */
+export function offlineAdSeconds(): number {
+  return readOfflineAd()?.seconds ?? 0;
+}
+
+/** An ad was watched but our server could not be reached: hold its time on the phone. */
+export function addOfflineAdSeconds(seconds: number) {
+  const s = getSession();
+  if (!s) return;
+  const prev = readOfflineAd();
+  writeJson(KEYS.offlineAd, {
+    email: s.user.email,
+    seconds: (prev?.seconds ?? 0) + seconds,
+    bankAt: prev?.bankAt ?? (state.entitlement?.adTime?.bankSeconds ?? 0),
+    at: prev?.at ?? Date.now(),
+  });
+  emit();
+}
+
+/** A fresh answer arrived: once the server's bank has grown, it holds the time itself. */
+function settleOfflineAd(me: api.Entitlement) {
+  const v = readJson<OfflineAd | null>(KEYS.offlineAd, null);
+  if (!v) return;
+  if (!readOfflineAd() || (me.adTime?.bankSeconds ?? 0) > v.bankAt || me.unlimited) remove(KEYS.offlineAd);
+}
+
 // ─── Derived helpers ──────────────────────────────────────────────────────────
 
-/** Seconds left today, or null when the plan is unlimited. */
+/** Seconds left today, or null when the plan is unlimited. Includes ad time the phone is holding
+ *  while the server is unreachable. */
 export function remainingSeconds(s: BillingState): number | null {
   if (!s.entitlement) return null;
   if (s.entitlement.unlimited) return null;
-  return Math.max(0, s.entitlement.today.remainingSeconds ?? 0);
+  return Math.max(0, s.entitlement.today.remainingSeconds ?? 0) + offlineAdSeconds();
 }
 
 /** "1h 00m" / "42m" / "38s" — the shape the quota is actually read in. */

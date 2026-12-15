@@ -29,7 +29,10 @@ export function AdRewardButton({ onCredited, onSignIn }: { onCredited?: () => vo
   const words = ruleWords();
 
   // While ads are switched off nothing is preloaded: there is nothing to load.
-  useEffect(() => { if (cfg.ads.available) preloadRewardedAd(); }, [cfg.ads.available]);
+  // Re-warmed each time the button is idle again, so a second ad in a row is instant too (players
+  // watch several back to back; each one used to load from scratch on the tap).
+  const idle = ad.phase === "idle";
+  useEffect(() => { if (cfg.ads.available && idle) preloadRewardedAd(); }, [cfg.ads.available, idle]);
   useEffect(() => (onCredited ? onAdCredited(onCredited) : undefined), [onCredited]);
 
   // Ads switched off at the server (store/appConfig.ts). The ad button stays where players expect

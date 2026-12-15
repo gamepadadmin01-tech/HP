@@ -26,7 +26,8 @@ export function AdRewardChip() {
   const usable = adsSupported() && cfg.ads.available;
 
   // Warm an ad so the tap is instant (the Plans tab does the same for its button).
-  useEffect(() => { if (usable) preloadRewardedAd(); }, [usable]);
+  const idle = ad.phase === "idle";   // re-warm after each ad, so back-to-back ads are instant too
+  useEffect(() => { if (usable && idle) preloadRewardedAd(); }, [usable, idle]);
   // A signed-in player's plan is only known once /billing/me has been read; the Play tab never reads it
   // on its own, so ask once, or the button could never appear for them.
   useEffect(() => {
