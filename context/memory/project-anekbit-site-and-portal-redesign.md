@@ -21,7 +21,8 @@ The owner asked on 2026-12-15 for two things. Both are done and pushed (website 
   - Generic page titles now end in "— Anekbit Labs". The app pages keep their own titles.
 - The guide pages are generated from `scripts/build-guides.mjs`, so the menu is changed there too.
 - **The domain stays gamepad.space.** Write nothing about a domain change until revenue pays for one.
-- `about.html` is still written about GamepadOS (the footer link now just says "About us"). A possible follow-up.
+- `about.html` rewritten for Anekbit Labs (commit 76d308b): both apps, one PC app, cost, data, help. No personal name.
+- **Menu fixes (76d308b):** `html` no longer has `scroll-behavior:smooth` (an arrival at /#download from another page started at the old spot, then jumped ~230 px); `scroll-padding-top` keeps headings clear of the bar; same-page # links glide via `js/main.js`; every bar item is 38 px; the phone menu fades open and closes on an outside tap or Escape.
 - CamOS has only the APK link on the site while `PLAY_PUBLIC=false` (closed testing).
 
 **Admin portal: DONE** (pushed 2026-12-15; rebased onto the owner's launch commits, which had been pushed under new hashes):
