@@ -241,7 +241,11 @@ pub fn check_for_update(timeout: Duration, retries: u32) -> UpdateInfo {
     let mut last: Option<(ErrorKind, String)> = None;
 
     for attempt in 0..=retries {
-        match agent(timeout).get(&url).call() {
+        let mut req = agent(timeout).get(&url);
+        if let Some(id) = crate::pairing::install_id() {
+            req = req.header("X-Install-Id", id.as_str()); // counts each PC once on the portal (2026-12-15)
+        }
+        match req.call() {
             Ok(mut resp) => match resp.body_mut().read_json::<serde_json::Value>() {
                 Ok(data) => {
                     let pc = &data["pc"];

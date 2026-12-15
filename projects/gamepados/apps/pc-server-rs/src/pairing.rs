@@ -125,9 +125,55 @@ pub fn load_or_create_key() -> Result<String, String> {
     Ok(k)
 }
 
+/// Anonymous install ID (owner, 2026-12-15): a random UUID v4 made on first run and kept in
+/// `%LOCALAPPDATA%\GamepadServer\install_id.txt`. No hardware or personal data. Sent with the update check
+/// (`X-Install-Id`) so the portal can count each installed PC once. None if no randomness was available.
+pub fn install_id() -> Option<String> {
+    static ID: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    ID.get_or_init(|| {
+        let path = config_dir().join("install_id.txt");
+        if let Ok(raw) = std::fs::read_to_string(&path) {
+            let id = raw.trim().to_ascii_lowercase();
+            if is_valid_install_id(&id) {
+                return Some(id);
+            }
+        }
+        let id = new_install_id().ok()?;
+        let _ = std::fs::create_dir_all(config_dir()).and_then(|_| std::fs::write(&path, &id));
+        Some(id)
+    })
+    .clone()
+}
+
+fn new_install_id() -> Result<String, String> {
+    let mut b = [0u8; 16];
+    os_random(&mut b)?;
+    b[6] = (b[6] & 0x0f) | 0x40; // version 4
+    b[8] = (b[8] & 0x3f) | 0x80; // RFC 4122 variant
+    let h: String = b.iter().map(|x| format!("{x:02x}")).collect();
+    Ok(format!("{}-{}-{}-{}-{}", &h[0..8], &h[8..12], &h[12..16], &h[16..20], &h[20..32]))
+}
+
+fn is_valid_install_id(s: &str) -> bool {
+    s.len() == 36
+        && s.chars().enumerate().all(|(i, c)| match i {
+            8 | 13 | 18 | 23 => c == '-',
+            _ => c.is_ascii_hexdigit() && !c.is_ascii_uppercase(),
+        })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn install_id_is_uuid_v4() {
+        let id = new_install_id().unwrap();
+        assert!(is_valid_install_id(&id), "{id}");
+        assert_eq!(&id[14..15], "4");
+        assert!("89ab".contains(&id[19..20]));
+        assert!(!is_valid_install_id("not-an-id"));
+    }
 
     #[test]
     fn key_validation_matches_python_rules() {
