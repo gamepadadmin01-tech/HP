@@ -47,7 +47,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 
 ## Website
 - [Website + backend](project-website-and-backend.md) — Vercel + Railway + Supabase + Brevo; secret rotation still pending
-- [Anekbit redesign](project-anekbit-site-and-portal-redesign.md) — portal clean-up DONE 2026-12-15 (website push held past the 18:00 launch); real PC install count; auto store versions; public Anekbit site not started (after launch)
+- [Anekbit redesign](project-anekbit-site-and-portal-redesign.md) — LIVE 2026-12-15: site is Anekbit Labs (home = both apps + downloads, GamepadOS at /gamepados, old #links forward); portal clean-up; real PC install count from 15 Dec
 - [Navbar + speed fix](project-website-2026-12-08-navbar-and-speed.md) — lag was glass blur, not hosting; new pill navbar
 
 ## History + references

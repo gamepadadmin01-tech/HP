@@ -1,43 +1,41 @@
 ---
 name: project-anekbit-site-and-portal-redesign
-description: 2026-12-15 Anekbit Labs studio site (page per app, after CamOS launch) + admin portal clean-up (done, website commits 95d8f74..e199eaa, unpushed at launch time); real PC install count; automatic store versions
+description: 2026-12-15 website is Anekbit Labs (home = both apps + downloads, GamepadOS moved to /gamepados) and admin portal clean-up; both pushed and live 2026-12-15 ~22:40 IST; real PC install count; automatic store versions
 metadata:
   type: project
 updated: 2026-12-15
 ---
 
-The owner asked on 2026-12-15 for two things.
+The owner asked on 2026-12-15 for two things. Both are done and pushed (website repo, ~22:40 IST, after the CamOS launch).
 
-**Public website** (`projects/gamepados/website/frontend`), **NOT STARTED**: the title becomes **Anekbit Labs**. The nav
-keeps CamOS and gets a separate GamepadOS entry. The home page shows off the apps, and each app has its own page.
-Downloads, guides, the account page and contact all stay. **The domain stays gamepad.space**: write nothing about a
-domain change until revenue pays for a new one (the current domain gets good clicks).
-- The home page is **players first**: a short studio intro, then a big card per app with its download button.
-- Start **only after the CamOS launch** (2026-12-15 18:00 IST) has settled.
-- Old links (`/#download` and the others) must keep working.
+**Public website: DONE** (`projects/gamepados/website/frontend`, commit 01b22a2):
+- **Home `/`** is the Anekbit Labs front door, players first. A short hero, then one big card per app (GamepadOS,
+  CamOS). After that: a "One PC app runs both" band (OSapp Server), `#download` with every download in one place, three
+  "why" cards and help cards (Guides, Support, Contact).
+- **`/gamepados`** is the old home page, unchanged apart from the menu. The CamOS launch banner was removed there.
+- Old links `/#features`, `/#how`, `/#latency` and `/#demo` forward to `/gamepados#…` (an inline script on the home
+  page). `/#download` stays on the home page.
+- **Menu on every page:** Anekbit Labs · GamepadOS · CamOS · Guides · Support · Contact · Downloads · Sign in.
+  - The logo mark is an orange "A" tile (CSS in `style.css`); `public/camos-icon.png` was added.
+  - The footer has an "Apps" column; the copyright line reads "© 2026 Anekbit Labs".
+  - Generic page titles now end in "— Anekbit Labs". The app pages keep their own titles.
+- The guide pages are generated from `scripts/build-guides.mjs`, so the menu is changed there too.
+- **The domain stays gamepad.space.** Write nothing about a domain change until revenue pays for one.
+- `about.html` is still written about GamepadOS (the footer link now just says "About us"). A possible follow-up.
+- CamOS has only the APK link on the site while `PLAY_PUBLIC=false` (closed testing).
 
-**Admin portal: DONE 2026-12-15** (website repo commits 95d8f74, 8fe1f30, 545cb38, 02f6eaa, e199eaa; held unpushed
-through the 18:00 launch because a push restarts Railway):
-- Night mode is black and white. Accent buttons use `--on-indigo` for their text.
-- The bottom three buttons are now one icon row.
-- The dino game sits under My queue.
+**Admin portal: DONE** (pushed 2026-12-15; rebased onto the owner's launch commits, which had been pushed under new hashes):
+- Night mode is black and white. The bottom three buttons are one icon row. The dino game sits under My queue.
 - **Releases:** one live card per app, schedules last, cancelled/done folded under History.
-- **Store versions:** read on their own from Google Play (androidpublisher tracks, via a throwaway edit) and Uptodown
-  (listing `softwareVersion`, mapped to a code through the Releases table). The check runs every 6 h and on "↻ Check stores
-  now". It only adds versions and **never kills one**. Code is in `storeSync.js`. A 403 means the Play service account
-  needs "View app information".
-- **Send email:** three steps. 1 Who: five use-case tiles (Everyone, Paying, Wrote in, Mailing list, Specific
-  people). 2 Message: four starter texts. 3 Send. The detailed list and test accounts are folded.
-- **App control:** a Play ad-network card next to one ad-health table. Notifications and banners sit side by side.
-  The ads-off messages are folded.
-- **Billing:** one card per plan on sale (GamepadOS, CamOS, Pack) with every currency inside, shown first.
-- **Analytics:** one headline row, then Players, Growth, Website downloads and Support. Everything else is folded.
-- Inbox, Testers and Database were left as they were.
+- **Store versions:** read on their own from Google Play (androidpublisher tracks) and Uptodown every 6 h, and on
+  "↻ Check stores now". The check only adds versions and **never kills one**. Code is in `storeSync.js`. A 403 means the
+  Play service account needs "View app information".
+- **Send email:** three steps (Who: five use-case tiles; Message: four starters; Send).
+- **App control:** columns. **Billing:** one card per plan on sale. **Analytics:** one headline row, the rest folded.
 
-**PC install count (real):** the old 77 counted downloads by Railway's relay address. The new `PcInstall` table
-(`pcInstalls.js`) gets one row per PC from its own `/api/version` check. Only the user agents GamepadServer and OSapp
-count. A PC is keyed by an address hash until it sends `X-Install-Id`, then by that ID; repeats never count. The history
-was never stored, so the count starts at the first deploy. The ID is generated once per PC: HP commit e117842, shipping
-in OSapp Server 2.4.0. Analytics shows total, active 7 / 30 days, and a split by version.
+**PC install count (real):** the `PcInstall` table was created by the deploy (`prisma db push` OK, 37 tables). It gets
+one row per PC from its own `/api/version` check; only the GamepadServer and OSapp user agents count. A PC is keyed by an
+address hash until it sends `X-Install-Id`; repeats never count. **The count starts from 2026-12-15**, because there is no
+history. OSapp Server 2.4.0 sends the ID (HP commit e117842; not yet built or released).
 
 Related: [[project-website-and-backend]], [[project-server-switches]], [[project-pc-server]], [[feedback-check-query-cost]].
