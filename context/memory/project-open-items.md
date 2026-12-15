@@ -113,6 +113,9 @@ Related: [[project-gamepados-status]], [[project-camos-status]].
   ad plays; "+30 min added" only when the bank really grew; server unreachable → 30 min granted on the phone
   (`gp_offline_ad`, dropped once the server banks it or after 3 h). Same test APK (20:35). Play AAB not rebuilt —
   AdMob path untested on a phone.
+  **Round 3 (HP, 22:41 test APK):** Play screen now re-reads the plan on app open / return to front (max 1×/min) — a
+  days-old cached bank (>1 h) hid the ad button at 30 min left. Blank screen from lock screen/recents: removed
+  `setLayerType(HARDWARE)` on the WebView; onResume repaints and reloads if `#root` is empty. Owner to retest both.
 - **CamOS Razorpay (2026-12-15):** push website repo (server must serve CAMOS_LIFETIME orders — seeds rows at boot); install `projects/camos/test-builds/1.1.4-razorpay/…website-RAZORPAY-TESTADS.apk` and buy once (₹19) to test; the live-ads website APK is `…LIVE.apk` in the same folder; upload it to the portal's CamOS release. Play build unchanged (no Razorpay). Details: [[project-camos-status]].
 - **PRICES (owner, 2026-12-15): The Pack ₹39, GamepadOS App only ₹29, CamOS App only ₹19** (USD unchanged: Pack $0.99, $0.50). Code + seed say so; the LIVE Pack row is still ₹29 until he changes it in the portal (Plans -> The Pack -> 39) — a price change is audited there. Play Console prices (`gpos_pack`, `camos_pack`, India) must be ₹39 too. Memory notes elsewhere that say ₹19/₹29 are old.
 - **Play Console `gpos_pack` created + ACTIVE (2026-12-15, Claude via Chrome at his request):** GamepadOS app -> one-time products; name "The Pack", tax "Digital app sales", purchase option `buy`, 174 countries; India INR 39.00 set by hand; all other countries auto-converted from ₹49 via Bulk edit pricing (owner: "India 39, other countries 49"; US = $0.49). Still to do: `camos_pack` in the CamOS app the same way; license tester; upload 2.2.0 AAB to Internal testing.
