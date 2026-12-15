@@ -63,7 +63,7 @@ async function open({ channel = "direct", me, playPackPrice = null }) {
       const row = (code, name, minor, id) => ({ code, displayName: name, currency: "INR", priceMinor: minor, unlimited: true, dailySeconds: null,
         durationHours: null, durationMonths: null, purchasable: true, priceFromStore: play, playProductId: play ? id : undefined });
       return json({ success: true, channel, currency: "INR", purchasable: true,
-        plans: [row("LIFETIME", "Lifetime", 1900, "gpos_lifetime"), ...(u.searchParams.get("pack") === "1" ? [row("PACK_LIFETIME", "The Pack", 2900, "gpos_pack")] : [])] });
+        plans: [row("LIFETIME", "Lifetime", 1900, "gpos_lifetime"), ...(u.searchParams.get("pack") === "1" ? [row("PACK_LIFETIME", "The Pack", 3900, "gpos_pack")] : [])] });
     }
     if (u.pathname === "/api/app-config") return json({ success: true, ads: { available: true, message: "" } });
     return r.respond({ status: 404, contentType: "application/json", body: "{}" });
@@ -82,7 +82,7 @@ try {
     assert.deepEqual(await cards(p), ["LIFETIME", "PACK_LIFETIME"], "Lifetime and the Pack");
     assert.ok(await p.$('[data-plan="PACK_LIFETIME"][data-featured="true"]'), "the Pack is highlighted");
     const t = await text(p);
-    assert.match(t, /₹\s?29\b/, "the Pack costs ₹29 on the website build");
+    assert.match(t, /₹\s?39\b/, "the Pack costs ₹39 on the website build");
     assert.match(t, /Every app/, "and says it covers every app");
     await p.close();
   }
@@ -99,9 +99,9 @@ try {
     await p.close();
   }
   { // Play build, Lifetime owner: the Pack card shows Google Play's price for gpos_pack
-    const p = await open({ channel: "playstore", playPackPrice: "₹29.00", me: ent({ plan: "LIFETIME", unlimited: true, source: "PLAY", pack: false, today: { limitSeconds: null, usedSeconds: 0, remainingSeconds: null } }) });
+    const p = await open({ channel: "playstore", playPackPrice: "₹39.00", me: ent({ plan: "LIFETIME", unlimited: true, source: "PLAY", pack: false, today: { limitSeconds: null, usedSeconds: 0, remainingSeconds: null } }) });
     assert.deepEqual(await cards(p), ["PACK_LIFETIME"]);
-    assert.match(await text(p), /Buy for ₹29\.00/, "with Google Play's own price");
+    assert.match(await text(p), /Buy for ₹39\.00/, "with Google Play's own price");
     await p.close();
   }
   assert.deepEqual(errors, [], "no page errors");

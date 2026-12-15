@@ -58,7 +58,7 @@ Related: [[project-company-and-naming]], [[project-open-items]].
 
 **CamOS sells through Razorpay in the website build (2026-12-15, owner: Play can't activate products until the closed test ends):**
 CamOS now has two flavors like GamepadOS: `playstore` (Play Billing only, NO Razorpay code — checked in the AAB) and `direct`
-(website APK; Razorpay UPI/cards, India only). Both show the same two cards: CamOS Premium ₹19 and The Pack ₹29. Direct build:
+(website APK; Razorpay UPI/cards, India only). Both show the same two cards: CamOS Premium ₹19 and The Pack ₹39. Direct build:
 page asks `/api/billing/razorpay/order` (planCode CAMOS_LIFETIME or PACK_LIFETIME, server sets the amount) -> `RazorpayActivity`
 (src/direct) -> `window.camosOnRazorpay` -> `/razorpay/verify`. Server (website repo, owner pushes): CAMOS_LIFETIME is on sale +
 seeded (INR 1900 / USD 50, camos_lifetime) but NEVER listed in the catalogue GamepadOS reads; eligibility judges it against the CamOS

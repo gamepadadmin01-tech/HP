@@ -256,7 +256,7 @@ export default function CamOSApp() {
     (window as any).camosOnPrices = (json: string) => { try { setPlayPrices(JSON.parse(json)); } catch { /* ignore */ } };
     try { bridge()?.queryPlayPrices?.(); } catch { /* not the Play build */ }
     // The website build charges our own price in rupees (the server decides the amount; these are only the labels).
-    if (isDirect()) setPlayPrices({ camos_lifetime: "₹19", camos_pack: "₹29" });
+    if (isDirect()) setPlayPrices({ camos_lifetime: "₹19", camos_pack: "₹39" });
   }, []);
   /** The plan being paid for through Razorpay while its sheet is open (the answer carries no plan of its own). */
   const razorpayPlan = useRef<PlanCode | null>(null);
@@ -1483,7 +1483,7 @@ function PlanCard({ title, tag, price, perks, state, signedIn, onBuy, highlight 
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0"><p className="text-sm font-bold calm-ink">{title} <span className="camos-plan-tag">{tag}</span></p>
         <ul className="mt-1.5 space-y-0.5">{perks.map((b) => <li key={b} className="text-xs calm-muted"><Check size={12} aria-hidden="true" />{b}</li>)}</ul></div>
-      <p className="console-plan-price text-xl font-bold shrink-0">{price ?? (inPreview ? (highlight ? "₹29" : "₹19") : "")}</p>
+      <p className="console-plan-price text-xl font-bold shrink-0">{price ?? (inPreview ? (highlight ? "₹39" : "₹19") : "")}</p>
     </div>
     <button className="console-plan-buy mt-3 w-full py-3 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60" disabled={state !== "buy"} onClick={onBuy}>
       {state === "active" ? <span className="inline-flex items-center gap-1.5"><Check size={14} aria-hidden="true" />Active</span> : state === "included" ? "In your Pack" : signedIn ? `Get ${title}` : "Sign in to buy"}</button>

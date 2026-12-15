@@ -72,7 +72,7 @@ async function open({ channel, billing, playPrice = null, playPackPrice = null, 
         ...(playOnly ? { buyOnGooglePlay: true, playStoreUrl: "https://play.google.com/store/apps/details?id=com.gamepad.client" } : {}),
         plans: [{ code: "LIFETIME", displayName: "Lifetime", currency: cur, priceMinor: cur === "USD" ? 50 : 1900, unlimited: true, dailySeconds: null,
           durationHours: null, durationMonths: null, purchasable, priceFromStore: ch === "playstore", playProductId: ch === "playstore" ? "gpos_lifetime" : undefined },
-          ...(wantsPack ? [{ code: "PACK_LIFETIME", displayName: "The Pack", currency: cur, priceMinor: cur === "USD" ? 99 : 2900, unlimited: true, dailySeconds: null,
+          ...(wantsPack ? [{ code: "PACK_LIFETIME", displayName: "The Pack", currency: cur, priceMinor: cur === "USD" ? 99 : 3900, unlimited: true, dailySeconds: null,
           durationHours: null, durationMonths: null, purchasable, priceFromStore: ch === "playstore", playProductId: ch === "playstore" ? "gpos_pack" : undefined }] : [])],
       });
     }

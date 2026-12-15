@@ -1,7 +1,7 @@
 // Run: node camos-razorpay-dom.test.mjs
 // CamOS sells through Razorpay in the website build (2026-12-15). The REAL CamOS screens in headless Chrome, with the phone
 // bridge and the server faked:
-//   website build: the two plan cards show ₹19 / ₹29; tapping CamOS Premium asks the server for a CAMOS_LIFETIME order and opens
+//   website build: the two plan cards show ₹19 / ₹39; tapping CamOS Premium asks the server for a CAMOS_LIFETIME order and opens
 //                  Razorpay's sheet with the SERVER's amount; the sheet's answer is verified by the server (never trusted by
 //                  the phone); the Pack asks for PACK_LIFETIME; cancelling says nothing and verifies nothing.
 //   Play build:    directBuild() is false, so a tap opens Google Play (buyPlay) and never touches Razorpay.
@@ -52,7 +52,7 @@ async function open({ direct }) {
     if (u.pathname === "/api/billing/razorpay/order") {
       const body = JSON.parse(r.postData() || "{}"); calls.order.push(body);
       return json({ success: true, kind: "order", orderId: "order_X", keyId: "rzp_test_k", planCode: body.planCode, currency: "INR",
-        amountMinor: body.planCode === "PACK_LIFETIME" ? 2900 : 1900 });
+        amountMinor: body.planCode === "PACK_LIFETIME" ? 3900 : 1900 });
     }
     if (u.pathname === "/api/billing/razorpay/verify") { calls.verify.push(JSON.parse(r.postData() || "{}")); return json({ success: true, plan: "CAMOS_LIFETIME", endsAt: null }); }
     return json({ success: true });
@@ -71,7 +71,7 @@ try {
     const { page, calls } = await open({ direct: true });
     const texts = await cardText(page);
     assert.ok(texts.some((t) => /CamOS Premium/.test(t) && /₹19/.test(t)), "CamOS Premium shows ₹19: " + JSON.stringify(texts));
-    assert.ok(texts.some((t) => /The Pack/.test(t) && /₹29/.test(t)), "The Pack shows ₹29");
+    assert.ok(texts.some((t) => /The Pack/.test(t) && /₹39/.test(t)), "The Pack shows ₹39");
     // CamOS Premium
     await page.click(".console-plan-card[data-plan='AD'] .console-plan-buy");
     await sleep(400);
@@ -90,7 +90,7 @@ try {
     await page.click(".console-plan-card[data-plan='LIFETIME'] .console-plan-buy");
     await sleep(400);
     assert.equal(calls.order[1].planCode, "PACK_LIFETIME", "the Pack asks for a Pack order");
-    assert.equal(calls.razorpay[1].amount, 2900);
+    assert.equal(calls.razorpay[1].amount, 3900);
     await page.evaluate(() => window.camosOnRazorpay(JSON.stringify({ status: "cancelled" })));
     await sleep(300);
     assert.equal(calls.verify.length, 1, "a cancelled payment is not verified");
