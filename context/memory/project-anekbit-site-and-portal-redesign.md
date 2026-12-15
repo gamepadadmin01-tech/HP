@@ -19,6 +19,7 @@ The owner asked on 2026-12-15 for two things. Both are done and pushed (website 
   - The logo mark is an orange "A" tile (CSS in `style.css`); `public/camos-icon.png` was added.
   - The footer has an "Apps" column; the copyright line reads "© 2026 Anekbit Labs".
   - Generic page titles now end in "— Anekbit Labs". The app pages keep their own titles.
+- **Menu pill (commit 4786841):** one orange pill (`.nav-ind`, code at the end of `js/nav-auth.js`, the one script every page loads) marks the current page and slides to it from its spot on the previous page (sessionStorage `navPill`). On the home page it sits on Downloads only while that section is on screen. Downloads is a plain item; the account item has no outlined box. On phones the current row is orange.
 - The guide pages are generated from `scripts/build-guides.mjs`, so the menu is changed there too.
 - **The domain stays gamepad.space.** Write nothing about a domain change until revenue pays for one.
 - `about.html` rewritten for Anekbit Labs (commit 76d308b): both apps, one PC app, cost, data, help. No personal name.
