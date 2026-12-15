@@ -424,11 +424,19 @@ export async function beginPlay(): Promise<void> {
   // in which case nothing has fetched the entitlement yet. Fetch it now --
   // refresh() is single-flight and fails soft, so this costs one request at
   // most and never blocks play on a network error.
-  if (!getBillingState().entitlement) {
-    try { await refreshBilling(); } catch { /* handled inside refresh */ }
-  }
+  //
+  // Always fetched, not only when nothing is cached (2026-12-15). The cached copy
+  // lives on disk and can be days old: a player who ran out, then earned an hour
+  // from ads, reopened the app on a copy that still said 0 -- and the check below
+  // locked him out without ever asking the server, which had his hour.
+  try { await refreshBilling(); } catch { /* handled inside refresh */ }
   if (myGeneration !== generation) return;
-  const ent = getBillingState().entitlement;
+  const billing = getBillingState();
+  const ent = billing.entitlement;
+  // Only a fresh answer may lock the player out here. A stale copy (offline,
+  // server trouble) goes on to startSession, where the server decides -- or,
+  // if it is unreachable, the local count enforces as before.
+  const fresh = billing.status === "ready";
   unlimited = ent?.unlimited ?? false;
   limitSeconds = ent?.today.limitSeconds ?? null;
   // The cap is used + remaining, NOT today.limitSeconds: remaining includes the
@@ -440,7 +448,7 @@ export async function beginPlay(): Promise<void> {
   if (ent) {
     reconcile(Math.max(local.usedSeconds, ent.today.usedSeconds), ent.resetsAt);
     const left = remaining();
-    if (left !== null && left <= 0) {
+    if (fresh && left !== null && left <= 0) {
       publish("blocked", outOfTime());
       return;
     }
