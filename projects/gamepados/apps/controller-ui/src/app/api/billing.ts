@@ -23,7 +23,7 @@ import { canBuyWithPlay } from "../platform/native";
 
 // PACK_LIFETIME: the Pack (every app), sold inside GamepadOS from 2.2.0. /billing/me still reports a Pack owner as
 // LIFETIME (older builds); `pack` tells them apart.
-export type PlanCode = "FREE" | "THREE_DAY" | "QUARTERLY" | "LIFETIME" | "PACK_LIFETIME";
+export type PlanCode = "FREE" | "THREE_DAY" | "QUARTERLY" | "LIFETIME" | "CAMOS_LIFETIME" | "PACK_LIFETIME";
 
 /** One row of the catalogue from GET /api/billing/plans. */
 export type CataloguePlan = {

@@ -119,6 +119,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
+        // Razorpay's answer (website build only; the Play build never posts) goes to window.camosOnRazorpay.
+        PayRelay.attach { json -> js("window.camosOnRazorpay && window.camosOnRazorpay(${JSONObject.quote(json)})") }
 
         root = FrameLayout(this).apply { setBackgroundColor(page) }
         cameraView = TextureView(this).apply {
@@ -380,6 +382,7 @@ class MainActivity : AppCompatActivity() {
         streamer.stop()
         CamService.stop(this)
         if (billingUsed) billing.close()
+        PayRelay.detach()
         stopQr()
         releaseWifiLock()
         super.onDestroy()
@@ -686,6 +689,17 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun queryPlayPrices() { billingUsed = true; billing.queryPrices() }
         /** Anything this phone already bought, handed back to the page (restored: true). */
         @JavascriptInterface fun restorePurchases() { billingUsed = true; billing.restore() }
+
+        /** True only in the website build, which pays through Razorpay (src/direct). The Play build says false. */
+        @JavascriptInterface fun directBuild(): Boolean = DirectPay.AVAILABLE
+
+        /** Opens Razorpay's sheet (website build). The page built the options from the server's order. */
+        @JavascriptInterface fun startRazorpayCheckout(optionsJson: String): Boolean {
+            if (!DirectPay.AVAILABLE) return false
+            runOnUiThread { DirectPay.start(this@MainActivity, optionsJson) }
+            return true
+        }
+
         @JavascriptInterface fun acknowledgeIfServerCredited(purchaseToken: String) { billingUsed = true; billing.acknowledge(purchaseToken) }
         /** Background blur's model (MediaPipe) exists for 64-bit phones only (16 KB page build, 0.10.26+). */
         @JavascriptInterface fun blurAvailable(): Boolean = Build.SUPPORTED_ABIS.contains("arm64-v8a")

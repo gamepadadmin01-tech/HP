@@ -55,3 +55,14 @@ Related: [[project-company-and-naming]], [[project-open-items]].
 **Website launch kit pushed 2026-12-14 (website 3f9f4fd):** `/camos` landing page, 3 CamOS guides (setup, troubleshooting, how the delay is kept low), CamOS tickets (tag `camos`), CamOS release type in the portal, per-app "Your apps" card on the account page — details in [[project-website-and-backend]]. The page's download buttons open at `LAUNCH_AT` (15 Dec 6 PM IST) by the clock alone, NOT when Play really publishes: if CamOS is still closed-test then (earliest production date 12-22 if 12 testers opted in on 12-08), the Play button would show "not found" — move `LAUNCH_AT` (`backend/camosReady.js`) + `LAUNCH_FALLBACK` (`frontend/js/camos-banner.js`) or the owner holds the launch. The website APK is not built yet.
 
 **1.1.4 (114) test APK built 2026-12-13, NOT uploaded, not yet tried on a phone:** answers Play's "For your next release" notices on 1.1.3 (DEX/obfuscation 0%, Fix by Feb 2027; edge-to-edge + deprecated edge-to-edge APIs). R8 shrink + resource shrink now ON for release (`app/proguard-rules.pro`: JS bridge methods, Billing, Room ctor; MediaPipe/ML Kit use their own rules); all 32 `CamOSBridge` method names verified kept in mapping.txt. `res/values-v35/themes.xml` drops statusBarColor/navigationBarColor and uses cutout mode `always` on Android 15+ (older Android unchanged). File: `projects/camos/test-builds/CamOS-1.1.4-test-DO-NOT-UPLOAD.apk` (18.8 MB, test ads, upload-key signed) + `mapping-1.1.4/mapping.txt`. Must be tried on the phones (webcam, security camera, clips, heat manager, purchase, ad, QR scan, Android 15 look) before a Play AAB; the Play AAB needs its mapping file uploaded. Same GamepadOS check pending: does its Play Console show the edge-to-edge notices?
+
+**CamOS sells through Razorpay in the website build (2026-12-15, owner: Play can't activate products until the closed test ends):**
+CamOS now has two flavors like GamepadOS: `playstore` (Play Billing only, NO Razorpay code — checked in the AAB) and `direct`
+(website APK; Razorpay UPI/cards, India only). Both show the same two cards: CamOS Premium ₹19 and The Pack ₹29. Direct build:
+page asks `/api/billing/razorpay/order` (planCode CAMOS_LIFETIME or PACK_LIFETIME, server sets the amount) -> `RazorpayActivity`
+(src/direct) -> `window.camosOnRazorpay` -> `/razorpay/verify`. Server (website repo, owner pushes): CAMOS_LIFETIME is on sale +
+seeded (INR 1900 / USD 50, camos_lifetime) but NEVER listed in the catalogue GamepadOS reads; eligibility judges it against the CamOS
+view only (GamepadOS Lifetime neither includes nor blocks it). Build: `gradle assembleDirectRelease` (website APK, add `-PtestAds=true`
+for own phones) / `bundlePlaystoreRelease` (Play). Version still 1.1.4 (114). Razorpay rules live in `proguard-razorpay.pro`
+(direct only). Test: `controller-ui/camos-razorpay-dom.test.mjs`. Backups: context/recovery/*before-razorpay-2026-12-15.
+

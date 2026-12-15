@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Website build only: the Razorpay checkout host. AGP merges this into the main manifest for the "direct" flavor, so the
+     Google Play build never sees it. Translucent with no layout of its own (see RazorpayActivity.kt). Not exported:
+     nothing outside the app may open a payment screen. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".RazorpayActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+    </application>
+</manifest>

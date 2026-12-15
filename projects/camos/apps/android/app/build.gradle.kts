@@ -91,6 +91,20 @@ android {
     buildFeatures {
         buildConfig = true
     }
+
+    // Two builds of the same app (2026-12-15), as GamepadOS:
+    //  - playstore: Google Play Billing only. Carries NO Razorpay code (Play requires its own billing for digital goods).
+    //  - direct: the website build. Pays through Razorpay (UPI and cards, India), because CamOS cannot sell on Google Play
+    //    until the closed test ends. The server decides the price; the page only opens the sheet.
+    // Both share one applicationId, so a phone treats them as the same app (only the signing key differs on Play).
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("playstore") { dimension = "distribution" }
+        create("direct") {
+            dimension = "distribution"
+            proguardFile("proguard-razorpay.pro")   // Razorpay's keep rules, only here (the Play build keeps full optimisation)
+        }
+    }
 }
 
 dependencies {
@@ -120,6 +134,9 @@ dependencies {
     // Get Premium through Google Play (CamBilling.kt), the same library and version as GamepadOS's Play build.
     // Adds the BILLING permission by itself.
     implementation("com.android.billingclient:billing-ktx:9.1.0")
+    // Razorpay checkout: the website build only. 1.6.38 on purpose (GamepadOS build.gradle.kts explains: from 1.6.40 the SDK
+    // splits into two artifacts with the same namespace, which AGP 9 rejects when an APK is assembled).
+    "directImplementation"("com.razorpay:checkout:1.6.38")
     // "Watch an ad → 45 min HD" (CamAds.kt) + Google's consent form, the same versions as GamepadOS.
     implementation("com.google.android.gms:play-services-ads:25.5.0")
     implementation("com.google.android.ump:user-messaging-platform:4.0.0")

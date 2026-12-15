@@ -13,7 +13,7 @@ import { FADE, SPRING, backdropIn, cardIn, toastUpIn } from "../app/motion";
 import { AccountAuth } from "../app/components/AccountAuth";
 import { DeleteAccountRow } from "../app/components/TabAccount";
 import { useAccount, type Account } from "./useAccount";
-import { verifyGoogle } from "../app/api/billing";
+import { verifyGoogle, createRazorpayOrder, verifyRazorpay, type PlanCode } from "../app/api/billing";
 import { getSession } from "../app/store/account";
 import { govern, startGov, saverMask, SAVER_BIT, type Gov, type HeatRule } from "./heat";
 import { NotificationsBell } from "../app/components/NotificationsBell";
@@ -50,6 +50,10 @@ type Bridge = {
   showRewardedAd?(): void; preloadRewardedAd?(): void;
   adPrivacyOptionsRequired?(): boolean; showAdPrivacyOptions?(): void;
   acknowledgeIfServerCredited?(purchaseToken: string): void;
+  /** The website build (2026-12-15): pays through Razorpay, not Google Play. `directBuild()` is true only there;
+   *  `startRazorpayCheckout` opens Razorpay's sheet, and the answer arrives at window.camosOnRazorpay. */
+  directBuild?(): boolean;
+  startRazorpayCheckout?(optionsJson: string): boolean;
   start(ip: string, key: string, settings: string): void;
   update(settings: string): void;
   stop(): void; dim(on: boolean): void;
@@ -72,6 +76,8 @@ type Bridge = {
   openClips?(): void;
 };
 const bridge = (): Bridge | undefined => (window as any).CamOSBridge;
+/** True only in the website build, which pays through Razorpay instead of Google Play. */
+const isDirect = (): boolean => { try { return !!bridge()?.directBuild?.(); } catch { return false; } };
 
 type PC = { ip: string; key: string; via?: "usb" | "wifi" };
 type Route = "dashboard" | "connect" | "live" | "guard";
@@ -249,7 +255,11 @@ export default function CamOSApp() {
   useEffect(() => {
     (window as any).camosOnPrices = (json: string) => { try { setPlayPrices(JSON.parse(json)); } catch { /* ignore */ } };
     try { bridge()?.queryPlayPrices?.(); } catch { /* not the Play build */ }
+    // The website build charges our own price in rupees (the server decides the amount; these are only the labels).
+    if (isDirect()) setPlayPrices({ camos_lifetime: "₹19", camos_pack: "₹29" });
   }, []);
+  /** The plan being paid for through Razorpay while its sheet is open (the answer carries no plan of its own). */
+  const razorpayPlan = useRef<PlanCode | null>(null);
   const toastTimer = useRef<number>(0);
   const restartAfterStop = useRef(false);
   /** When this phone's own stream last ended, and whether the PC check after it was already retried. */
@@ -725,6 +735,28 @@ export default function CamOSApp() {
         if (!r.restored) showToast((e as Error).message || "Couldn't confirm the purchase. CamOS will try again next time it opens.");
       }
     };
+    // Razorpay's answer (website build). The server checks the payment signature and unlocks the account; the phone
+    // never unlocks anything by itself. A payment that finishes while CamOS is closed is credited by Razorpay's webhook.
+    (window as any).camosOnRazorpay = async (json: string) => {
+      const r = JSON.parse(json) as { status: "ok" | "cancelled" | "error"; message?: string;
+        razorpay_payment_id?: string; razorpay_order_id?: string; razorpay_signature?: string };
+      setBuying(false);
+      const planCode = razorpayPlan.current;
+      razorpayPlan.current = null;
+      if (r.status === "cancelled") return;
+      if (r.status === "error") { showToast(r.message || "The payment was not completed."); return; }
+      const session = getSession();
+      if (!session || !planCode || !r.razorpay_payment_id || !r.razorpay_signature) { showToast("Payment received. It will appear shortly."); return; }
+      try {
+        await verifyRazorpay(session.token, planCode, {
+          razorpay_payment_id: r.razorpay_payment_id, razorpay_order_id: r.razorpay_order_id, razorpay_signature: r.razorpay_signature,
+        });
+        await account.refresh();
+        showToast("Premium is on. Thank you!");
+      } catch (e) {
+        showToast(((e as Error).message || "Payment could not be verified.") + " If you were charged, it will appear within a few minutes.");
+      }
+    };
     (window as any).camosOnAd = (json: string) => {
       const r = JSON.parse(json) as { status: "rewarded" | "closed" | "failed"; message?: string };
       setAdLoading(false);
@@ -762,9 +794,32 @@ export default function CamOSApp() {
       return;
     }
     const b = bridge();
+    if (isDirect()) { void buyWithRazorpay(product); return; }
     if (!b?.buyPlay && !(b?.startPlayPurchase && product === "camos_lifetime")) { showToast("Buying arrives with the Play Store release."); return; }
     setBuying(true);
     if (b.buyPlay) b.buyPlay(account.session.user.id, product); else b.startPlayPurchase!(account.session.user.id);
+  }
+
+  /** The website build: ask our server for an order (it decides the price), then open Razorpay's sheet. */
+  async function buyWithRazorpay(product: PlanId) {
+    const session = getSession();
+    const b = bridge();
+    if (!session || !b?.startRazorpayCheckout) return;
+    const planCode: PlanCode = product === "camos_pack" ? "PACK_LIFETIME" : "CAMOS_LIFETIME";
+    setBuying(true);
+    try {
+      const order = await createRazorpayOrder(session.token, planCode, "INR");
+      razorpayPlan.current = planCode;
+      const opened = b.startRazorpayCheckout(JSON.stringify({
+        key: order.keyId, amount: order.amountMinor, currency: order.currency, name: "CamOS",
+        description: planCode === "PACK_LIFETIME" ? "The Pack" : "CamOS Premium", orderId: order.orderId,
+        prefillEmail: session.user.email, prefillName: session.user.displayName,
+      }));
+      if (!opened) { setBuying(false); razorpayPlan.current = null; showToast("This build cannot take payments."); }
+    } catch (e) {
+      setBuying(false);
+      showToast((e as Error).message || "Could not start the payment.");
+    }
   }
 
   return <>

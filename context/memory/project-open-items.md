@@ -102,3 +102,5 @@ badge, navbar + speed); Applyra ASO check done for the 2.1.3 listing (app name c
 
 Related: [[project-gamepados-status]], [[project-camos-status]].
 - **Pack in GamepadOS 2.2.0 (2026-12-14) — built, waiting for HIM:** (1) Play Console: create one-time product `gpos_pack` (₹29 / $0.99, Active), confirm `gpos_lifetime` Active, add his Gmail as license tester; (2) push the website repo (commit 55c9b44) so Railway serves the Pack (non-Play card + Razorpay); (3) upload `test-builds/2.2.0-pack/…PACK-TEST.aab` to INTERNAL testing, install website APK for Razorpay; (4) run the test matrix in the plan. Not in this build: the F1 steady-heartbeat experiment (retest APK still on his POCO). Plan: [[project-gpos-pack-plan-2026-12-14]].
+- **CamOS Razorpay (2026-12-15):** push website repo (server must serve CAMOS_LIFETIME orders — seeds rows at boot); install `projects/camos/test-builds/1.1.4-razorpay/…website-RAZORPAY-TESTADS.apk` and buy once (₹19) to test; the live-ads website APK is `…LIVE.apk` in the same folder; upload it to the portal's CamOS release. Play build unchanged (no Razorpay). Details: [[project-camos-status]].
+

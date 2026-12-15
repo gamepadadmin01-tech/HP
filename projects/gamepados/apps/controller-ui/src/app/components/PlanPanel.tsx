@@ -49,6 +49,7 @@ const PLAN_LABEL: Record<PlanCode, string> = {
   THREE_DAY: "3-Day Pass",
   QUARTERLY: "Quarterly",
   LIFETIME: "Lifetime",
+  CAMOS_LIFETIME: "CamOS Premium",
   PACK_LIFETIME: "The Pack",
 };
 
@@ -67,6 +68,7 @@ const PLAN_RANK: Record<PlanCode, number> = {
   THREE_DAY: 1,
   QUARTERLY: 2,
   LIFETIME: 3,
+  CAMOS_LIFETIME: 3,   // a CamOS-only plan: never offered or shown by the GamepadOS panel
   PACK_LIFETIME: 4,
 };
 
