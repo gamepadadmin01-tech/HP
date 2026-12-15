@@ -154,6 +154,16 @@ function emitGoogle(r: GoogleResult) {
 }
 
 const androidBridge = () => (typeof window !== "undefined" ? (window as any).AndroidBridge : undefined);
+/** Who can show Android's own Google account chooser: GamepadOS (AndroidBridge), or the CamOS website build
+ *  (CamOSBridge.googleNative(), 2026-12-15). CamOS has no browser door, so for it this is the only way in. */
+function nativeGoogleBridge(): any {
+  const b = androidBridge();
+  if (b?.googleSignInNative) return b;
+  const c = typeof window !== "undefined" ? (window as any).CamOSBridge : undefined;
+  try { return c?.googleNative?.() ? c : undefined; } catch { return undefined; }
+}
+/** The browser door: needs the app to open the browser and hand back the deep-link result. */
+const browserDoor = () => { const b = androidBridge(); return !!(b?.openUrl && b?.takeAuthReturn && globalThis.crypto?.subtle); };
 
 function b64url(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -171,11 +181,9 @@ let nativePending: { nonce: string; at: number } | null = null;
 export function googleAvailable(): Promise<boolean> {
   if (!googleAvail) {
     googleAvail = (async () => {
-      const b = androidBridge();
       // Truthiness, like every other bridge check in this app (e.g. startApkUpdate): a
       // method on a WebView JavaScript interface is present or absent, nothing more.
-      if (!b?.openUrl || !b?.takeAuthReturn) return false;
-      if (!globalThis.crypto?.subtle) return false;
+      if (!browserDoor() && !nativeGoogleBridge()) return false;
       const cfg = await api.googleConfig();
       googleWebClientId = cfg.webClientId;
       return cfg.enabled;
@@ -192,8 +200,8 @@ export function googleAvailable(): Promise<boolean> {
 /** Start Google sign-in. The result arrives later through onGoogleResult. Uses Android's own
  *  account chooser where the app has it, and the browser where it does not or it fails. */
 export async function beginGoogleSignIn(): Promise<void> {
-  const b = androidBridge();
-  if (b?.googleSignInNative && googleWebClientId) {
+  const b = nativeGoogleBridge();
+  if (b && googleWebClientId) {
     try {
       const nonce = await api.googleNonce();
       nativePending = { nonce, at: Date.now() };
@@ -225,6 +233,7 @@ async function onNativeGoogleResult(raw: unknown) {
     return;
   }
   if (data.error === "cancelled") { emitGoogle({ ok: false, message: GOOGLE_MESSAGES.cancelled }); return; }
+  if (!browserDoor()) { emitGoogle({ ok: false, message: "Google sign-in isn't available on this phone. Use your email instead." }); return; }
   try { await beginBrowserGoogleSignIn(); }
   catch { emitGoogle({ ok: false, message: "Couldn't open Google sign-in. Try again." }); }
 }

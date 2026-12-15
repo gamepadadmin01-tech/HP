@@ -137,6 +137,10 @@ dependencies {
     // Razorpay checkout: the website build only. 1.6.38 on purpose (GamepadOS build.gradle.kts explains: from 1.6.40 the SDK
     // splits into two artifacts with the same namespace, which AGP 9 rejects when an APK is assembled).
     "directImplementation"("com.razorpay:checkout:1.6.38")
+    // Sign in with Google (website build only, 2026-12-15): the same libraries and versions as GamepadOS.
+    "directImplementation"("androidx.credentials:credentials:1.5.0")
+    "directImplementation"("androidx.credentials:credentials-play-services-auth:1.5.0")
+    "directImplementation"("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     // "Watch an ad → 45 min HD" (CamAds.kt) + Google's consent form, the same versions as GamepadOS.
     implementation("com.google.android.gms:play-services-ads:25.5.0")
     implementation("com.google.android.ump:user-messaging-platform:4.0.0")

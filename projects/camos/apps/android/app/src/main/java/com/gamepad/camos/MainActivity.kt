@@ -693,6 +693,14 @@ class MainActivity : AppCompatActivity() {
         /** True only in the website build, which pays through Razorpay (src/direct). The Play build says false. */
         @JavascriptInterface fun directBuild(): Boolean = DirectPay.AVAILABLE
 
+        /** Sign in with Google through Android's account chooser: website build only (src/direct/DirectGoogle.kt). */
+        @JavascriptInterface fun googleNative(): Boolean = DirectGoogle.AVAILABLE
+        @JavascriptInterface fun googleSignInNative(webClientId: String, nonce: String) {
+            DirectGoogle.signIn(this@MainActivity, webClientId, nonce) { json ->
+                js("window.onNativeGoogleResult && window.onNativeGoogleResult(${JSONObject.quote(json)})")
+            }
+        }
+
         /** Opens Razorpay's sheet (website build). The page built the options from the server's order. */
         @JavascriptInterface fun startRazorpayCheckout(optionsJson: String): Boolean {
             if (!DirectPay.AVAILABLE) return false
