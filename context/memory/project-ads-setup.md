@@ -13,7 +13,7 @@ metadata:
 - **Website APK (`direct`) and Uptodown:** Unity only — Game ID `800418226`, placement `BP_Rewarded_Android`
   (public ids). No Unity server callback: signed-in claims go through `POST /api/ads/unity/claim` (one-time nonce,
   credited once, under the cap). If cheating appears, ask Unity Support for S2S callbacks.
-- **CamOS:** AdMob, "watch an ad → 45 min HD"; 1.1.0 has live ids, 1.1.1 test ids (closed test).
+- **CamOS:** "watch an ad → 45 min HD". Play build = AdMob (CamOS AdMob app "Requires review — limited ad serving" until a public store is linked: AdMob → Apps → CamOS → Add store when Play goes public). Website build = Unity since 2026-12-15 (same game 800418226 / BP_Rewarded_Android as GamepadOS; `src/direct/CamUnity.kt`, stub in playstore; test mode unless live release).
 - AppLovin MAX refused new publishers (2026-10-30) — don't re-propose it.
 
 **Rules:** ad cap 30 minutes (change server `adtime.js`, app defaults and `GuestQuota.kt` together). **Never tap live

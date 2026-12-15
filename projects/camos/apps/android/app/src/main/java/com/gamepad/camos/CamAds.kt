@@ -38,6 +38,13 @@ class CamAds(private val activity: Activity, private val post: (JSONObject) -> U
 
     /** The tap: consent if needed, then play an ad (loading one first if none is ready). */
     fun show() = activity.runOnUiThread {
+        // Website build: Unity (AdMob limits CamOS until it has a public store listing). See CamUnity.kt.
+        if (CamUnity.AVAILABLE) {
+            CamUnity.show(activity) { r ->
+                post(if (r == "rewarded" || r == "closed") JSONObject().put("status", r) else failed(r))
+            }
+            return@runOnUiThread
+        }
         gatherConsent { problem ->
             if (problem != null) { post(failed(problem)); return@gatherConsent }
             startSdk()
@@ -49,6 +56,7 @@ class CamAds(private val activity: Activity, private val post: (JSONObject) -> U
     /** Warm an ad while the HD card is on screen, so the tap is instant. Only after consent was given on an earlier
      *  tap: opening a screen must never pop a consent form. */
     fun preload() = activity.runOnUiThread {
+        if (CamUnity.AVAILABLE) return@runOnUiThread
         if (!consent.canRequestAds()) return@runOnUiThread
         startSdk()
         if (ad == null) load()

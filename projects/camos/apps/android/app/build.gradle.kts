@@ -51,6 +51,11 @@ android {
 
         buildConfigField("String", "ADMOB_REWARDED_ID", "\"$admobTestRewardedId\"")
         manifestPlaceholders["admobAppId"] = admobTestAppId
+        // Unity rewarded ads for the website build (owner, 2026-12-15: AdMob limits CamOS until it has a public store
+        // listing). Same Unity game as GamepadOS's website build (public ids). Test mode unless a live release.
+        buildConfigField("String", "UNITY_GAME_ID", "\"800418226\"")
+        buildConfigField("String", "UNITY_REWARDED_PLACEMENT", "\"BP_Rewarded_Android\"")
+        buildConfigField("boolean", "UNITY_TEST_MODE", "true")
     }
     androidResources {
         noCompress += "tflite"   // the person model is memory-mapped straight from the APK
@@ -79,6 +84,7 @@ android {
             if (admobLive) {
                 buildConfigField("String", "ADMOB_REWARDED_ID", "\"$admobLiveRewardedId\"")
                 manifestPlaceholders["admobAppId"] = admobLiveAppId
+                buildConfigField("boolean", "UNITY_TEST_MODE", "false")
             } else {
                 logger.warn("CamOS release uses Google's TEST ads: no live AdMob ids yet (build.gradle.kts, top).")
             }
@@ -99,9 +105,13 @@ android {
     // Both share one applicationId, so a phone treats them as the same app (only the signing key differs on Play).
     flavorDimensions += "distribution"
     productFlavors {
-        create("playstore") { dimension = "distribution" }
+        create("playstore") {
+            dimension = "distribution"
+            buildConfigField("String", "AD_NETWORK", "\"admob\"")
+        }
         create("direct") {
             dimension = "distribution"
+            buildConfigField("String", "AD_NETWORK", "\"unity\"")
             proguardFile("proguard-razorpay.pro")   // Razorpay's keep rules, only here (the Play build keeps full optimisation)
         }
     }
@@ -137,6 +147,7 @@ dependencies {
     // Razorpay checkout: the website build only. 1.6.38 on purpose (GamepadOS build.gradle.kts explains: from 1.6.40 the SDK
     // splits into two artifacts with the same namespace, which AGP 9 rejects when an APK is assembled).
     "directImplementation"("com.razorpay:checkout:1.6.38")
+    "directImplementation"("com.unity3d.ads:unity-ads:4.20.1")   // website build's rewarded ads (CamUnity.kt)
     // Sign in with Google (website build only, 2026-12-15): the same libraries and versions as GamepadOS.
     "directImplementation"("androidx.credentials:credentials:1.5.0")
     "directImplementation"("androidx.credentials:credentials-play-services-auth:1.5.0")
