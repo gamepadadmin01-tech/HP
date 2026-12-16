@@ -80,7 +80,7 @@ function planBullets(p: CataloguePlan): string[] {
   if (p.durationHours) out.push(`Lasts ${p.durationHours} hours`);
   else if (p.durationMonths) out.push(`Lasts ${p.durationMonths} months`);
   else if (p.code === "LIFETIME" || p.code === "PACK_LIFETIME") out.push("Yours forever");
-  if (p.code === "PACK_LIFETIME") out.push("Every app: GamepadOS and CamOS");
+  if (p.code === "PACK_LIFETIME") out.push("Every app: GamepadOS, CamOS and every future app");
   return out;
 }
 
