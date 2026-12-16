@@ -36,7 +36,7 @@ async function bellIn(lang) {
   await page.click('[data-testid="notice-bell"]'); await page.waitForSelector('[data-testid="notice-text"]'); await pause(400);
   const got = await page.evaluate(() => {
     const p = document.querySelector('[data-testid="notice-text"]');
-    const buttons = [...p.parentElement.querySelectorAll("button")].map((b) => b.textContent.trim());
+    const buttons = [...p.closest("[data-testid=\"notice-item\"]").querySelectorAll("button")].map((b) => b.textContent.trim());
     return { text: p.textContent, buttons };
   });
   assert.deepEqual(errors, []);

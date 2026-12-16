@@ -145,6 +145,23 @@ function GyroAim({ onChanged }: { onChanged: () => void }) {
   </>;
 }
 
+/** The language list shows four at a time and scrolls for the rest (owner, 2026-12-16: "there are many… show only
+ *  4 languages at first, later they can scroll"). On opening, the chosen one is scrolled into view; a soft fade at the
+ *  bottom edge says there is more, and goes away at the end of the list. */
+function LangScroller({ open, children }: { open: boolean; children: React.ReactNode }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [atEnd, setAtEnd] = useState(false);
+  const check = () => { const el = ref.current; if (el) setAtEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 2); };
+  useEffect(() => {
+    const el = ref.current;
+    if (!open || !el) return;
+    const chosen = el.querySelector<HTMLElement>('[aria-checked="true"]');
+    el.scrollTop = chosen ? Math.max(0, chosen.offsetTop - 4) : 0;   // offsetTop is from the list (position: relative)
+    check();
+  }, [open]);
+  return <div ref={ref} role="radiogroup" aria-label={t("Language")} className="calm-lang-list calm-lang-scroll" data-end={atEnd ? "1" : "0"} onScroll={check}>{children}</div>;
+}
+
 export function CalmSettings(p:CalmSettingsProps) {
   const { lang, choice } = useLang();          // re-render every label when the language changes
   const [temp,setTemp]=useState(0);
@@ -223,12 +240,12 @@ export function CalmSettings(p:CalmSettingsProps) {
     <Fold name="language" testId="language-row" icon={<Globe size={18} />} title={t("Language")} hint={lang !== "en" ? " · Language" : undefined}
       open={open === "language"} onToggle={toggle}
       summary={<Chip>{choice === "auto" ? `${t("Automatic")} · ${langName}` : langName}</Chip>}>
-      <div role="radiogroup" aria-label={t("Language")} className="calm-lang-list">
+      <LangScroller open={open === "language"}>
         {langOptions.map((o) => <button key={o.code} type="button" role="radio" aria-checked={choice === o.code} lang={o.code === "auto" ? undefined : o.code}
           data-testid={`lang-${o.code}`} onClick={() => { setLangChoice(o.code); setOpen(null); noteSettingsChanged(); }}>
           <span>{o.name}</span>{choice === o.code && <Check size={18} aria-hidden="true" />}
         </button>)}
-      </div>
+      </LangScroller>
     </Fold>
 
     {/* Nothing to change here, so no fold: the reading sits on the card itself. */}

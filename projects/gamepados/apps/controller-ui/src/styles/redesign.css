@@ -730,3 +730,22 @@
 .gp-shell .calm-account .calm-folds { margin-top: 14px; }
 .gp-shell .calm-plan-duo .console-plan-card li { align-items: flex-start; } .gp-shell .calm-plan-duo .console-plan-card li > svg { flex-shrink: 0; margin-top: 2px; }
 .gp-shell .calm-plan-duo .console-plan-card > div:first-child > .console-plan-price { margin-top: auto; padding-top: 8px; }
+
+/* Language list in Settings: four rows at a time, scroll for the rest (owner, 2026-12-16). Rows are 48 px. */
+.gp-shell .calm-folds .calm-lang-scroll { position: relative; max-height: 200px; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 86%, transparent); mask-image: linear-gradient(to bottom, #000 86%, transparent); }
+.gp-shell .calm-folds .calm-lang-scroll[data-end='1'] { -webkit-mask-image: none; mask-image: none; }
+.gp-shell .calm-settings .calm-folds .calm-lang-scroll button,
+.gp-shell .calm-folds .calm-lang-scroll button { margin: 0; padding: 0 12px; width: 100%; flex-shrink: 0; }
+
+/* Notifications, Android-style (owner, 2026-12-16): closed = the first line only, cut with "…"; the arrow (or a tap on
+   the line) drops the rest and the buttons down. */
+.gp-shell .calm-note-head { display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none; color: var(--calm-ink); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gp-shell .calm-note-head:disabled { cursor: default; opacity: 1; }
+.gp-shell .calm-note-first { display: block; font: 600 14.5px/1.55 var(--calm-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gp-shell .calm-note-first[data-open='1'] { white-space: pre-wrap; overflow: visible; }
+.gp-shell .calm-note-rest { margin: 4px 0 0; font: 400 14.5px/1.55 var(--calm-body); color: var(--calm-ink); white-space: pre-wrap; }
+.gp-shell .calm-note-chev { position: absolute; top: 6px; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--calm-muted);
+  transition: transform .3s cubic-bezier(.16, 1, .3, 1), color .2s ease; -webkit-tap-highlight-color: transparent; }
+.gp-shell .calm-note-chev[data-open='1'] { transform: rotate(180deg); color: var(--calm-accent); }
+@media (prefers-reduced-motion: reduce) { .gp-shell .calm-note-chev { transition: none; } }

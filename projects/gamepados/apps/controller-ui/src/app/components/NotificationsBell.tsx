@@ -5,7 +5,8 @@
 // The list and the memory of what was opened/cleared: store/notifications.ts.
 import React, { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Bell, Pin, X } from "lucide-react";
+import { Bell, ChevronDown, Pin, X } from "lucide-react";
+import { Collapse } from "./Motion";
 import { EXIT, FADE } from "../motion";
 import { Sheet, SheetIcon, PrimaryButton, QuietButton } from "./SheetParts";
 import { inLanguage, noteButtons, readNoteMemory, rememberCleared, rememberSeen, visibleNotes, type AppNote, type NoticeAction } from "../store/notifications";
@@ -38,10 +39,16 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
   }, [notes, mem, lang, alsoSeen]);
   // Which ones were new when the list was opened: they keep their "New" mark until it closes.
   const [freshIds, setFreshIds] = useState<Set<string>>(new Set());
+  // Which ones are opened up (owner, 2026-12-16: "show the 1st line of the notification like the Android notification,
+  // with a drop-down button to read the full notification"). Closed, a notification is its first line; open, the
+  // rest of the text and its buttons drop down under it (the shared Collapse). Reset each time the list opens.
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const toggleOne = (id: string) => setExpanded((cur) => { const x = new Set(cur); if (x.has(id)) x.delete(id); else x.add(id); return x; });
 
   const show = () => {
     const seen = new Set([...mem.seen, ...alsoSeen]);
     setFreshIds(new Set(shown.list.filter((n) => !seen.has(n.id)).map((n) => n.id)));
+    setExpanded(new Set());
     setOpen(true);
     if (shown.list.length) setMem(rememberSeen(prefix, shown.list.map((n) => n.id)));
   };
@@ -81,18 +88,38 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
                   {n.pinned && <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><Pin size={12} aria-hidden="true" />Pinned</span>}
                   {freshIds.has(n.id) && <span>New</span>}
                 </div>}
-                <p data-testid="notice-text" style={{ fontSize: 14.5, lineHeight: 1.55, whiteSpace: "pre-wrap", paddingRight: n.pinned ? 0 : 26, margin: 0 }}>{n.text}</p>
-                {noteButtons(n).length === 1 && <button type="button" onClick={() => act(noteButtons(n)[0])} style={{
-                  marginTop: 10, minHeight: 40, padding: "8px 18px", borderRadius: 999, border: "none", fontSize: 14, fontWeight: 500,
-                  background: ACCENT, color: "var(--calm-on-accent)",
-                }}>{noteButtons(n)[0].label}</button>}
-                {/* 2 or 3 buttons (2026-12-07): the same width side by side; a long label wraps to a second line. */}
-                {noteButtons(n).length > 1 && <div data-testid="notice-buttons" style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                  {noteButtons(n).map((b, i) => <button key={i} type="button" data-testid="notice-button" onClick={() => act(b)} style={{
-                    flex: "1 1 0", minWidth: 0, minHeight: 40, padding: "6px 8px", borderRadius: 999, border: "none", fontSize: 13.5, fontWeight: 500,
-                    lineHeight: 1.2, textAlign: "center", overflowWrap: "anywhere", background: ACCENT, color: "var(--calm-on-accent)",
-                  }}>{b.label}</button>)}
-                </div>}
+                {(() => {
+                  const nl = n.text.indexOf("\n");
+                  const first = nl < 0 ? n.text : n.text.slice(0, nl);
+                  const rest = nl < 0 ? "" : n.text.slice(nl + 1).replace(/^\s+/, "");
+                  const btns = noteButtons(n);
+                  // Worth a drop-down only when there is more than one short line to see.
+                  const more = !!rest || btns.length > 0 || first.length > 34;
+                  const isOpen = !more || expanded.has(n.id);
+                  return <>
+                    <button type="button" className="calm-note-head" data-testid="notice-toggle" aria-expanded={isOpen} disabled={!more}
+                      onClick={() => toggleOne(n.id)} style={{ paddingRight: n.pinned ? 34 : 70 }}>
+                      <span data-testid="notice-text" className="calm-note-first" data-open={isOpen ? "1" : "0"}>{first}</span>
+                    </button>
+                    {more && <button type="button" className="calm-note-chev" data-open={isOpen ? "1" : "0"} onClick={() => toggleOne(n.id)}
+                      aria-label={isOpen ? "Show less" : "Show the full notification"} style={{ right: n.pinned ? 6 : 42 }}>
+                      <ChevronDown size={18} aria-hidden="true" /></button>}
+                    <Collapse open={isOpen}>
+                      {rest && <p className="calm-note-rest">{rest}</p>}
+                      {btns.length === 1 && <button type="button" onClick={() => act(btns[0])} style={{
+                        marginTop: 10, minHeight: 40, padding: "8px 18px", borderRadius: 999, border: "none", fontSize: 14, fontWeight: 500,
+                        background: ACCENT, color: "var(--calm-on-accent)",
+                      }}>{btns[0].label}</button>}
+                      {/* 2 or 3 buttons (2026-12-07): the same width side by side; a long label wraps to a second line. */}
+                      {btns.length > 1 && <div data-testid="notice-buttons" style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                        {btns.map((b, i) => <button key={i} type="button" data-testid="notice-button" onClick={() => act(b)} style={{
+                          flex: "1 1 0", minWidth: 0, minHeight: 40, padding: "6px 8px", borderRadius: 999, border: "none", fontSize: 13.5, fontWeight: 500,
+                          lineHeight: 1.2, textAlign: "center", overflowWrap: "anywhere", background: ACCENT, color: "var(--calm-on-accent)",
+                        }}>{b.label}</button>)}
+                      </div>}
+                    </Collapse>
+                  </>;
+                })()}
                 {!n.pinned && <button type="button" data-testid="notice-clear" aria-label="Clear this notification" onClick={() => clear([n])}
                   style={{ position: "absolute", top: 6, right: 6, width: 36, height: 36, display: "grid", placeItems: "center",
                     background: "none", border: "none", color: MUTED, padding: 0 }}><X size={16} aria-hidden="true" /></button>}
