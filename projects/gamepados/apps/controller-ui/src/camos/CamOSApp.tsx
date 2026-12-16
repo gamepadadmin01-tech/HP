@@ -812,7 +812,7 @@ export default function CamOSApp() {
       razorpayPlan.current = planCode;
       const opened = b.startRazorpayCheckout(JSON.stringify({
         key: order.keyId, amount: order.amountMinor, currency: order.currency, name: "CamOS",
-        description: planCode === "PACK_LIFETIME" ? "The Pack" : "CamOS Premium", orderId: order.orderId,
+        description: planCode === "PACK_LIFETIME" ? "The Pack" : "CamOS Lifetime", orderId: order.orderId,
         prefillEmail: session.user.email, prefillName: session.user.displayName,
       }));
       if (!opened) { setBuying(false); razorpayPlan.current = null; showToast("This build cannot take payments."); }
@@ -1158,7 +1158,7 @@ function TabSettings(p: DashProps) {
   const [advanced, setAdvanced] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const user = p.account.session?.user;
-  const planWord = p.account.pack ? "The Pack" : p.premium ? "CamOS Premium" : "Free plan";
+  const planWord = p.account.pack ? "The Pack" : p.premium ? "CamOS Lifetime" : "Free plan";
   const accountCard = () => user && <section className="calm-account-card camos-account-card" data-testid="account-card">
     <div className="calm-acc-head">
       <div className="calm-acc-avatar" aria-hidden="true">{(user.displayName || user.email).trim().charAt(0).toUpperCase()}</div>
@@ -1289,11 +1289,11 @@ function TabSettings(p: DashProps) {
         : <div className="calm-account camos-account space-y-3">
             {accountCard()}
             {/* Two plans, both paid once (owner, 2026-11-29). Prices come from Google Play. */}
-            {!p.account.pack && <PlanCard title="CamOS Premium" tag="This app" price={p.prices.camos_lifetime}
+            {!p.account.pack && <PlanCard title="CamOS Lifetime" tag="This app" price={p.prices.camos_lifetime}
               perks={["1080p HD and no watermark", "All effects, no ads", "Yours forever"]}
               state={p.premium ? "active" : "buy"} signedIn={!!user} onBuy={() => user ? p.onBuy("camos_lifetime") : setSigningIn(true)} />}
             <PlanCard title="The Pack" tag="Every app" price={p.prices.camos_pack} highlight
-              perks={["CamOS Premium", "GamepadOS unlimited", "Every app we make next"]}
+              perks={["CamOS Lifetime", "GamepadOS unlimited", "Every app we make next"]}
               state={p.account.pack ? "active" : "buy"} signedIn={!!user} onBuy={() => user ? p.onBuy("camos_pack") : setSigningIn(true)} />
             {!user && <button className="calm-signin-line" data-testid="camos-signin-line" onClick={() => setSigningIn(true)}>Have an account? <b>Sign in</b></button>}
             {p.testBuild && <div className="calm-settings-panel"><CalmSwitch label="Test build: pretend Premium" on={p.premium} onChange={p.setPremium} /></div>}

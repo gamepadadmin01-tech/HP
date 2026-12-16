@@ -1,7 +1,7 @@
 // Run: node camos-razorpay-dom.test.mjs
 // CamOS sells through Razorpay in the website build (2026-12-15). The REAL CamOS screens in headless Chrome, with the phone
 // bridge and the server faked:
-//   website build: the two plan cards show ₹19 / ₹39; tapping CamOS Premium asks the server for a CAMOS_LIFETIME order and opens
+//   website build: the two plan cards show ₹19 / ₹39; tapping CamOS Lifetime asks the server for a CAMOS_LIFETIME order and opens
 //                  Razorpay's sheet with the SERVER's amount; the sheet's answer is verified by the server (never trusted by
 //                  the phone); the Pack asks for PACK_LIFETIME; cancelling says nothing and verifies nothing.
 //   Play build:    directBuild() is false, so a tap opens Google Play (buyPlay) and never touches Razorpay.
@@ -70,12 +70,12 @@ try {
   { // website build
     const { page, calls } = await open({ direct: true });
     const texts = await cardText(page);
-    assert.ok(texts.some((t) => /CamOS Premium/.test(t) && /₹19/.test(t)), "CamOS Premium shows ₹19: " + JSON.stringify(texts));
+    assert.ok(texts.some((t) => /CamOS Lifetime/.test(t) && /₹19/.test(t)), "CamOS Lifetime shows ₹19: " + JSON.stringify(texts));
     assert.ok(texts.some((t) => /The Pack/.test(t) && /₹39/.test(t)), "The Pack shows ₹39");
-    // CamOS Premium
+    // CamOS Lifetime
     await page.click(".console-plan-card[data-plan='AD'] .console-plan-buy");
     await sleep(400);
-    assert.deepEqual(calls.order, [{ planCode: "CAMOS_LIFETIME", currency: "INR" }], "asks the server for a CamOS Premium order");
+    assert.deepEqual(calls.order, [{ planCode: "CAMOS_LIFETIME", currency: "INR" }], "asks the server for a CamOS Lifetime order");
     assert.equal(calls.razorpay.length, 1, "opens Razorpay's sheet once");
     assert.equal(calls.razorpay[0].amount, 1900, "with the SERVER's amount");
     assert.equal(calls.razorpay[0].orderId, "order_X");
