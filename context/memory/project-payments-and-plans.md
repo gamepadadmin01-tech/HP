@@ -12,7 +12,7 @@ purpose ([[feedback-pricing-users-dont-pay]]).
 
 **Server (website backend):** plan codes `LIFETIME` (= GamepadOS only), `CAMOS_LIFETIME`, `PACK_LIFETIME`; each plan
 lists its `apps`; `GET /api/billing/me` returns `apps {gamepados, camos}` + `pack` (Pack reported as `plan: LIFETIME` to
-old GamepadOS builds). CamOS Premium = `apps.camos`, never `plan === LIFETIME`.
+old GamepadOS builds). CamOS Premium = `apps.camos`, never `plan === LIFETIME`. Since 2026-12-16 the admin portal calls it **CamOS Lifetime** (wording only; the stored plan name the CamOS app shows buyers is still "CamOS Premium").
 Play products: CamOS `camos_lifetime`, `camos_pack`; GamepadOS `gpos_lifetime`; `gpos_pack` is accepted by the server
 but the GamepadOS app does not sell it yet.
 
