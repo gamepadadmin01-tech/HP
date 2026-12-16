@@ -19,7 +19,7 @@
 // renders there (canShowAdButton).
 
 import { getSession } from "./account";
-import { addOfflineAdSeconds, getBillingState, refresh as refreshBilling } from "./billing";
+import { addOfflineAdSeconds, dropOfflineAd, getBillingState, offlineAdSeconds, refresh as refreshBilling } from "./billing";
 import { claimUnityAd, reportAdOutcome, type AdOutcomeResult } from "../api/billing";
 import { guestTrial } from "./guestTrial";
 import { adsSupported, getAppInfo, nativeCreditGuestFreeTime, showRewardedAd } from "../platform/native";
@@ -197,53 +197,40 @@ async function handle(r: NativeResult) {
       credited.forEach((fn) => fn());
       return;
     }
-    set({ phase: "crediting", message: `Adding your ${ruleWords().reward}…` });
-    // Unity builds (direct, uptodown): there is no signed callback, so the phone hands over a
-    // one-time claim id and WE ask the server to credit it (it applies the 30-minute rule).
-    const session = getSession();
-    if (r.claim && session) {
-      try {
-        const out = await claimUnityAd(session.token, r.claim);
-        await refreshBilling().catch(() => { /* refresh fails soft */ });
-        if (out.credited) {
-          settle("done", `+${ruleWords().reward} added. They never expire.`);
-          credited.forEach((fn) => fn());
-        } else {
-          settle("error", `You already have ${ruleWords().cap} or more saved, so this ad added nothing.`);
-        }
-      } catch {
-        // Our server down: the player still gets the time, on the phone (owner, 2026-12-15).
-        if (!(await readBankFresh()).ok) { creditOnPhone(); return; }
-        settle("error", "Couldn't add your time. Check your internet and watch the ad again.");
-      }
-      return;
-    }
-    // AdMob: Google calls our server a moment after the ad ends; poll until the bank
-    // shows it. Usually the first or second read. The "before" figure is the fresh read
-    // taken while the ad played -- never the saved copy.
-    const b = before ? await before : null;
+    // Lightning fast (owner, 2026-12-16): the 30 minutes appear the instant the ad ends, held on the
+    // phone; the server banks them in the background and the phone's copy is dropped as soon as a
+    // fresh read shows it (billing.ts settleOfflineAd), so the time is never counted twice. The one
+    // case with no time: the read taken while the ad played already said the player is at the cap.
+    const pending = before;
     before = null;
-    if (!b || !b.ok) { creditOnPhone(); return; }
-    if (!b.canEarn) {
+    const b = pending ? await Promise.race([pending, sleep(0).then(() => null)]) : null;   // only if already answered
+    if (b && b.ok && !b.canEarn) {
       settle("error", `You already had ${ruleWords().cap} or more saved, so this ad didn't add time.`);
       return;
     }
-    let reached = false;
-    for (let i = 0; i < 10; i++) {
-      await sleep(i === 0 ? 1200 : 2000);
-      try { await refreshBilling(); } catch { /* refresh fails soft */ }
-      if (getBillingState().status === "ready") reached = true;
-      if (bankNow() > b.bank) {
-        settle("done", `+${ruleWords().reward} added. They never expire.`);
-        credited.forEach((fn) => fn());
-        return;
-      }
+    creditOnPhone();
+    const session = getSession();
+    if (r.claim && session) {
+      // Unity builds (direct, uptodown): no signed callback, so the phone hands over a one-time claim
+      // id and the server credits it (it applies the cap rule). Server down: the phone keeps the time
+      // (3 h at most, billing.ts).
+      void claimUnityAd(session.token, r.claim).then(async (out) => {
+        if (!out.credited) dropOfflineAd();
+        await refreshBilling().catch(() => { /* refresh fails soft */ });
+      }, () => { /* unreachable: the phone holds it */ });
+      return;
     }
-    // The server went away while the ad played: give it on the phone.
-    if (!reached) { creditOnPhone(); return; }
-    // Google retries its callback, so a slow server is not a lost reward.
-    settle("done", "Your time is on the way. It will appear in a moment.");
-    credited.forEach((fn) => fn());
+    // AdMob: Google calls our server a moment after the ad ends. Re-read a few times so the phone's
+    // copy is swapped for the server's as soon as it lands; if the read taken during the ad only now
+    // says the player was at the cap, take the time back.
+    void (async () => {
+      const early = pending ? await pending : null;
+      if (early && early.ok && !early.canEarn) { dropOfflineAd(); return; }
+      for (let i = 0; i < 10 && offlineAdSeconds() > 0; i++) {
+        await sleep(i === 0 ? 1500 : 3000);
+        await refreshBilling().catch(() => { /* refresh fails soft */ });
+      }
+    })();
     return;
   }
   if (r.status === "closed") { settle("error", `Watch the ad to the end to get the ${ruleWords().reward}.`); return; }

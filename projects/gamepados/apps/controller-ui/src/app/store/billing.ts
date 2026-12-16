@@ -254,6 +254,11 @@ export function addOfflineAdSeconds(seconds: number) {
   emit();
 }
 
+/** The server said it will not bank this ad (the player was at the cap): take the phone's copy back. */
+export function dropOfflineAd() {
+  if (readJson<OfflineAd | null>(KEYS.offlineAd, null)) { remove(KEYS.offlineAd); emit(); }
+}
+
 /** A fresh answer arrived: once the server's bank has grown, it holds the time itself. */
 function settleOfflineAd(me: api.Entitlement) {
   const v = readJson<OfflineAd | null>(KEYS.offlineAd, null);

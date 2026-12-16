@@ -10,9 +10,12 @@ const stubs = {
   "./account": `export const getSession = () => globalThis.__session;`,
   "./billing": `
     export const getBillingState = () => ({ entitlement: null });
-    export const refresh = async () => { globalThis.__calls.refresh++; };`,
+    export const refresh = async () => { globalThis.__calls.refresh++; };
+    export const addOfflineAdSeconds = (n) => { globalThis.__phoneHeld += n; };
+    export const offlineAdSeconds = () => globalThis.__phoneHeld;
+    export const dropOfflineAd = () => { globalThis.__phoneHeld = 0; globalThis.__calls.dropped++; };`,
   "../api/billing": `
-    export const claimUnityAd = async () => ({ credited: true });
+    export const claimUnityAd = async () => { await new Promise((r) => setTimeout(r, 50)); return { credited: globalThis.__claimCredits }; };
     export const reportAdOutcome = async (body, token) => {
       globalThis.__calls.reports.push({ ...body, token });
       if (globalThis.__serverDown) throw new Error("offline");
@@ -25,7 +28,7 @@ const stubs = {
     export const getAppInfo = () => ({ channel: "direct", build: 68, version: "1.4.14" });
     export const nativeCreditGuestFreeTime = (s, below) => { globalThis.__calls.credits.push([s, below]); return { credited: globalThis.__phoneTakes }; };`,
   "./appConfig": `
-    export const getAppConfig = () => ({ guest: { adCapSeconds: 1800 } });
+    export const getAppConfig = () => ({ guest: { adCapSeconds: 1800, adRewardSeconds: 1800 } });
     export const minutesText = (s) => Math.round(s / 60) + " minutes";
     export const ruleWords = () => ({ reward: "30 minutes", rewardShort: "30 min", cap: "30 minutes", welcome: "30 minutes" });`,
   "../feedback": `export const getInstallId = () => "0123456789abcdef";`,
@@ -43,10 +46,11 @@ const out = await build({
 });
 
 globalThis.window = globalThis;
-globalThis.__calls = { refresh: 0, guestTrial: 0, credits: [], reports: [] };
+globalThis.__calls = { refresh: 0, guestTrial: 0, credits: [], reports: [], dropped: 0 };
+globalThis.__phoneHeld = 0;
 const mod = await import("data:text/javascript;base64," + Buffer.from(out.outputFiles[0].text).toString("base64"));
 
-const reset = () => { globalThis.__calls = { refresh: 0, guestTrial: 0, credits: [], reports: [] }; globalThis.__serverDown = false; globalThis.__phoneTakes = true; };
+const reset = () => { globalThis.__calls = { refresh: 0, guestTrial: 0, credits: [], reports: [], dropped: 0 }; globalThis.__serverDown = false; globalThis.__phoneTakes = true; globalThis.__phoneHeld = 0; globalThis.__claimCredits = true; };
 const result = (extra) => JSON.stringify({ status: "failed", network: "unity", message: "No ad is available right now.", ...extra });
 async function tap(json) {
   let creditedCalls = 0;
@@ -129,6 +133,26 @@ reset(); globalThis.__session = null;
 s = await tap(JSON.stringify({ status: "failed", message: "No ad is available right now." }));
 assert.equal(s.phase, "error");
 assert.equal(globalThis.__calls.reports.length, 0);
+
+// ── Lightning fast (2026-12-16): a signed-in player's 30 minutes show the instant the ad ends ──
+reset(); globalThis.__session = { token: "t", user: { email: "a@b.c" } }; globalThis.__answer = () => ({ success: true, compensated: false });
+let t0 = Date.now();
+s = await tap(JSON.stringify({ status: "rewarded", network: "unity", claim: "c1" }));
+assert.equal(s.phase, "done", "done at once");
+assert.match(s.message, /\+30 minutes added/);
+assert.ok(Date.now() - t0 < 40, "no wait for the server's claim (it takes 50 ms here)");
+assert.equal(globalThis.__phoneHeld, 1800, "the phone holds the 30 minutes until the server banks them");
+assert.equal(s.creditedCalls, 1, "play restarts at once");
+await new Promise((r) => setTimeout(r, 120));
+assert.equal(globalThis.__calls.dropped, 0, "the server credited it: nothing taken back (the next fresh read swaps the copies)");
+
+// ── ...and if the server says the player was already at the cap, the phone's copy is taken back ──
+reset(); globalThis.__session = { token: "t", user: { email: "a@b.c" } }; globalThis.__claimCredits = false;
+s = await tap(JSON.stringify({ status: "rewarded", network: "unity", claim: "c2" }));
+assert.equal(s.phase, "done");
+await new Promise((r) => setTimeout(r, 120));
+assert.equal(globalThis.__calls.dropped, 1, "not credited by the server -> phone copy dropped");
+assert.equal(globalThis.__phoneHeld, 0);
 
 console.log("rewardedAd-compensation.test.mjs — all assertions passed");
 process.exit(0);

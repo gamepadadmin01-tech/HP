@@ -444,8 +444,8 @@ export async function beginPlay(): Promise<void> {
   // for every free player -- reading it alone locked them all out before play.
   if (ent && !ent.unlimited && typeof ent.today.remainingSeconds === "number") {
     limitSeconds = ent.today.usedSeconds + ent.today.remainingSeconds;
-    // Server unreachable: ad time watched meanwhile is held on the phone (billing.ts) and counts.
-    if (!fresh) limitSeconds += offlineAdSeconds();
+    // Ad time the phone is holding until the server banks it (given the instant the ad ends, 2026-12-16).
+    limitSeconds += offlineAdSeconds();
   }
   if (ent) {
     reconcile(Math.max(local.usedSeconds, ent.today.usedSeconds), ent.resetsAt);
