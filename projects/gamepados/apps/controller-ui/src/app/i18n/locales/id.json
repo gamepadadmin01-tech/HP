@@ -496,5 +496,7 @@
  "Gyro aim speed": "Kecepatan bidik giroskop",
  "The Pack": "Paket",
  "Every app, once": "Semua aplikasi, sekali bayar",
- "Every app: GamepadOS and CamOS": "Semua aplikasi: GamepadOS dan CamOS"
+ "Every app: GamepadOS and CamOS": "Semua aplikasi: GamepadOS dan CamOS",
+ "On": "Aktif",
+ "Off": "Nonaktif"
 }

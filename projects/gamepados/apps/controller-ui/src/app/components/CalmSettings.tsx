@@ -1,17 +1,17 @@
-import React, { useEffect, useId, useState } from "react";
+import React, { useEffect, useId, useReducer, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { WHEEL_RANGES, vibeFactor } from "../store/prefs";
 import { previewHaptic, previewRumble, pushHapticLevel } from "../platform/native";
-import { Gauge, Vibrate, Cpu, Crosshair, Globe, ChevronRight, Check } from "lucide-react";
+import { Gauge, Vibrate, Cpu, Crosshair, Globe, Check, Smartphone, Gamepad2 } from "lucide-react";
 import { stickFeel, setRightGain, RIGHT_GAIN_MIN, RIGHT_GAIN_MAX, setAntiDeadzone, ANTI_DZ_MAX, setGyroAim, setAimSens, AIM_SENS_MIN, AIM_SENS_MAX } from "../stickFeel";
-import { Collapse } from "./Motion";
+import { Fold, Chip } from "./Fold";
 import { EASE } from "../motion";
 import { LANGS, setLangChoice, t, useLang, type LangChoice } from "../i18n";
 import { noteSettingsChanged, onSettingsRestored } from "../store/settingsSync";
 import { openPhoneSettings, readVibrationStatus, vibrationProblem, type VibrationProblem } from "../store/vibrationCheck";
 
-// Settings (2.1, owner 2026-11-18): the settings most players use are always on the page; the extra, rarely used
-// ones sit under "More settings" (closed by default). Every label is written in English here and shown through
+// Settings (2.2.0, owner 2026-12-15): one folding card per group (Motion, Feel, Aim, Language) plus the device
+// reading; closed, each card is one line with what it is set to now. Replaced the long page with "More settings". Every label is written in English here and shown through
 // t(), so test ids and the smoke tests keep working in every language.
 
 export interface CalmSettingsProps {
@@ -111,9 +111,9 @@ function LevelSlider({ label, value, onChange, onPreview }: { label: string; val
 
 /** Right stick sensitivity (a customer asked for it). Talks to the shared stick-feel store directly, so the
  *  page's packet builder and the phone's touch engine both pick the new value up (see stickFeel.ts). */
-function RightStickSensitivity() {
+function RightStickSensitivity({ onChanged }: { onChanged: () => void }) {
   const [pct, setPct] = useState(() => Math.round(stickFeel.rightGain * 100));
-  const set = (v: number) => { setPct(v); setRightGain(v / 100); noteSettingsChanged(); };
+  const set = (v: number) => { setPct(v); setRightGain(v / 100); noteSettingsChanged(); onChanged(); };
   useEffect(() => onSettingsRestored(() => setPct(Math.round(stickFeel.rightGain * 100))), []);
   return <>
     <Range label="Right stick sensitivity" min={Math.round(RIGHT_GAIN_MIN * 100)} max={Math.round(RIGHT_GAIN_MAX * 100)} step={5} unit="%" value={pct} onChange={set}
@@ -133,10 +133,10 @@ function AntiDeadzone() {
 }
 
 /** Gyro aim (2.2.0): turning the phone moves the right stick while a thumb is on the right half of the screen. */
-function GyroAim() {
+function GyroAim({ onChanged }: { onChanged: () => void }) {
   const [on, setOn] = useState(() => stickFeel.gyroAim === 1);
   const [pct, setPct] = useState(() => Math.round(stickFeel.aimSens * 100));
-  const toggle = (v: boolean) => { setOn(v); setGyroAim(v); noteSettingsChanged(); };
+  const toggle = (v: boolean) => { setOn(v); setGyroAim(v); noteSettingsChanged(); onChanged(); };
   const speed = (v: number) => { setPct(v); setAimSens(v / 100); noteSettingsChanged(); };
   useEffect(() => onSettingsRestored(() => { setOn(stickFeel.gyroAim === 1); setPct(Math.round(stickFeel.aimSens * 100)); }), []);
   return <>
@@ -145,37 +145,12 @@ function GyroAim() {
   </>;
 }
 
-/** Language: Automatic (follows the phone) or one of LANGS, each in its own name. Away from English the row also
- *  says "Language" in English, so someone who lands in a language they cannot read can still find it. */
-function LanguageRow() {
-  const { lang, choice } = useLang();
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const current = LANGS.find((l) => l.code === lang)?.name ?? "English";
-  const options: { code: LangChoice; name: string }[] = [{ code: "auto", name: t("Automatic (phone language)") }, ...LANGS];
-  return <div className="calm-lang">
-    <button type="button" className="calm-setting-row calm-lang-row" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)} data-testid="language-row">
-      <Globe size={18} className="calm-lang-icon" aria-hidden="true" />
-      <div className="calm-grow"><span className="calm-setting-label">{t("Language")}{lang !== "en" && <span className="calm-lang-en"> · Language</span>}</span></div>
-      <span className="calm-lang-value">{choice === "auto" ? `${t("Automatic")} · ${current}` : current}</span>
-      <span className="calm-help-chevron" aria-hidden="true"><ChevronRight size={16} /></span>
-    </button>
-    <Collapse open={open} id={id}>
-      <div role="radiogroup" aria-label={t("Language")} className="calm-lang-list">
-        {options.map((o) => <button key={o.code} type="button" role="radio" aria-checked={choice === o.code} lang={o.code === "auto" ? undefined : o.code}
-          data-testid={`lang-${o.code}`} onClick={() => { setLangChoice(o.code); setOpen(false); noteSettingsChanged(); }}>
-          <span>{o.name}</span>{choice === o.code && <Check size={18} aria-hidden="true" />}
-        </button>)}
-      </div>
-    </Collapse>
-  </div>;
-}
-
 export function CalmSettings(p:CalmSettingsProps) {
-  useLang();                                   // re-render every label when the language changes
+  const { lang, choice } = useLang();          // re-render every label when the language changes
   const [temp,setTemp]=useState(0);
-  const [more, setMore] = useState(false);
-  const moreId = useId();
+  const [open, setOpen] = useState<string | null>(null);
+  const [, bump] = useReducer((n: number) => n + 1, 0);   // the Aim summary reads the stick-feel store
+  const toggle = (name: string) => setOpen((o) => (o === name ? null : name));
   const bridge=(window as any).AndroidBridge;
   useEffect(()=>{
     if (!bridge?.getSystemStatsJson) return;
@@ -188,22 +163,40 @@ export function CalmSettings(p:CalmSettingsProps) {
     syncVisibility(); document.addEventListener('visibilitychange',syncVisibility);
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',syncVisibility);};
   },[bridge]);
-  return <div className="calm-settings">
+  useEffect(() => onSettingsRestored(bump), []);
+
+  const On = t("On"), Off = t("Off");
+  const langName = LANGS.find((l) => l.code === lang)?.name ?? "English";
+  const langOptions: { code: LangChoice; name: string }[] = [{ code: "auto", name: t("Automatic (phone language)") }, ...LANGS];
+  const aimPct = Math.round(stickFeel.rightGain * 100);
+
+  return <div className="calm-settings calm-folds">
     {/* The visible intro lines were removed (owner request, 2026-10-12). The heading stays for screen readers and for the UI tests. */}
     <h1 className="sr-only" data-testid="settings-heading">{t("Settings")}</h1>
     {!bridge && <p className="calm-inline-note">{t("Browser preview · Live device readings are available in the Android app.")}</p>}
 
-    {/* ── Used most: always on the page ── */}
-    <section data-tone="blue" className="calm-settings-section"><h2><Gauge size={15} />{t("Motion")}</h2><div className="calm-settings-panel">
+    <Fold name="motion" icon={<Gauge size={18} />} title={t("Motion")} open={open === "motion"} onToggle={toggle}
+      summary={p.gyroOn ? <Chip>{On} · {p.gyroWheel ? p.gyroWheelRange : p.gyroMaxAngle}°</Chip> : <Chip off>{Off}</Chip>}>
       <CalmSwitch label="Tilt steering" on={p.gyroOn} onChange={p.setGyroOn}/>
       <AnimatePresence initial={false}>{p.gyroOn && <motion.div className="calm-setting-options" {...REVEAL} style={{ overflow: 'hidden' }}>
         {p.gyroWheel ? <div className="calm-setting-detail"><h3>{t("Lock-to-lock range")}</h3>
           <div className="calm-segment" role="group" aria-label={t("Wheel range")}>{WHEEL_RANGES.map(r=><button key={r} aria-pressed={p.gyroWheelRange===r} onClick={()=>p.setGyroWheelRange(r)}>{r}°</button>)}</div>
         </div> : <Range label="Steering sensitivity" min={1} max={90} value={p.gyroMaxAngle} onChange={p.setGyroMaxAngle}/>}
         <Range label="Ignore small tilts" min={0} max={30} value={p.gyroDeadzone} onChange={p.setGyroDeadzone}/>
+        <CalmSwitch label="Wheel mode" on={p.gyroWheel} onChange={p.setGyroWheel}/>
+        <div className="calm-setting-detail"><h3>{t("Motion mode")}</h3><div className="calm-segment" role="group" aria-label={t("Motion mode")}>
+          <button aria-pressed={p.gyroMode==="racing"} onClick={()=>p.setGyroMode("racing")}>{t("Racing")}</button>
+          <button aria-pressed={p.gyroMode==="3d"} onClick={()=>p.setGyroMode("3d")}>{t("3D aim")}</button>
+        </div></div>
+        <CalmSwitch label="Pause when laid flat" on={p.gyroIdleDetect} onChange={p.setGyroIdleDetect}/>
       </motion.div>}</AnimatePresence>
-    </div></section>
-    <section data-tone="violet" className="calm-settings-section"><h2><Vibrate size={15} />{t("Feel")}</h2><div className="calm-settings-panel">
+    </Fold>
+
+    <Fold name="feel" icon={<Vibrate size={18} />} title={t("Feel")} open={open === "feel"} onToggle={toggle}
+      summary={<>
+        <Chip icon={<Smartphone size={13} />} off={!p.gyroHaptic}>{p.gyroHaptic ? `${p.hapticLevel}/10` : Off}</Chip>
+        <Chip icon={<Gamepad2 size={13} />} off={!p.rumbleOn}>{p.rumbleOn ? `${p.rumbleLevel}/10` : Off}</Chip>
+      </>}>
       <VibrationCheck active={p.gyroHaptic || p.rumbleOn} />
       <CalmSwitch label="App vibration" on={p.gyroHaptic} onChange={p.setGyroHaptic}/>
       <AnimatePresence initial={false}>{p.gyroHaptic && <motion.div key="haptic-level" className="calm-setting-options" {...REVEAL} style={{ overflow: 'hidden' }}>
@@ -213,33 +206,39 @@ export function CalmSettings(p:CalmSettingsProps) {
       <AnimatePresence initial={false}>{p.rumbleOn && <motion.div key="rumble-level" className="calm-setting-options" {...REVEAL} style={{ overflow: 'hidden' }}>
         <LevelSlider label="Rumble strength" value={p.rumbleLevel} onChange={p.setRumbleLevel} onPreview={(v) => previewRumble(vibeFactor(v))} />
       </motion.div>}</AnimatePresence>
-    </div></section>
-    <section className="calm-settings-section calm-lang-section"><div className="calm-settings-panel">
-      <LanguageRow />
-    </div></section>
+    </Fold>
 
-    {/* ── Used rarely: under "More settings" ── */}
-    <div className="calm-help calm-more">
-      <button type="button" className="calm-help-toggle" aria-expanded={more} aria-controls={moreId} onClick={() => setMore((v) => !v)} data-testid="more-settings">
-        <span className="calm-help-chevron" aria-hidden="true"><ChevronRight size={16} /></span>{t("More settings")}
-      </button>
-      <Collapse open={more} id={moreId}>
-        <section data-tone="blue" className="calm-settings-section"><h2><Crosshair size={15} />{t("Aim")}</h2><div className="calm-settings-panel">
-          <RightStickSensitivity />
-          <AntiDeadzone />
-          <GyroAim />
-        </div></section>
-        {p.gyroOn && <section data-tone="blue" className="calm-settings-section"><h2><Gauge size={15} />{t("Tilt steering")}</h2><div className="calm-settings-panel">
-          <CalmSwitch label="Wheel mode" on={p.gyroWheel} onChange={p.setGyroWheel}/>
-          <div className="calm-setting-detail"><h3>{t("Motion mode")}</h3><div className="calm-segment" role="group" aria-label={t("Motion mode")}>
-            <button aria-pressed={p.gyroMode==="racing"} onClick={()=>p.setGyroMode("racing")}>{t("Racing")}</button>
-            <button aria-pressed={p.gyroMode==="3d"} onClick={()=>p.setGyroMode("3d")}>{t("3D aim")}</button>
-          </div></div>
-          <CalmSwitch label="Pause when laid flat" on={p.gyroIdleDetect} onChange={p.setGyroIdleDetect}/>
-        </div></section>}
-        <section className="calm-settings-section"><h2><Cpu size={15} />{t("Your device")}</h2><div className="calm-settings-panel"><div className="calm-setting-row"><div className="calm-grow"><span className="calm-setting-label">{t("Temperature")}</span></div><output className="calm-temperature">{temp>0?`${temp.toFixed(1)}°C`:t("Unavailable")}</output></div></div></section>
-      </Collapse>
-    </div>
+    <Fold name="aim" icon={<Crosshair size={18} />} title={t("Aim")} open={open === "aim"} onToggle={toggle}
+      summary={<>
+        <Chip icon={<Gamepad2 size={13} />}>{aimPct === 100 ? t("Normal") : `${aimPct}%`}</Chip>
+        <Chip icon={<Smartphone size={13} />} off={stickFeel.gyroAim !== 1}>{stickFeel.gyroAim === 1 ? On : Off}</Chip>
+      </>}>
+      <RightStickSensitivity onChanged={bump} />
+      <AntiDeadzone />
+      <GyroAim onChanged={bump} />
+    </Fold>
+
+    {/* Away from English the card also says "Language" in English, so someone who lands in a language they cannot
+        read can still find it. Picking one closes the card. */}
+    <Fold name="language" testId="language-row" icon={<Globe size={18} />} title={t("Language")} hint={lang !== "en" ? " · Language" : undefined}
+      open={open === "language"} onToggle={toggle}
+      summary={<Chip>{choice === "auto" ? `${t("Automatic")} · ${langName}` : langName}</Chip>}>
+      <div role="radiogroup" aria-label={t("Language")} className="calm-lang-list">
+        {langOptions.map((o) => <button key={o.code} type="button" role="radio" aria-checked={choice === o.code} lang={o.code === "auto" ? undefined : o.code}
+          data-testid={`lang-${o.code}`} onClick={() => { setLangChoice(o.code); setOpen(null); noteSettingsChanged(); }}>
+          <span>{o.name}</span>{choice === o.code && <Check size={18} aria-hidden="true" />}
+        </button>)}
+      </div>
+    </Fold>
+
+    {/* Nothing to change here, so no fold: the reading sits on the card itself. */}
+    <section className="calm-fold calm-fold-static">
+      <h2 className="calm-fold-h"><div className="calm-fold-head">
+        <span className="calm-fold-icon" aria-hidden="true"><Cpu size={18} /></span>
+        <span className="calm-fold-text"><span className="calm-fold-title">{t("Your device")}</span><span className="calm-fold-sum">{t("Temperature")}</span></span>
+        <output className="calm-temperature">{temp>0?`${temp.toFixed(1)}°C`:t("Unavailable")}</output>
+      </div></h2>
+    </section>
     {p.children}
   </div>;
 }

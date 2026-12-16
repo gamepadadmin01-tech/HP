@@ -496,5 +496,7 @@
  "Gyro aim speed": "자이로 조준 속도",
  "The Pack": "팩",
  "Every app, once": "모든 앱, 한 번만 결제",
- "Every app: GamepadOS and CamOS": "모든 앱: GamepadOS 및 CamOS"
+ "Every app: GamepadOS and CamOS": "모든 앱: GamepadOS 및 CamOS",
+ "On": "켬",
+ "Off": "끔"
 }

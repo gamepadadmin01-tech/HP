@@ -51,16 +51,15 @@ try {
   assert.equal(await text(page, '[data-testid="settings-heading"]'), "Settings");
   assert.equal(await label(page, "tilt-steering-switch"), "Tilt steering");
   assert.ok(await page.$('[data-testid="steering-sensitivity-slider"]'), "steering sensitivity is on the page");
-  assert.equal(await hidden(page, "ignore-small-tilts-slider"), false, "ignore small tilts is on the page (owner, 2026-11-18)");
+  // Folding cards (2.2.0): every group starts closed; Motion opens on a tap.
+  assert.equal(await hidden(page, "ignore-small-tilts-slider"), true, "Motion starts closed");
+  await page.click('[data-testid="settings-motion"]'); await pause(350);
+  assert.equal(await hidden(page, "ignore-small-tilts-slider"), false, "ignore small tilts is in Motion (owner, 2026-11-18)");
   assert.ok(await page.$('[data-testid="game-rumble-switch"]'), "game rumble is on the page");
   assert.equal(await page.$('[data-testid="tilt-throttle-switch"]'), null, "tilt throttle is gone");
-  // rare settings: under More settings, closed (Aim moved there too)
-  assert.equal(await hidden(page, "right-stick-sensitivity-slider"), true, "right stick sensitivity is under More settings");
-  assert.equal(await hidden(page, "wheel-mode-switch"), true, "wheel mode starts hidden under More settings");
-  assert.equal(await hidden(page, "pause-when-laid-flat-switch"), true);
-  await page.click('[data-testid="more-settings"]'); await pause(350);
-  assert.equal(await hidden(page, "wheel-mode-switch"), false, "More settings opens");
-  assert.equal(await page.$eval('[data-testid="more-settings"]', (b) => b.getAttribute("aria-expanded")), "true");
+  assert.equal(await hidden(page, "right-stick-sensitivity-slider"), true, "Aim is closed while Motion is open");
+  assert.equal(await hidden(page, "wheel-mode-switch"), false, "wheel mode is in Motion");
+  assert.equal(await page.$eval('[data-testid="settings-motion"]', (b) => b.getAttribute("aria-expanded")), "true");
   assert.match(await text(page, '[data-testid="language-row"]'), /Automatic · English/);
 
   // ── pick Japanese ──

@@ -302,7 +302,10 @@ function PlansHero({ title, offers }: { title: string; offers: CataloguePlan[] }
   return (
     <InCardSection title={title}>
       <div className="space-y-2.5">
-        {offers.map((p) => <PlanCard key={p.code} plan={p} />)}
+        {/* Two plans sit side by side (2.2.0, owner 2026-12-15: "the plans page is very long"). */}
+        <div className={offers.length === 2 ? "calm-plan-duo" : "space-y-2.5"}>
+          {offers.map((p) => <PlanCard key={p.code} plan={p} />)}
+        </div>
         <p className="text-xs leading-relaxed px-1" style={{ color: MUTED }}>
           {viaPlay
             ? "Paid once through Google Play. Unlimited play starts right away and never expires."

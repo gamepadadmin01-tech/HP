@@ -95,7 +95,7 @@ for (const link of ["off", "connected", "no-reply"]) {
 }
 // ── Settings, More settings, Language list ──
 {
-  const p = await page({ link: "connected" }); await clickText(p, /^Settings$/); await tid(p, "more-settings"); await tid(p, "language-row"); await harvest(p, "settings");
+  const p = await page({ link: "connected" }); await clickText(p, /^Settings$/); await tid(p, "settings-motion"); await tid(p, "language-row"); await harvest(p, "settings");
   await p.close();
 }
 // ── Plans: guest with time, out of time, ads down; signed in ──

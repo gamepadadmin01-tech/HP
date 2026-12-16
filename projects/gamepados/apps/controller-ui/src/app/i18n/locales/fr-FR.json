@@ -496,5 +496,7 @@
  "Gyro aim speed": "Vitesse de visée gyroscopique",
  "The Pack": "Le Pack",
  "Every app, once": "Toutes les apps, un seul paiement",
- "Every app: GamepadOS and CamOS": "Toutes les apps : GamepadOS et CamOS"
+ "Every app: GamepadOS and CamOS": "Toutes les apps : GamepadOS et CamOS",
+ "On": "Activé",
+ "Off": "Désactivé"
 }

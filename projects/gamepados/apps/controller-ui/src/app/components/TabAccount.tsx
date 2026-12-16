@@ -1,8 +1,8 @@
 import React, { useState, useSyncExternalStore } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { SPRING, FADE } from "../motion";
-import { Edit3, ChevronRight, Vibrate, LogOut, Mail, RefreshCw, Cloud, CloudOff, Trash2 } from "lucide-react";
-import { openUrl, testRumble } from "../platform/native";
+import { Edit3, ChevronRight, LogOut, Mail, RefreshCw, Cloud, CloudOff, Trash2, UserRound } from "lucide-react";
+import { openUrl } from "../platform/native";
 import { getSession, onSessionChange, signOut, deleteAccount } from "../store/account";
 import { ApiError } from "../api/account";
 import { getSyncState, onSyncChange, syncNow, lastSyncedAt, cancelScheduledSync } from "../store/sync";
@@ -10,6 +10,7 @@ import { autoSyncEnabled, setAutoSyncEnabled } from "../store/prefs";
 import { PlanPanel } from "./PlanPanel";
 import { GuestPlans } from "./GuestPlans";   // signed out only
 import { CalmSwitch } from "./CalmSettings";
+import { Fold, Chip } from "./Fold";
 
 // ─── GamepadOS Account ────────────────────────────────────────────────────────
 //
@@ -20,12 +21,12 @@ import { CalmSwitch } from "./CalmSettings";
 
 export function TabAccount({
   customPadsCount,
-  rumbleOn,
   onSignIn,
   support,
 }: {
   customPadsCount: number;
-  rumbleOn: boolean;
+  /** No longer shown here (the rumble test was removed, owner 2026-12-15); kept so App.tsx needs no change. */
+  rumbleOn?: boolean;
   onSignIn: () => void;
   /** Feedback, contact and the privacy policy (AppSupport), last on the page. */
   support?: React.ReactNode;
@@ -48,6 +49,18 @@ export function TabAccount({
   }
 
   const { user } = session;
+  return <SignedIn user={user} customPadsCount={customPadsCount} support={support} />;
+}
+
+/** Signed in (2.2.0, owner 2026-12-15: "the plans page is very long"): the account card with the plan stays open;
+ *  everything under it is a one-line folding card (the same Fold as Settings), only one open at a time. */
+function SignedIn({ user, customPadsCount, support }: {
+  user: { displayName: string; email: string }; customPadsCount: number; support?: React.ReactNode;
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  const toggle = (name: string) => setOpen((o) => (o === name ? null : name));
+  const sync = useSyncExternalStore(onSyncChange, getSyncState, getSyncState);
+  const backupFailed = sync.status === "error";
 
   return (
     <div data-testid="profile-screen" className="calm-account space-y-3 pb-6">
@@ -65,47 +78,32 @@ export function TabAccount({
         <PlanPanel />
       </section>
 
-      {/* ── The user's own layouts ── */}
-      <Section title="Controller library">
-        <div className="calm-acc-row p-4 rounded-xl flex items-center gap-4"
-          style={{ background: "var(--calm-surface, #202527)", border: "1px solid var(--calm-line, #343c3f)" }}>
-          <div className="p-2.5 rounded-xl" style={{ background: "rgba(255,104,38,0.10)", color: "var(--calm-accent, #abc8db)" }}>
-            <Edit3 size={18} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold calm-ink">My layouts</p>
-            <p className="text-xs" style={{ color: "var(--calm-muted, #a6b0b3)" }}>
-              {customPadsCount === 0
-                ? "None yet — create one from Play."
-                : `${customPadsCount} saved on this phone`}
-            </p>
-          </div>
-          <span className="text-2xl font-bold calm-ink"
-            style={{ fontFamily: "system-ui, sans-serif" }}>{customPadsCount}</span>
-        </div>
-      </Section>
+      {/* ── The rest, folded: one line each (2.2.0) ── */}
+      <div className="calm-folds">
+        {/* The layouts count needs no fold: the number sits on the card. */}
+        <section className="calm-fold calm-fold-static">
+          <h2 className="calm-fold-h"><div className="calm-fold-head">
+            <span className="calm-fold-icon" aria-hidden="true"><Edit3 size={18} /></span>
+            <span className="calm-fold-text"><span className="calm-fold-title">My layouts</span>
+              <span className="calm-fold-sum">{customPadsCount === 0 ? "None yet — create one from Play." : `${customPadsCount} saved on this phone`}</span></span>
+            <span className="calm-fold-count">{customPadsCount}</span>
+          </div></h2>
+        </section>
 
-      <Section title="Backup">
-        <Panel><SyncPanel /></Panel>
-      </Section>
+        <Fold name="backup" icon={backupFailed ? <CloudOff size={18} /> : <Cloud size={18} />} title="Backup" open={open === "backup"} onToggle={toggle}
+          summary={<Chip off={!autoSyncEnabled()}>{backupFailed ? <span style={{ color: "var(--calm-error, #ffaba6)" }}>Backup failed</span> : <>Auto backup · {autoSyncEnabled() ? "On" : "Off"}</>}</Chip>}>
+          <SyncPanel />
+        </Fold>
 
-      <Section title="Rumble">
-        <Panel><RumbleTest on={rumbleOn} /></Panel>
-      </Section>
-
+        {/* Sign out and delete, last, behind one tap so neither is hit by accident. */}
+        <Fold name="session" icon={<UserRound size={18} />} title="Account" open={open === "session"} onToggle={toggle}
+          summary={<><Chip icon={<LogOut size={13} />}>Sign out</Chip><Chip icon={<Trash2 size={13} />} off>Delete account</Chip></>}>
+          <SignOutRow />
+          <DeleteAccountRow email={user.email} />
+        </Fold>
+      </div>
 
       {support}
-
-      {/* ── Destructive actions, last ── */}
-      <Section title="Session">
-        <Panel>
-          <SignOutRow />
-        </Panel>
-      </Section>
-
-      <Section title="Danger zone">
-        <Panel><DeleteAccountRow email={user.email} /></Panel>
-      </Section>
     </div>
   );
 }
@@ -382,35 +380,6 @@ function ConfirmBody({ email, note, password, setPassword, busy, error, confirm,
         </button>
       </div>
     </div>
-  );
-}
-
-/** Fires both motors so the user can feel whether rumble reaches the phone. */
-function RumbleTest({ on }: { on: boolean }) {
-  const [state, setState] = useState<"idle" | "buzzing" | "unavailable">("idle");
-
-  function fire() {
-    if (!on) return;
-    const ok = testRumble();
-    setState(ok ? "buzzing" : "unavailable");
-    if (ok) setTimeout(() => setState("idle"), 700);
-  }
-
-  return (
-    <button onClick={fire} disabled={!on}
-      className="w-full flex items-center justify-between p-4 transition-colors text-left disabled:opacity-50 hover:bg-white/[0.03]">
-      <div className="flex items-center gap-3">
-        <Vibrate size={15} style={{ color: "var(--calm-muted, #a6b0b3)" }} />
-        <span className="text-sm font-medium calm-ink">Test rumble</span>
-      </div>
-      <span className="text-xs font-semibold"
-        style={{ color: state === "unavailable" ? "var(--calm-error, #ffaba6)" : "var(--calm-accent, #abc8db)" }}>
-        {!on ? "Rumble off"
-          : state === "buzzing" ? "Buzzing…"
-          : state === "unavailable" ? "Not supported"
-          : "Tap to test"}
-      </span>
-    </button>
   );
 }
 
