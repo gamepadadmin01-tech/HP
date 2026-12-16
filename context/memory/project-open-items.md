@@ -116,6 +116,10 @@ Related: [[project-gamepados-status]], [[project-camos-status]].
   **Round 3 (HP, 22:41 test APK):** Play screen now re-reads the plan on app open / return to front (max 1×/min) — a
   days-old cached bank (>1 h) hid the ad button at 30 min left. Blank screen from lock screen/recents: removed
   `setLayerType(HARDWARE)` on the WebView; onResume repaints and reloads if `#root` is empty. Owner to retest both.
+  **Redesign (2026-12-15/16, test APK 07:35):** Settings = folding cards (`components/Fold.tsx`: Motion, Feel, Aim,
+  Language + device reading; one open at a time; "More settings" gone). Plans/Account page: Lifetime + Pack side by side,
+  Backup and Account (sign out / delete) folded; the rumble test was REMOVED from the plans page (owner). Old
+  `calm-full-ui-smoke.mjs` still fails at its light-mode step (light mode was removed long ago, not this change).
 - **CamOS Razorpay (2026-12-15):** push website repo (server must serve CAMOS_LIFETIME orders — seeds rows at boot); install `projects/camos/test-builds/1.1.4-razorpay/…website-RAZORPAY-TESTADS.apk` and buy once (₹19) to test; the live-ads website APK is `…LIVE.apk` in the same folder; upload it to the portal's CamOS release. Play build unchanged (no Razorpay). Details: [[project-camos-status]].
 - **PRICES (owner, 2026-12-15): The Pack ₹39, GamepadOS App only ₹29, CamOS App only ₹19** (USD unchanged: Pack $0.99, $0.50). Code + seed say so; the LIVE Pack row is still ₹29 until he changes it in the portal (Plans -> The Pack -> 39) — a price change is audited there. Play Console prices (`gpos_pack`, `camos_pack`, India) must be ₹39 too. Memory notes elsewhere that say ₹19/₹29 are old.
 - **Play Console `gpos_pack` created + ACTIVE (2026-12-15, Claude via Chrome at his request):** GamepadOS app -> one-time products; name "The Pack", tax "Digital app sales", purchase option `buy`, 174 countries; India INR 39.00 set by hand; all other countries auto-converted from ₹49 via Bulk edit pricing (owner: "India 39, other countries 49"; US = $0.49). Still to do: `camos_pack` in the CamOS app the same way; license tester; upload 2.2.0 AAB to Internal testing.
