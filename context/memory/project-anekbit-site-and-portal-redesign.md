@@ -41,3 +41,5 @@ address hash until it sends `X-Install-Id`; repeats never count. **The count sta
 history. OSapp Server 2.4.0 sends the ID (HP commit e117842; not yet built or released).
 
 Related: [[project-website-and-backend]], [[project-server-switches]], [[project-pc-server]], [[feedback-check-query-cost]].
+
+- **Exclusive guides (2026-12-19):** plan `GUIDES_LIFETIME` (own app `guides`, Rs 19 once, Razorpay on the website, INR only; NOT included in Lifetime or the Pack, owner's choice). 8 exclusive slugs listed in `frontend/scripts/build-guides.mjs` EXCLUSIVE; public page = opening + unlock card; full text goes to `backend/exclusive-guides.json` (written by `npm run guides`, must be committed) and is served by `backend/exclusiveGuides.js` (`/api/guides/exclusive[/:slug]`). Setup/fix/account/privacy/CamOS guides stay free. Menu: GamepadOS + CamOS now sit in an "Apps" dropdown (nav-auth.js). Seed row created on next Railway boot.
