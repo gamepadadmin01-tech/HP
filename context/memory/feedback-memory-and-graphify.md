@@ -41,3 +41,5 @@ never corrected.
    or repeated verification loops unless they are really needed, short reports.
 
 Related: [[project-open-items]], [[user-who-akhil-is]].
+
+**Small tasks = minimum work (owner, 2026-12-19):** "for doing small tasks dont use more credits use only needed." Do the change, one quick check, push. No browser previews, no extra test runs or long explanations unless the change can break something.
