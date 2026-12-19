@@ -9,7 +9,7 @@ import { TouchpadArt } from "./Touchpad";
 import { TouchpadSettings } from "./TouchpadSettings";
 import { ADD_ITEMS, ADD_CELL, AddItem } from "../addItems";
 import { touchpadSize, isRoundPad } from "../touchpad";
-import { SPRING, SPRING_SNAP, FADE, EXIT, cardIn, backdropIn, popupIn, tileIn } from "../motion";
+import { BOUNCE, SPRING, SPRING_SNAP, FADE, EXIT, cardIn, backdropIn, popupIn, tileIn } from "../motion";
 
 // ── Custom pointer-driven slider ──────────────────────────────────────────────
 // Native <input type="range"> does NOT drag reliably inside this editor: the
@@ -777,7 +777,7 @@ export function CustomPadEditor({
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.9, transition: EXIT }}
-                  transition={SPRING_SNAP}
+                  transition={BOUNCE}
                   className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 console-editor-name"
                 >
                   {/* Rename the layout right here in the toolbar (nothing is laid over the pad). */}
@@ -808,7 +808,7 @@ export function CustomPadEditor({
                   initial={{ opacity: 0, scale: 0.6 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.6, transition: EXIT }}
-                  transition={SPRING_SNAP}
+                  transition={BOUNCE}
                   className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10"
                 >
                   {/* Gear TOGGLES the settings panel — selection alone never
@@ -844,7 +844,7 @@ export function CustomPadEditor({
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6, pointerEvents: "none" as const, transition: EXIT }}
-            transition={SPRING}
+            transition={BOUNCE}
             className="absolute z-10"
             style={{ left: pos.x, top: pos.y, width: 0, height: 0 }}
           >

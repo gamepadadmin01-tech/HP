@@ -3,7 +3,7 @@ name: feedback-app-motion-rules
 description: "All animation rules for the GamepadOS/CamOS app in one place: controller open/close = the 1.4.16 LOADING curtain, simplest motion that works, one layer with transform/opacity, pop-ups via motion.ts + AnimatePresence, no backdrop blur, judge on the phone"
 metadata:
   type: feedback
-  updated: 2026-12-08
+  updated: 2026-12-19
 ---
 
 This merges four older notes (Nov 1–11, 2026) that partly contradicted each other. What is true now:
@@ -26,7 +26,10 @@ never the children inside the pad's `<svg>`; scale a small element up, never a h
 
 **4. Pop-ups, sheets, toasts** (rule since 2026-11-01): use the presets in `src/app/motion.ts` (backdrop/card/sheet/
 toast; exits are quicker than entrances); wrap in `AnimatePresence` so they can animate out (not `{open && …}`, not
-`display:none`); **no backdrop blur** on scrims; no bouncy springs; anything fading out stops taking taps
+`display:none`); **no backdrop blur** anywhere (a global rule in redesign.css kills it; the old glass layer had put a
+live blur on every top bar until 2026-12-19); **pop-ups open with the website's soft overshoot** (owner 2026-12-19, "yes, with the
+bounce", matching the website Apps menu): motion.ts `BOUNCE` (stiffness 420, damping 24), from scale 0.92 / y -8, rows
+0.06 s apart (`ROW_STAGGER`; drop-downs via CSS in redesign.css), exits quick and plain — never on bottom sheets or the curtain; anything fading out stops taking taps
 (`pointerEvents:"none"` in exit). Tests: `overlay-motion.test.mjs`, `add-popup.test.mjs`, `transitions.test.mjs`.
 
 **How to judge:** when he says an animation is bad, ask for a screen recording and look at it frame by frame before

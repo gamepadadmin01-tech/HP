@@ -133,15 +133,19 @@ open class AdsBridge(activity: MainActivity) : UpdaterBridgeBase(activity) {
      *  merely opening a screen must never pop a consent form. */
     @JavascriptInterface
     fun preloadRewardedAd() {
-        // Not during launch: starting an ad network on the main thread while the logo fades made the opening stutter.
+        // Not during launch: starting an ad network (and the ad's own web view) on the main thread while the
+        // home screen animates in made the opening stutter. 2026-12-19: wait 4 s more after launch settles, so the
+        // first seconds of use are smooth; an ad is still ready long before anyone taps "Watch an ad".
         activity.runAfterLaunch {
-            if (!consent.canRequestAds()) return@runAfterLaunch
-            if (useUnity) {
-                unity.start(personalisedAds()) { problem -> if (problem == null) unity.loadThen { } }
-                return@runAfterLaunch
-            }
-            startSdk()
-            if (ad == null) load()
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                if (!consent.canRequestAds()) return@postDelayed
+                if (useUnity) {
+                    unity.start(personalisedAds()) { problem -> if (problem == null) unity.loadThen { } }
+                    return@postDelayed
+                }
+                startSdk()
+                if (ad == null) load()
+            }, 4000)
         }
     }
 

@@ -13,7 +13,7 @@
 //     at the centre.
 //
 //  2. Motion is short. A UI spring that keeps wobbling looks slow even when it
-//     is fast, so these are critically damped: they settle, they do not bounce.
+//     is fast, so SPRING and SPRING_SNAP settle without bouncing; the one soft overshoot is BOUNCE (pop-ups in).
 
 /** Overlays, dialogs, sheets — anything that takes over the screen. */
 export const SPRING = {
@@ -30,6 +30,20 @@ export const SPRING_SNAP = {
   damping: 36,
   mass: 0.7,
 };
+
+/** Website-style open (owner, 2026-12-19: "yes, with the bounce"): the soft overshoot of the website's Apps menu
+ *  (cubic-bezier(.34,1.56,.64,1)). Goes a touch past full size and settles in about 0.45 s. Used for every pop-up,
+ *  menu, card and toast on the way IN; the way out stays EXIT (quick, plain). Not for bottom sheets (an overshoot
+ *  would lift the sheet off the bottom edge) and never for the controller's 1.4.16 curtain. */
+export const BOUNCE = {
+  type: "spring" as const,
+  stiffness: 420,
+  damping: 24,
+  mass: 1,
+};
+
+/** Seconds between one row and the next when rows arrive one after another (the website's 0.06 s). */
+export const ROW_STAGGER = 0.06;
 
 /** The app's easing curve. Fast out, gentle settle — matches the tab slide
  *  already used by the dashboard, so nothing feels out of step. */
@@ -50,8 +64,8 @@ export const EXIT_SHEET = { duration: 0.2, ease: [0.4, 0, 1, 1] as [number, numb
 
 /** A dialog or overlay card. Scale + fade only: no travel. */
 export const cardIn = {
-  initial: { opacity: 0, scale: 0.96 },
-  animate: { opacity: 1, scale: 1 },
+  initial: { opacity: 0, scale: 0.92, y: -8 },
+  animate: { opacity: 1, scale: 1, y: 0, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
   exit: { opacity: 0, scale: 0.98, transition: EXIT },
 };
 
@@ -72,8 +86,8 @@ export const sheetIn = {
 
 /** A small floating message (toast, hint) that drops in from just above where it sits. */
 export const toastIn = {
-  initial: { opacity: 0, y: -10 },
-  animate: { opacity: 1, y: 0 },
+  initial: { opacity: 0, y: -10, scale: 0.96 },
+  animate: { opacity: 1, y: 0, scale: 1, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
   exit: { opacity: 0, y: -8, transition: EXIT },
 };
 
@@ -81,46 +95,46 @@ export const toastIn = {
  *  with a touch of scale so it feels placed rather than slid; leaves the way it came, quicker. */
 export const toastUpIn = {
   initial: { opacity: 0, y: 14, scale: 0.97 },
-  animate: { opacity: 1, y: 0, scale: 1 },
+  animate: { opacity: 1, y: 0, scale: 1, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
   exit: { opacity: 0, y: 10, scale: 0.98, transition: EXIT },
 };
 
 /** A small drop-down menu under the button that opened it (the ⋯ menu on a layout card): it unfolds DOWN from
  *  its top-right corner (the button) with the quick spring, and folds back up quicker. */
 export const menuIn = {
-  initial: { opacity: 0, scale: 0.94, y: -4 },
-  animate: { opacity: 1, scale: 1, y: 0, transition: SPRING_SNAP },
+  initial: { opacity: 0, scale: 0.92, y: -8 },
+  animate: { opacity: 1, scale: 1, y: 0, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
   exit: { opacity: 0, scale: 0.97, y: -2, transition: EXIT },
 };
 
 // ─── The editor "+" popup ─────────────────────────────────────────────────────
 //
 // A panel that GROWS OUT OF the button that opened it, then its tiles arrive one after another.
-// Same two rules as above: it never travels (it scales from the "+"), and it never bounces
-// (SPRING is critically damped). Closing is the same move backwards, quicker (EXIT).
+// It grows out of the "+" with the soft website overshoot (BOUNCE) and the tiles follow one after another.
+// Closing is the same move backwards, quicker and plain (EXIT).
 // Only transform and opacity move, so it stays on the GPU. Reduced motion is global (main.tsx).
 
 /** Where the popup starts: a little smaller than its final size, anchored at the "+" button. */
-export const POPUP_FROM = 0.88;
+export const POPUP_FROM = 0.92;
 
 /** Seconds between one tile and the next. Only the first POPUP_STAGGER_COUNT tiles are delayed: the
  *  rest arrive with the last of them, so a long list never makes the player wait. */
-export const POPUP_STAGGER = 0.014;
-export const POPUP_STAGGER_COUNT = 12;
+export const POPUP_STAGGER = 0.03;     // many tiles: half the website's row gap, so the last one is not late
+export const POPUP_STAGGER_COUNT = 8;
 
 /** The panel itself. Pair with SPRING on the way in; the exit already carries EXIT and stops taking taps, so a quick second tap cannot add a second button. */
 export const popupIn = {
-  initial: { opacity: 0, scale: POPUP_FROM },
-  animate: { opacity: 1, scale: 1 },
+  initial: { opacity: 0, scale: POPUP_FROM, y: -8 },
+  animate: { opacity: 1, scale: 1, y: 0, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
   exit: { opacity: 0, scale: 0.94, pointerEvents: "none" as const, transition: EXIT },
 };
 
 /** One tile inside the panel. `custom` is the tile's number. They only appear: leaving is done by
  *  the panel fading away, so there is no stagger on the way out. */
 export const tileIn = {
-  initial: { opacity: 0, scale: 0.9 },
+  initial: { opacity: 0, y: -6 },
   animate: (i: number) => ({
-    opacity: 1, scale: 1,
-    transition: { ...SPRING_SNAP, delay: 0.02 + Math.min(i, POPUP_STAGGER_COUNT) * POPUP_STAGGER },
+    opacity: 1, y: 0,
+    transition: { ...BOUNCE, delay: 0.02 + Math.min(i, POPUP_STAGGER_COUNT) * POPUP_STAGGER },
   }),
 };

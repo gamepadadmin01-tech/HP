@@ -171,7 +171,8 @@ export function askForRating(showOwnPopup: () => void): "play" | "own" {
 // Motion: one spring, used for the card and the star pops, so everything on
 // screen decelerates the same way. Short and slightly overshooting — it should
 // feel like the sheet settled, not like it bounced.
-const SPRING = { type: "spring" as const, stiffness: 420, damping: 32, mass: 0.9 };
+// Same soft overshoot as every other pop-up (motion.ts BOUNCE, owner 2026-12-19).
+const SPRING = { type: "spring" as const, stiffness: 420, damping: 24, mass: 1 };
 const FADE = { duration: 0.18, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] };
 
 type Step = "rate" | "note" | "done";
@@ -240,8 +241,6 @@ export function FeatureIntroOverlay({
             position: "fixed", inset: 0, zIndex: 9999,
             display: "flex", alignItems: "center", justifyContent: "center",
             background: "rgba(0,0,0,0.62)",
-            backdropFilter: "blur(4px)",
-            WebkitBackdropFilter: "blur(4px)",
             padding: 20,
           }}
         >
