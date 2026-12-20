@@ -18,16 +18,16 @@
 /** Overlays, dialogs, sheets — anything that takes over the screen. */
 export const SPRING = {
   type: "spring" as const,
-  stiffness: 420,
-  damping: 34,
+  stiffness: 300,
+  damping: 29,
   mass: 0.85,
 };
 
 /** Small things: menus, chips, inline reveals. Slightly quicker. */
 export const SPRING_SNAP = {
   type: "spring" as const,
-  stiffness: 520,
-  damping: 36,
+  stiffness: 380,
+  damping: 31,
   mass: 0.7,
 };
 
@@ -37,8 +37,8 @@ export const SPRING_SNAP = {
  *  would lift the sheet off the bottom edge) and never for the controller's 1.4.16 curtain. */
 export const BOUNCE = {
   type: "spring" as const,
-  stiffness: 420,
-  damping: 24,
+  stiffness: 300,
+  damping: 21,
   mass: 1,
 };
 
@@ -50,15 +50,15 @@ export const ROW_STAGGER = 0.06;
 export const EASE = [0.16, 1, 0.3, 1] as [number, number, number, number];
 
 /** Backdrops and cross-fades. */
-export const FADE = { duration: 0.18, ease: EASE };
+export const FADE = { duration: 0.22, ease: EASE };
 
 /** Leaving. Always quicker than arriving and accelerating (ease-in), so a dismissed pop-up gets
  *  out of the way instead of lingering: arriving is a decision the eye follows, leaving is not.
  *  This is the only exit curve; every overlay's exit goes through it. */
-export const EXIT = { duration: 0.14, ease: [0.4, 0, 1, 1] as [number, number, number, number] };
+export const EXIT = { duration: 0.18, ease: [0.4, 0, 1, 1] as [number, number, number, number] };
 
 /** A bottom sheet leaving travels the whole way down, so it gets a touch more time than a card. */
-export const EXIT_SHEET = { duration: 0.2, ease: [0.4, 0, 1, 1] as [number, number, number, number] };
+export const EXIT_SHEET = { duration: 0.24, ease: [0.4, 0, 1, 1] as [number, number, number, number] };
 
 // ─── Reusable variants ────────────────────────────────────────────────────────
 //
@@ -94,7 +94,7 @@ export const outTo = (to: string) => [tf(0, 1), to];
 /** A dialog or overlay card. Scale + fade only: no travel. */
 export const cardIn = {
   initial: { opacity: 0, transform: tf(-8, 0.92) },
-  animate: { opacity: 1, ...AT_REST, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
+  animate: { opacity: 1, ...AT_REST, transition: { ...BOUNCE, opacity: { duration: 0.24 } } },
   exit: { opacity: 0, transform: outTo(tf(0, 0.98)), transition: EXIT },
 };
 
@@ -116,7 +116,7 @@ export const sheetIn = {
 /** A small floating message (toast, hint) that drops in from just above where it sits. */
 export const toastIn = {
   initial: { opacity: 0, transform: tf(-10, 0.96) },
-  animate: { opacity: 1, ...AT_REST, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
+  animate: { opacity: 1, ...AT_REST, transition: { ...BOUNCE, opacity: { duration: 0.24 } } },
   exit: { opacity: 0, transform: outTo(tf(-8, 1)), transition: EXIT },
 };
 
@@ -124,7 +124,7 @@ export const toastIn = {
  *  with a touch of scale so it feels placed rather than slid; leaves the way it came, quicker. */
 export const toastUpIn = {
   initial: { opacity: 0, transform: tf(14, 0.97) },
-  animate: { opacity: 1, ...AT_REST, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
+  animate: { opacity: 1, ...AT_REST, transition: { ...BOUNCE, opacity: { duration: 0.24 } } },
   exit: { opacity: 0, transform: outTo(tf(10, 0.98)), transition: EXIT },
 };
 
@@ -132,7 +132,7 @@ export const toastUpIn = {
  *  its top-right corner (the button) with the quick spring, and folds back up quicker. */
 export const menuIn = {
   initial: { opacity: 0, transform: tf(-8, 0.92) },
-  animate: { opacity: 1, ...AT_REST, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
+  animate: { opacity: 1, ...AT_REST, transition: { ...BOUNCE, opacity: { duration: 0.24 } } },
   exit: { opacity: 0, transform: outTo(tf(-2, 0.97)), transition: EXIT },
 };
 
@@ -154,7 +154,7 @@ export const POPUP_STAGGER_COUNT = 8;
 /** The panel itself. Pair with SPRING on the way in; the exit already carries EXIT and stops taking taps, so a quick second tap cannot add a second button. */
 export const popupIn = {
   initial: { opacity: 0, transform: tf(-8, POPUP_FROM) },
-  animate: { opacity: 1, ...AT_REST, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
+  animate: { opacity: 1, ...AT_REST, transition: { ...BOUNCE, opacity: { duration: 0.24 } } },
   exit: { opacity: 0, transform: outTo(tf(0, 0.94)), pointerEvents: "none" as const, transition: EXIT },
 };
 
