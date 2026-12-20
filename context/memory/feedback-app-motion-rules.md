@@ -64,3 +64,5 @@ fade slower than its backdrop.
 50 ms in RenderThread "issue draw commands" (WebView rebuilding GPU resources freed while the screen was off), JS < 1 ms.
 Fix: NotificationsBell draws a ghost Sheet at opacity 0.01 for 0.45 s, 0.3 s after visibilitychange->visible (must be
 really drawn; visibility:hidden did nothing). Pop-up box-shadow removed. Background->return was already clean.
+
+- **Drop-down speed (2026-12-20, owner):** every Collapse opens at Language's pace: time = 0.46 s x height/230 px, between 0.46 and 0.8 s (Motion.tsx sets --collapse-open, measured while closed). Do not go back to one fixed time for all drop-downs.
