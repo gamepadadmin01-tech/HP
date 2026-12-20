@@ -11,8 +11,10 @@ const CARD_BG = "var(--calm-surface)";
 const CARD_LINE = "var(--calm-line)";
 const INK = "var(--calm-ink)";
 
-export function Sheet({ open, onClose, children, label, z = 2000, fit }: {
+export function Sheet({ open, onClose, children, label, z = 2000, fit, ghost }: {
   open: boolean; onClose?: () => void; children: React.ReactNode; label: string; z?: number;
+  /** Drawn at 1% opacity for a moment (never seen or tapped) so the graphics chip rebuilds after the phone wakes (NotificationsBell). */
+  ghost?: boolean;
   /** The visible part of the screen (visualViewport), for a pop-up with a text box: it stays above the keyboard. */
   fit?: { top: number; height: number };
 }) {
@@ -45,10 +47,10 @@ export function Sheet({ open, onClose, children, label, z = 2000, fit }: {
   // instant `open` went false). Same fade + card motion as every other pop-up (../motion), and a
   // plain darker scrim instead of a 14px backdrop blur, which repaints every frame it animates.
   return createPortal(
-    <div className="gp-shell" style={{ background: "transparent" }}>
+    <div className="gp-shell" style={ghost ? { opacity: 0.01, pointerEvents: "none" } : { background: "transparent" }} aria-hidden={ghost || undefined}>
       <AnimatePresence>
         {open && (
-          <motion.div key="sheet" ref={boxRef} role="dialog" aria-modal="true" aria-label={label}
+          <motion.div key="sheet" ref={boxRef} role={ghost ? undefined : "dialog"} aria-modal={ghost ? undefined : "true"} aria-label={ghost ? undefined : label}
             {...backdropIn} transition={FADE}
             onClick={onClose ? (e) => { if (e.target === e.currentTarget) onClose(); } : undefined}
             style={{
@@ -59,7 +61,7 @@ export function Sheet({ open, onClose, children, label, z = 2000, fit }: {
             <motion.div ref={cardRef} {...cardIn} transition={SPRING} style={{
               ...(top !== null ? { marginTop: top, maxHeight: `calc(100% - ${top}px)` } : {}),
               width: "100%", maxWidth: 380, ...(top === null ? { maxHeight: "100%" } : {}), overflowY: "auto", borderRadius: 28, padding: "24px 24px 22px",
-              background: CARD_BG, border: "none", boxShadow: "0 24px 60px rgba(0,0,0,0.35)", color: INK,
+              background: CARD_BG, border: "none", color: INK,
               fontFamily: "var(--calm-body)",
             }}>
               {children}

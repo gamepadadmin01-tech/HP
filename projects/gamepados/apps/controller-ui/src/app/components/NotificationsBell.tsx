@@ -3,7 +3,7 @@
 // clear it. Every other one has a clear button, and "Clear all" clears every one that isn't pinned. A dot on the
 // bell while there is one the player hasn't opened; opening the list counts them all as seen.
 // The list and the memory of what was opened/cleared: store/notifications.ts.
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Bell, ChevronDown, Pin, X } from "lucide-react";
 import { Collapse } from "./Motion";
@@ -31,6 +31,21 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
   alsoSeen?: string[];
 }) {
   const [open, setOpen] = useState(false);
+  // Practice run after the phone wakes (owner, 2026-12-20: "laggy when the phone is idle and used again"). With the
+  // screen off Android tells the WebView to free memory: it drops its compiled copy of our code and its drawn picture
+  // of the page, so the FIRST animation after waking froze for 58 ms (measured on a 120 Hz POCO) while it rebuilt
+  // them. 0.3 s after the page is shown again the pop-up is drawn once, invisibly, so that rebuild happens unseen.
+  const [ghost, setGhost] = useState(false);
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const woke = () => {
+      if (document.visibilityState !== "visible") return;
+      clearTimeout(t);
+      t = setTimeout(() => { setGhost(true); t = setTimeout(() => setGhost(false), 450); }, 300);
+    };
+    document.addEventListener("visibilitychange", woke);
+    return () => { document.removeEventListener("visibilitychange", woke); clearTimeout(t); };
+  }, []);
   const [mem, setMem] = useState(() => readNoteMemory(prefix));
   const shown = useMemo(() => {
     const m = { ...mem, seen: [...mem.seen, ...alsoSeen] };
@@ -67,13 +82,7 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
   };
   const clearable = shown.list.filter((n) => !n.pinned);
 
-  return <>
-    <button type="button" data-testid="notice-bell" className="calm-notice-bell" onClick={show}
-      aria-label={shown.unread ? `Notifications, ${shown.unread} new` : "Notifications"}>
-      <Bell size={18} aria-hidden="true" />
-      {shown.unread > 0 && <span className="calm-notice-dot" aria-hidden="true" />}
-    </button>
-    <Sheet open={open} onClose={close} label="Notifications">
+  const sheetBody = <>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
         <SheetIcon><Bell size={22} /></SheetIcon>
         <button aria-label="Close" onClick={close} style={{ background: "none", border: "none", color: MUTED, padding: 4 }}><X size={18} /></button>
@@ -147,6 +156,16 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
         <PrimaryButton onClick={close}>Done</PrimaryButton>
         {clearable.length > 1 && <QuietButton onClick={() => clear(clearable)}>Clear all</QuietButton>}
       </div>
-    </Sheet>
+  </>;
+
+  return <>
+    <button type="button" data-testid="notice-bell" className="calm-notice-bell" onClick={show}
+      aria-label={shown.unread ? `Notifications, ${shown.unread} new` : "Notifications"}>
+      <Bell size={18} aria-hidden="true" />
+      {shown.unread > 0 && <span className="calm-notice-dot" aria-hidden="true" />}
+    </button>
+    <Sheet open={open} onClose={close} label="Notifications">{sheetBody}</Sheet>
+    {/* A separate, invisible copy for the practice run, so the real one always animates in normally. */}
+    <Sheet open={ghost && !open} ghost label="Notifications">{sheetBody}</Sheet>
   </>;
 }
