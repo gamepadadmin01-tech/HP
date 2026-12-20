@@ -56,3 +56,6 @@ dropped. Same rule killed framer `layoutId` (nav pill -> WAAPI slide by a Resize
 `gradle -PwebDebug=true` -> src/app/perfProbe.ts logs taps / frame gaps / slow frames to `adb logcat -s GPM`
 (DevTools does not attach on his HyperOS). Never ship those flags. Left: first-ever open of a pop-up still loses ~2-3
 frames (cold code); the controller first-open freeze (transitions.test round 1) is older and still open.
+**Pop-up cards (cardIn) = one movement (2026-12-20, owner: "stuck… like two animations").** Card opacity 0.12 s so it
+shows WITH the backdrop, scale 0.94 -> 1 only (no slide), spring 420/27 (tiny bounce, done ~0.35 s). Never let the card
+fade slower than its backdrop.
