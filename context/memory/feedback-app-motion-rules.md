@@ -60,3 +60,7 @@ frames (cold code); the controller first-open freeze (transitions.test round 1) 
 shows WITH the backdrop, scale 0.94 -> 1 only (no slide), spring 420/27 (tiny bounce, done ~0.35 s). Never let the card
 fade slower than its backdrop.
 **REVERTED 2026-12-20 (owner: drop-downs open/close wrong):** Collapse is back to the plain CSS grid-rows grow (0.46 s open / 0.34 s close). The GPU transform+clip Collapse (backup context/recovery/Motion.tsx.gpu-collapse-final-2026-12-20) broke inside pop-ups; don't retry it without testing on the phone first.
+**Lag after the phone sleeps (2026-12-20, measured):** first pop-up after screen-on froze 58 ms; gfxinfo framestats showed
+50 ms in RenderThread "issue draw commands" (WebView rebuilding GPU resources freed while the screen was off), JS < 1 ms.
+Fix: NotificationsBell draws a ghost Sheet at opacity 0.01 for 0.45 s, 0.3 s after visibilitychange->visible (must be
+really drawn; visibility:hidden did nothing). Pop-up box-shadow removed. Background->return was already clean.
