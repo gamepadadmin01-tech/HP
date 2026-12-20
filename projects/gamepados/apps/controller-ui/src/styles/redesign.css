@@ -846,3 +846,9 @@
 .gp-shell .calm-account .calm-free-card p.text-xs { font-size: 13px !important; line-height: 1.4; margin-top: 6px; }
 .gp-shell .calm-account .calm-free-card button.w-full { padding-top: 10px; padding-bottom: 10px; }
 .gp-shell .calm-account .calm-incard-section:has(.calm-promo-fold) { margin-top: -8px; }
+
+/* A notification works like a Settings card (owner, 2026-12-20: "copy the same animations of the settings dropdowns"). */
+.gp-shell .calm-note { position: relative; margin-bottom: 10px; padding: 12px 14px; border-radius: 16px; background: var(--calm-soft);
+  border: 1px solid transparent; transition: border-color .26s ease; }
+.gp-shell .calm-note[data-open='1'] { border-color: color-mix(in srgb, var(--calm-accent) 45%, var(--calm-line)); }
+@media (prefers-reduced-motion: reduce) { .gp-shell .calm-note { transition: none; } }

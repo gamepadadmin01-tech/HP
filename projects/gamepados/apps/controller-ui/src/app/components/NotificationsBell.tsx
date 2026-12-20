@@ -43,7 +43,13 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
   // with a drop-down button to read the full notification"). Closed, a notification is its first line; open, the
   // rest of the text and its buttons drop down under it (the shared Collapse). Reset each time the list opens.
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const toggleOne = (id: string) => setExpanded((cur) => { const x = new Set(cur); if (x.has(id)) x.delete(id); else x.add(id); return x; });
+  const toggleOne = (id: string, from?: HTMLElement) => {
+    const opening = !expanded.has(id);
+    setExpanded((cur) => { const x = new Set(cur); if (x.has(id)) x.delete(id); else x.add(id); return x; });
+    // Like a Settings card: once it has finished opening (.46 s), bring the whole notification into view.
+    const row = from?.closest<HTMLElement>(".calm-note");
+    if (opening && row) setTimeout(() => row.scrollIntoView({ block: "nearest", behavior: "smooth" }), 480);
+  };
 
   const show = () => {
     const seen = new Set([...mem.seen, ...alsoSeen]);
@@ -83,7 +89,7 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
             <motion.div key={n.id} data-testid="notice-item" data-pinned={n.pinned ? "1" : "0"}
               initial={{ opacity: 0 }} animate={{ opacity: 1, height: "auto" }} transition={FADE}
               exit={{ opacity: 0, height: 0, transition: EXIT }} style={{ overflow: "hidden" }}>
-              <div style={{ position: "relative", marginBottom: 10, padding: "12px 14px", borderRadius: 16, background: "var(--calm-soft)" }}>
+              <div className="calm-note" data-open={expanded.has(n.id) ? "1" : "0"}>
                 {(n.pinned || freshIds.has(n.id)) && <div style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 12, fontWeight: 600, color: ACCENT, marginBottom: 4 }}>
                   {n.pinned && <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><Pin size={12} aria-hidden="true" />Pinned</span>}
                   {freshIds.has(n.id) && <span>New</span>}
@@ -96,16 +102,19 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
                   // Worth a drop-down only when there is more than one short line to see.
                   const more = !!rest || btns.length > 0 || first.length > 34;
                   const isOpen = !more || expanded.has(n.id);
+                  // Works like a Settings card (owner, 2026-12-20): the first line stays one line, and the whole
+                  // message drops down under it, so nothing jumps before the drop-down moves.
+                  const body = first.length > 34 ? n.text : rest;
                   return <>
                     <button type="button" className="calm-note-head" data-testid="notice-toggle" aria-expanded={isOpen} disabled={!more}
-                      onClick={() => toggleOne(n.id)} style={{ paddingRight: n.pinned ? 34 : 70 }}>
-                      <span data-testid="notice-text" className="calm-note-first" data-open={isOpen ? "1" : "0"}>{first}</span>
+                      onClick={(e) => toggleOne(n.id, e.currentTarget)} style={{ paddingRight: n.pinned ? 34 : 70 }}>
+                      <span data-testid="notice-text" className="calm-note-first" data-open={more ? "0" : "1"}>{first}</span>
                     </button>
-                    {more && <button type="button" className="calm-note-chev" data-open={isOpen ? "1" : "0"} onClick={() => toggleOne(n.id)}
+                    {more && <button type="button" className="calm-note-chev" data-open={isOpen ? "1" : "0"} onClick={(e) => toggleOne(n.id, e.currentTarget)}
                       aria-label={isOpen ? "Show less" : "Show the full notification"} style={{ right: n.pinned ? 6 : 42 }}>
                       <ChevronDown size={18} aria-hidden="true" /></button>}
                     <Collapse open={isOpen}>
-                      {rest && <p className="calm-note-rest">{rest}</p>}
+                      {body && <p className="calm-note-rest">{body}</p>}
                       {btns.length === 1 && <button type="button" onClick={() => act(btns[0])} style={{
                         marginTop: 10, minHeight: 40, padding: "8px 18px", borderRadius: 999, border: "none", fontSize: 14, fontWeight: 500,
                         background: ACCENT, color: "var(--calm-on-accent)",
