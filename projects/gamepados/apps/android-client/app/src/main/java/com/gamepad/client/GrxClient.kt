@@ -33,12 +33,40 @@ class GrxClient(
     private val send: (ByteArray) -> Unit
 ) {
     private val session = GrxCrypto.ClientSession(psk, ltid)
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    @Volatile private var stopped = false
+    @Volatile private var gotServerHello = false
 
     val established: Boolean get() = session.established
 
-    /** Call on each (re)connect. Sends CLIENT_HELLO; resets are handled by a new GrxClient. */
+    /**
+     * Call on each (re)connect. Sends CLIENT_HELLO; resets are handled by a new GrxClient.
+     *
+     * 2026-12-20: one lost UDP packet used to spoil the whole session (HELLO or SERVER_HELLO lost ->
+     * input silently stayed cleartext). Now HELLO is re-sent every HELLO_RETRY_MS until the server
+     * answers, at most HELLO_TRIES times (about 3 s). The SAME hello every time (one ephemeral key per
+     * session), so a server that answers a repeat with its stored reply stays consistent. The first try
+     * waits 500 ms: on a LAN the reply takes a few ms, so a retry almost only fires when a packet was lost.
+     */
     fun start() {
-        send(session.hello())
+        val hello = session.hello()
+        send(hello)
+        retryHello(hello, 1)
+    }
+
+    private fun retryHello(hello: ByteArray, tries: Int) {
+        if (tries >= HELLO_TRIES) return
+        handler.postDelayed({
+            if (stopped || gotServerHello || session.established) return@postDelayed
+            try { send(hello) } catch (_: Exception) {}
+            retryHello(hello, tries + 1)
+        }, if (tries == 1) 500L else HELLO_RETRY_MS)
+    }
+
+    /** The connection ended or was replaced: stop any pending re-sends. */
+    fun stop() {
+        stopped = true
+        handler.removeCallbacksAndMessages(null)
     }
 
     /**
@@ -51,8 +79,17 @@ class GrxClient(
         if (frame.isEmpty()) return false
         val t = frame[0].toInt() and 0xFF
         if (t == GrxCrypto.T_SHELLO && !session.established) {
+            gotServerHello = true
             val confirm = session.handleServerHello(frame)
-            if (confirm != null) send(confirm)   // handshake complete; input may now flow
+            if (confirm != null) {
+                // handshake complete; input may now flow. CLIENT_CONFIRM is sent 3 times (2026-12-20): if the
+                // only copy was lost, the phone sealed input the server could not open yet -> "connected but no
+                // buttons" until a reconnect. A server ignores the repeats once it is established.
+                send(confirm)
+                for (i in 1 until CONFIRM_COPIES) handler.postDelayed({
+                    if (!stopped) try { send(confirm) } catch (_: Exception) {}
+                }, CONFIRM_GAP_MS * i)
+            }
             return true                           // consumed regardless (don't treat as data)
         }
         return false
@@ -66,6 +103,11 @@ class GrxClient(
     fun open(frame: ByteArray): ByteArray? = session.open(frame)
 
     companion object {
+        private const val HELLO_TRIES = 7            // 1 + 6 re-sends: 0.5 s, then every 0.4 s -> ~2.9 s
+        private const val HELLO_RETRY_MS = 400L
+        private const val CONFIRM_COPIES = 3
+        private const val CONFIRM_GAP_MS = 40L
+
         /** True if `frame` is a GRX handshake control frame (not an input data frame). */
         fun isControl(frame: ByteArray): Boolean {
             if (frame.isEmpty()) return false

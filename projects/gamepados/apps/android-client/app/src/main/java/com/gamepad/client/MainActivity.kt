@@ -946,6 +946,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                                 // GRX (dormant unless GRX_ENABLED): derive PSK from the pairing
                                 // key + start the handshake. start() must run AFTER the socket is
                                 // up (initNetworkNative) when wiring — harmless while disabled.
+                                grx?.stop()      // a previous session's pending hello re-sends must not continue
                                 grx = if (GRX_ENABLED && key != "usb") {
                                     try { GrxClient(GrxCrypto.pskFromPairingKey(key), GrxCrypto.GRX_LTID) { b -> nativeGrxSendRaw(b) } }
                                     catch (e: Exception) { null }
@@ -1041,6 +1042,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                         isEngineRunning = false
                         isTransitioning.set(false)
                         stopConnLog()
+                        grx?.stop()      // no hello re-sends after the session ends
                         try { stopNetworkNative() } catch (e: Exception) {}
                         try {
                             multicastLock?.let { if (it.isHeld) it.release() }
@@ -2561,6 +2563,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
             }
             // BUG 8 FIX: null out the old GrxClient so grxSeal() doesn't use the
             // stale Wi-Fi UDP session to send encrypted frames over a dead socket.
+            grx?.stop()
             grx = null
             try {
                 val pfd = usbManager.openAccessory(accessory) ?: run {
