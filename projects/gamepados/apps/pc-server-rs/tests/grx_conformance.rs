@@ -383,3 +383,84 @@ fn unknown_long_term_id_is_rejected() {
     let mut server = GrxServerSession::new(psk, &ltid);
     assert!(server.handle_hello(&hello, s_priv).is_err(), "unknown ltid must be refused");
 }
+
+// ── Lost-packet recovery (2026-12-20) ────────────────────────────────────────
+
+/// Fixed-key setup shared by the recovery tests: (server session after HELLO,
+/// the HELLO bytes, the SERVER_HELLO, the client's keys).
+fn after_hello() -> (GrxServerSession, Vec<u8>, Vec<u8>, Keys) {
+    let g = vectors();
+    let psk = arr32(g["psk"].as_str().unwrap());
+    let ltid = unhex(g["ltid"].as_str().unwrap());
+    let c_priv = StaticSecret::from(arr32(g["x25519"]["client_priv"].as_str().unwrap()));
+    let s_priv = StaticSecret::from(arr32(g["x25519"]["server_priv"].as_str().unwrap()));
+    let c_pub = PublicKey::from(&c_priv).to_bytes();
+    let mut hello = vec![T_HELLO];
+    hello.extend_from_slice(&c_pub);
+    hello.extend_from_slice(&(ltid.len() as u32).to_le_bytes());
+    hello.extend_from_slice(&ltid);
+    let mut server = GrxServerSession::new(psk, &ltid);
+    let shello = server.handle_hello(&hello, s_priv.clone()).expect("hello accepted");
+    let ck = handshake(&c_priv, &PublicKey::from(&s_priv).to_bytes(), &psk, &ltid, true);
+    (server, hello, shello, ck)
+}
+
+fn confirm_frame(ck: &Keys) -> Vec<u8> {
+    let mut c = vec![T_CONFIRM];
+    c.extend_from_slice(&confirm_tag(&ck.confirm, &ck.transcript, ROLE_CLIENT));
+    c
+}
+
+/// The phone resending its HELLO (its SERVER_HELLO was lost) must get the very
+/// same reply, so the CONFIRM it then sends still matches the server's keys.
+#[test]
+fn repeated_hello_gets_the_same_server_hello() {
+    let (mut server, hello, shello, ck) = after_hello();
+    assert_eq!(server.repeat_reply(&hello).as_deref(), Some(&shello[..]));
+    // A different client ephemeral is a new connection, not a repeat.
+    let mut other = hello.clone();
+    other[1] ^= 0xFF;
+    assert!(server.repeat_reply(&other).is_none());
+    // Once established there is nothing to repeat.
+    server.handle_confirm(&confirm_frame(&ck)).expect("confirm accepted");
+    assert!(server.repeat_reply(&hello).is_none());
+}
+
+/// A second CONFIRM (phone retry, or an attacker replaying a recorded one) must
+/// not rebuild the receiver: that would empty the replay window and let old
+/// frames be replayed.
+#[test]
+fn late_confirm_does_not_reset_the_replay_window() {
+    let (mut server, _hello, _shello, ck) = after_hello();
+    let confirm = confirm_frame(&ck);
+    server.handle_confirm(&confirm).expect("confirm accepted");
+    let mut snd = GrxSender::new(&ck.c2s, DIR_C2S);
+    let f1 = snd.seal(&[1u8; PLAINTEXT_LEN]).unwrap();
+    assert!(server.open(&f1).is_some());
+    assert!(matches!(server.handle_confirm(&confirm), Err(HandshakeError::AlreadyEstablished)));
+    assert!(server.open(&f1).is_none(), "an old frame must stay rejected after a repeated CONFIRM");
+    let f2 = snd.seal(&[2u8; PLAINTEXT_LEN]).unwrap();
+    assert!(server.open(&f2).is_some(), "the live session keeps working");
+}
+
+/// If the CONFIRM is lost, the first frame that authenticates under c2s
+/// establishes the session; forged frames do not.
+#[test]
+fn first_authentic_frame_stands_in_for_a_lost_confirm() {
+    let (mut server, _hello, _shello, ck) = after_hello();
+    assert!(!server.established);
+    // Garbage and a frame sealed with the wrong key change nothing.
+    assert!(server.open(&[VERSION; WIRE_LEN]).is_none());
+    let mut wrong = GrxSender::new(&ck.s2c, DIR_C2S);
+    assert!(server.open(&wrong.seal(&[9u8; PLAINTEXT_LEN]).unwrap()).is_none());
+    assert!(!server.established);
+    // The phone's real first frame establishes it and is delivered.
+    let mut snd = GrxSender::new(&ck.c2s, DIR_C2S);
+    let f1 = snd.seal(&[7u8; PLAINTEXT_LEN]).unwrap();
+    assert_eq!(server.open(&f1).as_deref(), Some(&[7u8; PLAINTEXT_LEN][..]));
+    assert!(server.established);
+    assert!(server.open(&f1).is_none(), "replay of that frame is rejected");
+    // A CONFIRM arriving late is now ignored.
+    assert!(matches!(server.handle_confirm(&confirm_frame(&ck)), Err(HandshakeError::AlreadyEstablished)));
+    assert!(server.open(&snd.seal(&[8u8; PLAINTEXT_LEN]).unwrap()).is_some());
+}

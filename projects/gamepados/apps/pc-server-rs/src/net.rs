@@ -293,10 +293,7 @@ impl<S: PadSink> Server<S> {
     pub fn decode_input(&mut self, data: &[u8], addr: SocketAddr) -> Option<Packet> {
         if self.grx_psk.is_some() && data.len() == crate::grx::WIRE_LEN {
             let ip = addr.ip().to_string();
-            let pt = match self.grx_sessions.get_mut(&ip) {
-                Some(s) if s.established => s.open(data),
-                _ => None,
-            };
+            let pt = self.grx_open(&ip, data);
             return match pt {
                 Some(pt) => {
                     self.grx_ok += 1;
@@ -390,10 +387,7 @@ impl<S: PadSink> Server<S> {
         // 2. GRX encrypted input
         if self.grx_psk.is_some() && data.len() == crate::grx::WIRE_LEN {
             let ip = addr.ip().to_string();
-            let pt = match self.grx_sessions.get_mut(&ip) {
-                Some(s) if s.established => s.open(data),
-                _ => None,
-            };
+            let pt = self.grx_open(&ip, data);
             return match pt {
                 Some(pt) => {
                     self.grx_ok += 1;
@@ -412,6 +406,19 @@ impl<S: PadSink> Server<S> {
         }
         // 3. Legacy cleartext
         self.handle_frame(data, addr, now)
+    }
+
+    /// Open one GRX input frame from `ip`. A session that has keys but never got
+    /// its CONFIRM is established by the first frame that authenticates (see
+    /// `GrxServerSession::open`), so a lost CONFIRM no longer kills the input.
+    fn grx_open(&mut self, ip: &str, data: &[u8]) -> Option<Vec<u8>> {
+        let s = self.grx_sessions.get_mut(ip)?;
+        let was = s.established;
+        let pt = s.open(data);
+        if !was && s.established {
+            println!("[GRX] first sealed frame from {ip} authenticated -> session ESTABLISHED (CONFIRM was lost)");
+        }
+        pt
     }
 
     fn handle_grx_handshake(&mut self, data: &[u8], addr: SocketAddr) -> Replies {
@@ -437,6 +444,13 @@ impl<S: PadSink> Server<S> {
                 {
                     return out;
                 }
+                // The phone retrying a HELLO whose SERVER_HELLO was lost: answer
+                // with the SAME reply (same ephemeral), so its CONFIRM matches.
+                if let Some(reply) = self.grx_sessions.get(&ip).and_then(|s| s.repeat_reply(data)) {
+                    println!("[GRX] repeated HELLO from {ip} -> re-sent the same SERVER_HELLO");
+                    out.hs = Some(reply);
+                    return out;
+                }
                 let eph = match crate::grx::new_ephemeral() {
                     Ok(e) => e,
                     Err(e) => {
@@ -458,6 +472,9 @@ impl<S: PadSink> Server<S> {
                 if let Some(sess) = self.grx_sessions.get_mut(&ip) {
                     match sess.handle_confirm(data) {
                         Ok(()) => println!("[GRX] CONFIRM from {ip} -> session ESTABLISHED"),
+                        // Extra copies of the CONFIRM (phone retries) or a replay:
+                        // ignored, the live session and its replay window stay as they are.
+                        Err(crate::grx::HandshakeError::AlreadyEstablished) => {}
                         Err(e) => {
                             eprintln!("[GRX] confirm FAILED from {ip}: {e:?} (wrong PSK / MITM)");
                             // Only drop a session that never established, for the
@@ -479,7 +496,7 @@ impl<S: PadSink> Server<S> {
         let out = Replies::default();
 
         // Only exact-length frames are input. (GRX-encrypted frames and the
-        // handshake are NOT handled here — the Python server still owns those.)
+        // handshake never reach here — handle_datagram routes them first.)
         if data.len() != PAYLOAD_SIZE {
             return out;
         }
@@ -889,7 +906,7 @@ mod tests {
         let now = Instant::now();
         assert_eq!(s.handle_frame(&[], a, now), Replies::default());
         assert_eq!(s.handle_frame(&[0u8; 19], a, now), Replies::default());
-        assert_eq!(s.handle_frame(&[0u8; 41], a, now), Replies::default(), "GRX frames are Python's job");
+        assert_eq!(s.handle_frame(&[0u8; 41], a, now), Replies::default(), "GRX frames never go through handle_frame");
         assert_eq!(s.sessions.count(), 0);
     }
 

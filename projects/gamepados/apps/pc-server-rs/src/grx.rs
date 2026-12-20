@@ -351,6 +351,10 @@ pub enum HandshakeError {
     Malformed,
     UnknownDevice,
     ConfirmFailed,
+    /// A CONFIRM for a session that is already established. Ignored on purpose:
+    /// acting on it would rebuild the receiver and empty the replay window, so a
+    /// recorded CONFIRM could re-open every old counter for replay.
+    AlreadyEstablished,
 }
 
 /// Server side of one phone's session.
@@ -359,6 +363,11 @@ pub struct GrxServerSession {
     long_term_id: Vec<u8>,
     keys: Option<Keys>,
     eph: Option<StaticSecret>,
+    /// The client's ephemeral public key and the SERVER_HELLO sent for it, so a
+    /// repeated HELLO (the phone retrying after a lost packet) gets the SAME
+    /// reply instead of a new ephemeral the phone would never match.
+    client_pub: Option<[u8; 32]>,
+    reply: Option<Vec<u8>>,
     pub established: bool,
     sender: Option<GrxSender>,
     receiver: Option<GrxReceiver>,
@@ -371,6 +380,8 @@ impl GrxServerSession {
             long_term_id: long_term_id.to_vec(),
             keys: None,
             eph: None,
+            client_pub: None,
+            reply: None,
             established: false,
             sender: None,
             receiver: None,
@@ -409,13 +420,33 @@ impl GrxServerSession {
 
         self.eph = Some(eph);
         self.keys = Some(keys);
+        self.client_pub = Some(client_pub);
+        self.reply = Some(out.clone());
         Ok(out)
+    }
+
+    /// The stored SERVER_HELLO, if `frame` is a repeat of the HELLO this
+    /// not-yet-established session already answered (same client ephemeral).
+    /// A retry must get the same reply: a fresh ephemeral would give the phone
+    /// a second SERVER_HELLO it ignores, and its CONFIRM would then fail here.
+    pub fn repeat_reply(&self, frame: &[u8]) -> Option<Vec<u8>> {
+        if self.established || frame.len() < 33 || frame[0] != T_HELLO {
+            return None;
+        }
+        let stored = self.client_pub.as_ref()?;
+        if stored.ct_eq(&frame[1..33]).unwrap_u8() != 1 {
+            return None;
+        }
+        self.reply.clone()
     }
 
     /// CLIENT_CONFIRM -> session established.
     pub fn handle_confirm(&mut self, frame: &[u8]) -> Result<(), HandshakeError> {
         if frame.len() < 33 || frame[0] != T_CONFIRM {
             return Err(HandshakeError::Malformed);
+        }
+        if self.established {
+            return Err(HandshakeError::AlreadyEstablished);
         }
         let keys = self.keys.as_ref().ok_or(HandshakeError::Malformed)?;
         let expect = confirm_tag(&keys.confirm, &keys.transcript, ROLE_CLIENT);
@@ -429,7 +460,22 @@ impl GrxServerSession {
         Ok(())
     }
 
+    /// Decrypt one input frame. On a session that has its keys but never saw the
+    /// CONFIRM (the phone's CONFIRM packet was lost), the first frame that
+    /// authenticates under the c2s key counts as the confirm: only a phone that
+    /// derived the same keys — so holds the pairing key — can produce one. Without
+    /// this, a lost CONFIRM left the phone sending sealed frames that were all
+    /// dropped ("connected, but buttons do nothing") until it reconnected.
     pub fn open(&mut self, data_frame: &[u8]) -> Option<Vec<u8>> {
+        if self.receiver.is_none() {
+            let keys = self.keys.as_ref()?;
+            let mut rx = GrxReceiver::new(&keys.c2s, DIR_C2S);
+            let pt = rx.open(data_frame)?; // forged / garbage -> nothing changes
+            self.sender = Some(GrxSender::new(&keys.s2c, DIR_S2C));
+            self.receiver = Some(rx);
+            self.established = true;
+            return Some(pt);
+        }
         self.receiver.as_mut()?.open(data_frame)
     }
 
