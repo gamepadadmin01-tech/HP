@@ -153,7 +153,7 @@ export function AccountAuth({ standalone = false, copy = {} }: { standalone?: bo
     : mode === "forgot" ? "We'll email you a code to set a new password."
     : "Enter the code from your email and a new password.";
 
-  return <motion.section key={mode} className="calm-auth" data-testid={`auth-${mode}-form`} initial={{ opacity: 0, x: reduced ? 0 : 8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: reduced ? 0 : .18 }}>
+  return <motion.section key={mode} className="calm-auth" data-testid={`auth-${mode}-form`} initial={{ opacity: 0, transform: "translateX(" + (reduced ? 0 : 8) + "px)" }} animate={{ opacity: 1, transform: "translateX(0px)", transitionEnd: { transform: "none" } }} transition={{ duration: reduced ? 0 : .18 }}>
     <div className="calm-auth-heading">{!standalone && <span className="console-eyebrow">{copy.eyebrow ?? "YOUR PLAYER PROFILE"}</span>}<h2 data-testid="auth-heading">{title}</h2><p>{blurb}</p></div>
     {mode !== "signin" && mode !== "create" && <button data-testid="auth-back-signin-button" className="calm-text-button" onClick={() => go("signin")}><ArrowLeft size={17} aria-hidden="true" />Back to sign in</button>}
     <form onSubmit={submit} className="calm-auth-form">

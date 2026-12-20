@@ -171,7 +171,7 @@ export function TesterFlow({ active }: { active: boolean }) {
       {/* Moving from one step to the next (2026-12-07): the old step fades out quickly, the new one settles in with a
           small scale on the quick spring (motion.ts), so the card never jumps from one text to another. */}
       <AnimatePresence mode="wait" initial={false}>
-      <motion.div key={step ?? "none"} initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1, transition: reduced ? FADE : SPRING_SNAP }}
+      <motion.div key={step ?? "none"} initial={reduced ? { opacity: 0 } : { opacity: 0, transform: "scale(0.97)" }} animate={{ opacity: 1, transform: "scale(1)", transitionEnd: { transform: "none" }, transition: reduced ? FADE : SPRING_SNAP }}
         exit={{ opacity: 0, transition: { duration: 0.1, ease: [0.4, 0, 1, 1] } }}>
       {step === "invite" && <>
         <SheetIcon><Beaker size={26} aria-hidden="true" /></SheetIcon>

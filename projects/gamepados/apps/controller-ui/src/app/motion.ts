@@ -61,12 +61,41 @@ export const EXIT = { duration: 0.14, ease: [0.4, 0, 1, 1] as [number, number, n
 export const EXIT_SHEET = { duration: 0.2, ease: [0.4, 0, 1, 1] as [number, number, number, number] };
 
 // ─── Reusable variants ────────────────────────────────────────────────────────
+//
+// ON THE GPU (2026-12-19, owner: "smooth on the website but not in the app"). Every movement below is ONE
+// `transform` string, never separate x / y / scale values. framer-motion hands a `transform` (and `opacity`)
+// animation to the browser (Web Animations), which runs it on the compositor -- the same place the website's
+// CSS transitions run, untouched by JavaScript work. Separate x / y / scale are recomputed in JavaScript every
+// frame instead, so they skipped frames whenever React was busy building the pop-up. The springs still apply:
+// framer turns them into a linear() easing curve for the browser.
+
+/** The phone asks for less motion ("Remove animations"). MotionConfig reducedMotion="user" (main.tsx) only stills
+ *  framer's own x / y / scale values, not a `transform` string, so the strings below do it themselves. */
+const REDUCED = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** A transform as given, or -- with reduced motion -- the same shape at rest (no travel, full size): only the fade is left. */
+export const still = (t: string) =>
+  REDUCED ? t.replace(/-?[\d.]+(px|%)/g, "0$1").replace(/scale\([-\d.]+\)/g, "scale(1)") : t;
+
+/** "translateY(…) scale(…)" -- the one shape every pop-up movement takes. */
+export const tf = (y: number | string, scale = 1) =>
+  still(`translateY(${typeof y === "number" ? `${y}px` : y}) scale(${scale})`);
+
+// Two framer-motion rules for transform strings (the overlay-motion test caught the first):
+//  • never animate TO "none" -- framer reads "none" as the zero of the other end, i.e. scale(0), and the
+//    pop-up shrank to nothing. Animate to the explicit rest (tf(0, 1)), then drop the transform at the end
+//    (transitionEnd), because any transform left on an element becomes the frame for its fixed children;
+//  • so an exit starts from "none" -- give it the rest as its first keyframe, or it would start at scale(0).
+/** The end of every entrance: full size, in place, then no transform at all. */
+export const AT_REST = { transform: tf(0, 1), transitionEnd: { transform: "none" } };
+/** An exit's transform: from rest to `to`. */
+export const outTo = (to: string) => [tf(0, 1), to];
 
 /** A dialog or overlay card. Scale + fade only: no travel. */
 export const cardIn = {
-  initial: { opacity: 0, scale: 0.92, y: -8 },
-  animate: { opacity: 1, scale: 1, y: 0, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
-  exit: { opacity: 0, scale: 0.98, transition: EXIT },
+  initial: { opacity: 0, transform: tf(-8, 0.92) },
+  animate: { opacity: 1, ...AT_REST, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
+  exit: { opacity: 0, transform: outTo(tf(0, 0.98)), transition: EXIT },
 };
 
 /** A backdrop behind a card. */
@@ -79,32 +108,32 @@ export const backdropIn = {
 /** A bottom sheet: slides up from the edge it is attached to and leaves the same way. Transform
  *  only (no height/top), so it stays on the GPU. Pair with SPRING for the way in. */
 export const sheetIn = {
-  initial: { y: "100%" },
-  animate: { y: 0 },
-  exit: { y: "100%", transition: EXIT_SHEET },
+  initial: { transform: "translateY(100%)" },
+  animate: { transform: "translateY(0%)", transitionEnd: { transform: "none" } },
+  exit: { transform: "translateY(100%)", transition: EXIT_SHEET },
 };
 
 /** A small floating message (toast, hint) that drops in from just above where it sits. */
 export const toastIn = {
-  initial: { opacity: 0, y: -10, scale: 0.96 },
-  animate: { opacity: 1, y: 0, scale: 1, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
-  exit: { opacity: 0, y: -8, transition: EXIT },
+  initial: { opacity: 0, transform: tf(-10, 0.96) },
+  animate: { opacity: 1, ...AT_REST, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
+  exit: { opacity: 0, transform: outTo(tf(-8, 1)), transition: EXIT },
 };
 
 /** A small message that rises from just below where it sits (CamOS's messages above the bottom bar, 2026-11-29),
  *  with a touch of scale so it feels placed rather than slid; leaves the way it came, quicker. */
 export const toastUpIn = {
-  initial: { opacity: 0, y: 14, scale: 0.97 },
-  animate: { opacity: 1, y: 0, scale: 1, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
-  exit: { opacity: 0, y: 10, scale: 0.98, transition: EXIT },
+  initial: { opacity: 0, transform: tf(14, 0.97) },
+  animate: { opacity: 1, ...AT_REST, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
+  exit: { opacity: 0, transform: outTo(tf(10, 0.98)), transition: EXIT },
 };
 
 /** A small drop-down menu under the button that opened it (the ⋯ menu on a layout card): it unfolds DOWN from
  *  its top-right corner (the button) with the quick spring, and folds back up quicker. */
 export const menuIn = {
-  initial: { opacity: 0, scale: 0.92, y: -8 },
-  animate: { opacity: 1, scale: 1, y: 0, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
-  exit: { opacity: 0, scale: 0.97, y: -2, transition: EXIT },
+  initial: { opacity: 0, transform: tf(-8, 0.92) },
+  animate: { opacity: 1, ...AT_REST, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
+  exit: { opacity: 0, transform: outTo(tf(-2, 0.97)), transition: EXIT },
 };
 
 // ─── The editor "+" popup ─────────────────────────────────────────────────────
@@ -124,17 +153,17 @@ export const POPUP_STAGGER_COUNT = 8;
 
 /** The panel itself. Pair with SPRING on the way in; the exit already carries EXIT and stops taking taps, so a quick second tap cannot add a second button. */
 export const popupIn = {
-  initial: { opacity: 0, scale: POPUP_FROM, y: -8 },
-  animate: { opacity: 1, scale: 1, y: 0, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
-  exit: { opacity: 0, scale: 0.94, pointerEvents: "none" as const, transition: EXIT },
+  initial: { opacity: 0, transform: tf(-8, POPUP_FROM) },
+  animate: { opacity: 1, ...AT_REST, transition: { ...BOUNCE, opacity: { duration: 0.2 } } },
+  exit: { opacity: 0, transform: outTo(tf(0, 0.94)), pointerEvents: "none" as const, transition: EXIT },
 };
 
 /** One tile inside the panel. `custom` is the tile's number. They only appear: leaving is done by
  *  the panel fading away, so there is no stagger on the way out. */
 export const tileIn = {
-  initial: { opacity: 0, y: -6 },
+  initial: { opacity: 0, transform: tf(-6, 1) },
   animate: (i: number) => ({
-    opacity: 1, y: 0,
+    opacity: 1, ...AT_REST,
     transition: { ...BOUNCE, delay: 0.02 + Math.min(i, POPUP_STAGGER_COUNT) * POPUP_STAGGER },
   }),
 };

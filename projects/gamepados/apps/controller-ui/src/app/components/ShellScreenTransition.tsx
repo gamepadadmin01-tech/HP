@@ -15,9 +15,10 @@ export function ShellScreenTransition({ children, direction, className, skipEntr
   return <motion.div
     data-testid={connectScreen ? 'connect-screen-transition' : 'dashboard-screen-transition'}
     // Use settled values, not initial=false: descendants must still animate on tab changes.
-    initial={{ opacity: reduced || skipEntrance ? 1 : 0, x: 0, y: reduced || skipEntrance ? 0 : 4 }}
-    animate={{ opacity: 1, x: 0, y: 0, transition: normalTransition }}
-    variants={{ leaving: { opacity: 0, x: 0, y: 0,
+    // One `transform` string: run by the browser on the GPU, not in JavaScript (motion.ts, AT_REST).
+    initial={{ opacity: reduced || skipEntrance ? 1 : 0, transform: reduced || skipEntrance ? 'translateY(0px)' : 'translateY(4px)' }}
+    animate={{ opacity: 1, transform: 'translateY(0px)', transitionEnd: { transform: 'none' }, transition: normalTransition }}
+    variants={{ leaving: { opacity: 0,
       transition: { duration: reduced ? 0 : .10, ease: 'easeOut' } } }}
     exit="leaving"
     transition={normalTransition}

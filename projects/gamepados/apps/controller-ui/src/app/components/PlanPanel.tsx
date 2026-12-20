@@ -31,7 +31,7 @@ import {
 import { purchase, syncPlayPurchases } from "../store/purchase";
 import { getPlayPrice, getPlayPricesVersion, onPlayPricesChange, requestPlayPrices } from "../store/playPrices";
 import { localUsedSeconds } from "../store/playtime";
-import { FADE } from "../motion";
+import { FADE, still } from "../motion";
 import { FreeCard, FreeDivider, freePlayAvailable } from "./FreePlay";
 import { getAppConfig, onAppConfigChange, ruleWords } from "../store/appConfig";
 import { openUrl } from "../platform/native";
@@ -324,7 +324,7 @@ function PlansHero({ title, offers }: { title: string; offers: CataloguePlan[] }
 export function GooglePlayCard({ url, guest = false }: { url?: string; guest?: boolean }) {
   return (
     <motion.div className="console-plan-card" data-plan="LIFETIME" data-testid="plan-google-play-card"
-      initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 28 }}>
+      initial={{ opacity: 0, transform: still("translateY(12px)") }} animate={{ opacity: 1, transform: still("translateY(0px)"), transitionEnd: { transform: "none" } }} transition={{ type: 'spring', stiffness: 320, damping: 28 }}>
       <p className="text-sm font-bold calm-ink">Lifetime</p>
       <ul className="mt-1.5 space-y-0.5">
         {["Unlimited playtime", "Yours forever"].map((b) => (
@@ -400,7 +400,7 @@ export function PlanCard({ plan, onChoose }: { plan: CataloguePlan; onChoose?: (
     <motion.div className="console-plan-card" data-plan={plan.code} data-testid={`plan-${plan.code.toLowerCase()}-card`}
       data-featured={plan.code === "PACK_LIFETIME" ? "true" : undefined}
       style={plan.code === "PACK_LIFETIME" ? { borderColor: "rgba(255,104,38,0.45)" } : undefined}
-      initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .1 }} transition={{ type: 'spring', stiffness: 320, damping: 28 }}>
+      initial={{ opacity: 0, transform: still("translateY(12px)") }} whileInView={{ opacity: 1, transform: still("translateY(0px)"), transitionEnd: { transform: "none" } }} viewport={{ once: true, amount: .1 }} transition={{ type: 'spring', stiffness: 320, damping: 28 }}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-bold calm-ink">{plan.displayName}</p>

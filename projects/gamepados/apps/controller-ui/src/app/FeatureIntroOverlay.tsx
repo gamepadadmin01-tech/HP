@@ -27,6 +27,7 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { still } from "./motion";
 import { X, Star, Send, Instagram } from "lucide-react";
 import { submitRating } from "./feedback";
 import { openUrl, canAskPlayReview, requestPlayReview } from "./platform/native";
@@ -245,9 +246,9 @@ export function FeatureIntroOverlay({
           }}
         >
           <motion.div
-            initial={{ opacity: 0, y: 18, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.97 }}
+            initial={{ opacity: 0, transform: still("translateY(18px) scale(0.96)") }}
+            animate={{ opacity: 1, transform: still("translateY(0px) scale(1)"), transitionEnd: { transform: "none" } }}
+            exit={{ opacity: 0, transform: ["translateY(0px) scale(1)", "translateY(10px) scale(0.97)"].map(still) }}
             transition={SPRING}
             onPointerDown={(e) => e.stopPropagation()}
             style={{
@@ -285,8 +286,8 @@ export function FeatureIntroOverlay({
               <AnimatePresence mode="wait" initial={false}>
                 {step === "rate" && (
                   <motion.div key="rate"
-                    initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -12 }} transition={FADE}>
+                    initial={{ opacity: 0, transform: still("translateX(12px)") }} animate={{ opacity: 1, transform: still("translateX(0px)"), transitionEnd: { transform: "none" } }}
+                    exit={{ opacity: 0, transform: still("translateX(-12px)") }} transition={FADE}>
                     <Badge />
                     <h2 style={{
                       fontSize: 18, fontWeight: 700, color: "var(--calm-ink, #f0f2ed)", margin: "14px 0 0",
@@ -308,7 +309,7 @@ export function FeatureIntroOverlay({
                             aria-label={`${n} star${n > 1 ? "s" : ""}`}
                             onClick={() => setPicked(n)}
                             whileTap={{ scale: 0.86 }}
-                            animate={{ scale: active ? 1.06 : 1 }}
+                            animate={{ transform: active ? "scale(1.06)" : "scale(1)" }}
                             transition={SPRING}
                             style={{
                               border: "none", background: "transparent",
@@ -361,8 +362,8 @@ export function FeatureIntroOverlay({
 
                 {step === "note" && (
                   <motion.div key="note"
-                    initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -12 }} transition={FADE}>
+                    initial={{ opacity: 0, transform: still("translateX(12px)") }} animate={{ opacity: 1, transform: still("translateX(0px)"), transitionEnd: { transform: "none" } }}
+                    exit={{ opacity: 0, transform: still("translateX(-12px)") }} transition={FADE}>
                     <Badge />
                     <h2 style={{
                       fontSize: 18, fontWeight: 700, color: "var(--calm-ink, #f0f2ed)", margin: "14px 0 0",
@@ -414,11 +415,11 @@ export function FeatureIntroOverlay({
 
                 {step === "done" && (
                   <motion.div key="done"
-                    initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }}
+                    initial={{ opacity: 0, transform: still("scale(0.94)") }} animate={{ opacity: 1, transform: still("scale(1)"), transitionEnd: { transform: "none" } }}
                     transition={SPRING} style={{ padding: "18px 0 10px" }}>
                     <motion.div
-                      initial={{ scale: 0.5, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
+                      initial={{ transform: still("scale(0.5)"), opacity: 0 }}
+                      animate={{ transform: still("scale(1)"), opacity: 1, transitionEnd: { transform: "none" } }}
                       transition={{ ...SPRING, delay: 0.05 }}
                       style={{
                         width: 54, height: 54, margin: "0 auto 14px", borderRadius: "50%",
@@ -486,8 +487,8 @@ const LABELS: Record<number, string> = {
 function Badge() {
   return (
     <motion.div
-      initial={{ scale: 0.7, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
+      initial={{ transform: still("scale(0.7)"), opacity: 0 }}
+      animate={{ transform: still("scale(1)"), opacity: 1, transitionEnd: { transform: "none" } }}
       transition={{ ...SPRING, delay: 0.04 }}
       style={{
         width: 52, height: 52, margin: "0 auto", borderRadius: 14,

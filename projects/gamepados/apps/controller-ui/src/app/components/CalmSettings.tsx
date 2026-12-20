@@ -74,7 +74,7 @@ export function CalmSwitch({label, detail, on, onChange}: {label:string; detail?
   const reduced = useReducedMotion();
   return <div className="calm-setting-row"><div className="calm-grow"><span id={id} className="calm-setting-label">{t(label)}</span>
     {detail && <p id={`${id}-detail`}>{t(detail)}</p>}</div>
-    <button data-testid={`${testId(label)}-switch`} className="calm-switch" role="switch" aria-checked={on} aria-labelledby={id} aria-describedby={detail ? `${id}-detail` : undefined} onClick={()=>onChange(!on)}><span><motion.i animate={{ x: on ? 18 : 0 }} transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 28 }} /></span></button>
+    <button data-testid={`${testId(label)}-switch`} className="calm-switch" role="switch" aria-checked={on} aria-labelledby={id} aria-describedby={detail ? `${id}-detail` : undefined} onClick={()=>onChange(!on)}><span><motion.i initial={false} animate={{ transform: on ? "translateX(18px)" : "translateX(0px)" }} transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 28 }} /></span></button>
   </div>;
 }
 

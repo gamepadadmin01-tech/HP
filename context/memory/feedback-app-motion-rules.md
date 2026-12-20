@@ -32,6 +32,13 @@ bounce", matching the website Apps menu): motion.ts `BOUNCE` (stiffness 420, dam
 0.06 s apart (`ROW_STAGGER`; drop-downs via CSS in redesign.css), exits quick and plain — never on bottom sheets or the curtain; anything fading out stops taking taps
 (`pointerEvents:"none"` in exit). Tests: `overlay-motion.test.mjs`, `add-popup.test.mjs`, `transitions.test.mjs`.
 
+**Motion runs on the GPU (2026-12-20, owner: "smooth on the website, not in the app").** Write every movement as ONE
+`transform` string (motion.ts `tf`, `AT_REST`, `outTo`, `still`), never framer's separate x / y / scale: those are redrawn
+by JavaScript every frame and skip frames while React is busy; a `transform` string is handed to the browser (WAAPI,
+spring turned into a linear() curve) like the website's CSS. Never animate TO "none" (framer reads it as scale(0));
+end at the explicit rest + `transitionEnd: none`; exits start from the rest keyframe; wrap strings in `still()` so
+"Remove animations" phones only fade. Tests that guard this: overlay-motion, add-popup.
+
 **How to judge:** when he says an animation is bad, ask for a screen recording and look at it frame by frame before
 changing code. Anything waiting on the OS screen turn must overlap with visible motion.
 

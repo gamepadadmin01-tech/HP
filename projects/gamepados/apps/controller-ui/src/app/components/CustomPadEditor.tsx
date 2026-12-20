@@ -9,7 +9,7 @@ import { TouchpadArt } from "./Touchpad";
 import { TouchpadSettings } from "./TouchpadSettings";
 import { ADD_ITEMS, ADD_CELL, AddItem } from "../addItems";
 import { touchpadSize, isRoundPad } from "../touchpad";
-import { BOUNCE, SPRING, SPRING_SNAP, FADE, EXIT, cardIn, backdropIn, popupIn, tileIn } from "../motion";
+import { BOUNCE, SPRING, SPRING_SNAP, FADE, EXIT, cardIn, backdropIn, popupIn, tileIn, still } from "../motion";
 
 // ── Custom pointer-driven slider ──────────────────────────────────────────────
 // Native <input type="range"> does NOT drag reliably inside this editor: the
@@ -774,9 +774,9 @@ export function CustomPadEditor({
             <AnimatePresence initial={false}>
               {!selectedId && (
                 <motion.div key="name"
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9, transition: EXIT }}
+                  initial={{ opacity: 0, transform: still("scale(0.9)") }}
+                  animate={{ opacity: 1, transform: still("scale(1)"), transitionEnd: { transform: "none" } }}
+                  exit={{ opacity: 0, transform: ["scale(1)", "scale(0.9)"].map(still), transition: EXIT }}
                   transition={BOUNCE}
                   className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 console-editor-name"
                 >
@@ -805,9 +805,9 @@ export function CustomPadEditor({
             <AnimatePresence>
               {selectedId && (
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.6 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.6, transition: EXIT }}
+                  initial={{ opacity: 0, transform: still("scale(0.6)") }}
+                  animate={{ opacity: 1, transform: still("scale(1)"), transitionEnd: { transform: "none" } }}
+                  exit={{ opacity: 0, transform: ["scale(1)", "scale(0.6)"].map(still), transition: EXIT }}
                   transition={BOUNCE}
                   className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10"
                 >
@@ -841,9 +841,9 @@ export function CustomPadEditor({
         {selectedBtn && showSettings && (
           <motion.div
             ref={panelRef}
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6, pointerEvents: "none" as const, transition: EXIT }}
+            initial={{ opacity: 0, transform: still("translateY(-10px)") }}
+            animate={{ opacity: 1, transform: still("translateY(0px)"), transitionEnd: { transform: "none" } }}
+            exit={{ opacity: 0, transform: still("translateY(-6px)"), pointerEvents: "none" as const, transition: EXIT }}
             transition={BOUNCE}
             className="absolute z-10"
             style={{ left: pos.x, top: pos.y, width: 0, height: 0 }}

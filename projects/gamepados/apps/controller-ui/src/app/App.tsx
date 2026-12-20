@@ -48,7 +48,7 @@ import {
 } from "./store/prefs";
 import { TabAccount, AppSupport } from "./components/TabAccount";
 import { getSession, onSessionChange, revalidate } from "./store/account";
-import { SPRING, SPRING_SNAP, FADE, EASE, cardIn, backdropIn, sheetIn, toastIn, menuIn } from "./motion";
+import { SPRING, SPRING_SNAP, FADE, EASE, cardIn, backdropIn, sheetIn, toastIn, menuIn, still } from "./motion";
 
 const GAMEPAD_PRESETS: GamepadPreset[] = [
   // color drives THREE things on the Home card: the selected ring, the status
@@ -3616,8 +3616,8 @@ export default function App() {
           >
             {/* As in previous versions (back 2026-11-09): the pulsing gamepad and LOADING, in the controller's colours. */}
             <motion.div
-              initial={{ scale: 0.88, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
+              initial={{ transform: still("scale(0.88)"), opacity: 0 }}
+              animate={{ transform: still("scale(1)"), opacity: 1, transitionEnd: { transform: "none" } }}
               transition={SPRING}
               className="flex flex-col items-center gap-3"
             >
