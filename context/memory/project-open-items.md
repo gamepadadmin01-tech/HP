@@ -105,7 +105,7 @@ Related: [[project-gamepados-status]], [[project-camos-status]].
 - **Ad time "disappears" when opening the controller (customer report 2026-12-15) — fixed in HP 9eb7495, in 2.2.0:**
   `beginPlay` trusted the phone's days-old saved balance (0) and locked out without asking the server (server held his
   60 min). Now it always re-reads the balance and only a fresh answer can lock out. Test APK
-  `test-builds/2.2.0-pack/GamepadOS-2.2.0-code77-website-ADFIX-TEST.apk` (includes Pack). Play AAB NOT rebuilt yet.
+  `test-builds/2.2.0-pack/GamepadOS-2.2.0-code77-website-ADFIX-TEST.apk` (includes Pack). Play AAB built 2026-12-20 (release folder releases/2026-12-20_GamepadOS-2.2.0_code77, not uploaded yet).
   Owner to test (run out → grant time from admin portal with app closed → reopen straight to controller) and send the
   customer the reply (workaround: Account tab → refresh).
   **Ads round 2 (HP a5c04ba, owner's rule 2026-12-15: never refuse an ad = revenue):** tap opens the ad at once (no
