@@ -258,7 +258,6 @@ export function PlanPanel() {
 
 /** The plans, open: the biggest thing on the page after the player's own status. */
 function PlansHero({ title, offers }: { title: string; offers: CataloguePlan[] }) {
-  const words = ruleWords();
   // Google bills a Play purchase (and handles tax and refunds), so the website's GST / refund line is wrong there.
   const viaPlay = offers.some((p) => p.priceFromStore);
   return (
@@ -269,12 +268,10 @@ function PlansHero({ title, offers }: { title: string; offers: CataloguePlan[] }
         <div className="calm-plan-rows">
           {offers.map((p) => <PlanCard key={p.code} plan={p} />)}
         </div>
-        <p className="text-xs leading-relaxed px-1" style={{ color: MUTED }}>
-          {viaPlay
-            ? "Paid once through Google Play. Unlimited play starts right away and never expires."
-            : <>Prices include GST. Access starts immediately, so purchases are final
-              and non-refundable — try your free {words.welcome} first.</>}
-        </p>
+        {/* The website line ("Prices include GST… non-refundable…") was removed at the owner's request, 2026-12-20. */}
+        {viaPlay && <p className="text-xs leading-relaxed px-1" style={{ color: MUTED }}>
+          Paid once through Google Play. Unlimited play starts right away and never expires.
+        </p>}
       </div>
     </InCardSection>
   );
