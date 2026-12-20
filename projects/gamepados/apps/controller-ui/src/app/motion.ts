@@ -93,8 +93,12 @@ export const outTo = (to: string) => [tf(0, 1), to];
 
 /** A dialog or overlay card. Scale + fade only: no travel. */
 export const cardIn = {
-  initial: { opacity: 0, transform: tf(-8, 0.92) },
-  animate: { opacity: 1, ...AT_REST, transition: { ...BOUNCE, opacity: { duration: 0.24 } } },
+  // One movement (owner, 2026-12-20: "notifications opening is stuck… like two animations are coming"). The card
+  // used to fade in slower than the dark backdrop (8% visible at 50 ms, full at 0.27 s) and then slide, grow and
+  // bounce on its own until 0.7 s: a dark screen first, then a second animation. Now it is visible as the backdrop
+  // darkens, only grows (no slide), and its small bounce is over in about 0.35 s.
+  initial: { opacity: 0, transform: tf(0, 0.94) },
+  animate: { opacity: 1, ...AT_REST, transition: { type: "spring" as const, stiffness: 420, damping: 27, opacity: { duration: 0.12, ease: "easeOut" as const } } },
   exit: { opacity: 0, transform: outTo(tf(0, 0.98)), transition: EXIT },
 };
 
