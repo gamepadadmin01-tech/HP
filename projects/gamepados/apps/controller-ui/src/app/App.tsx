@@ -1,6 +1,6 @@
 import { savedPc, connectionMode, rememberMode, pendingWireless, confirmWireless, cancelPendingWireless, selectedLayout, rememberLayout, rememberTab } from "./store/connectionMemory";
 import { createTransportCoordinator, USB_CHOICE_EVENT, WIRELESS_CHOICE_EVENT, prepareWirelessConnection } from "./transportCoordinator";
-import React, { useState, useRef, useEffect, useCallback, useMemo, useSyncExternalStore } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useSyncExternalStore } from "react";
 // @ts-ignore - Ignore missing declaration file error
 import { createPortal } from "react-dom";
 import { Home, Gamepad2, X, Settings, User, Plus, MoreHorizontal, Download } from "lucide-react";
@@ -2984,6 +2984,30 @@ function DashboardScreen({
   const profileButtonRef = useRef<HTMLButtonElement>(null);
   const shellPresent = useIsPresent();
   const mainRef=useRef<HTMLElement>(null);
+  // The orange pill under the active tab slides between tabs on the graphics chip (2026-12-20). It used framer's
+  // layoutId, which measured the whole page right after the new tab was put in (12 ms on a 120 Hz POCO) and then
+  // moved the pill in JavaScript on every frame. Now the distance is known in advance (one tab = one button width,
+  // kept up to date by a ResizeObserver, which never forces a measure) and the pill slides with a transform.
+  const navRef = useRef<HTMLElement>(null);
+  const navPillRef = useRef<HTMLSpanElement>(null);
+  const navPitch = useRef(0);
+  const lastTabIndex = useRef(-1);
+  useEffect(() => {
+    const first = navRef.current?.querySelector("button");
+    if (!first || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => { navPitch.current = e.borderBoxSize?.[0]?.inlineSize ?? e.contentRect.width; });
+    ro.observe(first);
+    return () => ro.disconnect();
+  }, [authOpen]);
+  useLayoutEffect(() => {
+    const i = TABS.findIndex((t) => t.id === tab);
+    const from = lastTabIndex.current;
+    lastTabIndex.current = i;
+    const pill = navPillRef.current;
+    if (from < 0 || from === i || i < 0 || reduceShellMotion || !pill || !navPitch.current || typeof pill.animate !== "function") return;
+    pill.animate([{ transform: `translateX(${(from - i) * navPitch.current}px)` }, { transform: "translateX(0px)" }],
+      { duration: 420, easing: "cubic-bezier(.34, 1.25, .64, 1)" });
+  }, [tab, reduceShellMotion]);
   // Signed-in session, or null. Never gates the controller.
   const session = useSyncExternalStore(onSessionChange, getSession, getSession);
   // Confirm a stored token is still valid, once. Offline keeps the session.
@@ -3157,9 +3181,9 @@ function DashboardScreen({
         </div>
       </main>
 
-      {!authOpen && <nav className="calm-nav" aria-label="Main navigation">
-        {TABS.map(({ id, label, Icon }) => <motion.button data-no-shell-press data-testid={`nav-${id}-button`} key={id} onClick={() => changeTab(id)} aria-current={tab === id ? "page" : undefined} whileTap={reduceShellMotion ? undefined : { scale: .94 }}>
-          <span className="console-nav-icon">{tab === id && <motion.span className="console-nav-active" layoutId="active-tab" transition={{ type: "spring", stiffness: 400, damping: 30 }} />}{id === 'account' && !session ? <Ticket size={20} /> : <Icon size={20} />}</span><span>{id === 'account' && !session ? (playSellsNothing() ? 'Time' : 'Plans') : label}</span>
+      {!authOpen && <nav ref={navRef} className="calm-nav" aria-label="Main navigation">
+        {TABS.map(({ id, label, Icon }) => <motion.button data-no-shell-press data-testid={`nav-${id}-button`} key={id} onClick={() => changeTab(id)} aria-current={tab === id ? "page" : undefined}>
+          <span className="console-nav-icon">{tab === id && <span ref={navPillRef} className="console-nav-active" />}{id === 'account' && !session ? <Ticket size={20} /> : <Icon size={20} />}</span><span>{id === 'account' && !session ? (playSellsNothing() ? 'Time' : 'Plans') : label}</span>
         </motion.button>)}
       </nav>}
 

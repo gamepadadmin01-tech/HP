@@ -3,7 +3,7 @@ name: feedback-app-motion-rules
 description: "All animation rules for the GamepadOS/CamOS app in one place: controller open/close = the 1.4.16 LOADING curtain, simplest motion that works, one layer with transform/opacity, pop-ups via motion.ts + AnimatePresence, no backdrop blur, judge on the phone"
 metadata:
   type: feedback
-  updated: 2026-12-19
+  updated: 2026-12-20
 ---
 
 This merges four older notes (Nov 1–11, 2026) that partly contradicted each other. What is true now:
@@ -44,3 +44,15 @@ changing code. Anything waiting on the OS screen turn must overlap with visible 
 
 Related: [[feedback-gyro-user-mandates]], CLAUDE.md "Scars" (launch glitch: never a surface under the WebView, never
 `setKeepOnScreenCondition`).
+
+**Never animate a size that moves the page (2026-12-20, measured on the owner's 120 Hz POCO X6 Pro).** Drop-downs used
+to grow grid rows, which re-measured the whole page on every frame: 3-9 of the first 30 frames dropped. `Collapse`
+(Motion.tsx) now lays out once, slides everything below with WAAPI transforms and reveals the card with a clip: 0-1
+dropped. Same rule killed framer `layoutId` (nav pill -> WAAPI slide by a ResizeObserver-cached pitch), `layout="position"`
+(notification rows), `whileTap` (CSS :active) and the fold glow shadow. Motion is now ~20% slower: BOUNCE 300/21
+(0.36 s), SPRING 300/29, EXIT 0.18 s, drop-downs open 0.46 s / close 0.34 s.
+**How to measure on his phone:** wireless debugging (he pairs; code from him), `adb shell dumpsys SurfaceFlinger
+--latency <layer>` = presented-frame gaps (8.3 ms = clean at 120 Hz). Inside view: build with `VITE_PERF=1` +
+`gradle -PwebDebug=true` -> src/app/perfProbe.ts logs taps / frame gaps / slow frames to `adb logcat -s GPM`
+(DevTools does not attach on his HyperOS). Never ship those flags. Left: first-ever open of a pop-up still loses ~2-3
+frames (cold code); the controller first-open freeze (transitions.test round 1) is older and still open.

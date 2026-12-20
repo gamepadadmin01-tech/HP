@@ -80,7 +80,7 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
       <div data-testid="notice-list" style={{ display: "flex", flexDirection: "column" }}>
         <AnimatePresence initial={false}>
           {shown.list.map((n) => (
-            <motion.div key={n.id} layout="position" data-testid="notice-item" data-pinned={n.pinned ? "1" : "0"}
+            <motion.div key={n.id} data-testid="notice-item" data-pinned={n.pinned ? "1" : "0"}
               initial={{ opacity: 0 }} animate={{ opacity: 1, height: "auto" }} transition={FADE}
               exit={{ opacity: 0, height: 0, transition: EXIT }} style={{ overflow: "hidden" }}>
               <div style={{ position: "relative", marginBottom: 10, padding: "12px 14px", borderRadius: 16, background: "var(--calm-soft)" }}>

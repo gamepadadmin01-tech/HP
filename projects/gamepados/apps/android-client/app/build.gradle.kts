@@ -327,6 +327,9 @@ android {
         buildConfigField("String", "AD_NETWORK", "\"${forcedAdNetwork ?: "admob"}\"")
         buildConfigField("Boolean", "AD_NETWORK_LOCKED", if (forcedAdNetwork != null) "true" else "false")
         buildConfigField("String", "UNITY_GAME_ID", "\"800418226\"")
+        // Test builds only: `-PwebDebug=true` lets Chrome DevTools inspect the WebView (frame timing on a real phone).
+        // Never set for a store build: it lets anyone with adb drive the bridge.
+        buildConfigField("Boolean", "WEB_DEBUG", if (project.findProperty("webDebug") == "true") "true" else "false")
         buildConfigField("String", "UNITY_REWARDED_PLACEMENT", "\"BP_Rewarded_Android\"")
         buildConfigField("boolean", "UNITY_TEST_MODE", "true")
 

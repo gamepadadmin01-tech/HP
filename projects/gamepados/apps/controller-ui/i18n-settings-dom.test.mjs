@@ -63,7 +63,7 @@ try {
   assert.match(await text(page, '[data-testid="language-row"]'), /Automatic · English/);
 
   // ── pick Japanese ──
-  await page.click('[data-testid="language-row"]'); await pause(350);
+  await page.click('[data-testid="language-row"]'); await pause(560);   // the drop-down opens over .46 s
   await page.click('[data-testid="lang-ja-JP"]'); await pause(200);
   assert.equal(await text(page, '[data-testid="settings-heading"]'), "設定", "the screen re-labels at once");
   assert.equal(await label(page, "tilt-steering-switch"), "チルト操作");
@@ -74,7 +74,7 @@ try {
   assert.equal(await text(page, '[data-testid="settings-heading"]'), "設定", "still Japanese after a restart");
 
   // ── back to Automatic (phone = English) ──
-  await page.click('[data-testid="language-row"]'); await pause(350);
+  await page.click('[data-testid="language-row"]'); await pause(560);   // the drop-down opens over .46 s
   await page.click('[data-testid="lang-auto"]'); await pause(200);
   assert.equal(await text(page, '[data-testid="settings-heading"]'), "Settings");
   await page.close();

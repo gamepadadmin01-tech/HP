@@ -8,14 +8,103 @@
 
 import React, { useLayoutEffect, useRef, useState } from "react";
 
+const REDUCED_MOTION = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const OPEN_MS = 460, CLOSE_MS = 340;
+const OPEN_EASE = "cubic-bezier(.32, .72, 0, 1)", CLOSE_EASE = "cubic-bezier(.4, 0, .2, 1)";
+
+/** The page column the drop-down sits in: the nearest ancestor that scrolls (or the body). */
+function scrollRootOf(el: HTMLElement): HTMLElement {
+  for (let n = el.parentElement; n; n = n.parentElement) {
+    const o = getComputedStyle(n).overflowY;
+    if (o === "auto" || o === "scroll") return n;
+  }
+  return document.body;
+}
+
+/** Everything that sits BELOW the drop-down in its page column: the later siblings of the drop-down and of each of
+ *  its ancestors, up to the column. Pinned / floating things are left alone. */
+function followersOf(el: HTMLElement, root: HTMLElement): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  for (let n: HTMLElement | null = el; n && n !== root; n = n.parentElement) {
+    for (let s = n.nextElementSibling; s; s = s.nextElementSibling) {
+      const pos = getComputedStyle(s).position;
+      if (pos !== "fixed" && pos !== "absolute" && pos !== "sticky") out.push(s as HTMLElement);
+    }
+  }
+  return out;
+}
+
+/** The card the drop-down grows inside (the first ancestor with a background or a border), else itself. */
+function cardOf(el: HTMLElement, root: HTMLElement): HTMLElement {
+  for (let n = el.parentElement; n && n !== root; n = n.parentElement) {
+    const cs = getComputedStyle(n);
+    if (parseFloat(cs.borderBottomWidth) > 0 || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) return n;
+  }
+  return el;
+}
+
 /** Opens and closes its content smoothly. The content stays in the page (so closing animates too) but is
- *  hidden from taps, focus and screen readers while closed. */
+ *  hidden from taps, focus and screen readers while closed.
+ *
+ *  How it moves (2026-12-20, measured on a 120 Hz POCO: the old way dropped up to 9 of the first 30 frames): the
+ *  page is laid out ONCE, at the new size, and then nothing is measured again until the end. What is below the
+ *  drop-down slides from where it was to where it now belongs (transform, run by the graphics chip), and the card
+ *  it opens in is revealed downward with a clip. Closing is the same in reverse; the space is given back in one step
+ *  at the very end, when nothing shows it. The old way grew the row height, which re-measured the whole page on
+ *  every one of the ~55 frames. */
 export function Collapse({ open, children, className = "", id }: {
   open: boolean; children: React.ReactNode; className?: string; id?: string;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Laid out open: while open, and while a closing slide is still running.
+  const [laidOut, setLaidOut] = useState(open);
+  const shown = open || laidOut;
+  const was = useRef(open);
+  const running = useRef<Animation[]>([]);
+
+  useLayoutEffect(() => {
+    if (was.current === open) return;
+    was.current = open;
+    const el = ref.current;
+    running.current.forEach((a) => a.cancel());
+    running.current = [];
+    if (open) setLaidOut(true);
+    if (!el || REDUCED_MOTION || typeof el.animate !== "function") { if (!open) setLaidOut(false); return; }
+
+    const h = el.offsetHeight;                 // open: the new full height (laid out this commit); close: the current one
+    if (!h) { if (!open) setLaidOut(false); return; }
+    const root = scrollRootOf(el);
+    const movers = followersOf(el, root);
+    const card = cardOf(el, root);
+    const r = getComputedStyle(card).borderRadius || "0px";
+    const opts: KeyframeAnimationOptions = open
+      ? { duration: OPEN_MS, easing: OPEN_EASE }
+      : { duration: CLOSE_MS, easing: CLOSE_EASE, fill: "forwards" };
+    const up = `translateY(${-h}px)`, home = "translateY(0px)";
+    const shut = `inset(0px 0px ${h}px 0px round ${r})`, full = `inset(0px 0px 0px 0px round ${r})`;
+    const anims = movers.map((m) => m.animate({ transform: open ? [up, home] : [home, up] }, opts));
+    anims.push(card.animate({ clipPath: open ? [shut, full] : [full, shut] }, opts));
+    running.current = anims;
+
+    if (!open) {
+      // Near the bottom of the page the column gets shorter at the end; scroll up now so nothing jumps then.
+      const spare = root.scrollTop - (root.scrollHeight - h - root.clientHeight);
+      if (spare > 0) root.scrollBy({ top: -spare, behavior: "smooth" });
+      anims[anims.length - 1].onfinish = () => {
+        // Give the space back and drop the slides in the same frame: the page lands exactly where it was drawn.
+        el.setAttribute("data-shown", "0");
+        anims.forEach((a) => a.cancel());
+        running.current = [];
+        setLaidOut(false);
+      };
+    } else {
+      anims[anims.length - 1].onfinish = () => { running.current = []; };
+    }
+  }, [open]);
+
   return (
-    <div id={id} className={`calm-collapse ${className}`} data-open={open ? "1" : "0"} aria-hidden={!open}
-      {...(!open ? { inert: "" as unknown as boolean } : {})}>
+    <div ref={ref} id={id} className={`calm-collapse ${className}`} data-open={open ? "1" : "0"} data-shown={shown ? "1" : "0"}
+      aria-hidden={!open} {...(!open ? { inert: "" as unknown as boolean } : {})}>
       <div className="calm-collapse-inner">{children}</div>
     </div>
   );

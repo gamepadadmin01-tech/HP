@@ -17,4 +17,5 @@ applyThemeVariant();
 // 2.1: every screen shows in the chosen language (i18n/dom.ts). Started before the first render, so no English
 // flashes up on a translated phone.
 startScreenTranslation(document.body);   // the body, not #root: pop-ups are portalled to the body
+if (import.meta.env.VITE_PERF === "1") void import("./app/perfProbe");   // test builds only
 createRoot(document.getElementById("root")!).render(<CrashGuard><MotionConfig reducedMotion="user"><App /></MotionConfig></CrashGuard>);

@@ -780,7 +780,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         // Only allow Chrome DevTools to attach to the WebView in debug builds.
         // In a signed release this would let anyone with adb invoke every
         // AndroidBridge method (connectToPC, exitApp, …) — so gate it off.
-        if (BuildConfig.DEBUG) {
+        if (BuildConfig.DEBUG || BuildConfig.WEB_DEBUG) {
             android.webkit.WebView.setWebContentsDebuggingEnabled(true)
         }
 
