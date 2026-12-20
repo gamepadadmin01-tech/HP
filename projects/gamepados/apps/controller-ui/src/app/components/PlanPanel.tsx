@@ -32,7 +32,7 @@ import { purchase, syncPlayPurchases } from "../store/purchase";
 import { getPlayPrice, getPlayPricesVersion, onPlayPricesChange, requestPlayPrices } from "../store/playPrices";
 import { localUsedSeconds } from "../store/playtime";
 import { FADE, still } from "../motion";
-import { FreeCard, FreeDivider, freePlayAvailable } from "./FreePlay";
+import { FreeCard, freePlayAvailable } from "./FreePlay";
 import { getAppConfig, onAppConfigChange, ruleWords } from "../store/appConfig";
 import { openUrl } from "../platform/native";
 
@@ -230,23 +230,22 @@ export function PlanPanel() {
       {/* ── The plans: the one big choice, shown open (owner, 2026-10-26: plans are the point of
           this page; they used to sit behind a collapsed row). Absent where the channel forbids it
           and for anyone already unlimited. ── */}
+      {/* The free card (Watch an ad) sits INSIDE "Play without the limit", under the plans; the "or keep playing free"
+          heading is gone (owner, 2026-12-20). */}
       {offers.length > 0 && (
         <PlansHero
           title={ent.plan === "FREE" ? "Play without the limit" : ent.unlimited ? "Every app, once" : "Change plan"}
           offers={offers}
+          extra={!ent.unlimited && freePlayAvailable() ? <FreeCard /> : null}
         />
       )}
       {onPlay && (
         <InCardSection title="Play without the limit">
           <GooglePlayCard url={catalogue?.playStoreUrl} />
+          {offers.length === 0 && !ent.unlimited && freePlayAvailable() && <div className="mt-2.5"><FreeCard /></div>}
         </InCardSection>
       )}
-
-      {/* ── Then free: one card with the ads message and the ad button. ── */}
-      {!ent.unlimited && freePlayAvailable() && <>
-        {(offers.length > 0 || onPlay) && <FreeDivider />}
-        <FreeCard />
-      </>}
+      {offers.length === 0 && !onPlay && !ent.unlimited && freePlayAvailable() && <FreeCard />}
 
       {ent.plan !== "LIFETIME" && <PromoFold />}
 
@@ -257,7 +256,7 @@ export function PlanPanel() {
 // ─── Pieces ───────────────────────────────────────────────────────────────────
 
 /** The plans, open: the biggest thing on the page after the player's own status. */
-function PlansHero({ title, offers }: { title: string; offers: CataloguePlan[] }) {
+function PlansHero({ title, offers, extra }: { title: string; offers: CataloguePlan[]; extra?: React.ReactNode }) {
   // Google bills a Play purchase (and handles tax and refunds), so the website's GST / refund line is wrong there.
   const viaPlay = offers.some((p) => p.priceFromStore);
   return (
@@ -272,6 +271,7 @@ function PlansHero({ title, offers }: { title: string; offers: CataloguePlan[] }
         {viaPlay && <p className="text-xs leading-relaxed px-1" style={{ color: MUTED }}>
           Paid once through Google Play. Unlimited play starts right away and never expires.
         </p>}
+        {extra}
       </div>
     </InCardSection>
   );

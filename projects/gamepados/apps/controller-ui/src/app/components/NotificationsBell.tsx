@@ -6,7 +6,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Bell, ChevronDown, Pin, X } from "lucide-react";
-import { Collapse } from "./Motion";
+
 import { EXIT, FADE } from "../motion";
 import { Sheet, SheetIcon, PrimaryButton, QuietButton } from "./SheetParts";
 import { inLanguage, noteButtons, readNoteMemory, rememberCleared, rememberSeen, visibleNotes, type AppNote, type NoticeAction } from "../store/notifications";
@@ -116,18 +116,17 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
                   const long = first.length > 34;
                   const body = rest;
                   return <>
+                    {/* ONE box grows and shrinks (owner, 2026-12-20: "open from the text with …", then "closing gets double
+                        animation"): the cut first line, the rest and the buttons all live in it, so there is one move. */}
+                    <GrowBox open={isOpen}>{(cut) => <>
                     <button type="button" className="calm-note-head" data-testid="notice-toggle" aria-expanded={isOpen} disabled={!more}
                       onClick={(e) => toggleOne(n.id, e.currentTarget)} style={{ paddingRight: n.pinned ? 34 : 70 }}>
-                      {/* A long first line is cut with "…" while closed; opening grows THAT line into the whole sentence
-                          (owner, 2026-12-20: "open from the text with … not a new text animating inside it"). */}
-                      {long
-                        ? <GrowLine open={isOpen} text={first} />
-                        : <span data-testid="notice-text" className="calm-note-first" data-open={more ? "0" : "1"}>{first}</span>}
+                      <span data-testid="notice-text" className="calm-note-first" data-open={cut && (long || more) ? "0" : "1"}>{first}</span>
                     </button>
                     {more && <button type="button" className="calm-note-chev" data-open={isOpen ? "1" : "0"} onClick={(e) => toggleOne(n.id, e.currentTarget)}
                       aria-label={isOpen ? "Show less" : "Show the full notification"} style={{ right: n.pinned ? 6 : 42 }}>
                       <ChevronDown size={18} aria-hidden="true" /></button>}
-                    <Collapse open={isOpen}>
+                    <div className="calm-note-extra" {...(!isOpen ? { inert: "" as unknown as boolean } : {})}>
                       {body && <p className="calm-note-rest" onClick={(e) => toggleOne(n.id, e.currentTarget)}>{body}</p>}
                       {btns.length === 1 && <button type="button" onClick={() => act(btns[0])} style={{
                         marginTop: 10, minHeight: 40, padding: "8px 18px", borderRadius: 999, border: "none", fontSize: 14, fontWeight: 500,
@@ -140,7 +139,8 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
                           lineHeight: 1.2, textAlign: "center", overflowWrap: "anywhere", background: ACCENT, color: "var(--calm-on-accent)",
                         }}>{b.label}</button>)}
                       </div>}
-                    </Collapse>
+                    </div>
+                    </>}</GrowBox>
                   </>;
                 })()}
                 {!n.pinned && <button type="button" data-testid="notice-clear" aria-label="Clear this notification" onClick={() => clear([n])}
@@ -170,37 +170,49 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
   </>;
 }
 
-/** A notification's first line that grows in place (owner, 2026-12-20). Closed: one line cut with "…". Opening: the
- *  same text un-cuts and its box grows from one line to the full height; closing shrinks it back, then the "…" returns.
- *  Same pace as every drop-down (Collapse in Motion.tsx: 0.46 s per ~230 px, 0.46-0.8 s). Only height moves. */
-function GrowLine({ open, text }: { open: boolean; text: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [cut, setCut] = useState(!open);          // the "…" is on only when fully closed
+/** A notification that grows and shrinks as ONE box (owner, 2026-12-20). Closed: only its first line, cut with "…".
+ *  Opening: the "…" goes, the same line wraps, and the box grows to show the whole message, the rest and the buttons.
+ *  Closing: the box shrinks back to one line, then the "…" returns. Same pace as every drop-down (Motion.tsx Collapse:
+ *  0.46 s per ~230 px, 0.46-0.8 s). Only the box height moves; the content inside never moves on its own. */
+/** Runs `fn` once when THIS element's height move ends (a child's fade also sends "transitionend" up to it). */
+function onHeightEnd(el: HTMLElement, fn: () => void) {
+  const h = (e: TransitionEvent) => { if (e.target !== el || e.propertyName !== "height") return; el.removeEventListener("transitionend", h); fn(); };
+  el.addEventListener("transitionend", h);
+}
+function GrowBox({ open, children }: { open: boolean; children: (cut: boolean) => React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [cut, setCut] = useState(!open);
   const mounted = useRef(false);
+  const lineOf = (el: HTMLElement) => {
+    const s = el.querySelector<HTMLElement>(".calm-note-first");
+    return s ? s.offsetHeight || parseFloat(getComputedStyle(s).lineHeight) || 22 : 22;
+  };
   useLayoutEffect(() => {
     const el = ref.current; if (!el) return;
-    if (!mounted.current) { mounted.current = true; return; }
-    const line = parseFloat(getComputedStyle(el).lineHeight) || 22;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (!mounted.current) { mounted.current = true; if (!open) el.style.height = `${lineOf(el)}px`; return; }
+    const pace = (d: number) => Math.min(0.8, Math.max(0.46, 0.46 * Math.abs(d) / 230));
     if (open) {
+      const from = el.offsetHeight;
       setCut(false);
-      el.style.whiteSpace = "pre-wrap"; el.style.textOverflow = "clip"; el.style.overflow = "hidden";   // un-cut now, measure the full height
-      el.style.height = "auto";
+      el.classList.add("calm-note-uncut");                 // wrap the line now so the full height can be measured
+      el.style.transition = "none"; el.style.height = "auto";
       const full = el.scrollHeight;
-      const s = Math.min(0.8, Math.max(0.46, 0.46 * (full - line) / 230));
-      el.style.transition = "none"; el.style.height = `${line}px`; void el.offsetHeight;
-      el.style.transition = reduced ? "none" : `height ${s}s cubic-bezier(.32, .72, 0, 1)`;
+      el.style.height = `${from}px`; void el.offsetHeight;
+      el.style.transition = reduced ? "none" : `height ${pace(full - from)}s cubic-bezier(.32, .72, 0, 1)`;
       el.style.height = `${full}px`;
-      const done = () => { if (el.style.height === `${full}px`) { el.style.height = "auto"; el.style.overflow = ""; } };
-      if (reduced) done(); else el.addEventListener("transitionend", done, { once: true });
+      const done = () => { if (el.style.height === `${full}px`) { el.style.transition = "none"; el.style.height = "auto"; } };
+      if (reduced) done(); else onHeightEnd(el, done);
     } else {
-      const full = el.offsetHeight;
-      el.style.overflow = "hidden"; el.style.transition = "none"; el.style.height = `${full}px`; void el.offsetHeight;
+      const from = el.offsetHeight;
+      el.style.transition = "none"; el.style.height = `${from}px`; void el.offsetHeight;
+      const s = el.querySelector<HTMLElement>(".calm-note-first");
+      const line = s ? parseFloat(getComputedStyle(s).lineHeight) || 22 : 22;
       el.style.transition = reduced ? "none" : "height .34s cubic-bezier(.4, 0, .2, 1)";
       el.style.height = `${line}px`;
-      const done = () => { el.style.whiteSpace = ""; el.style.textOverflow = ""; el.style.height = ""; el.style.transition = ""; el.style.overflow = ""; setCut(true); };
-      if (reduced) done(); else el.addEventListener("transitionend", done, { once: true });
+      const done = () => { if (el.style.height !== `${line}px`) return; el.classList.remove("calm-note-uncut"); setCut(true); };   // reopened meanwhile: keep it open
+      if (reduced) done(); else onHeightEnd(el, done);
     }
   }, [open]);
-  return <span ref={ref} data-testid="notice-text" className="calm-note-first" data-open={cut ? "0" : "1"}>{text}</span>;
+  return <div ref={ref} className="calm-note-box">{children(cut)}</div>;
 }

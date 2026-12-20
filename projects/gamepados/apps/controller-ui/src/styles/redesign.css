@@ -865,3 +865,11 @@
 /* Every drop-down opens at one speed (owner, 2026-12-20): the time comes from its height (Collapse in Motion.tsx sets --collapse-open). */
 .gp-shell .calm-collapse[data-open='1'] { transition: grid-template-rows var(--collapse-open, .46s) cubic-bezier(.32, .72, 0, 1), opacity .26s ease; }
 @media (prefers-reduced-motion: reduce) { .gp-shell .calm-collapse[data-open='1'] { transition: none; } }
+
+/* A notification is ONE growing box (NotificationsBell GrowBox, owner 2026-12-20): it clips its content; the rest and the
+   buttons sit inside it and only fade a little, so open and close read as a single move. */
+.gp-shell .calm-note-box { overflow: hidden; }
+.gp-shell .calm-note-uncut .calm-note-first { white-space: pre-wrap; text-overflow: clip; }
+.gp-shell .calm-note-extra { opacity: 0; transition: opacity .2s ease; }
+.gp-shell .calm-note[data-open='1'] .calm-note-extra { opacity: 1; transition: opacity .3s ease .06s; }
+@media (prefers-reduced-motion: reduce) { .gp-shell .calm-note-extra { transition: none; } }

@@ -10,7 +10,7 @@ import { requestSignIn } from "../store/navIntent";
 import { GooglePlayCard, PlanCard } from "./PlanPanel";
 import { getAdState, onAdChange } from "../store/rewardedAd";
 import { getAppConfig, onAppConfigChange, outOfTimeText } from "../store/appConfig";
-import { FreeCard, FreeDivider, freePlayAvailable } from "./FreePlay";
+import { FreeCard } from "./FreePlay";
 
 /** The plans a signed-out player sees. Choosing one opens the app's sign-in page (owner, 2026-11-08: the same
  *  page as the account button, instead of a second sign-in form inside Plans); after signing in the player lands
@@ -76,7 +76,7 @@ export function GuestPlans() {
   return <section className="guest-plans space-y-3">
     {status}
     {plans}
-    {plans && freePlayAvailable() && <FreeDivider />}
+    {/* "or keep playing free" heading removed (owner, 2026-12-20): the free card follows the plans directly. */}
     <FreeCard />
   </section>;
 }
