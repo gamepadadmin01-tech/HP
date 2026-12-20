@@ -66,3 +66,5 @@ Fix: NotificationsBell draws a ghost Sheet at opacity 0.01 for 0.45 s, 0.3 s aft
 really drawn; visibility:hidden did nothing). Pop-up box-shadow removed. Background->return was already clean.
 
 - **Drop-down speed (2026-12-20, owner):** every Collapse opens at Language's pace: time = 0.46 s x height/230 px, between 0.46 and 0.8 s (Motion.tsx sets --collapse-open, measured while closed). Do not go back to one fixed time for all drop-downs.
+
+- **Notifications (2026-12-20, owner):** a notification is ONE box (GrowBox in NotificationsBell.tsx) that grows from its "…" line to the full text + buttons and shrinks back; no separate Collapse inside it (two moves at once read as a "double animation"). Listen only to the box's own height transitionend.
