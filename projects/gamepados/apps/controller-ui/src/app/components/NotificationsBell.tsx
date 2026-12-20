@@ -3,7 +3,7 @@
 // clear it. Every other one has a clear button, and "Clear all" clears every one that isn't pinned. A dot on the
 // bell while there is one the player hasn't opened; opening the list counts them all as seen.
 // The list and the memory of what was opened/cleared: store/notifications.ts.
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Bell, ChevronDown, Pin, X } from "lucide-react";
 import { Collapse } from "./Motion";
@@ -114,14 +114,14 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
                   // Works like a Settings card (owner, 2026-12-20): the first line stays one line, and the whole
                   // message drops down under it, so nothing jumps before the drop-down moves.
                   const long = first.length > 34;
-                  const body = long ? n.text : rest;
+                  const body = rest;
                   return <>
                     <button type="button" className="calm-note-head" data-testid="notice-toggle" aria-expanded={isOpen} disabled={!more}
                       onClick={(e) => toggleOne(n.id, e.currentTarget)} style={{ paddingRight: n.pinned ? 34 : 70 }}>
-                      {/* A long first line is cut with "…" while closed; opening folds that cut line away as the whole
-                          message drops down, so the text shows once and nothing jumps (owner, 2026-12-20). */}
+                      {/* A long first line is cut with "…" while closed; opening grows THAT line into the whole sentence
+                          (owner, 2026-12-20: "open from the text with … not a new text animating inside it"). */}
                       {long
-                        ? <Collapse open={!isOpen}><span data-testid="notice-text" className="calm-note-first" data-open="0">{first}</span></Collapse>
+                        ? <GrowLine open={isOpen} text={first} />
                         : <span data-testid="notice-text" className="calm-note-first" data-open={more ? "0" : "1"}>{first}</span>}
                     </button>
                     {more && <button type="button" className="calm-note-chev" data-open={isOpen ? "1" : "0"} onClick={(e) => toggleOne(n.id, e.currentTarget)}
@@ -168,4 +168,39 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
     {/* A separate, invisible copy for the practice run, so the real one always animates in normally. */}
     <Sheet open={ghost && !open} ghost label="Notifications">{sheetBody}</Sheet>
   </>;
+}
+
+/** A notification's first line that grows in place (owner, 2026-12-20). Closed: one line cut with "…". Opening: the
+ *  same text un-cuts and its box grows from one line to the full height; closing shrinks it back, then the "…" returns.
+ *  Same pace as every drop-down (Collapse in Motion.tsx: 0.46 s per ~230 px, 0.46-0.8 s). Only height moves. */
+function GrowLine({ open, text }: { open: boolean; text: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [cut, setCut] = useState(!open);          // the "…" is on only when fully closed
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    if (!mounted.current) { mounted.current = true; return; }
+    const line = parseFloat(getComputedStyle(el).lineHeight) || 22;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (open) {
+      setCut(false);
+      el.style.whiteSpace = "pre-wrap"; el.style.textOverflow = "clip"; el.style.overflow = "hidden";   // un-cut now, measure the full height
+      el.style.height = "auto";
+      const full = el.scrollHeight;
+      const s = Math.min(0.8, Math.max(0.46, 0.46 * (full - line) / 230));
+      el.style.transition = "none"; el.style.height = `${line}px`; void el.offsetHeight;
+      el.style.transition = reduced ? "none" : `height ${s}s cubic-bezier(.32, .72, 0, 1)`;
+      el.style.height = `${full}px`;
+      const done = () => { if (el.style.height === `${full}px`) { el.style.height = "auto"; el.style.overflow = ""; } };
+      if (reduced) done(); else el.addEventListener("transitionend", done, { once: true });
+    } else {
+      const full = el.offsetHeight;
+      el.style.overflow = "hidden"; el.style.transition = "none"; el.style.height = `${full}px`; void el.offsetHeight;
+      el.style.transition = reduced ? "none" : "height .34s cubic-bezier(.4, 0, .2, 1)";
+      el.style.height = `${line}px`;
+      const done = () => { el.style.whiteSpace = ""; el.style.textOverflow = ""; el.style.height = ""; el.style.transition = ""; el.style.overflow = ""; setCut(true); };
+      if (reduced) done(); else el.addEventListener("transitionend", done, { once: true });
+    }
+  }, [open]);
+  return <span ref={ref} data-testid="notice-text" className="calm-note-first" data-open={cut ? "0" : "1"}>{text}</span>;
 }
