@@ -237,6 +237,9 @@ pub struct App {
     dl_done: u64,
     dl_total: u64,
 
+    /// The small "What's new" box above the footer link, and where that link was drawn.
+    notes_open: bool,
+    notes_anchor: Option<egui::Rect>,
     feedback_open: bool,
     feedback_email: String,
     feedback_message: String,
@@ -292,6 +295,9 @@ impl App {
             update_msg: String::new(),
             dl_done: 0,
             dl_total: 0,
+            // Diagnostic: GAMEPAD_UI_DEMO_NOTES=1 opens the box, so a GAMEPAD_UI_DEMO picture shows it.
+            notes_open: std::env::var_os("GAMEPAD_UI_DEMO_NOTES").is_some(),
+            notes_anchor: None,
             feedback_open: false,
             feedback_email: String::new(),
             feedback_message: String::new(),
@@ -1280,12 +1286,14 @@ impl App {
 
     // ── footer: version / update and feedback as small links ─────────────────────────────────────────────────
     fn footer(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        self.notes_anchor = None;
         ui.horizontal(|ui| {
             match self.update_state {
                 UpdateState::Available => {
                     if pill_button(ui, "Install update", true).clicked() {
                         self.start_download(ctx);
                     }
+                    self.notes_link(ui);
                 }
                 UpdateState::Downloading => {
                     let pct = if self.dl_total > 0 { self.dl_done * 100 / self.dl_total } else { 0 };
@@ -1303,6 +1311,7 @@ impl App {
                     if link(ui, if self.update_state == UpdateState::UpToDate { "Up to date · check again" } else { "Check for updates" }).clicked() {
                         self.start_update_check(ctx);
                     }
+                    self.notes_link(ui);
                 }
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -1318,8 +1327,79 @@ impl App {
                 }
             });
         });
+        // While the link is hidden (checking / downloading / failed) the box hides with it.
+        if self.notes_open && self.notes_anchor.is_some() {
+            self.notes_popup(ui);
+        }
+    }
+
+    /// "What's new" beside the update link; a click opens or closes the notes box.
+    fn notes_link(&mut self, ui: &mut egui::Ui) {
+        ui.label(egui::RichText::new("·").size(12.0).color(MUTED));
+        let r = link(ui, "What's new");
+        if r.clicked() {
+            self.notes_open = !self.notes_open;
+        }
+        self.notes_anchor = Some(r.rect);
+    }
+
+    /// The small notes box, floating just above the link. When an update is waiting it shows THAT
+    /// version's notes (from the website, set in the portal); otherwise this version's own notes.
+    fn notes_popup(&mut self, ui: &mut egui::Ui) {
+        let Some(anchor) = self.notes_anchor else { return };
+        let (title, lines): (String, Vec<String>) = match (&self.update_state, &self.update_info) {
+            (UpdateState::Available, Some(info)) => {
+                let mut l: Vec<String> = info
+                    .notes
+                    .lines()
+                    .map(|x| x.trim().trim_start_matches(['-', '*', '•']).trim().to_string())
+                    .filter(|x| !x.is_empty())
+                    .take(6)
+                    .collect();
+                if l.is_empty() {
+                    l.push("Fixes and improvements".into());
+                }
+                (format!("New in v{}", info.latest), l)
+            }
+            _ => (format!("New in v{}", http::APP_VERSION), WHATS_NEW.iter().map(|s| s.to_string()).collect()),
+        };
+        let shown = egui::Area::new(egui::Id::new("whats-new"))
+            .order(egui::Order::Foreground)
+            .pivot(egui::Align2::LEFT_BOTTOM)
+            .fixed_pos(anchor.left_top() - egui::vec2(0.0, 8.0))
+            .show(ui.ctx(), |ui| {
+                egui::Frame::new()
+                    .fill(SURFACE_2)
+                    .stroke(egui::Stroke::new(1.0, BORDER))
+                    .corner_radius(ROUND)
+                    .inner_margin(egui::Margin::same(12))
+                    .show(ui, |ui| {
+                        ui.set_max_width(260.0);
+                        ui.label(egui::RichText::new(title).size(13.0).color(INK).strong());
+                        ui.add_space(4.0);
+                        for l in &lines {
+                            ui.label(egui::RichText::new(format!("•  {l}")).size(12.0).color(TEXT));
+                        }
+                    });
+            });
+        // Any click outside the box closes it (a click on the link itself toggles it above).
+        let outside = ui.ctx().input(|i| {
+            i.pointer.any_click() && i.pointer.interact_pos().is_some_and(|p| !anchor.contains(p) && !shown.response.rect.contains(p))
+        });
+        if outside {
+            self.notes_open = false;
+        }
     }
 }
+
+/// What's new in THIS build, shown by the footer's "What's new" link. Plain words, 3–4 short lines.
+/// Rewrite it with every version bump (Cargo.toml, build.rs, http.rs, installer .iss).
+const WHATS_NEW: &[&str] = &[
+    "Connects reliably on shaky Wi-Fi",
+    "Finer, smoother sticks with GamepadOS 2.2.0",
+    "Safer encrypted connection",
+    "Helps us find the cause of rare freezes",
+];
 
 /// Where "the first-time tip was dismissed" is remembered (next to the pairing key).
 fn tip_file() -> Option<std::path::PathBuf> {
