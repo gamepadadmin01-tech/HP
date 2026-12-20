@@ -10,13 +10,30 @@ import React, { useLayoutEffect, useRef, useState } from "react";
 
 /** Opens and closes its content smoothly (CSS: the row grows from 0 to its height). Back to this simple way on
  *  2026-12-20: the transform/clip version dropped fewer frames but opened and closed wrongly inside pop-ups. */
+//
+// One opening SPEED for every drop-down (owner, 2026-12-20: "the language opens very good… set the speed to language…
+// same with notifications and every drop down"). A fixed .46 s made tall ones (Motion) rush; now the time grows with
+// the content's height at Language's pace (~230 px per .46 s), never under .46 s nor over .8 s. The height is read
+// while CLOSED (content is in the page, just folded), so the right time is already on the element in the same render
+// that opens it; reading it at the open would start the move with the old time.
+const BASE_S = 0.46, BASE_PX = 230, MAX_S = 0.8;
 export function Collapse({ open, children, className = "", id }: {
   open: boolean; children: React.ReactNode; className?: string; id?: string;
 }) {
+  const inner = useRef<HTMLDivElement>(null);
+  const [dur, setDur] = useState(BASE_S);
+  useLayoutEffect(() => {
+    if (open) return;
+    const h = inner.current?.scrollHeight ?? 0;
+    if (h <= 0) return;                                   // hidden tab: keep the last time
+    const d = Math.round(Math.min(MAX_S, Math.max(BASE_S, BASE_S * h / BASE_PX)) * 100) / 100;
+    if (d !== dur) setDur(d);
+  });
   return (
     <div id={id} className={`calm-collapse ${className}`} data-open={open ? "1" : "0"} aria-hidden={!open}
+      style={{ ["--collapse-open" as any]: `${dur}s` }}
       {...(!open ? { inert: "" as unknown as boolean } : {})}>
-      <div className="calm-collapse-inner">{children}</div>
+      <div ref={inner} className="calm-collapse-inner">{children}</div>
     </div>
   );
 }

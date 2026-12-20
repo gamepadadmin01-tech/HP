@@ -16,8 +16,11 @@ export function Fold({ name, icon, title, hint, summary, open, onToggle, childre
   const reduced = useReducedMotion();
   useEffect(() => {
     if (!open) return;
-    // After the open move (.46 s, redesign.css section 20), so the page never scrolls against a card that is still growing.
-    const id = setTimeout(() => ref.current?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" }), reduced ? 0 : 480);
+    // After the open move (its time depends on the card's height, Collapse in Motion.tsx), so the page never scrolls
+    // against a card that is still growing.
+    const c = ref.current?.querySelector<HTMLElement>(".calm-collapse");
+    const ms = c ? parseFloat(getComputedStyle(c).getPropertyValue("--collapse-open")) * 1000 || 460 : 460;
+    const id = setTimeout(() => ref.current?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" }), reduced ? 0 : ms + 20);
     return () => clearTimeout(id);
   }, [open, reduced]);
   return <section ref={ref} className="calm-fold" data-open={open ? "1" : "0"} data-fold={name}>

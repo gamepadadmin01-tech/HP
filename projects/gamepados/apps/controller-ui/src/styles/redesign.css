@@ -861,3 +861,7 @@
 .gp-shell .calm-plan-rows .console-plan-card[data-plan='PACK_LIFETIME'] .console-plan-buy { background: var(--calm-accent) !important; color: var(--calm-on-accent) !important; border-color: var(--calm-accent) !important; }
 .gp-shell .calm-plan-rows .console-plan-card[data-plan='PACK_LIFETIME']::before { content: "Recommended"; position: absolute; top: -10px; left: 12px; padding: 2px 9px;
   border-radius: 999px; background: var(--calm-accent); color: var(--calm-on-accent); font: 600 11px/1.4 var(--calm-body); letter-spacing: .2px; }
+
+/* Every drop-down opens at one speed (owner, 2026-12-20): the time comes from its height (Collapse in Motion.tsx sets --collapse-open). */
+.gp-shell .calm-collapse[data-open='1'] { transition: grid-template-rows var(--collapse-open, .46s) cubic-bezier(.32, .72, 0, 1), opacity .26s ease; }
+@media (prefers-reduced-motion: reduce) { .gp-shell .calm-collapse[data-open='1'] { transition: none; } }
