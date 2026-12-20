@@ -240,6 +240,8 @@ pub struct App {
     /// The small "What's new" box above the footer link, and where that link was drawn.
     notes_open: bool,
     notes_anchor: Option<egui::Rect>,
+    /// Left edge of the footer row: the notes box opens from here, so it fits a narrow window.
+    notes_left: f32,
     feedback_open: bool,
     feedback_email: String,
     feedback_message: String,
@@ -298,6 +300,7 @@ impl App {
             // Diagnostic: GAMEPAD_UI_DEMO_NOTES=1 opens the box, so a GAMEPAD_UI_DEMO picture shows it.
             notes_open: std::env::var_os("GAMEPAD_UI_DEMO_NOTES").is_some(),
             notes_anchor: None,
+            notes_left: 0.0,
             feedback_open: false,
             feedback_email: String::new(),
             feedback_message: String::new(),
@@ -1341,9 +1344,10 @@ impl App {
             self.notes_open = !self.notes_open;
         }
         self.notes_anchor = Some(r.rect);
+        self.notes_left = ui.min_rect().left();
     }
 
-    /// The small notes box, floating just above the link. When an update is waiting it shows THAT
+    /// The small notes box, floating above the footer from its left edge (fits a narrow window). When an update is waiting it shows THAT
     /// version's notes (from the website, set in the portal); otherwise this version's own notes.
     fn notes_popup(&mut self, ui: &mut egui::Ui) {
         let Some(anchor) = self.notes_anchor else { return };
@@ -1366,7 +1370,7 @@ impl App {
         let shown = egui::Area::new(egui::Id::new("whats-new"))
             .order(egui::Order::Foreground)
             .pivot(egui::Align2::LEFT_BOTTOM)
-            .fixed_pos(anchor.left_top() - egui::vec2(0.0, 8.0))
+            .fixed_pos(egui::pos2(self.notes_left, anchor.top() - 8.0))
             .show(ui.ctx(), |ui| {
                 egui::Frame::new()
                     .fill(SURFACE_2)
