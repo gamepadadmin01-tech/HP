@@ -117,9 +117,10 @@ export function DashboardAllowance() {
         <AdRewardChip />
       </div>
       <AdRewardStatus />
-      <RateFeedbackRow />
-      {/* Home banners (2026-12-09): the slider set in the portal, the last thing on Home. Takes no space when none is On. */}
+      {/* Home banners (2026-12-09): the slider set in the portal. Takes no space when none is On. Owner, 2026-12-20:
+          banner above, "Rate" / "Feedback" as the last thing on Home. */}
       <BannerSlider />
+      <RateFeedbackRow />
     </div>
   );
 }
