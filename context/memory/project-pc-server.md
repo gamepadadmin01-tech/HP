@@ -3,7 +3,7 @@ name: project-pc-server
 description: "The Windows PC side: Rust 'OSapp Server' (apps/pc-server-rs, v2.3.0) serves GamepadOS AND CamOS; Python server retired; installer unsigned so Windows 11 Smart App Control blocks it (only a certificate fixes that)"
 metadata:
   type: project
-  updated: 2026-12-09
+  updated: 2026-12-20
 ---
 
 - **Code:** `projects/gamepados/apps/pc-server-rs` (Rust), version **2.3.0** (2026-12-09, e7e891d). Version lives in 4
@@ -33,5 +33,8 @@ metadata:
   `GPOS_SIGN_THUMBPRINT` are set (sign before hashing). Buying a certificate is his decision. Never advise users to turn
   SAC off (one-way).
 - Internal mutex still uses the old project name — see [[feedback-no-reference-app-in-product]].
+
+- **Unreleased since 2.3.0 (for 2.4.0):** fine 12-bit sticks, connection recorder + router ping probe, anonymous install ID, and (f545107, 2026-12-20) GRX lost-packet recovery: repeated HELLO gets the same SERVER_HELLO, CONFIRM after establishment ignored (it used to reset the replay window = replay hole), first authentic sealed frame stands in for a lost CONFIRM. Phone half (retry HELLO, CONFIRM x3) belongs to the GamepadOS app chat and must ship AFTER server 2.4.0. Test exe of 2026-12-19 in test-builds/osapp-server-2.3.0-plus-20261219 predates f545107.
+- Audit 2026-12-20 (both sides): every handshake/frame byte matches; real logs 1.33M encrypted frames, 0 dropped; unfinished handshakes fall back to cleartext (input keeps working).
 
 Related: [[project-wireless-latency-research]], [[project-camos-status]].
