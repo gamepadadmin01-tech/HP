@@ -59,3 +59,4 @@ frames (cold code); the controller first-open freeze (transitions.test round 1) 
 **Pop-up cards (cardIn) = one movement (2026-12-20, owner: "stuck… like two animations").** Card opacity 0.12 s so it
 shows WITH the backdrop, scale 0.94 -> 1 only (no slide), spring 420/27 (tiny bounce, done ~0.35 s). Never let the card
 fade slower than its backdrop.
+**REVERTED 2026-12-20 (owner: drop-downs open/close wrong):** Collapse is back to the plain CSS grid-rows grow (0.46 s open / 0.34 s close). The GPU transform+clip Collapse (backup context/recovery/Motion.tsx.gpu-collapse-final-2026-12-20) broke inside pop-ups; don't retry it without testing on the phone first.
