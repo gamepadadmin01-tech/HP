@@ -1431,6 +1431,16 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                 @android.webkit.JavascriptInterface
                 fun getUsbBroadcastAddress(): String = usbBroadcastAddress() ?: ""
 
+                // Is a cable plugged in at all? (owner, 2026-12-20) "USB debugging" mode also works over Android's
+                // Wireless debugging, with no cable; the page then says "Wireless debugging" instead of "USB debugging".
+                // Read from the battery status: USB or AC power means a cable (a laptop's USB-C port can report either).
+                @android.webkit.JavascriptInterface
+                fun isCablePlugged(): Boolean = try {
+                    val b = registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+                    val plugged = b?.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) ?: 0
+                    plugged and (android.os.BatteryManager.BATTERY_PLUGGED_USB or android.os.BatteryManager.BATTERY_PLUGGED_AC) != 0
+                } catch (_: Exception) { true }
+
                 @android.webkit.JavascriptInterface
                 fun requestShizukuPermission() {
                     runOnUiThread {

@@ -14,7 +14,8 @@ import { RateFeedbackRow } from "./RateFeedbackRow";
 import { BannerSlider } from "./BannerSlider";
 
 export function connectionName(telemetry?: LinkTelemetry | null) {
-  if (telemetry?.connectionType === "usbdebug") return "USB debugging";
+  // No cable plugged in means the debugging link runs over Android's Wireless debugging (owner, 2026-12-20).
+  if (telemetry?.connectionType === "usbdebug") return (window as any).AndroidBridge?.isCablePlugged?.() === false ? "Wireless debugging" : "USB debugging";
   if (telemetry?.connectionType === "wired") return "USB tethering";
   if (telemetry?.connectionType === "wireless") return "Wi-Fi";
   return "PC connection";
