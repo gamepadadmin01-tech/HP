@@ -498,5 +498,6 @@
  "Every app, once": "सभी ऐप्स, एक बार",
  "Every app: GamepadOS, CamOS and every future app": "हर ऐप: GamepadOS, CamOS और आने वाला हर ऐप",
  "On": "चालू",
- "Off": "बंद"
+ "Off": "बंद",
+ "Try again in {n} s": "{n} सेकंड में फिर कोशिश करें"
 }

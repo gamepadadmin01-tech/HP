@@ -84,6 +84,7 @@ export const KEYS = {
   playtime: "gp_playtime",
   // Ad time given on the phone while our server could not be reached (billing.ts).
   offlineAd: "gp_offline_ad",
+  adCooldown: "gp_ad_cooldown",       // {next, fails}: the "Watch an ad" wait (rewardedAd.ts, 2026-12-20)
   guestTrial: "gp_guest_trial_preview",
 
   // Set once the user has actually sent app feedback, so the launch notice can

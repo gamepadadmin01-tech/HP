@@ -32,6 +32,10 @@ const stubs = {
     export const minutesText = (s) => Math.round(s / 60) + " minutes";
     export const ruleWords = () => ({ reward: "30 minutes", rewardShort: "30 min", cap: "30 minutes", welcome: "30 minutes" });`,
   "../feedback": `export const getInstallId = () => "0123456789abcdef";`,
+  "./storage": `
+    export const KEYS = { adCooldown: "gp_ad_cooldown" };
+    export const readJson = (k, d) => (k in globalThis.__store ? globalThis.__store[k] : d);
+    export const writeJson = (k, v) => { globalThis.__store[k] = v; return true; };`,
 };
 
 const out = await build({
@@ -46,6 +50,7 @@ const out = await build({
 });
 
 globalThis.window = globalThis;
+globalThis.__store = {};
 globalThis.__calls = { refresh: 0, guestTrial: 0, credits: [], reports: [], dropped: 0 };
 globalThis.__phoneHeld = 0;
 const mod = await import("data:text/javascript;base64," + Buffer.from(out.outputFiles[0].text).toString("base64"));
@@ -153,6 +158,30 @@ assert.equal(s.phase, "done");
 await new Promise((r) => setTimeout(r, 120));
 assert.equal(globalThis.__calls.dropped, 1, "not credited by the server -> phone copy dropped");
 assert.equal(globalThis.__phoneHeld, 0);
+
+// ── The wait between ad requests (2026-12-20) ──────────────────────────────────────────
+reset(); globalThis.__session = null; globalThis.__store = {};
+const realNow = Date.now; let clock = realNow(); Date.now = () => clock;
+assert.equal(mod.adCooldownLeft(), 0, "ready at first");
+assert.equal(mod.watchAd(), true, "the first tap requests an ad");
+assert.ok(Math.abs(mod.adCooldownLeft() - 20_000) < 5, "and starts a 20 s wait at the request");
+globalThis.__answer = () => ({ success: true, compensated: false });
+s = await tap(result({ kind: "nofill", code: "NO_FILL" }));
+assert.equal(mod.watchAd(), false, "a tap during the wait does nothing");
+clock += 20_001;
+assert.equal(mod.adCooldownLeft(), 0, "ready again after 20 s");
+assert.equal(mod.watchAd(), true);
+assert.ok(Math.abs(mod.adCooldownLeft() - 40_000) < 5, "after a failure the next wait is 40 s");
+s = await tap(result({ kind: "nofill", code: "NO_FILL" }));
+clock += 40_001; mod.watchAd();
+assert.ok(Math.abs(mod.adCooldownLeft() - 60_000) < 5, "then 60 s at most");
+s = await tap(JSON.stringify({ status: "rewarded", guest: true, network: "admob" }));
+clock += 30_000;                                   // the ad itself took 30 s: the wait is already over
+assert.equal(mod.adCooldownLeft(), 0, "after a watched ad the button is ready at once");
+mod.watchAd();
+assert.ok(Math.abs(mod.adCooldownLeft() - 20_000) < 5, "and a watched ad resets the wait to 20 s");
+globalThis.__store.gp_ad_cooldown = { next: clock + 10 * 60_000, fails: 2 };
+Date.now = realNow;
 
 console.log("rewardedAd-compensation.test.mjs — all assertions passed");
 process.exit(0);

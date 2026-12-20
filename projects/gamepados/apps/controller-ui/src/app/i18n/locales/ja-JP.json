@@ -498,5 +498,6 @@
  "Every app, once": "すべてのアプリを1回の支払いで",
  "Every app: GamepadOS, CamOS and every future app": "すべてのアプリ：GamepadOS、CamOS、今後のすべてのアプリ",
  "On": "オン",
- "Off": "オフ"
+ "Off": "オフ",
+ "Try again in {n} s": "{n} 秒後に再試行"
 }

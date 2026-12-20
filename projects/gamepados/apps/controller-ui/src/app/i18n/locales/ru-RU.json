@@ -498,5 +498,6 @@
  "Every app, once": "Все приложения, один платёж",
  "Every app: GamepadOS, CamOS and every future app": "Все приложения: GamepadOS, CamOS и все будущие",
  "On": "Вкл.",
- "Off": "Выкл."
+ "Off": "Выкл.",
+ "Try again in {n} s": "Повторите через {n} с"
 }

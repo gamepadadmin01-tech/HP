@@ -771,3 +771,6 @@
    page's top bar: the phone re-drew it whenever anything moved underneath, a steady cost on every screen. Every
    surface here is already solid, so nothing changes visually. */
 .gp-shell, .gp-shell * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* The 20 s wait between ad requests (2026-12-20): greyed, with a steady-width countdown. */
+.gp-shell .calm-ad-chip[data-waiting="1"], .gp-shell [data-testid="watch-ad-button"][data-waiting="1"] { opacity: .5; font-variant-numeric: tabular-nums; }

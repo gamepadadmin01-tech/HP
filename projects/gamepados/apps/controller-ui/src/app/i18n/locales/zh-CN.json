@@ -498,5 +498,6 @@
  "Every app, once": "所有应用，一次付费",
  "Every app: GamepadOS, CamOS and every future app": "所有应用：GamepadOS、CamOS 及未来的所有应用",
  "On": "开",
- "Off": "关"
+ "Off": "关",
+ "Try again in {n} s": "{n} 秒后重试"
 }

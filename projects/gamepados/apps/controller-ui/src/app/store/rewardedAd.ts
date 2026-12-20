@@ -25,6 +25,7 @@ import { guestTrial } from "./guestTrial";
 import { adsSupported, getAppInfo, nativeCreditGuestFreeTime, showRewardedAd } from "../platform/native";
 import { getAppConfig, minutesText, ruleWords } from "./appConfig";
 import { getInstallId } from "../feedback";
+import { KEYS, readJson, writeJson } from "./storage";
 
 export type AdPhase = "idle" | "loading" | "crediting" | "done" | "error";
 export type AdState = { phase: AdPhase; message: string };
@@ -95,10 +96,52 @@ export function adCapReached(): boolean {
   return !!ent && !ent.unlimited && ent.adTime?.canEarn === false;
 }
 
-/** The tap. Returns false when nothing will happen (no ads in this build, or
- *  one is already in progress). */
+// ─── The wait between ad requests (owner, 2026-12-20) ─────────────────────────
+//
+// One player tapped "Watch an ad" 7 times in 20 s; the ad network answered the rapid repeats with
+// "no ad", and that looked like AdMob was down. Now: at most one request every 20 s per phone. The
+// clock starts at the REQUEST, whatever happens, and keeps running while the ad plays: an ad lasts about
+// 30 s, so after a watched ad the button is ready at once. After "no ad" the button greys out with a
+// countdown; each failure in a row makes the next wait longer (20 -> 40 -> 60 s), a watched ad resets it.
+// Saved on the phone, so leaving the screen or reopening the app does not reset it.
+
+type Cooldown = { next: number; fails: number; at?: number };   // at = when the last ad was requested
+const COOLDOWN_MS = [20_000, 40_000, 60_000];
+
+function readCooldown(): Cooldown {
+  const v = readJson<Cooldown | null>(KEYS.adCooldown, null);
+  return v && typeof v.next === "number" ? { next: v.next, fails: Math.max(0, v.fails | 0), at: v.at } : { next: 0, fails: 0 };
+}
+let cooldown: Cooldown = readCooldown();
+
+function saveCooldown(c: Cooldown) {
+  cooldown = c;
+  writeJson(KEYS.adCooldown, c);
+  listeners.forEach((fn) => fn());
+}
+
+/** Milliseconds until the next ad may be requested (0 = now). Never more than the longest wait, so a phone
+ *  clock moved backwards cannot lock the button. */
+export function adCooldownLeft(): number {
+  const left = cooldown.next - Date.now();
+  return left > 0 ? Math.min(left, COOLDOWN_MS[COOLDOWN_MS.length - 1]) : 0;
+}
+
+/** How this request ended: a watched ad resets the wait; a failure makes the next one longer. */
+function noteAdOutcome(ok: boolean) {
+  // A watched ad: back to the plain 20 s from its request (already over after a ~30 s ad), even if failures
+  // before it had made this wait longer.
+  if (ok) saveCooldown({ next: Math.min(cooldown.next, (cooldown.at ?? 0) + COOLDOWN_MS[0]), fails: 0, at: cooldown.at });
+  else saveCooldown({ next: cooldown.next, fails: Math.min(cooldown.fails + 1, COOLDOWN_MS.length - 1), at: cooldown.at });
+}
+
+/** The tap. Returns false when nothing will happen (no ads in this build, one is already in progress, or
+ *  the wait since the last request is not over). */
 export function watchAd(): boolean {
   if (state.phase === "loading" || state.phase === "crediting") return false;
+  if (adCooldownLeft() > 0) return false;
+  const now = Date.now();
+  saveCooldown({ next: now + COOLDOWN_MS[Math.min(cooldown.fails, COOLDOWN_MS.length - 1)], fails: cooldown.fails, at: now });
   const session = getSession();
   if (settleTimer) clearTimeout(settleTimer);
   set({ phase: "loading", message: "Loading an ad…" });
@@ -115,7 +158,7 @@ export function watchAd(): boolean {
   // spinning forever.
   if (watchdog) clearTimeout(watchdog);
   watchdog = setTimeout(() => {
-    if (state.phase === "loading") settle("error", "The ad did not start. Try again in a minute.");
+    if (state.phase === "loading") { noteAdOutcome(false); settle("error", "The ad did not start. Try again in a minute."); }
   }, 120_000);
   return true;
 }
@@ -188,6 +231,8 @@ async function compensate(r: NativeResult, result: "nofill" | "error"): Promise<
 }
 
 async function handle(r: NativeResult) {
+  if (r.status === "rewarded") noteAdOutcome(true);
+  else if (r.status === "failed") noteAdOutcome(false);     // "no ad" (also when free time is given instead)
   if (r.status === "rewarded") void reportOutcome(r, "rewarded");
   else if (r.status === "closed") void reportOutcome(r, "closed");
   if (r.status === "rewarded") {

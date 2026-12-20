@@ -8,13 +8,26 @@
 // Lives in its own file, not in AdRewardButton, because CalmShell imports it and AdRewardButton pulls in
 // AppControl, which imports CalmShell: that would be an import loop.
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { PlayCircle, Loader2 } from "lucide-react";
 import { getSession, onSessionChange } from "../store/account";
 import { getBillingState, onBillingChange, refresh } from "../store/billing";
-import { adCapReached, canShowAdButton, getAdState, onAdChange, watchAd } from "../store/rewardedAd";
+import { adCapReached, adCooldownLeft, canShowAdButton, getAdState, onAdChange, watchAd } from "../store/rewardedAd";
 import { adsSupported, preloadRewardedAd } from "../platform/native";
 import { getAppConfig, onAppConfigChange, ruleWords } from "../store/appConfig";
+
+/** Whole seconds left before the next ad may be requested (0 = ready); ticks once a second only while waiting. */
+export function useAdCooldownSeconds(): number {
+  useSyncExternalStore(onAdChange, getAdState, getAdState);          // a new request starts a new wait
+  const [, tick] = useState(0);
+  const left = Math.ceil(adCooldownLeft() / 1000);
+  useEffect(() => {
+    if (left <= 0) return;
+    const id = window.setTimeout(() => tick((n) => n + 1), 1000 - (Date.now() % 1000) + 5);
+    return () => window.clearTimeout(id);
+  });
+  return left;
+}
 
 /** The button. Renders nothing when there is nothing to watch for. */
 export function AdRewardChip() {
@@ -34,13 +47,16 @@ export function AdRewardChip() {
     if (usable && session && !billing.entitlement && billing.status !== "loading") void refresh();
   }, [usable, session]);                                       // eslint-disable-line react-hooks/exhaustive-deps
 
+  const wait = useAdCooldownSeconds();
   if (!usable || !canShowAdButton()) return null;
   const busy = ad.phase === "loading" || ad.phase === "crediting";
+  const waiting = !busy && wait > 0;
   return (
-    <button type="button" className="calm-ad-chip" data-testid="watch-ad-chip" disabled={busy}
+    <button type="button" className="calm-ad-chip" data-testid="watch-ad-chip" disabled={busy || waiting}
+      data-waiting={waiting ? "1" : undefined}
       onClick={() => { watchAd(); }} aria-label={`Watch an ad for ${words.reward} more play time`}>
       {busy ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : <PlayCircle size={20} aria-hidden="true" />}
-      <span className="calm-ad-chip-main">{busy ? "Loading…" : "Watch an ad"}</span>
+      <span className="calm-ad-chip-main">{busy ? "Loading…" : waiting ? `Try again in ${wait} s` : "Watch an ad"}</span>
       <span className="calm-ad-chip-sub">+{words.rewardShort}</span>
     </button>
   );

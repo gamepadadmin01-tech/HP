@@ -498,5 +498,6 @@
  "Every app, once": "Toutes les apps, un seul paiement",
  "Every app: GamepadOS, CamOS and every future app": "Toutes les apps : GamepadOS, CamOS et toutes les futures",
  "On": "Activé",
- "Off": "Désactivé"
+ "Off": "Désactivé",
+ "Try again in {n} s": "Réessayez dans {n} s"
 }

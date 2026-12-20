@@ -498,5 +498,6 @@
  "Every app, once": "Mọi ứng dụng, chỉ trả một lần",
  "Every app: GamepadOS, CamOS and every future app": "Mọi ứng dụng: GamepadOS, CamOS và mọi ứng dụng sau này",
  "On": "Bật",
- "Off": "Tắt"
+ "Off": "Tắt",
+ "Try again in {n} s": "Thử lại sau {n} giây"
 }

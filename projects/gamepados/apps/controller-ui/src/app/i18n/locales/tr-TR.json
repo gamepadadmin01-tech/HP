@@ -498,5 +498,6 @@
  "Every app, once": "Tüm uygulamalar, tek ödeme",
  "Every app: GamepadOS, CamOS and every future app": "Tüm uygulamalar: GamepadOS, CamOS ve gelecekteki tüm uygulamalar",
  "On": "Açık",
- "Off": "Kapalı"
+ "Off": "Kapalı",
+ "Try again in {n} s": "{n} sn sonra tekrar dene"
 }

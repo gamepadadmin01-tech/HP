@@ -498,5 +498,6 @@
  "Every app, once": "모든 앱, 한 번만 결제",
  "Every app: GamepadOS, CamOS and every future app": "모든 앱: GamepadOS, CamOS 및 앞으로 나올 모든 앱",
  "On": "켬",
- "Off": "끔"
+ "Off": "끔",
+ "Try again in {n} s": "{n}초 후 다시 시도"
 }

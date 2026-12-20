@@ -498,5 +498,6 @@
  "Every app, once": "ทุกแอป จ่ายครั้งเดียว",
  "Every app: GamepadOS, CamOS and every future app": "ทุกแอป: GamepadOS, CamOS และทุกแอปในอนาคต",
  "On": "เปิด",
- "Off": "ปิด"
+ "Off": "ปิด",
+ "Try again in {n} s": "ลองอีกครั้งใน {n} วิ"
 }

@@ -15,6 +15,7 @@ import { adCapReached, canShowAdButton, getAdState, onAdChange, onAdCredited, wa
 import { adPrivacyOptionsRequired, adsSupported, preloadRewardedAd, showAdPrivacyOptions } from "../platform/native";
 import { getAppConfig, onAppConfigChange, ruleWords } from "../store/appConfig";
 import { DisabledAdButton, FreeTimeButton } from "./AppControl";
+import { useAdCooldownSeconds } from "./AdRewardChip";
 
 const ACCENT = "var(--calm-accent, #abc8db)";
 const MUTED = "var(--calm-muted, #a6b0b3)";
@@ -27,6 +28,7 @@ export function AdRewardButton({ onCredited, onSignIn }: { onCredited?: () => vo
   const session = useSyncExternalStore(onSessionChange, getSession, getSession);
   const cfg = useSyncExternalStore(onAppConfigChange, getAppConfig, getAppConfig);
   const words = ruleWords();
+  const wait = useAdCooldownSeconds();       // the 20 s wait between requests (rewardedAd.ts)
 
   // While ads are switched off nothing is preloaded: there is nothing to load.
   // Re-warmed each time the button is idle again, so a second ad in a row is instant too (players
@@ -67,6 +69,7 @@ export function AdRewardButton({ onCredited, onSignIn }: { onCredited?: () => vo
     ? billing.entitlement?.adTime?.bankSeconds ?? 0
     : guestTrial().bankSeconds ?? 0;
   const busy = ad.phase === "loading" || ad.phase === "crediting";
+  const waiting = !busy && wait > 0;
   const note = ad.phase === "done" || ad.phase === "error" ? ad.message : "";
 
   return (
@@ -74,18 +77,19 @@ export function AdRewardButton({ onCredited, onSignIn }: { onCredited?: () => vo
       <button
         data-nx="1"
         data-testid="watch-ad-button"
-        disabled={busy}
+        disabled={busy || waiting}
+        data-waiting={waiting ? "1" : undefined}
         onClick={() => { watchAd(); }}
         className="w-full py-3.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2"
         style={{
           background: "var(--calm-tint)",
           border: "1px solid var(--calm-accent)",
           color: ACCENT,
-          opacity: busy ? 0.75 : 1,
+          opacity: busy ? 0.75 : waiting ? 0.5 : 1,
         }}
       >
         {busy ? <Loader2 size={16} className="animate-spin" /> : <PlayCircle size={16} />}
-        {busy ? ad.message : `Watch an ad · +${words.rewardShort}`}
+        {busy ? ad.message : waiting ? `Try again in ${wait} s` : `Watch an ad · +${words.rewardShort}`}
       </button>
       <p role="status" className="text-xs mt-2 text-center"
         style={{ color: note ? (ad.phase === "error" ? DANGER : GOOD) : MUTED }}>
