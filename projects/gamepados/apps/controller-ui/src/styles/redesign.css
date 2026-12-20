@@ -812,3 +812,7 @@
 .gp-shell .calm-nav button { transition: transform .16s cubic-bezier(.16, 1, .3, 1); }
 .gp-shell .calm-nav button:active { transform: scale(.94); }
 @media (prefers-reduced-motion: reduce) { .gp-shell .calm-nav button:active { transform: none; } }
+
+/* Home banner spacing (owner, 2026-12-20: "give the banner same space from the your plan"): 18 px above and below,
+   the same gap as between "Your plan & playtime" and Rate / Feedback (it was 6 px above, 24 px below). */
+.gp-shell .calm-allowance-block .calm-banners { margin: 18px 0 0; }
