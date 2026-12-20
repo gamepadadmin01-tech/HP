@@ -59,7 +59,7 @@ export function ConnectionSummary({ telemetry, onClick }: { telemetry?: LinkTele
   const problem = state === "no-reply" || state === "stalled";
   const title = state === "connected" ? "You’re connected" : state === "no-reply" ? "PC not replying"
     : state === "stalled" ? "Connection interrupted" : "No PC connected";
-  const detail = state === "connected" ? `${connectionName(telemetry)} · Ready to play`
+  const detail = state === "connected" ? connectionName(telemetry)   // "· Ready to play" removed (owner, 2026-12-20)
     : state === "off" ? "Pair up. Power on." : linkHint(state);
   const Icon = state === "off" ? Monitor : telemetry?.connectionType === "wireless" ? Wifi : Monitor;
   if (onClick) return <div className="console-connect-entry" data-link-state={state}>
