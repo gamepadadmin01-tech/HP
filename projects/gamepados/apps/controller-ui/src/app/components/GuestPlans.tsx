@@ -68,7 +68,7 @@ export function GuestPlans() {
       : catalogue?.buyOnGooglePlay
         ? <GooglePlayCard url={catalogue.playStoreUrl} guest />
       : catalogue?.purchasable && offers.length
-        ? <div className="space-y-2">
+        ? <div className="calm-plan-rows">
           {offers.map(plan => <PlanCard key={plan.code} plan={plan} onChoose={() => requestSignIn()} />)}
         </div>
         : null;

@@ -852,3 +852,12 @@
   border: 1px solid transparent; transition: border-color .26s ease; }
 .gp-shell .calm-note[data-open='1'] { border-color: color-mix(in srgb, var(--calm-accent) 45%, var(--calm-line)); }
 @media (prefers-reduced-motion: reduce) { .gp-shell .calm-note { transition: none; } }
+
+/* The Pack is the recommended plan on the Account page (owner, 2026-12-20): orange outline, tint, filled button and a
+   "Recommended" tag; Lifetime becomes the plain row. */
+.gp-shell .calm-plan-rows .console-plan-card[data-plan='LIFETIME'] { border-color: var(--calm-line); background: var(--calm-surface); }
+.gp-shell .calm-plan-rows .console-plan-card[data-plan='LIFETIME'] .console-plan-buy { background: var(--calm-soft) !important; color: var(--calm-ink) !important; border-color: var(--calm-line) !important; }
+.gp-shell .calm-plan-rows .console-plan-card[data-plan='PACK_LIFETIME'] { border-color: var(--calm-accent) !important; background: rgba(255, 104, 38, .08); margin-top: 10px; }
+.gp-shell .calm-plan-rows .console-plan-card[data-plan='PACK_LIFETIME'] .console-plan-buy { background: var(--calm-accent) !important; color: var(--calm-on-accent) !important; border-color: var(--calm-accent) !important; }
+.gp-shell .calm-plan-rows .console-plan-card[data-plan='PACK_LIFETIME']::before { content: "Recommended"; position: absolute; top: -10px; left: 12px; padding: 2px 9px;
+  border-radius: 999px; background: var(--calm-accent); color: var(--calm-on-accent); font: 600 11px/1.4 var(--calm-body); letter-spacing: .2px; }
