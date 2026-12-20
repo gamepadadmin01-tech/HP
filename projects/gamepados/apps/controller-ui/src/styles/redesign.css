@@ -775,22 +775,22 @@
 /* The 20 s wait between ad requests (2026-12-20): greyed, with a steady-width countdown. */
 .gp-shell .calm-ad-chip[data-waiting="1"], .gp-shell [data-testid="watch-ad-button"][data-waiting="1"] { opacity: .5; font-variant-numeric: tabular-nums; }
 
-/* Account tab, signed in (owner, 2026-12-20: "keep 'your plan', 'play without the limit' small and simple, not big
-   occupying the screen"). Only inside .calm-account-card: the guest plans screen keeps its big cards. */
-.gp-shell .calm-account-card .calm-incard-title { margin: 0 0 6px; font: 600 12px var(--calm-body) !important; color: var(--calm-muted); }
-.gp-shell .calm-account-card .calm-incard-panel > .flex.p-4 { padding: 10px 12px; }
-.gp-shell .calm-account-card .calm-incard-panel > .p-4 { padding: 8px 12px 10px; }
-.gp-shell .calm-account-card .console-plan-card,
-.gp-shell .calm-account-card .console-plan-card[data-plan] { padding: 10px 12px; border-radius: 12px; }
-.gp-shell .calm-account-card .console-plan-card p.text-sm { font-size: 15px !important; }
-.gp-shell .calm-account-card .console-plan-card ul { margin-top: 2px; }   /* only the line that tells plans apart */
-.gp-shell .calm-account-card .console-plan-card li:not(:last-child) { display: none; }
-.gp-shell .calm-account-card .console-plan-card li.text-xs { font-size: 12px; line-height: 1.35; color: var(--calm-muted) !important; gap: 5px; }
-.gp-shell .calm-account-card .console-plan-card li > svg { width: 12px; height: 12px; flex: none; }
-.gp-shell .calm-account-card .console-plan-card .console-plan-price { font-size: 17px !important; letter-spacing: 0; }
-.gp-shell .calm-account-card .console-plan-card .console-plan-buy { min-width: 100%; min-height: 34px; margin-top: 8px; padding: 0 12px; font-size: 13px; }
-.gp-shell .calm-account-card .console-plan-card > p.text-xs { font-size: 11.5px; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.gp-shell .calm-account-card .calm-plan-duo { gap: 8px; }
-.gp-shell .calm-account-card .calm-plan-duo .console-plan-card > div:first-child { gap: 2px; }
-.gp-shell .calm-account-card .space-y-2\.5 > p.text-xs { font-size: 11px; }
-.gp-shell .calm-account-card .calm-incard-panel p.text-sm { font-size: 15px !important; }
+/* Plan cards small and simple everywhere -- signed in (Account) and signed out (plans screen). Owner, 2026-12-20:
+   "keep 'your plan', 'play without the limit' small and simple, not big occupying the screen". */
+.gp-shell .calm-incard-title { margin: 0 0 6px; font: 600 12px var(--calm-body) !important; color: var(--calm-muted); }
+.gp-shell .calm-incard-panel > .flex.p-4 { padding: 10px 12px; }
+.gp-shell .calm-incard-panel > .p-4 { padding: 8px 12px 10px; }
+.gp-shell .console-plan-card,
+.gp-shell .console-plan-card[data-plan] { padding: 10px 12px; border-radius: 12px; }
+.gp-shell .console-plan-card p.text-sm { font-size: 15px !important; }
+.gp-shell .console-plan-card ul { margin-top: 2px; }   /* only the line that tells plans apart */
+.gp-shell .console-plan-card li:not(:last-child) { display: none; }
+.gp-shell .console-plan-card li.text-xs { font-size: 12px; line-height: 1.35; color: var(--calm-muted) !important; gap: 5px; }
+.gp-shell .console-plan-card li > svg { width: 12px; height: 12px; flex: none; }
+.gp-shell .console-plan-card .console-plan-price { font-size: 17px !important; letter-spacing: 0; }
+.gp-shell .console-plan-card .console-plan-buy { min-width: 100%; min-height: 34px; margin-top: 8px; padding: 0 12px; font-size: 13px; }
+.gp-shell .console-plan-card > p.text-xs { font-size: 11.5px; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.gp-shell .calm-plan-duo { gap: 8px; }
+.gp-shell .calm-plan-duo .console-plan-card > div:first-child { gap: 2px; }
+.gp-shell .space-y-2\.5 > p.text-xs { font-size: 11px; }
+.gp-shell .calm-incard-panel p.text-sm { font-size: 15px !important; }
