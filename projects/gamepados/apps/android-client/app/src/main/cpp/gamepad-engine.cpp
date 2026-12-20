@@ -132,6 +132,26 @@ static jobject   g_activity = nullptr;   // global ref to MainActivity (cached i
 static jmethodID g_mid_seal = nullptr;   // byte[] grxSeal(byte[])
 static jmethodID g_mid_ctrl = nullptr;   // void onGrxControl(byte[])
 static std::atomic<bool> grxReady{false};
+// Encrypted-session watchdog (2026-12-20). The PC replies "ACK" only to input it ACCEPTS, so if the phone
+// starts sealing and hears nothing back, the PC is throwing the sealed frames away -- the handshake ended
+// with the two sides holding different keys (possible on OSapp Server 2.3.0 and older when a HELLO is
+// re-sent while the first reply is late). Then this session falls back to the 20-byte cleartext frames,
+// which every PC version accepts: "connected but no buttons" becomes "works, unencrypted this time".
+// It only trips when NO sealed frame was ever acknowledged, so a session that worked encrypted is never
+// downgraded by a later Wi-Fi gap.
+static std::atomic<uint64_t> grxSealedSinceNs{0};   // first sealed send of this session (0 = none yet)
+static std::atomic<bool>     grxSealAcked{false};    // an ACK arrived well after sealing began
+static std::atomic<bool>     grxGaveUp{false};       // fell back to cleartext for the rest of this session
+static std::atomic<uint64_t> grxLastSealNs{0};       // last sealed send: a pause in sending restarts the clock
+static const uint64_t GRX_ACK_GRACE_NS   = 100000000ULL;    // ACKs this soon may still answer cleartext
+static const uint64_t GRX_NO_ACK_LIMIT_NS = 1500000000ULL;  // 1.5 s of sealed sending with no ACK
+static void grxNoteAck(uint64_t ackNs) {
+    uint64_t since = grxSealedSinceNs.load(std::memory_order_relaxed);
+    if (since != 0 && ackNs > since + GRX_ACK_GRACE_NS) grxSealAcked.store(true, std::memory_order_relaxed);
+}
+static void grxResetWatchdog() {
+    grxSealedSinceNs.store(0); grxSealAcked.store(false); grxGaveUp.store(false); grxLastSealNs.store(0);
+}
 static JNIEnv* grxEnv() {
     JNIEnv* e = nullptr;
     if (g_vm && g_vm->GetEnv((void**)&e, JNI_VERSION_1_6) == JNI_EDETACHED)
@@ -621,6 +641,21 @@ void* txThreadLoop(void* arg) {
                             e->GetByteArrayRegion(wire, 0, wn, (jbyte*)grxBuf);
                             outBuf = grxBuf;
                             outLen = (size_t)wn;
+                            // Watchdog: start the clock on the first sealed frame; give up if the PC never ACKs.
+                            struct timespec wd; clock_gettime(CLOCK_MONOTONIC, &wd);
+                            uint64_t wdNs = (uint64_t)wd.tv_sec * 1000000000LL + wd.tv_nsec;
+                            uint64_t since = grxSealedSinceNs.load(std::memory_order_relaxed);
+                            uint64_t lastSeal = grxLastSealNs.exchange(wdNs, std::memory_order_relaxed);
+                            // Sending paused (controller closed) before any ACK counted: restart the clock, so the
+                            // pause itself is never read as "the PC is not answering".
+                            if (since == 0 || (!grxSealAcked.load(std::memory_order_relaxed) && wdNs - lastSeal > 500000000ULL))
+                                grxSealedSinceNs.store(wdNs, std::memory_order_relaxed);
+                            else if (!grxSealAcked.load(std::memory_order_relaxed) && wdNs - since > GRX_NO_ACK_LIMIT_NS) {
+                                grxGaveUp.store(true);
+                                grxReady.store(false);           // next frames go out as cleartext
+                                __android_log_print(ANDROID_LOG_WARN, "GamepadOS",
+                                    "GRX: no ACK for 1.5 s of sealed input -> cleartext for this session");
+                            }
                         }
                         e->DeleteLocalRef(wire);
                     }
@@ -856,6 +891,7 @@ void* txThreadLoop(void* arg) {
                         clock_gettime(CLOCK_MONOTONIC, &ackNow);
                         uint64_t ackNs = (uint64_t)ackNow.tv_sec * 1000000000LL + ackNow.tv_nsec;
                         lastAckMonoNs.store(ackNs, std::memory_order_relaxed);  // link-alive heartbeat
+                        grxNoteAck(ackNs);
                         ackCount.fetch_add(1, std::memory_order_relaxed);
 
                         // TRUE round-trip: the PC echoed back the exact send-time we
@@ -946,6 +982,7 @@ void* txThreadLoop(void* arg) {
                     clock_gettime(CLOCK_MONOTONIC, &ackNow);
                     uint64_t ackNs = (uint64_t)ackNow.tv_sec * 1000000000LL + ackNow.tv_nsec;
                     lastAckMonoNs.store(ackNs, std::memory_order_relaxed);
+                    grxNoteAck(ackNs);
                     ackCount.fetch_add(1, std::memory_order_relaxed);
                     if (rec >= 11) {
                         uint64_t echoed = 0;
@@ -1103,6 +1140,7 @@ Java_com_gamepad_client_MainActivity_nativeGrxSendRaw(JNIEnv* env, jobject, jbyt
 }
 extern "C" JNIEXPORT void JNICALL
 Java_com_gamepad_client_MainActivity_nativeSetGrxReady(JNIEnv*, jobject, jboolean ready) {
+    if (ready == JNI_TRUE && grxGaveUp.load()) return;   // this session already fell back to cleartext
     grxReady.store(ready == JNI_TRUE);
 }
 
@@ -1228,6 +1266,7 @@ Java_com_gamepad_client_MainActivity_stopNetworkNative(JNIEnv* env, jobject thiz
     // Re-init requires a stop first (both init entry points enforce it), so resetting
     // here covers every transport transition.
     grxReady.store(false);
+    grxResetWatchdog();
     LOGI("Native Engine Stopped.");
 }
 
