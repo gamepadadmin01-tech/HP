@@ -795,3 +795,11 @@
 .gp-shell .calm-plan-duo .console-plan-card > div:first-child { gap: 2px; }
 .gp-shell .space-y-2\.5 > p.text-xs { font-size: 11px; }
 .gp-shell .calm-incard-panel p.text-sm { font-size: 15px !important; }
+
+/* "Your plan" as one line (owner, 2026-12-20): icon, plan name, time left, refresh. */
+.gp-shell .calm-plan-line { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 6px 6px 12px; }
+.gp-shell .calm-plan-line-icon { flex-shrink: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--calm-tint); }
+.gp-shell .calm-plan-line-name { flex: 1; min-width: 0; font: 600 15px/1.2 var(--calm-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gp-shell .calm-plan-line-left { flex-shrink: 0; font: 500 13px/1.2 var(--calm-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gp-shell .calm-plan-line-refresh { flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--calm-muted); }
+.gp-shell .calm-plan-line-refresh:active { background: var(--calm-soft); }

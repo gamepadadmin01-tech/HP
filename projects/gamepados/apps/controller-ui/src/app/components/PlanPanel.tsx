@@ -207,61 +207,23 @@ export function PlanPanel() {
     <>
       <InCardSection title="Your plan">
         <InCardPanel>
-          {/* ── What you have ── */}
-          <div className="flex items-center gap-3 p-4">
-            <div className="p-2.5 rounded-xl"
-              style={{
-                background: ent.unlimited ? "rgba(95,191,143,0.10)" : "rgba(255,104,38,0.10)",
-                color: ent.unlimited ? GOOD : ACCENT,
-              }}>
-              {ent.unlimited ? <InfinityIcon size={18} /> : <Clock size={18} />}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold calm-ink">{name}</p>
-              <p className="text-xs mt-0.5" style={{ color: MUTED }}>
-                {ent.unlimited
-                  ? (ent.endsAt
-                      ? `${isGift ? "Gift · unlimited until" : "Unlimited until"} ${formatDate(ent.endsAt)}`
-                      : "Unlimited playtime")
-                  : noDaily
-                    ? `${words.welcome} free to start, then ${words.reward} more per ad`
-                    : `${formatDuration(ent.today.limitSeconds || 0)} a day`}
-              </p>
-            </div>
-            <button onClick={() => void refresh()} aria-label="Refresh plan"
-              className="p-2 rounded-lg" style={{ color: MUTED }}>
+          {/* One line (owner, 2026-12-20: "the your plan section is too large… one line"): the plan on the left, what is
+              left on the right. Ads and buying sit in their own cards below, so nothing more is needed here. */}
+          <div className="calm-plan-line" data-testid="plan-line">
+            <span className="calm-plan-line-icon" aria-hidden="true" style={{ color: ent.unlimited ? GOOD : ACCENT }}>
+              {ent.unlimited ? <InfinityIcon size={16} /> : <Clock size={16} />}
+            </span>
+            <span className="calm-plan-line-name calm-ink">{name}</span>
+            <span className="calm-plan-line-left" data-testid="plan-left"
+              style={{ color: !ent.unlimited && exhausted ? DANGER : MUTED }}>
+              {ent.unlimited
+                ? (ent.endsAt ? `Until ${formatDate(ent.endsAt)}` : "Unlimited")
+                : limitSeconds === null ? "" : `${formatDuration(totalLeft)} left`}
+            </span>
+            <button onClick={() => void refresh()} aria-label="Refresh plan" className="calm-plan-line-refresh">
               <RefreshCw size={14} className={state.status === "loading" ? "animate-spin" : ""} />
             </button>
           </div>
-
-          {/* ── Today ── Only for a capped plan: an unlimited plan has no
-              meaningful meter, and drawing an empty one implies a limit. */}
-          {!ent.unlimited && ent.today.limitSeconds !== null && (
-            <div className="p-4">
-              <div className="flex items-baseline justify-between mb-2">
-                <span className="text-xs font-semibold" style={{ color: MUTED }}>{noDaily ? "Play time" : "Today"}</span>
-                <span className="text-sm font-bold tabular-nums"
-                  style={{ fontFamily: "system-ui, sans-serif", color: exhausted ? DANGER : "var(--calm-ink, #f0f2ed)" }}>
-                  {formatDuration(totalLeft)} left
-                </span>
-              </div>
-              {/* A bar needs a daily limit to be a fraction of; the bank has none. */}
-              {!noDaily && <Meter
-                used={usedSeconds}
-                limit={limitSeconds}
-                exhausted={exhausted}
-              />}
-              <p className="text-xs mt-2" style={{ color: exhausted ? DANGER : MUTED }}>
-                {exhausted
-                  ? `You're out of play time — watch an ad for ${words.reward} more.`
-                  : noDaily
-                    ? `Your time never expires. Ads are available when your play time is below ${words.cap}.`
-                  : freeGone
-                    ? `Today's free time is used — playing from your ad time. ${formatResetsAt(ent.resetsAt)}`
-                    : formatResetsAt(ent.resetsAt)}
-              </p>
-            </div>
-          )}
         </InCardPanel>
       </InCardSection>
 
