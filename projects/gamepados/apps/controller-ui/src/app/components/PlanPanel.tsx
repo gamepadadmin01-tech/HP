@@ -264,8 +264,9 @@ function PlansHero({ title, offers }: { title: string; offers: CataloguePlan[] }
   return (
     <InCardSection title={title}>
       <div className="space-y-2.5">
-        {/* Two plans sit side by side (2.2.0, owner 2026-12-15: "the plans page is very long"). */}
-        <div className={offers.length === 2 ? "calm-plan-duo" : "space-y-2.5"}>
+        {/* One row per plan (owner, 2026-12-20: side-by-side cards left an empty hole in the shorter one): name and
+            what it gives on the left, price and button on the right. */}
+        <div className="calm-plan-rows">
           {offers.map((p) => <PlanCard key={p.code} plan={p} />)}
         </div>
         <p className="text-xs leading-relaxed px-1" style={{ color: MUTED }}>

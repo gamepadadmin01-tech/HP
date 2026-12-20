@@ -816,3 +816,34 @@
 /* Home banner spacing (owner, 2026-12-20: "give the banner same space from the your plan"): 18 px above and below,
    the same gap as between "Your plan & playtime" and Rate / Feedback (it was 6 px above, 24 px below). */
 .gp-shell .calm-allowance-block .calm-banners { margin: 18px 0 0; }
+
+/* ── Account page, signed in (owner, 2026-12-20: "your plan and play without the limit is not highlighted and space is
+   wasted"). Section names orange like "Your layouts" on Play; your plan sits on an orange-tinted line; each plan is one
+   row (name + what it gives | price + button) so no card has an empty hole; tighter gaps around the free part. ── */
+.gp-shell .calm-account .calm-account-card { gap: 18px; }
+.gp-shell .calm-account .calm-incard-title,
+.gp-shell .calm-account .calm-free-divider { margin: 0 0 8px; font: 600 15px var(--calm-body) !important; color: var(--calm-accent); }
+.gp-shell .calm-account .calm-free-divider { margin: 2px 0 -10px; }
+.gp-shell .calm-account .calm-incard-panel:has(.calm-plan-line) { background: rgba(255, 104, 38, .10); box-shadow: inset 0 0 0 1px rgba(255, 104, 38, .38); }
+.gp-shell .calm-account .calm-plan-line { min-height: 56px; padding: 8px 6px 8px 12px; }
+.gp-shell .calm-account .calm-plan-line-icon { width: 34px; height: 34px; background: rgba(255, 104, 38, .16); }
+.gp-shell .calm-account .calm-plan-line-name { font-size: 17px; }
+.gp-shell .calm-account .calm-plan-line-left { font-size: 14px; font-weight: 600; color: var(--calm-ink) !important; }
+.gp-shell .calm-account .calm-plan-line-left[style*="rgb(255"] { color: inherit; }
+.gp-shell .calm-plan-rows { display: grid; gap: 8px; }
+.gp-shell .calm-plan-rows .console-plan-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 6px; align-items: center;
+  padding: 12px 12px 12px 14px; border: 1px solid var(--calm-line); }
+.gp-shell .calm-plan-rows .console-plan-card[data-plan='LIFETIME'] { border-color: var(--calm-accent); background: rgba(255, 104, 38, .07); }
+.gp-shell .calm-plan-rows .console-plan-card > div:first-child { display: contents; }
+.gp-shell .calm-plan-rows .console-plan-card > div:first-child > div { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+.gp-shell .calm-plan-rows .console-plan-card li { align-items: flex-start; line-height: 1.35; }
+.gp-shell .calm-plan-rows .console-plan-card li > svg { margin-top: 2px; }
+.gp-shell .calm-plan-rows .console-plan-card .console-plan-price,
+.gp-shell .calm-plan-rows .console-plan-card .console-plan-price-note { grid-column: 2; grid-row: 1; justify-self: end; align-self: end; margin: 0; font-size: 18px !important; line-height: 1; }
+.gp-shell .calm-plan-rows .console-plan-card .console-plan-buy { grid-column: 2; grid-row: 2; align-self: start; width: auto; min-width: 0; margin: 0; min-height: 36px; padding: 0 14px; font-size: 13px; white-space: nowrap; }
+.gp-shell .calm-plan-rows .console-plan-card > p.text-xs { grid-column: 1 / -1; }
+.gp-shell .calm-account .calm-free-card { gap: 8px; padding: 12px; }
+.gp-shell .calm-account .calm-free-card :is(p, span) { font-size: 13px; }
+.gp-shell .calm-account .calm-free-card p.text-xs { font-size: 13px !important; line-height: 1.4; margin-top: 6px; }
+.gp-shell .calm-account .calm-free-card button.w-full { padding-top: 10px; padding-bottom: 10px; }
+.gp-shell .calm-account .calm-incard-section:has(.calm-promo-fold) { margin-top: -8px; }
