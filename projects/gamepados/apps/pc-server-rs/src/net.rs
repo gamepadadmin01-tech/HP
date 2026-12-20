@@ -671,6 +671,11 @@ impl<S: PadSink> Server<S> {
         self.packets_ok += accepted;
 
         // ── ACK last: the pad IOCTL must not wait on this syscall ────────────
+        // CONTRACT (phone, gamepad-engine.cpp, 2026-12-20): the phone treats "no
+        // ACK within 1.5 s of sending sealed frames" as a GRX blackout and falls
+        // back to cleartext. So: ACK only frames that decrypted (or passed the
+        // cleartext checks), and never send anything for a frame that failed to
+        // open. Changing either breaks that fallback.
         out.ack = Some(ack_frame(newest.ts));
         out
     }
