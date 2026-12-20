@@ -2201,23 +2201,23 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
 // ─── QR Scanner overlay (used inside Wireless tab) ───────────────────────────
 // ─── Connect to PC Screen ─────────────────────────────────────────────────────
 
+// Reads the link state once. Used for the first value too (owner, 2026-12-20): the state used to start empty and be
+// read only after the first 500 ms tick, so "Manage PC connection" flashed "No PC connected" before showing connected.
+function readNetworkTelemetry(): any {
+  const w = (window as any).__usbWS;
+  if (w && w.isOpen()) return { linkAlive: true, latency: w.latency, connectionType: "usbdebug" };
+  const bridge = (window as any).AndroidBridge;
+  try { return bridge?.getNetworkTelemetryJson ? JSON.parse(bridge.getNetworkTelemetryJson()) : null; } catch (e) { return null; }
+}
 function useNetworkTelemetry(isActive: boolean) {
-  const [telemetry, setTelemetry] = React.useState<any>(null);
+  const [telemetry, setTelemetry] = React.useState<any>(() => (isActive ? readNetworkTelemetry() : null));
   React.useEffect(() => {
     if (!isActive) return;
     const bridge = (window as any).AndroidBridge;
     if (bridge && bridge.getNetworkTelemetryJson) {
-      const interval = setInterval(() => {
-        const w = (window as any).__usbWS;
-        if (w && w.isOpen()) {
-          setTelemetry({ linkAlive: true, latency: w.latency, connectionType: "usbdebug" });
-          return;
-        }
-        try {
-          const json = bridge.getNetworkTelemetryJson();
-          setTelemetry(JSON.parse(json));
-        } catch (e) { }
-      }, 500);
+      const tick = () => { const t = readNetworkTelemetry(); if (t) setTelemetry(t); };
+      tick();
+      const interval = setInterval(tick, 500);
       return () => clearInterval(interval);
     }
   }, [isActive]);
