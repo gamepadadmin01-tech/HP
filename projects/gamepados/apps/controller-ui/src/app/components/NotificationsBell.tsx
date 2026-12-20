@@ -104,17 +104,22 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
                   const isOpen = !more || expanded.has(n.id);
                   // Works like a Settings card (owner, 2026-12-20): the first line stays one line, and the whole
                   // message drops down under it, so nothing jumps before the drop-down moves.
-                  const body = first.length > 34 ? n.text : rest;
+                  const long = first.length > 34;
+                  const body = long ? n.text : rest;
                   return <>
                     <button type="button" className="calm-note-head" data-testid="notice-toggle" aria-expanded={isOpen} disabled={!more}
                       onClick={(e) => toggleOne(n.id, e.currentTarget)} style={{ paddingRight: n.pinned ? 34 : 70 }}>
-                      <span data-testid="notice-text" className="calm-note-first" data-open={more ? "0" : "1"}>{first}</span>
+                      {/* A long first line is cut with "…" while closed; opening folds that cut line away as the whole
+                          message drops down, so the text shows once and nothing jumps (owner, 2026-12-20). */}
+                      {long
+                        ? <Collapse open={!isOpen}><span data-testid="notice-text" className="calm-note-first" data-open="0">{first}</span></Collapse>
+                        : <span data-testid="notice-text" className="calm-note-first" data-open={more ? "0" : "1"}>{first}</span>}
                     </button>
                     {more && <button type="button" className="calm-note-chev" data-open={isOpen ? "1" : "0"} onClick={(e) => toggleOne(n.id, e.currentTarget)}
                       aria-label={isOpen ? "Show less" : "Show the full notification"} style={{ right: n.pinned ? 6 : 42 }}>
                       <ChevronDown size={18} aria-hidden="true" /></button>}
                     <Collapse open={isOpen}>
-                      {body && <p className="calm-note-rest">{body}</p>}
+                      {body && <p className="calm-note-rest" onClick={(e) => toggleOne(n.id, e.currentTarget)}>{body}</p>}
                       {btns.length === 1 && <button type="button" onClick={() => act(btns[0])} style={{
                         marginTop: 10, minHeight: 40, padding: "8px 18px", borderRadius: 999, border: "none", fontSize: 14, fontWeight: 500,
                         background: ACCENT, color: "var(--calm-on-accent)",
