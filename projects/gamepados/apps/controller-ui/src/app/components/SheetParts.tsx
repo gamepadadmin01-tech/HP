@@ -1,7 +1,7 @@
 // The shared pop-up and its buttons, used by AppControl.tsx (free time, kill switch) and the notifications bell
 // (NotificationsBell.tsx, GamepadOS and CamOS). Moved out of AppControl.tsx on 2026-12-01 so CamOS can use them
 // without loading GamepadOS's ad and guest-time code.
-import React, { useEffect } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { SPRING, FADE, cardIn, backdropIn } from "../motion";
@@ -22,6 +22,24 @@ export function Sheet({ open, onClose, children, label, z = 2000, fit }: {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [open, onClose]);
+  // The card opens centred and then STAYS there (owner, 2026-12-20): when something inside it opens, it grows downward
+  // only. Centred by flexbox it jumped up by half of every change while the inside slid, which read as two motions.
+  const boxRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [top, setTop] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!open) { setTop(null); return; }
+    const place = () => {
+      const box = boxRef.current, card = cardRef.current;
+      if (!box || !card) return;
+      const cs = getComputedStyle(box);
+      const free = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - card.offsetHeight;
+      setTop(Math.max(0, Math.round(free / 2)));
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [open, fit?.height]);
   if (typeof document === "undefined") return null;
   // AnimatePresence stays mounted so the sheet can animate OUT as well as in (it used to vanish the
   // instant `open` went false). Same fade + card motion as every other pop-up (../motion), and a
@@ -30,16 +48,17 @@ export function Sheet({ open, onClose, children, label, z = 2000, fit }: {
     <div className="gp-shell" style={{ background: "transparent" }}>
       <AnimatePresence>
         {open && (
-          <motion.div key="sheet" role="dialog" aria-modal="true" aria-label={label}
+          <motion.div key="sheet" ref={boxRef} role="dialog" aria-modal="true" aria-label={label}
             {...backdropIn} transition={FADE}
             onClick={onClose ? (e) => { if (e.target === e.currentTarget) onClose(); } : undefined}
             style={{
-              position: "fixed", ...(fit ? { left: 0, right: 0, top: fit.top, height: fit.height } : { inset: 0 }), zIndex: z, display: "flex", alignItems: "center", justifyContent: "center",
+              position: "fixed", ...(fit ? { left: 0, right: 0, top: fit.top, height: fit.height } : { inset: 0 }), zIndex: z, display: "flex", alignItems: top === null ? "center" : "flex-start", justifyContent: "center",
               padding: "max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom))",
               background: "rgba(0,0,0,0.68)",
             }}>
-            <motion.div {...cardIn} transition={SPRING} style={{
-              width: "100%", maxWidth: 380, maxHeight: "100%", overflowY: "auto", borderRadius: 28, padding: "24px 24px 22px",
+            <motion.div ref={cardRef} {...cardIn} transition={SPRING} style={{
+              ...(top !== null ? { marginTop: top, maxHeight: `calc(100% - ${top}px)` } : {}),
+              width: "100%", maxWidth: 380, ...(top === null ? { maxHeight: "100%" } : {}), overflowY: "auto", borderRadius: 28, padding: "24px 24px 22px",
               background: CARD_BG, border: "none", boxShadow: "0 24px 60px rgba(0,0,0,0.35)", color: INK,
               fontFamily: "var(--calm-body)",
             }}>

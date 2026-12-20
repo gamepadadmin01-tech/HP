@@ -83,6 +83,16 @@ export function Collapse({ open, children, className = "", id }: {
     const up = `translateY(${-h}px)`, home = "translateY(0px)";
     const shut = `inset(0px 0px ${h}px 0px round ${r})`, full = `inset(0px 0px 0px 0px round ${r})`;
     const anims = movers.map((m) => m.animate({ transform: open ? [up, home] : [home, up] }, opts));
+    // Inside a pop-up the box that scrolls is the pop-up card itself, and it is only as tall as what it holds: it grows
+    // (or shrinks) by the drop-down's height in one step. Reveal that edge with the same clip so the card grows with
+    // the text instead of jumping (owner, 2026-12-20: notifications "not opening closing correctly").
+    const rs = getComputedStyle(root);
+    const grow = rs.maxHeight === "none" || root === card ? 0 : Math.max(0, Math.min(h, root.clientHeight - (root.scrollHeight - h)));
+    if (grow > 0) {
+      const rr = rs.borderRadius || "0px";
+      const rShut = `inset(0px 0px ${grow}px 0px round ${rr})`, rFull = `inset(0px 0px 0px 0px round ${rr})`;
+      anims.push(root.animate({ clipPath: open ? [rShut, rFull] : [rFull, rShut] }, opts));
+    }
     anims.push(card.animate({ clipPath: open ? [shut, full] : [full, shut] }, opts));
     running.current = anims;
 
