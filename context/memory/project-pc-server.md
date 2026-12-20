@@ -35,6 +35,7 @@ metadata:
 - Internal mutex still uses the old project name — see [[feedback-no-reference-app-in-product]].
 
 - **Unreleased since 2.3.0 (for 2.4.0):** fine 12-bit sticks, connection recorder + router ping probe, anonymous install ID, and (f545107, 2026-12-20) GRX lost-packet recovery: repeated HELLO gets the same SERVER_HELLO, CONFIRM after establishment ignored (it used to reset the replay window = replay hole), first authentic sealed frame stands in for a lost CONFIRM. Phone half (retry HELLO, CONFIRM x3) belongs to the GamepadOS app chat and shipped 2026-12-20 WITH a no-ACK fallback (gamepad-engine.cpp): no ACK within 1.5 s of sealed sending -> phone drops to cleartext, so it is safe on old servers. Server contract (comment in net.rs apply_batch): ACK only frames that decrypted / passed checks, send nothing for frames that fail to open. Test exe of 2026-12-19 in test-builds/osapp-server-2.3.0-plus-20261219 predates f545107.
+- **What's new box (2cd20b4):** footer link beside Check for updates. Update waiting -> shows the manifest notes (portal Releases notes, one line per bullet, max 6); else the build's WHATS_NEW const in ui.rs — rewrite it at every version bump. Layout picture: GAMEPAD_UI_DEMO=<png> GAMEPAD_UI_DEMO_NOTES=1 pc-server-rs.exe --port 7795.
 - Audit 2026-12-20 (both sides): every handshake/frame byte matches; real logs 1.33M encrypted frames, 0 dropped; unfinished handshakes fall back to cleartext (input keeps working).
 
 Related: [[project-wireless-latency-research]], [[project-camos-status]].
