@@ -3,7 +3,7 @@ name: project-pc-server
 description: "The Windows PC side: Rust OSapp Server (apps/pc-server-rs) — 2.4.0 built 2026-12-20, staged, awaiting Register & Activate (2.3.0 live); serves GamepadOS AND CamOS; installer unsigned so Smart App Control blocks it"
 metadata:
   type: project
-  updated: 2026-12-20
+  updated: 2026-12-21
 ---
 
 - **Code:** `projects/gamepados/apps/pc-server-rs` (Rust), version **2.3.0** (2026-12-09, e7e891d). Version lives in 4
@@ -43,4 +43,10 @@ Related: [[project-wireless-latency-research]], [[project-camos-status]].
 ## 2026-12-21 steady-8ms Wi-Fi test (test exe osapp-server-2.4.0-steady-wifi-20261221, commit 5728eba)
 - Result: Wi-Fi lag = radio link + PC's Realtek RTL8852BE, not our code. Router: ~45-50 frames/s arriving in piles of 16, 152 stall-s/26 min, PC->router pings 100-150 ms with no phone involved. Phone hotspot 2.4 GHz: stalls nearly every second, 300/368 at 102/204/307 ms (beacon steps). 5 GHz: better, bursts of 250-300 ms. USB tether: 35 min with 0 stalls (max 24 ms). The steady 8 ms heartbeat gave no Wi-Fi benefit; the app reverts it (agreed with the app session).
 - Power-plan code (wlan.rs `power` module: Wireless Adapter Power Saving -> Max Performance while a Wi-Fi phone is connected, power_restore.txt): no-op on his PC (the Realtek driver doesn't register the setting). Kept in code, NOT in the 2.4.0 r2 release; ships in the next version after one real run on a PC that has the setting.
-- OPEN: today's runs wrote stderr but no stdout lines to server.log (no banner/"wifi :"/stats). Unexplained; fix in the next server version. Also verify live that background-scan-off + streaming-mode-on apply while a phone is connected (query the card during his next Wi-Fi session).
+- Missing server.log stdout lines: FIXED in code (commit 8eb6ef7, not yet shipped). Cause: started next to another app, the server inherited that app's pipe and skipped its log file; now it keeps stdout only for a real console or a redirected file.
+- OPEN: verify live that background-scan-off + streaming-mode-on apply while a phone is connected (the link test report now prints the card's state 1.5 s after BEGIN).
+
+## Link test (commit 8eb6ef7, test builds only)
+- `src/linktest.rs`. The phone's test mode (app test builds, `-PlinkTest=1`) sends 0xE8 control messages (BEGIN/VARIANT/STATS/END) beside normal input. The server counts frames and ACKs normally but NEVER writes the pad during a test, then writes `%LOCALAPPDATA%\GamepadServer\link-test-<YYYYMMDD-HHMMSS>.txt`: one block per variant x network with loss, duplicates, stale frames, gap histogram, beacon steps, pile sizes, tap delay p50/p95/worst (tap = button bit 0x8000, which maps to no real button), router pings and Wi-Fi tuning. A test ends on END or after 10 s of silence.
+- Only on when `link_test.on` sits beside the exe or in `%LOCALAPPDATA%\GamepadServer` (or GAMEPAD_LINKTEST=1). Without it 0xE8 is ignored, so it's safe to merge into release code.
+- Test exe: `test-builds/osapp-server-2.4.0-linktest-20261221/GamepadServer-LINKTEST-DO-NOT-UPLOAD.exe` with `link_test.on` beside it. He starts it from Explorer after closing the normal server. Verified against a scripted fake phone; 198 lib tests pass.
