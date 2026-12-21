@@ -34,5 +34,7 @@ He has about a week for the first one.
   model those procedurally or take CC0/CC-BY items from BlenderKit/Sketchfab (credit CC-BY).
 - YouTube skills installed 2026-12-15 in `~/.claude/skills/yt-*` (titles, thumbs, shorts, retention, …).
 
+- **Test room v1 built 2026-12-21:** `projects/anekbit-studio/blender/gaming_room.py` builds the whole room by script (desk, monitor, PC with glass + RGB fans, keyboard, mouse, phone on a stand showing the GamepadOS controller, procedural gaming chair, ANEKBIT LABS neon, orange cove + violet bias LEDs, Poly Haven shelf/plant/lamp/books/gamepad, AgX Punchy). 1080p still at 160 samples renders in ~30 s on the RTX 3050 (OptiX); 960x540 preview at 24 samples in ~9 s. `projects/anekbit-studio/` is whitelisted in HP .gitignore; its own .gitignore drops renders/, videos/, *.blend. Known v1 flaws: chair cut off at the right edge, PC fans hidden behind glass reflections, monitor shows the controller app (no game footage yet), gamepad on the shelf out of frame. Gotcha: bmesh create_grid writes UVs only if a UV layer exists first.
+
 **Waiting on him:** shape (vertical Reel/Short vs 16:9, length ~20–30 s), 2–3 licensed tracks with a hard drop, which Anekbit Labs logo is
 current. Then Day 1: create the folder, script + storyboard + shot list.

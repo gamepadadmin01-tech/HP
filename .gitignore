@@ -36,6 +36,8 @@
 /projects/*
 !/projects/gamepados/
 !/projects/camos/
+# Anekbit Studio (video edits + Blender scenes, since 2026-12-21): scripts tracked; renders, videos, .blend ignored by its own .gitignore
+!/projects/anekbit-studio/
 
 # projects/gamepados/.gitignore (and projects/camos/.gitignore, a copy of it) govern everything below them — it excludes
 # website/, tools/, node_modules/, target/, .cargo/, releases/, secrets and
