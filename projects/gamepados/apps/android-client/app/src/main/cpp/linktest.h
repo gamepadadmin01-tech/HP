@@ -8,6 +8,7 @@
 //   adaptive       shipped: 8 ms keep-alive while held + 250 ms tail, 33 ms idle, 3 copies per change
 //   steady8        8 ms keep-alive always
 //   adaptive-red1  adaptive, but 1 copy per change (no back-to-back resends)
+//   adaptive-red2  adaptive, but 2 copies per change
 // Bookkeeping goes to the PC as a separate cleartext 0xE8 control message (contract agreed with the PC server
 // session 2026-12-21); the PC writes its own report and never presses anything in Windows during a test.
 //
@@ -24,8 +25,8 @@
 namespace lt {
 
 static const char* DIR = "/sdcard/Android/data/com.gamepad.client/files/";
-enum Variant : uint8_t { ADAPTIVE = 0, STEADY8 = 1, ADAPTIVE_RED1 = 2, VARIANT_COUNT = 3 };
-static const char* NAMES[VARIANT_COUNT] = { "adaptive", "steady8", "adaptive-red1" };
+enum Variant : uint8_t { ADAPTIVE = 0, STEADY8 = 1, ADAPTIVE_RED1 = 2, ADAPTIVE_RED2 = 3, VARIANT_COUNT = 4 };
+static const char* NAMES[VARIANT_COUNT] = { "adaptive", "steady8", "adaptive-red1", "adaptive-red2" };
 static const uint64_t CYCLE_NS = 40000000000ULL;  // 25 s driving + 15 s idle
 static const uint64_t DRIVE_NS = 25000000000ULL;
 
@@ -55,7 +56,10 @@ static bool g_tapDown = false;
 
 static inline bool active() { return g_active.load(std::memory_order_relaxed); }
 static inline uint8_t variant() { return g_variant.load(std::memory_order_relaxed); }
-static inline int redundancy(int shipped) { return (active() && variant() == ADAPTIVE_RED1) ? 1 : shipped; }
+static inline int redundancy(int shipped) {
+    if (!active()) return shipped;
+    return variant() == ADAPTIVE_RED1 ? 1 : variant() == ADAPTIVE_RED2 ? 2 : shipped;
+}
 static inline bool steady() { return active() && variant() == STEADY8; }
 
 // RX thread: an ACK arrived (and its RTT, if it carried one).

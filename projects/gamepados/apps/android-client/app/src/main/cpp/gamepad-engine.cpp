@@ -373,7 +373,12 @@ void registerSignalHandler() {
 // makes a single dropped UDP datagram recover within a couple of 2ms polls
 // instead of waiting up to ~33ms for the next change or keep-alive. Keep-alive
 // (heartbeat) packets are NOT duplicated.
-static const int CHANGED_PACKET_REDUNDANCY = 3;
+// 2026-12-21: 3 -> 1, decided by the automatic link test (linktest.h + the PC's linktest.rs), run on home 5 GHz,
+// phone hotspot 5 GHz and hotspot 2.4 GHz with 3 / 2 / 1 copies interleaved: the copies never rescued a lost frame
+// on any network, they made frames arrive in piles and, on 5 GHz, caused 100-250 ms holds (9 / 4 / 0 in 4.5 min),
+// and they doubled the traffic. 1 copy: 0 lost, best or equal tap delay everywhere. The 8 ms active keep-alive
+// still repairs a lost change within 8 ms. Agreed with the PC server session.
+static const int CHANGED_PACKET_REDUNDANCY = 1;
 
 // Upper bound on how long the TX thread sleeps when input is IDLE. New input wakes
 // it immediately via payloadCv; this timeout just keeps ACK/rumble draining and the
