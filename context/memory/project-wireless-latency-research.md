@@ -71,3 +71,12 @@ on 102.4 ms beacon steps (max 1 s). Hotspot 5 GHz: first minute clean, then 245-
 Phone log (connection-log.txt) was OFF for this run: it needs the file `files/connection-log.on`, created on his phone 2026-12-21.
 Open: PC saw two live sessions at once in hotspot/tether segments (rates 214-520/s); the engine sends on ONE socket, so check
 whether a stale hotspot session plus the tether session both stayed active. Test server didn't log its stdout lines (PC session).
+
+**2026-12-21 evening — the automatic LINK TEST exists (no F1 needed):** phone test APK `-PlinkTest=1` (cpp/linktest.h; start by
+pushing `files/linktest.cmd` = "<slot s> <rounds> <variants>") + PC `GamepadServer-LINKTEST-DO-NOT-UPLOAD.exe` (linktest.rs,
+needs link_test.on; pads never written; report %LOCALAPPDATA%\GamepadServer\link-test-*.txt). Phone result: files/linktest-<id>.txt.
+Owner only pairs/connects; keep screen awake with `adb shell input keyevent 59` every 3 min (HyperOS blocks settings writes).
+Run 1 (home 5 GHz, clean air, PC tuning on, pings ≤6 ms), 3×90 s per variant: loss ~0 for all. adaptive: 177 fps, gaps>100: 2,
+tap p95 27.8 ms. steady8: 211 fps, gaps>100: 0 (longest 88 ms). adaptive-red1 (1 copy/change): 95 fps (half), 0 lost, tap
+p95 24.6 / worst 34 ms (best), piles of 5-15 frames 15 vs 3381 → the 3× copies only clump in the air on a good link.
+Still to test: a bad link (2.4 GHz hotspot), where copies may matter.
