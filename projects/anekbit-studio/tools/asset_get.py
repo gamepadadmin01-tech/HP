@@ -30,6 +30,8 @@ BLENDERKIT = {   # hand-picked by id: free, royalty-free/CC0, no big brand logos
     "headset_stand": "16e04b0a-d0e8-4855-9140-9705d9902496",     # Generic Headset with Stand Black
     "headphone_stand": "2f18e5ae-e3f8-4cc9-8d40-7227f02b7c2f",   # Headphone Stand Aluminum
     "chair_office": "5d54f3aa-32f2-483b-855f-952b0a375f38",      # Office chair black
+    "chair_gaming": "eeb13223-8e2a-4556-9175-91b5347bc08b",      # Gaming chair
+    "character_luke": "102eb4d4-c0dc-4c9e-acf2-5787ca1e06c4",    # Luke (realistic man holding a phone)
     "monitor_ultrawide": "f99a717a-7c63-4f05-9e63-56dae0d42f28", # Curved Ultrawide monitor Black
     "office_setup": "fefe2a0f-3763-4019-95bb-40e6d2ec1bca",      # Complete Office Workplace Setup (parts kit)
     "microphone": "a992570c-9857-4752-ad80-462485c6d3c2",        # Large diaphragm studio microphone

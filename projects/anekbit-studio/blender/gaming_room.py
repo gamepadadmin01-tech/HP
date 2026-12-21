@@ -27,6 +27,9 @@ SAMPLES = int(argv[1]) if len(argv) > 1 else 160
 RES = tuple(int(v) for v in argv[2].split("x")) if len(argv) > 2 else (1920, 1080)
 SHOT = argv[3] if len(argv) > 3 else "wide"          # wide | close
 PC_ROT, MOUSE_ROT, HS_ROT, CHAIR_ROT, CHAIR_XY = 90, 0, 200, 150, (0.95, 0.95)   # tuned by eye
+USE_PLAYER, PLAYER_XY, PLAYER_ROT = True, (-0.2, 1.02), 195
+PHONE_IMG, PHONE_UV_ROT, PHONE_FLIP, MONITOR_IMG = "home.png", False, True, "game.png"
+PHONE_CENTER = None
 sys.path.insert(0, HERE)
 import props  # noqa: E402
 
@@ -89,8 +92,9 @@ def glow(name, color, strength):
     return m
 
 
-def screen(name, image_path, strength=1.0):
-    """A lit screen showing an image (monitor / phone)."""
+def screen(name, image_path, strength=1.0, uv_rect=None, rotate=False):
+    """A lit screen showing an image (monitor / phone). uv_rect=(umin, vmin, umax, vmax) stretches the image over
+    just that part of a model's UV map (for screens inside downloaded models); rotate turns it 90 degrees."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -98,6 +102,29 @@ def screen(name, image_path, strength=1.0):
     tex = nt.nodes.new("ShaderNodeTexImage")
     tex.image = bpy.data.images.load(image_path)
     tex.extension = "CLIP"
+    if uv_rect:
+        u0, v0, u1, v1 = uv_rect
+        uvn = nt.nodes.new("ShaderNodeUVMap")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        comb = nt.nodes.new("ShaderNodeCombineXYZ")
+        mu = nt.nodes.new("ShaderNodeMapRange")
+        mv = nt.nodes.new("ShaderNodeMapRange")
+        for mr, a, b in ((mu, u0, u1), (mv, v0, v1)):
+            mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = a, b
+        nt.links.new(uvn.outputs["UV"], sep.inputs[0])
+        nt.links.new(sep.outputs["X"], mu.inputs["Value"])
+        nt.links.new(sep.outputs["Y"], mv.inputs["Value"])
+        if rotate:   # (u, v) -> (v, 1 - u)
+            inv = nt.nodes.new("ShaderNodeMath")
+            inv.operation = "SUBTRACT"
+            inv.inputs[0].default_value = 1.0
+            nt.links.new(mu.outputs["Result"], inv.inputs[1])
+            nt.links.new(mv.outputs["Result"], comb.inputs["X"])
+            nt.links.new(inv.outputs[0], comb.inputs["Y"])
+        else:
+            nt.links.new(mu.outputs["Result"], comb.inputs["X"])
+            nt.links.new(mv.outputs["Result"], comb.inputs["Y"])
+        nt.links.new(comb.outputs[0], tex.inputs["Vector"])
     e = nt.nodes.new("ShaderNodeEmission")
     e.inputs["Strength"].default_value = strength
     # thin glossy layer on top so the glass catches reflections
@@ -316,7 +343,7 @@ MW, MH = 0.62, 0.35
 mz = TOP + 0.13 + MH / 2
 props.monitor_shell(col, PM, (0, 1.788, mz), MW, MH, TOP)
 plane("monitor_screen", MW, MH, (0, 1.784, mz),
-      screen("monitor_img", os.path.join(SHOTS, "racing.png"), 1.6), rot=(math.radians(90), 0, 0))
+      screen("monitor_img", os.path.join(SHOTS, MONITOR_IMG), 1.6), rot=(math.radians(90), 0, 0))
 plane("monitor_halo", MW * 0.8, MH * 0.7, (0, 1.82, mz), M_LED_V, rot=(math.radians(-90), 0, 0))  # bias light on the wall
 
 # ---- PC tower: real BlenderKit "Gaming Computer Case" (old procedural box kept in git history)
@@ -406,7 +433,27 @@ import_model("bk:headset_stand", (0.62, 1.64, TOP), rot_z=math.radians(HS_ROT), 
 import_model("potted_plant_02", (-1.05, 1.55, 0), height=0.9)
 _, (smn, smx) = import_model("steel_frame_shelves_02", (-1.65, 1.72, 0), rot_z=0, height=1.9)
 import_model("gamepad", (-1.65, 1.6, smx.z), rot_z=math.radians(30), height=0.06)
-import_model("bk:chair_office", (CHAIR_XY[0], CHAIR_XY[1], 0), rot_z=math.radians(CHAIR_ROT), height=1.05)
+import_model("bk:chair_gaming", (CHAIR_XY[0], CHAIR_XY[1], 0), rot_z=math.radians(CHAIR_ROT), height=1.25)
+# ---- the player: BlenderKit "Luke", already posed looking at a phone; his phone shows GamepadOS
+if USE_PLAYER:
+    luke, _ = import_model("bk:character_luke", (PLAYER_XY[0], PLAYER_XY[1], 0), rot_z=math.radians(PLAYER_ROT),
+                           height=1.76)
+    for o in luke:
+        if o.type == "MESH":
+            for i, m in enumerate(o.data.materials):
+                if m and m.name.startswith("PhoneLight"):
+                    uvl = o.data.uv_layers.active.data
+                    uvs = [uvl[li].uv for p in o.data.polygons if p.material_index == i for li in p.loop_indices]
+                    rect = (min(u.x for u in uvs), min(u.y for u in uvs), max(u.x for u in uvs), max(u.y for u in uvs))
+                    if PHONE_FLIP:   # the model's screen UVs run upside down: swap ends = 180-degree turn
+                        rect = (rect[2], rect[3], rect[0], rect[1])
+                    print("PHONE_UV", [round(r, 4) for r in rect])
+                    o.data.materials[i] = screen("luke_phone_img", os.path.join(SHOTS, PHONE_IMG), 2.5,
+                                                 uv_rect=rect, rotate=PHONE_UV_ROT)
+                    pts = [o.matrix_world @ o.data.vertices[v].co for p in o.data.polygons if p.material_index == i
+                           for v in p.vertices]
+                    PHONE_CENTER = sum(pts, Vector()) / len(pts)
+    print("PHONE_CENTER", PHONE_CENTER)
 
 # ================================================================ LIGHT
 lt = bpy.data.lights.new("ceiling_soft", "AREA")
@@ -435,10 +482,10 @@ scene.world = world
 cam_d = bpy.data.cameras.new("cam")
 cam_d.lens = 30
 cam = bpy.data.objects.new("cam", cam_d)
-cam.location = (0.95, -0.15, 1.2)
+cam.location = (1.25, -0.75, 1.3)
 col.objects.link(cam)
 tgt = bpy.data.objects.new("cam_target", None)
-tgt.location = (-0.2, 1.55, 1.06)
+tgt.location = (-0.2, 1.5, 1.12)
 col.objects.link(tgt)
 tc = cam.constraints.new("TRACK_TO")
 tc.target = tgt
@@ -453,6 +500,13 @@ if SHOT == "close":       # product-style close-up of keyboard, mouse and phone
     tgt.location = (0.1, 1.43, 0.78)
     cam_d.dof.focus_object = None
     cam_d.dof.focus_distance = (Vector(cam.location) - Vector((0.05, 1.42, 0.78))).length
+    cam_d.dof.aperture_fstop = 2.8
+if SHOT == "ots" and PHONE_CENTER is not None:   # over the player's right shoulder: phone screen + monitor
+    cam_d.lens = 35
+    cam.location = PHONE_CENTER + Vector((0.34, -0.30, 0.30))
+    tgt.location = PHONE_CENTER + Vector((-0.02, 0.40, -0.03))
+    cam_d.dof.focus_object = None
+    cam_d.dof.focus_distance = (Vector(cam.location) - PHONE_CENTER).length
     cam_d.dof.aperture_fstop = 2.8
 scene.camera = cam
 
