@@ -884,3 +884,8 @@
 .gp-shell .calm-account .calm-fold-body .text-xs { font-size: 12px; }
 .gp-shell .calm-account .calm-fold-body p.text-sm { font-weight: 600; }
 .gp-shell .calm-account .console-plan-card p.text-sm { font-size: 16px !important; font-weight: 600 !important; }
+
+/* One font and one label size on the other pages too (owner, 2026-12-21: "also check other pages"). The connection
+   steps used the display font; in Settings the slider names (15 px) sat next to switch names (16 px). */
+.gp-shell .calm-step h2 { font-family: var(--calm-body) !important; font-size: 16px; font-weight: 600; }
+.gp-shell :is(.calm-setting-detail h3, .calm-range label) { font-size: 16px !important; font-weight: 400 !important; }
