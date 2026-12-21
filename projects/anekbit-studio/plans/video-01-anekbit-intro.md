@@ -1,5 +1,9 @@
 # Video 01: "This is Anekbit Labs"
 
+**Upload: Sunday 2026-12-27** (owner). Footage Mon–Wed, full edit Thu–Fri, final 4K + both endings Sat.
+Ending rendered twice: A "CamOS: now on Google Play" / B "CamOS: coming soon to Google Play" — owner checks Play
+Console on Sunday (CamOS needed 12 testers x 14 days + production review; it was 3/12 on 2026-12-09).
+
 Owner's brief (2026-12-21): the video introduces Anekbit Labs and what we do, then our apps: CamOS (new) first,
 then what's new in GamepadOS. FicTic-level edit, under a minute, clean and post-ready.
 

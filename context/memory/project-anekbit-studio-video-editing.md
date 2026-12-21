@@ -44,7 +44,7 @@ He has about a week for the first one.
 
 - **Room v4 (2026-12-21, owner: use ready-made free characters, don't spend credits; GamepadOS on phone, F1 on PC):** player = BlenderKit "Luke" (realistic, already holding a phone; standing back-to-camera in the wide shot so no face shows); his phone screen material PhoneLight is replaced by home.png fitted to its UV rect (PHONE_FLIP: UVs run upside down). Gaming chair = bk:chair_gaming. New shot 'ots' (over the shoulder: phone sharp, monitor blurred). Monitor shows game.png (our own synthwave racing art) until he sends F1 footage — D:\AKHIL\Recordings (the F1 25 OBS takes) no longer exists. Marshmello helmet refused (his trademark); owner dropped the custom-mascot idea. gaming_room.py is LF now (git CRLF working copy broke multi-line anchors — normalise first).
 
-- **Video 01 brief (owner 2026-12-21):** Blender room work parked ("keep this aside"). The first video = introduce Anekbit Labs + what we do → introduce CamOS → GamepadOS updates. Storyboard: `projects/anekbit-studio/plans/video-01-anekbit-intro.md` (8 beats, ~50 s; room shots reused for intro/outro).
+- **Video 01 brief (owner 2026-12-21):** Blender room work parked ("keep this aside"). The first video = introduce Anekbit Labs + what we do → introduce CamOS → GamepadOS updates. **Upload Sunday 2026-12-27**; two endings (CamOS now on Play / coming soon). Storyboard: `projects/anekbit-studio/plans/video-01-anekbit-intro.md` (8 beats, ~50 s; room shots reused for intro/outro).
 
 **Waiting on him:** shape (vertical Reel/Short vs 16:9, length ~20–30 s), 2–3 licensed tracks with a hard drop, which Anekbit Labs logo is
 current. Then Day 1: create the folder, script + storyboard + shot list.
