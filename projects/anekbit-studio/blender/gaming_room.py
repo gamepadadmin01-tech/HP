@@ -26,6 +26,7 @@ OUT = argv[0] if len(argv) > 0 else os.path.join(E_STUDIO, "renders", "test_room
 SAMPLES = int(argv[1]) if len(argv) > 1 else 160
 RES = tuple(int(v) for v in argv[2].split("x")) if len(argv) > 2 else (1920, 1080)
 SHOT = argv[3] if len(argv) > 3 else "wide"          # wide | close
+PC_ROT, MOUSE_ROT, HS_ROT, CHAIR_ROT, CHAIR_XY = 90, 0, 200, 150, (0.95, 0.95)   # tuned by eye
 sys.path.insert(0, HERE)
 import props  # noqa: E402
 
@@ -237,15 +238,27 @@ def ring(name, r_major, r_minor, loc, mat, rot=(0, 0, 0)):
 
 
 # ---------------------------------------------------------------- Poly Haven importer
-def import_model(asset_id, target, rot_z=0.0, height=None, max_size=None):
-    """Append a Poly Haven model, optionally scale to a height, rotate, and stand it at target (x, y, floor_z)."""
-    d = os.path.join(PH, "models", asset_id)
-    path = next(os.path.join(d, f"{asset_id}_{r}.blend") for r in ("1k", "2k", "4k")
-                if os.path.exists(os.path.join(d, f"{asset_id}_{r}.blend")))
+BK = os.path.join(E_STUDIO, "assets", "blenderkit")
+
+
+def import_model(asset_id, target, rot_z=0.0, height=None, max_size=None, rot_x=0.0):
+    """Append a model ("bk:<key>" = BlenderKit, else Poly Haven id), scale to a height or max size, rotate,
+    and stand it at target (x, y, floor_z)."""
+    if asset_id.startswith("bk:"):
+        key = asset_id[3:]
+        d = os.path.join(BK, key)
+        path = os.path.join(d, key + ".blend")
+    else:
+        d = os.path.join(PH, "models", asset_id)
+        path = next(os.path.join(d, f"{asset_id}_{r}.blend") for r in ("1k", "2k", "4k")
+                    if os.path.exists(os.path.join(d, f"{asset_id}_{r}.blend")))
     before_imgs = set(bpy.data.images)
     with bpy.data.libraries.load(path, link=False) as (src, dst):
         dst.objects = list(src.objects)
-    objs = [o for o in dst.objects if o is not None]
+    objs = [o for o in dst.objects if o is not None and o.type not in ("CAMERA", "LIGHT")]
+    for o in dst.objects:
+        if o is not None and o not in objs:
+            bpy.data.objects.remove(o)
     for o in objs:
         col.objects.link(o)
     for img in set(bpy.data.images) - before_imgs:          # fix texture paths relative to the asset folder
@@ -267,7 +280,7 @@ def import_model(asset_id, target, rot_z=0.0, height=None, max_size=None):
     s = (height / (mx.z - mn.z)) if height else 1.0
     if max_size:
         s = max_size / max(mx.x - mn.x, mx.y - mn.y, mx.z - mn.z)
-    tf = Matrix.Rotation(rot_z, 4, "Z") @ Matrix.Scale(s, 4)
+    tf = Matrix.Rotation(rot_z, 4, "Z") @ Matrix.Rotation(rot_x, 4, "X") @ Matrix.Scale(s, 4)
     for r in roots:
         r.matrix_world = tf @ r.matrix_world
     bpy.context.view_layer.update()
@@ -306,19 +319,23 @@ plane("monitor_screen", MW, MH, (0, 1.784, mz),
       screen("monitor_img", os.path.join(SHOTS, "racing.png"), 1.6), rot=(math.radians(90), 0, 0))
 plane("monitor_halo", MW * 0.8, MH * 0.7, (0, 1.82, mz), M_LED_V, rot=(math.radians(-90), 0, 0))  # bias light on the wall
 
-# ---- PC tower with glass side and RGB fans (left of the monitor, glass facing the camera)
-px, py = -0.6, 1.62
-box("pc_case", (0.22, 0.44, 0.46), (px, py, TOP + 0.23), M_BLACK, bev=0.006)
-plane("pc_glass", 0.4, 0.42, (px + 0.111, py, TOP + 0.23), M_GLASS, rot=(math.radians(90), 0, math.radians(90)))
-for i, z in enumerate((0.33, 0.18)):
-    ring(f"pc_fan_{i}", 0.055, 0.006, (px + 0.1, py + 0.12, TOP + z), M_LED_O if i == 0 else M_LED_V,
-         rot=(0, math.radians(90), 0))
-box("pc_inner_glow", (0.005, 0.36, 0.38), (px + 0.09, py, TOP + 0.23), glow("pc_inner", ORANGE, 6), bev=0)
+# ---- PC tower: real BlenderKit "Gaming Computer Case" (old procedural box kept in git history)
+USE_REAL_PC = True
+if USE_REAL_PC:
+    import_model("bk:pc_case", (-0.6, 1.66, TOP), rot_z=math.radians(PC_ROT), height=0.46)
+else:
+    px, py = -0.6, 1.62
+    box("pc_case", (0.22, 0.44, 0.46), (px, py, TOP + 0.23), M_BLACK, bev=0.006)
+    plane("pc_glass", 0.4, 0.42, (px + 0.111, py, TOP + 0.23), M_GLASS, rot=(math.radians(90), 0, math.radians(90)))
+    for i, z in enumerate((0.33, 0.18)):
+        ring(f"pc_fan_{i}", 0.055, 0.006, (px + 0.1, py + 0.12, TOP + z), M_LED_O if i == 0 else M_LED_V,
+             rot=(0, math.radians(90), 0))
+    box("pc_inner_glow", (0.005, 0.36, 0.38), (px + 0.09, py, TOP + 0.23), glow("pc_inner", ORANGE, 6), bev=0)
 
 # ---- keyboard + mouse
 KB_X, KB_Y = 0.04, 1.42
 props.keyboard(col, PM, (KB_X, KB_Y, TOP + 0.003), rot_z=math.radians(-2))
-props.mouse(col, PM, (0.4, 1.41, TOP + 0.003), rot_z=math.radians(8))
+import_model("bk:mouse", (0.4, 1.41, TOP + 0.003), rot_z=math.radians(MOUSE_ROT), max_size=0.125)
 # cables: keyboard and mouse run back over the desk edge; monitor power drops behind
 props.cable(col, "kb_cable", [(KB_X - 0.05, KB_Y + 0.075, TOP + 0.012), (KB_X - 0.07, 1.6, TOP + 0.004),
                               (-0.12, 1.85, TOP + 0.003), (-0.16, 1.93, TOP - 0.02), (-0.18, 1.95, TOP - 0.4)], PM["cable"])
@@ -326,7 +343,7 @@ props.cable(col, "mouse_cable", [(0.4, 1.473, TOP + 0.01), (0.41, 1.56, TOP + 0.
                                  (0.22, 1.93, TOP), (0.2, 1.95, TOP - 0.4)], PM["cable"], radius=0.0016)
 props.cable(col, "mon_cable", [(0.0, 1.84, mz - 0.08), (0.02, 1.9, TOP + 0.05), (0.05, 1.94, TOP + 0.002),
                                (0.06, 1.97, TOP - 0.3)], PM["cable"], radius=0.0028)
-props.mug(col, PM, (0.5, 1.68, TOP))
+props.mug(col, PM, (0.34, 1.7, TOP))
 
 # ---- THE HERO: phone running GamepadOS, on a small stand, landscape, tilted toward the camera
 ph = bpy.data.objects.new("phone_rig", None)
@@ -385,10 +402,11 @@ if not USE_CHAIR:
 
 # ================================================================ Poly Haven props
 import_model("desk_lamp_arm_01", (0.66, 1.78, TOP), rot_z=math.radians(200), height=0.5)
-import_model("decorative_book_set_01", (0.66, 1.84, TOP), rot_z=math.radians(0), max_size=0.2)
+import_model("bk:headset_stand", (0.62, 1.64, TOP), rot_z=math.radians(HS_ROT), height=0.3)
 import_model("potted_plant_02", (-1.05, 1.55, 0), height=0.9)
 _, (smn, smx) = import_model("steel_frame_shelves_02", (-1.65, 1.72, 0), rot_z=0, height=1.9)
 import_model("gamepad", (-1.65, 1.6, smx.z), rot_z=math.radians(30), height=0.06)
+import_model("bk:chair_office", (CHAIR_XY[0], CHAIR_XY[1], 0), rot_z=math.radians(CHAIR_ROT), height=1.05)
 
 # ================================================================ LIGHT
 lt = bpy.data.lights.new("ceiling_soft", "AREA")
