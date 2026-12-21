@@ -80,3 +80,7 @@ Run 1 (home 5 GHz, clean air, PC tuning on, pings ≤6 ms), 3×90 s per variant:
 tap p95 27.8 ms. steady8: 211 fps, gaps>100: 0 (longest 88 ms). adaptive-red1 (1 copy/change): 95 fps (half), 0 lost, tap
 p95 24.6 / worst 34 ms (best), piles of 5-15 frames 15 vs 3381 → the 3× copies only clump in the air on a good link.
 Still to test: a bad link (2.4 GHz hotspot), where copies may matter.
+Run 2 (phone hotspot 5 GHz): 0 lost everywhere; 100-250 ms holds 9 (3 copies) / 4 (2 copies) / 0 (1 copy); worst tap 190/119/12 ms.
+Run 3 (hotspot 2.4 GHz): ~1 hold/s of ~100 ms on beacon steps for ALL variants (radio power-save; PC pings stall too);
+lost 0/6/0; tap p95 59/72/61 ms. **Verdict (app + PC sessions, 2026-12-21): ship CHANGED_PACKET_REDUNDANCY = 1** — copies never
+rescued a frame on any network, cause piles/holds on 5 GHz, halve traffic. 2.4 GHz needs the band changed, not the send policy.
