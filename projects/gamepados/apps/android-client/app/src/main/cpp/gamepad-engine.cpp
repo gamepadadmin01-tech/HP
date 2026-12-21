@@ -579,12 +579,11 @@ void* txThreadLoop(void* arg) {
         // moment rumble clears (rumbleLeft/Right are the last values the PC sent us).
         bool rumbleActive = (rumbleLeft.load(std::memory_order_relaxed) != 0) ||
                             (rumbleRight.load(std::memory_order_relaxed) != 0);
-        // STEADY heartbeat (owner, 2026-12-21, from the 2026-12-13 Wi-Fi stall research): always 8 ms while connected.
-        // Sending slowly (33 ms idle / 16 ms rumble) gave the phone's and the PC's Wi-Fi radios quiet gaps to doze in;
-        // waking took 60-500 ms (beacon steps), which is what stalled F1 over Wi-Fi. At a steady ~125 packets/s there
-        // were 0 such stalls in 81 minutes. Costs a little battery while connected; nothing when not connected.
-        (void)rumbleActive; (void)ACTIVE_TAIL_NS;
-        uint64_t heartbeatNs = ACTIVE_KEEPALIVE_NS;
+        uint64_t heartbeatNs = rumbleActive ? 16000000ULL : 33000000ULL;
+        // 8 ms while anything is held or input changed recently (ACTIVE_KEEPALIVE_NS).
+        if (!inputIsNeutral(curInput) || (rawTimestamp - lastChangeNs) < ACTIVE_TAIL_NS) {
+            heartbeatNs = ACTIVE_KEEPALIVE_NS;
+        }
         bool heartbeat = (rawTimestamp - lastSendNs) >= heartbeatNs; // adaptive keep-alive
         // FIX 1: a fresh change arms CHANGED_PACKET_REDUNDANCY back-to-back sends.
         // While that counter is positive we keep re-sending (redundant) even when

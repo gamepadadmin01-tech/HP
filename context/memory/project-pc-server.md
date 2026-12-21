@@ -39,3 +39,8 @@ metadata:
 - Audit 2026-12-20 (both sides): every handshake/frame byte matches; real logs 1.33M encrypted frames, 0 dropped; unfinished handshakes fall back to cleartext (input keeps working).
 
 Related: [[project-wireless-latency-research]], [[project-camos-status]].
+
+## 2026-12-21 steady-8ms Wi-Fi test (test exe osapp-server-2.4.0-steady-wifi-20261221, commit 5728eba)
+- Result: Wi-Fi lag = radio link + PC's Realtek RTL8852BE, not our code. Router: ~45-50 frames/s arriving in piles of 16, 152 stall-s/26 min, PC->router pings 100-150 ms with no phone involved. Phone hotspot 2.4 GHz: stalls nearly every second, 300/368 at 102/204/307 ms (beacon steps). 5 GHz: better, bursts of 250-300 ms. USB tether: 35 min with 0 stalls (max 24 ms). The steady 8 ms heartbeat gave no Wi-Fi benefit; the app reverts it (agreed with the app session).
+- Power-plan code (wlan.rs `power` module: Wireless Adapter Power Saving -> Max Performance while a Wi-Fi phone is connected, power_restore.txt): no-op on his PC (the Realtek driver doesn't register the setting). Kept in code, NOT in the 2.4.0 r2 release; ships in the next version after one real run on a PC that has the setting.
+- OPEN: today's runs wrote stderr but no stdout lines to server.log (no banner/"wifi :"/stats). Unexplained; fix in the next server version. Also verify live that background-scan-off + streaming-mode-on apply while a phone is connected (query the card during his next Wi-Fi session).
