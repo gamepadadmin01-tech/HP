@@ -44,8 +44,9 @@ pub const CMD_BEGIN: u8 = 1;
 pub const CMD_VARIANT: u8 = 2;
 pub const CMD_STATS: u8 = 3;
 pub const CMD_END: u8 = 4;
-/// The scripted tap's button bit (Y in the phone's bit order). Agreed with the app session.
-pub const TAP_BIT: u16 = 0x8000;
+/// The scripted tap's button bit: Y = bit 3 (wire::BUTTON_MAP). Agreed with the app session 2026-12-21.
+/// NOT bit 15: that is the phone's FINE_FLAG (fine-stick bits ride in the timestamp's low 16 bits).
+pub const TAP_BIT: u16 = 0x0008;
 /// A test with no frames and no control messages for this long is over (phone gone, app closed).
 pub const SILENCE_END: Duration = Duration::from_secs(10);
 /// Gap buckets for the histogram, in ms.
@@ -325,6 +326,8 @@ impl LinkTest {
         let gap = r.last_pile.map(|t| now.saturating_duration_since(t).as_millis() as u64);
         r.last_pile = Some(now);
         let since_start_us = now.saturating_duration_since(r.started).as_micros() as i64;
+        // A FINE_FLAG frame carries fine-stick bits below bit 16 of its timestamp (<= 65 µs: harmless for order and
+        // delay). The test (and the tap check) must not depend on that flag.
         let mut sorted: Vec<&crate::wire::Packet> = pkts.iter().collect();
         sorted.sort_by_key(|p| p.ts);
         let (mut new, mut dups, mut stale) = (0u64, 0u64, 0u64);
@@ -502,6 +505,19 @@ mod tests {
     fn beacon_steps_are_recognised() {
         assert!(is_beacon_step(102) && is_beacon_step(205) && is_beacon_step(300));
         assert!(!is_beacon_step(80) && !is_beacon_step(150));
+    }
+
+    #[test]
+    fn the_fine_flag_is_not_a_tap() {
+        let mut lt = LinkTest::default();
+        lt.set_enabled(true);
+        let t0 = Instant::now();
+        lt.control(&msg(CMD_BEGIN, 0, 0, "v"), "n".into(), t0, P, 0, String::new());
+        lt.observe(t0 + Duration::from_millis(8), &[pkt(8, 0x8000)]);
+        lt.observe(t0 + Duration::from_millis(16), &[pkt(16, 0x8000 | TAP_BIT)]);
+        lt.control(&msg(CMD_END, 2, 1, ""), "n".into(), t0 + Duration::from_millis(20), P, 0, String::new());
+        let rep = lt.finished.pop().unwrap();
+        assert!(rep.contains("taps            sent 1 | seen 1"), "{rep}");
     }
 
     #[test]
