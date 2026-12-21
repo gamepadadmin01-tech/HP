@@ -62,3 +62,12 @@ never restored); a debug test-pattern APK (`com.gamepad.client.dev`) may still b
 ([[feedback-challenge-own-code]]).
 
 Related: [[project-pc-server]], [[reference-wire-protocol]].
+
+**2026-12-21 — steady 8 ms heartbeat tested in a real game (phone steady8ms APK + PC test exe, PC connection-record.log):**
+it did NOT stop the stalls. Router Wi-Fi 14:32-14:58: the PC got only ~45-50 of the ~125 frames/s, 152 stall-seconds in 26 min
+(max 547 ms; PC's own pings to the router also spiked 100-150 ms). Phone hotspot 2.4 GHz: stalls nearly every second, 300/368
+on 102.4 ms beacon steps (max 1 s). Hotspot 5 GHz: first minute clean, then 245-315 ms bursts, 51 stall-seconds. USB tether:
+0 stalls in 35 min, ≤24 ms. Verdict (PC session + app session): the radio link and the PC's Realtek RTL8852BE, not our code.
+Phone log (connection-log.txt) was OFF for this run: it needs the file `files/connection-log.on`, created on his phone 2026-12-21.
+Open: PC saw two live sessions at once in hotspot/tether segments (rates 214-520/s); the engine sends on ONE socket, so check
+whether a stale hotspot session plus the tether session both stayed active. Test server didn't log its stdout lines (PC session).
