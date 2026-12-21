@@ -286,6 +286,7 @@ mod imp {
             unsafe { (a.close)(h, std::ptr::null()) };
             return; // PC on a cable: nothing to do
         }
+        super::power::apply();
         let originals: Vec<([u8; 16], Option<u32>, Option<u32>)> = ifs
             .iter()
             .map(|g| (*g, query(a, h, g, OP_BACKGROUND_SCAN), query(a, h, g, OP_MEDIA_STREAMING)))
@@ -314,6 +315,7 @@ mod imp {
 
     /// Phone gone / server closing: put every original value back.
     pub fn restore() {
+        super::power::restore();
         let Some(a) = api() else { return };
         let mut guard = APPLIED.lock().unwrap_or_else(|e| e.into_inner());
         let Some(applied) = guard.take() else { return };
@@ -332,6 +334,7 @@ mod imp {
 
     /// The server was killed while a phone was connected: undo it now.
     pub fn restore_leftover() {
+        super::power::restore_leftover();
         let Ok(text) = std::fs::read_to_string(restore_file()) else { return };
         let Some(a) = api() else { return };
         let Some(h) = open(a) else { return };
@@ -349,6 +352,190 @@ mod imp {
         unsafe { (a.close)(h, std::ptr::null()) };
         let _ = std::fs::remove_file(restore_file());
         println!("wifi    : restored Wi-Fi settings left by a previous run that did not close cleanly");
+    }
+}
+
+/// The power plan's "Wireless Adapter Settings > Power Saving Mode" (added 2026-12-21). Even in streaming mode
+/// the Wi-Fi driver follows this plan setting between packets; at anything but Maximum Performance the PC's radio
+/// may doze and hold our replies. Set to Maximum Performance (0) for plugged-in AND battery while a phone is
+/// connected; the originals are written to `power_restore.txt` first and put back afterwards (or by the next start
+/// after a crash). The Wi-Fi driver's own vendor properties are NOT touched. Uses powrprof.dll, loaded at runtime,
+/// so no `powercfg` window flashes and a PC without it still starts.
+#[cfg(windows)]
+mod power {
+    use core::ffi::c_void;
+    use std::sync::Mutex;
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct Guid {
+        d1: u32,
+        d2: u16,
+        d3: u16,
+        d4: [u8; 8],
+    }
+
+    // powercfg: SUB 19cafa1d-c3f3-4a42-a5ec-4ba0dfd5a0e6, SETTING 12bbebe6-58d6-4636-95bb-3217ef867c1a.
+    const SUB_WIRELESS: Guid = Guid { d1: 0x19cafa1d, d2: 0xc3f3, d3: 0x4a42, d4: [0xa5, 0xec, 0x4b, 0xa0, 0xdf, 0xd5, 0xa0, 0xe6] };
+    const WIRELESS_POWER: Guid = Guid { d1: 0x12bbebe6, d2: 0x58d6, d3: 0x4636, d4: [0x95, 0xbb, 0x32, 0x17, 0xef, 0x86, 0x7c, 0x1a] };
+    const MAX_PERFORMANCE: u32 = 0;
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn LoadLibraryW(name: *const u16) -> isize;
+        fn GetProcAddress(module: isize, name: *const u8) -> *const c_void;
+        fn LocalFree(p: *mut c_void) -> *mut c_void;
+    }
+
+    type GetActive = unsafe extern "system" fn(isize, *mut *mut Guid) -> u32;
+    type SetActive = unsafe extern "system" fn(isize, *const Guid) -> u32;
+    type ReadIdx = unsafe extern "system" fn(isize, *const Guid, *const Guid, *const Guid, *mut u32) -> u32;
+    type WriteIdx = unsafe extern "system" fn(isize, *const Guid, *const Guid, *const Guid, u32) -> u32;
+
+    struct Api {
+        get_active: GetActive,
+        set_active: SetActive,
+        read_ac: ReadIdx,
+        read_dc: ReadIdx,
+        write_ac: WriteIdx,
+        write_dc: WriteIdx,
+    }
+
+    fn api() -> Option<&'static Api> {
+        static API: std::sync::OnceLock<Option<Api>> = std::sync::OnceLock::new();
+        API.get_or_init(|| unsafe {
+            let name: Vec<u16> = "powrprof.dll\0".encode_utf16().collect();
+            let m = LoadLibraryW(name.as_ptr());
+            if m == 0 {
+                return None;
+            }
+            let f = |n: &[u8]| {
+                let p = GetProcAddress(m, n.as_ptr());
+                if p.is_null() { None } else { Some(p) }
+            };
+            Some(Api {
+                get_active: std::mem::transmute::<*const c_void, GetActive>(f(b"PowerGetActiveScheme\0")?),
+                set_active: std::mem::transmute::<*const c_void, SetActive>(f(b"PowerSetActiveScheme\0")?),
+                read_ac: std::mem::transmute::<*const c_void, ReadIdx>(f(b"PowerReadACValueIndex\0")?),
+                read_dc: std::mem::transmute::<*const c_void, ReadIdx>(f(b"PowerReadDCValueIndex\0")?),
+                write_ac: std::mem::transmute::<*const c_void, WriteIdx>(f(b"PowerWriteACValueIndex\0")?),
+                write_dc: std::mem::transmute::<*const c_void, WriteIdx>(f(b"PowerWriteDCValueIndex\0")?),
+            })
+        })
+        .as_ref()
+    }
+
+    /// (scheme, original AC, original DC) while changed by us.
+    static SAVED: Mutex<Option<(Guid, u32, u32)>> = Mutex::new(None);
+
+    fn file() -> std::path::PathBuf {
+        crate::pairing::config_dir().join("power_restore.txt")
+    }
+
+    fn guid_text(g: &Guid) -> String {
+        let mut s = format!("{:08x}{:04x}{:04x}", g.d1, g.d2, g.d3);
+        for b in g.d4 {
+            s.push_str(&format!("{b:02x}"));
+        }
+        s
+    }
+
+    fn guid_parse(s: &str) -> Option<Guid> {
+        if s.len() != 32 {
+            return None;
+        }
+        let n = |a: usize, b: usize| u32::from_str_radix(s.get(a..b)?, 16).ok();
+        let mut d4 = [0u8; 8];
+        for (i, b) in d4.iter_mut().enumerate() {
+            *b = n(16 + i * 2, 18 + i * 2)? as u8;
+        }
+        Some(Guid { d1: n(0, 8)?, d2: n(8, 12)? as u16, d3: n(12, 16)? as u16, d4 })
+    }
+
+    fn write(a: &Api, scheme: &Guid, ac: u32, dc: u32) -> (u32, u32) {
+        unsafe {
+            let r1 = (a.write_ac)(0, scheme, &SUB_WIRELESS, &WIRELESS_POWER, ac);
+            let r2 = (a.write_dc)(0, scheme, &SUB_WIRELESS, &WIRELESS_POWER, dc);
+            // Re-activating the scheme is what makes Windows apply an edited value now.
+            (a.set_active)(0, scheme);
+            (r1, r2)
+        }
+    }
+
+    pub fn apply() {
+        let Some(a) = api() else { return };
+        let mut saved = SAVED.lock().unwrap_or_else(|e| e.into_inner());
+        if saved.is_some() {
+            return;
+        }
+        let scheme = unsafe {
+            let mut p: *mut Guid = std::ptr::null_mut();
+            if (a.get_active)(0, &mut p) != 0 || p.is_null() {
+                return;
+            }
+            let g = *p;
+            LocalFree(p as *mut c_void);
+            g
+        };
+        let (mut ac, mut dc) = (u32::MAX, u32::MAX);
+        let ok = unsafe {
+            (a.read_ac)(0, &scheme, &SUB_WIRELESS, &WIRELESS_POWER, &mut ac) == 0
+                && (a.read_dc)(0, &scheme, &SUB_WIRELESS, &WIRELESS_POWER, &mut dc) == 0
+        };
+        if !ok {
+            println!("power   : could not read the Wi-Fi power-saving setting — left as it is");
+            return;
+        }
+        if ac == MAX_PERFORMANCE && dc == MAX_PERFORMANCE {
+            println!("power   : Wi-Fi power saving already at Maximum Performance");
+            return;
+        }
+        // Write the originals down BEFORE changing anything (crash-safe, like wlan_restore.txt).
+        let _ = std::fs::create_dir_all(crate::pairing::config_dir());
+        let _ = std::fs::write(file(), format!("{} {ac} {dc}\n", guid_text(&scheme)));
+        let (r1, r2) = write(a, &scheme, MAX_PERFORMANCE, MAX_PERFORMANCE);
+        if r1 == 0 || r2 == 0 {
+            *saved = Some((scheme, ac, dc));
+        } else {
+            let _ = std::fs::remove_file(file());
+        }
+        println!(
+            "power   : phone connected -> Wi-Fi power saving = Maximum Performance (plugged in {}, battery {}) [was {ac}/{dc}]",
+            if r1 == 0 { "ok".to_string() } else { format!("refused, error {r1}") },
+            if r2 == 0 { "ok".to_string() } else { format!("refused, error {r2}") },
+        );
+    }
+
+    pub fn restore() {
+        let Some(a) = api() else { return };
+        let Some((scheme, ac, dc)) = SAVED.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
+        write(a, &scheme, ac, dc);
+        let _ = std::fs::remove_file(file());
+        println!("power   : no phone connected -> Wi-Fi power saving restored ({ac}/{dc})");
+    }
+
+    pub fn restore_leftover() {
+        let Ok(text) = std::fs::read_to_string(file()) else { return };
+        let Some(a) = api() else { return };
+        let mut it = text.split_whitespace();
+        if let (Some(g), Some(ac), Some(dc)) = (it.next(), it.next(), it.next()) {
+            if let (Some(g), Ok(ac), Ok(dc)) = (guid_parse(g), ac.parse::<u32>(), dc.parse::<u32>()) {
+                write(a, &g, ac, dc);
+                println!("power   : restored Wi-Fi power saving left by a previous run ({ac}/{dc})");
+            }
+        }
+        let _ = std::fs::remove_file(file());
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        #[test]
+        fn guid_text_round_trips() {
+            let t = guid_text(&WIRELESS_POWER);
+            assert_eq!(t, "12bbebe658d6463695bb3217ef867c1a");
+            assert_eq!(guid_text(&guid_parse(&t).unwrap()), t);
+        }
     }
 }
 
