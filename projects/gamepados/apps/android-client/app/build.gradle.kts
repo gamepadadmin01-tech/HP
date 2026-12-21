@@ -500,6 +500,13 @@ android {
             // APK that installs BESIDE the real app (its own id and launcher name), for comparing colours on a
             // phone. Normal builds never pass it and are unchanged. Google sign-in and Play billing do not
             // work in these test apps (they are tied to the real app id); pairing with the PC does.
+            // Link test builds only (2026-12-21): `-PlinkTest=1` compiles the automatic link test into the engine
+            // (src/main/cpp/linktest.h). Same app id, so it installs over the real app and keeps the pairing; the
+            // version name says "-linktest". NEVER upload such a build anywhere.
+            if ((findProperty("linkTest") ?: "").toString() == "1") {
+                versionNameSuffix = "-linktest"
+                externalNativeBuild { cmake { cppFlags += listOf("-DGAMEPAD_LINK_TEST") } }
+            }
             val themeTest = (findProperty("themeTest") ?: "").toString()
             if (themeTest == "warm" || themeTest == "cool") {
                 applicationIdSuffix = ".$themeTest"

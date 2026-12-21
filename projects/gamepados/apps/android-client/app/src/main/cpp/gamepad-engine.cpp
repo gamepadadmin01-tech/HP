@@ -332,6 +332,7 @@ static inline void applyTestPatternLocked(uint64_t nowNs) {
     payloadDirty = true;
 }
 #endif
+#include "linktest.h"   // link test (test builds only; empty unless -DGAMEPAD_LINK_TEST)
 float screenWidthFloat = 1920.0f;
 float screenHeightFloat = 1080.0f;
 // (The old native sensor-fusion path and its state were removed: gyro steering
@@ -545,6 +546,9 @@ void* txThreadLoop(void* arg) {
 #ifdef GAMEPAD_TEST_PATTERN
             if (g_testPattern.load(std::memory_order_relaxed)) applyTestPatternLocked(monoNowNs());
 #endif
+#ifdef GAMEPAD_LINK_TEST
+            lt::tickLocked(monoNowNs(), socketConnected, htole32(expectedHash));
+#endif
             networkPayload = currentPayload;
             payloadDirty = false;
             // Minimum press: keep recently pressed buttons down (see MIN_PRESS_NS).
@@ -584,6 +588,9 @@ void* txThreadLoop(void* arg) {
         if (!inputIsNeutral(curInput) || (rawTimestamp - lastChangeNs) < ACTIVE_TAIL_NS) {
             heartbeatNs = ACTIVE_KEEPALIVE_NS;
         }
+#ifdef GAMEPAD_LINK_TEST
+        if (lt::steady()) heartbeatNs = ACTIVE_KEEPALIVE_NS;
+#endif
         bool heartbeat = (rawTimestamp - lastSendNs) >= heartbeatNs; // adaptive keep-alive
         // FIX 1: a fresh change arms CHANGED_PACKET_REDUNDANCY back-to-back sends.
         // While that counter is positive we keep re-sending (redundant) even when
@@ -703,6 +710,9 @@ void* txThreadLoop(void* arg) {
                     rateWindowPackets = 0;
                 }
                 memcpy(lastSentInput, curInput, sizeof(curInput));   // remember what we sent
+#ifdef GAMEPAD_LINK_TEST
+                lt::noteSent();
+#endif
                 lastSendNs = rawTimestamp;
                 // ADPF: report what this wake→send actually cost. rawTimestamp was
                 // taken before the send decision, so this covers the whole unit of
@@ -719,7 +729,11 @@ void* txThreadLoop(void* arg) {
                 // burn down the counter so each armed extra send fires once.
                 if (changed) {
                     lastChangeNs = rawTimestamp;
+#ifdef GAMEPAD_LINK_TEST
+                    redundancyRemaining = lt::redundancy(CHANGED_PACKET_REDUNDANCY) - 1;
+#else
                     redundancyRemaining = CHANGED_PACKET_REDUNDANCY - 1; // this send counts as the 1st
+#endif
                 } else if (redundancyRemaining > 0) {
                     redundancyRemaining--;
                 }
@@ -869,6 +883,9 @@ void* txThreadLoop(void* arg) {
                         continue;
                     }
 #endif
+#ifdef GAMEPAD_LINK_TEST
+                    if (lt::noteReply(rxBuffer, rec)) continue;   // 0xE9 link-test reply from the PC
+#endif
                     // ACK is "ACK" (3 bytes) optionally followed by the 8-byte
                     // little-endian timestamp the PC echoed back from the packet
                     // it just processed. We need >=3 bytes starting with "ACK".
@@ -891,6 +908,9 @@ void* txThreadLoop(void* arg) {
                         clock_gettime(CLOCK_MONOTONIC, &ackNow);
                         uint64_t ackNs = (uint64_t)ackNow.tv_sec * 1000000000LL + ackNow.tv_nsec;
                         lastAckMonoNs.store(ackNs, std::memory_order_relaxed);  // link-alive heartbeat
+#ifdef GAMEPAD_LINK_TEST
+                        lt::noteAck(ackNs);
+#endif
                         grxNoteAck(ackNs);
                         ackCount.fetch_add(1, std::memory_order_relaxed);
 
@@ -906,6 +926,9 @@ void* txThreadLoop(void* arg) {
                                 float rttMs = (float)(ackNs - echoed) / 1000000.0f;
                                 if (rttMs >= 0.0f && rttMs < 1000.0f) {  // sanity clamp
                                     recordRttSample(rttMs);
+#ifdef GAMEPAD_LINK_TEST
+                                    lt::noteRtt(rttMs);
+#endif
                                 }
                             }
                         }
@@ -991,6 +1014,9 @@ void* txThreadLoop(void* arg) {
                             float rttMs = (float)(ackNs - echoed) / 1000000.0f;
                             if (rttMs >= 0.0f && rttMs < 1000.0f) {
                                 recordRttSample(rttMs);
+#ifdef GAMEPAD_LINK_TEST
+                                lt::noteRtt(rttMs);
+#endif
                             }
                         }
                     }
