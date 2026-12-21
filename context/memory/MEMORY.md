@@ -43,6 +43,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 ## CamOS + company
 - [CamOS status](project-camos-status.md) — closed testing (3/12 testers, 14 days); 1.1.3 approved in closed testing 2026-12-09 (split, Play-link, reconnect, tester sign-in signal)
 - [CamOS 60 fps + heat](project-camos-60fps-and-heat.md) — direct mode; Heat Manager; quality drops only on "Coolest"
+- [Anekbit Studio video editing](project-anekbit-studio-video-editing.md) — Claude edits FicTic-style promos end to end (raw clips → post-ready video), code engine + playbook that improves every video; waiting on shape/music/logo
 - [Names](project-company-and-naming.md) — Anekbit Labs, "OS account", "OSapp Server", domain pending
 
 ## Website
