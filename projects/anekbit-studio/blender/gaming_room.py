@@ -24,6 +24,9 @@ argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = argv[0] if len(argv) > 0 else os.path.join(STUDIO, "renders", "test_room_v1.png")
 SAMPLES = int(argv[1]) if len(argv) > 1 else 160
 RES = tuple(int(v) for v in argv[2].split("x")) if len(argv) > 2 else (1920, 1080)
+SHOT = argv[3] if len(argv) > 3 else "wide"          # wide | close
+sys.path.insert(0, HERE)
+import props  # noqa: E402
 
 ORANGE = (1.0, 0.36, 0.06)    # brand accent (warm orange)
 VIOLET = (0.35, 0.12, 1.0)    # one cool fill so the orange pops
@@ -43,12 +46,28 @@ col = scene.collection
 
 
 # ---------------------------------------------------------------- materials
-def pbr(name, color=(0.02, 0.02, 0.02), rough=0.5, metal=0.0, coat=0.0):
+def pbr(name, color=(0.02, 0.02, 0.02), rough=0.5, metal=0.0, coat=0.0, smudge=0.0, smudge_scale=9.0):
+    """smudge > 0 varies roughness with noise (fingerprints / wipe marks) so surfaces stop looking CG-perfect."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
-    b = m.node_tree.nodes["Principled BSDF"]
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (*color, 1)
     b.inputs["Roughness"].default_value = rough
+    if smudge:
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        nz = nt.nodes.new("ShaderNodeTexNoise")
+        nz.inputs["Scale"].default_value = smudge_scale
+        nz.inputs["Detail"].default_value = 8
+        nz.inputs["Roughness"].default_value = 0.65
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.inputs["From Min"].default_value = 0.35
+        mr.inputs["From Max"].default_value = 0.7
+        mr.inputs["To Min"].default_value = max(0.0, rough - smudge)
+        mr.inputs["To Max"].default_value = min(1.0, rough + smudge)
+        nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+        nt.links.new(nz.outputs["Fac"], mr.inputs["Value"])
+        nt.links.new(mr.outputs["Result"], b.inputs["Roughness"])
     b.inputs["Metallic"].default_value = metal
     if coat:
         b.inputs["Coat Weight"].default_value = coat
@@ -129,7 +148,7 @@ def textured(name, tex_id, scale=1.0, tint=(1, 1, 1)):
 
 
 M_BLACK = pbr("matte_black", (0.012, 0.012, 0.013), 0.55)
-M_DESK = pbr("desk_top", (0.018, 0.017, 0.017), 0.35, coat=0.3)
+M_DESK = pbr("desk_top", (0.018, 0.017, 0.017), 0.35, coat=0.3, smudge=0.15, smudge_scale=4)
 M_METAL = pbr("dark_metal", (0.05, 0.05, 0.055), 0.3, metal=1.0)
 M_PLASTIC = pbr("plastic", (0.03, 0.03, 0.032), 0.4)
 M_LEATHER = pbr("chair_leather", (0.015, 0.015, 0.016), 0.38, coat=0.2)
@@ -140,6 +159,23 @@ M_LED_O = glow("led_orange", ORANGE, 18)
 M_LED_V = glow("led_violet", VIOLET, 10)
 M_NEON = glow("neon_orange", ORANGE, 30)
 M_KEYS = glow("key_glow", ORANGE, 4)
+PM = {
+    "case": pbr("kb_case", (0.028, 0.028, 0.03), 0.32, metal=1.0, smudge=0.12),
+    "keycap": pbr("pbt_keycap", (0.016, 0.016, 0.017), 0.62, smudge=0.12, smudge_scale=40),
+    "switch": glow("rgb_switch", ORANGE, 5),
+    "legend": glow("legend", (1.0, 0.7, 0.45), 7),
+    "underglow": glow("kb_underglow", ORANGE, 6),
+    "mouse_shell": pbr("mouse_shell", (0.018, 0.018, 0.019), 0.42, smudge=0.15, smudge_scale=25),
+    "mouse_wheel": pbr("mouse_wheel", (0.008, 0.008, 0.008), 0.7),
+    "logo": glow("mouse_logo", ORANGE, 8),
+    "mon_plastic": pbr("mon_plastic", (0.02, 0.02, 0.022), 0.45, smudge=0.1),
+    "mon_metal": pbr("mon_metal", (0.06, 0.06, 0.065), 0.35, metal=1.0, smudge=0.1),
+    "mat": pbr("mat_cloth", (0.012, 0.012, 0.013), 0.85),
+    "stitch": pbr("mat_stitch", (0.09, 0.09, 0.09), 0.8),
+    "ceramic": pbr("ceramic", (0.75, 0.72, 0.68), 0.12, coat=0.4, smudge=0.05),
+    "coffee": pbr("coffee", (0.05, 0.02, 0.008), 0.05),
+    "cable": pbr("cable", (0.01, 0.01, 0.011), 0.55),
+}
 
 
 # ---------------------------------------------------------------- mesh helpers
@@ -259,16 +295,14 @@ box("desk_top", (1.6, 0.75, 0.035), (0, 1.55, TOP - 0.0175), M_DESK, bev=0.006)
 for x in (-0.74, 0.74):
     box(f"desk_leg_{x}", (0.05, 0.65, 0.715), (x, 1.55, (TOP - 0.035) / 2), M_METAL, bev=0.003)
 box("desk_led", (1.5, 0.01, 0.01), (0, 1.9, TOP - 0.04), M_LED_O, bev=0)   # under-desk glow
-box("desk_mat", (0.9, 0.38, 0.004), (0.05, 1.42, TOP + 0.002), pbr("desk_mat", (0.01, 0.01, 0.012), 0.8), bev=0.002)
+props.desk_mat(col, PM, (0.08, 1.42, TOP), (0.9, 0.36))
 
 # ---- monitor
 MW, MH = 0.62, 0.35
 mz = TOP + 0.13 + MH / 2
-box("monitor_body", (MW + 0.016, 0.03, MH + 0.016), (0, 1.8, mz), M_PLASTIC, bev=0.004)
+props.monitor_shell(col, PM, (0, 1.788, mz), MW, MH, TOP)
 plane("monitor_screen", MW, MH, (0, 1.784, mz),
       screen("monitor_img", os.path.join(SHOTS, "racing.png"), 1.6), rot=(math.radians(90), 0, 0))
-box("monitor_neck", (0.05, 0.03, 0.14), (0, 1.83, TOP + 0.08), M_METAL)
-box("monitor_foot", (0.25, 0.18, 0.012), (0, 1.8, TOP + 0.006), M_METAL)
 plane("monitor_halo", MW * 0.8, MH * 0.7, (0, 1.82, mz), M_LED_V, rot=(math.radians(-90), 0, 0))  # bias light on the wall
 
 # ---- PC tower with glass side and RGB fans (left of the monitor, glass facing the camera)
@@ -281,10 +315,17 @@ for i, z in enumerate((0.33, 0.18)):
 box("pc_inner_glow", (0.005, 0.36, 0.38), (px + 0.09, py, TOP + 0.23), glow("pc_inner", ORANGE, 6), bev=0)
 
 # ---- keyboard + mouse
-box("keyboard", (0.44, 0.14, 0.022), (0.03, 1.43, TOP + 0.015), M_PLASTIC, bev=0.004)
-box("keyboard_keys", (0.42, 0.12, 0.006), (0.03, 1.43, TOP + 0.029), pbr("keycaps", (0.02, 0.02, 0.022), 0.45), bev=0.002)
-box("keyboard_glow", (0.43, 0.13, 0.002), (0.03, 1.43, TOP + 0.003), M_KEYS, bev=0)
-box("mouse", (0.065, 0.11, 0.035), (0.36, 1.43, TOP + 0.02), M_PLASTIC, bev=0.015)
+KB_X, KB_Y = 0.04, 1.42
+props.keyboard(col, PM, (KB_X, KB_Y, TOP + 0.003), rot_z=math.radians(-2))
+props.mouse(col, PM, (0.4, 1.41, TOP + 0.003), rot_z=math.radians(8))
+# cables: keyboard and mouse run back over the desk edge; monitor power drops behind
+props.cable(col, "kb_cable", [(KB_X - 0.05, KB_Y + 0.075, TOP + 0.012), (KB_X - 0.07, 1.6, TOP + 0.004),
+                              (-0.12, 1.85, TOP + 0.003), (-0.16, 1.93, TOP - 0.02), (-0.18, 1.95, TOP - 0.4)], PM["cable"])
+props.cable(col, "mouse_cable", [(0.4, 1.473, TOP + 0.01), (0.41, 1.56, TOP + 0.005), (0.3, 1.74, TOP + 0.003),
+                                 (0.22, 1.93, TOP), (0.2, 1.95, TOP - 0.4)], PM["cable"], radius=0.0016)
+props.cable(col, "mon_cable", [(0.0, 1.84, mz - 0.08), (0.02, 1.9, TOP + 0.05), (0.05, 1.94, TOP + 0.002),
+                               (0.06, 1.97, TOP - 0.3)], PM["cable"], radius=0.0028)
+props.mug(col, PM, (0.5, 1.68, TOP))
 
 # ---- THE HERO: phone running GamepadOS, on a small stand, landscape, tilted toward the camera
 ph = bpy.data.objects.new("phone_rig", None)
@@ -312,6 +353,7 @@ cu.materials.append(M_NEON)
 col.objects.link(neon)
 
 # ================================================================ CHAIR (procedural gaming chair)
+USE_CHAIR = False        # procedural chair looked fake; wait for a real model
 cx, cy, rz = 1.02, 1.32, math.radians(-35)
 chair = bpy.data.objects.new("chair_rig", None)
 col.objects.link(chair)
@@ -336,10 +378,13 @@ for i in range(5):
                      rot=(math.radians(90), 0, a)))
 for p in parts:
     p.parent = chair
+if not USE_CHAIR:
+    for p in parts + [chair]:
+        bpy.data.objects.remove(p, do_unlink=True)
 
 # ================================================================ Poly Haven props
 import_model("desk_lamp_arm_01", (0.66, 1.78, TOP), rot_z=math.radians(200), height=0.5)
-import_model("decorative_book_set_01", (0.62, 1.62, TOP), rot_z=math.radians(100), max_size=0.24)
+import_model("decorative_book_set_01", (0.66, 1.84, TOP), rot_z=math.radians(0), max_size=0.2)
 import_model("potted_plant_02", (-1.05, 1.55, 0), height=0.9)
 _, (smn, smx) = import_model("steel_frame_shelves_02", (-1.65, 1.72, 0), rot_z=0, height=1.9)
 import_model("gamepad", (-1.65, 1.6, smx.z), rot_z=math.radians(30), height=0.06)
@@ -383,6 +428,13 @@ tc.up_axis = "UP_Y"
 cam_d.dof.use_dof = True
 cam_d.dof.focus_object = ph
 cam_d.dof.aperture_fstop = 4.0
+if SHOT == "close":       # product-style close-up of keyboard, mouse and phone
+    cam_d.lens = 50
+    cam.location = (0.5, 1.0, 0.99)
+    tgt.location = (0.1, 1.43, 0.78)
+    cam_d.dof.focus_object = None
+    cam_d.dof.focus_distance = (Vector(cam.location) - Vector((0.05, 1.42, 0.78))).length
+    cam_d.dof.aperture_fstop = 2.8
 scene.camera = cam
 
 # ================================================================ RENDER
