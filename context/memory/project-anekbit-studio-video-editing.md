@@ -26,6 +26,12 @@ He has about a week for the first one.
 - Use only his footage and music he has rights to (brand account). Never name reference apps ([[feedback-no-reference-app-in-product]]).
 - DaVinci Resolve 21 is at `D:\AKHIL\DAVINCI\Resolve.exe` (Start-menu shortcut broken, `C:\ProgramData\Blackmagic Design` missing — may
   need reinstall). Not needed for the engine.
+- Already on the laptop (an earlier Claude set them up; NOT in the Start menu or registry, so plain searches miss them):
+  Blender 5.2.2 LTS portable at `D:\AKHIL\tools\blender-5.2.2-windows-x64\blender.exe` (headless `-b --python` works, OptiX sees the
+  RTX 3050); RIFE + Real-ESRGAN (ncnn-vulkan) at `D:\AKHIL\tools\ai-video\`; Poly Haven catalogue + a few assets at
+  `D:\AKHIL\tools\downloads\polyhaven\` (521 models, 862 textures, 997 HDRIs, all CC0). Owner's idea 2026-12-21: build a 3D gaming room
+  in Blender by script and reuse it in the edits. Poly Haven lacks gaming chair, PC tower, keyboard/mouse, headset, phone, LED strips —
+  model those procedurally or take CC0/CC-BY items from BlenderKit/Sketchfab (credit CC-BY).
 - YouTube skills installed 2026-12-15 in `~/.claude/skills/yt-*` (titles, thumbs, shorts, retention, …).
 
 **Waiting on him:** shape (vertical Reel/Short vs 16:9, length ~20–30 s), 2–3 licensed tracks with a hard drop, which Anekbit Labs logo is
