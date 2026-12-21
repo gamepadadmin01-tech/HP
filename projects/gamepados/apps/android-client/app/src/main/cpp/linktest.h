@@ -3,7 +3,7 @@
 // never contain it.
 //
 // The phone plays by itself through the REAL send path: a scripted F1-like pattern (throttle held, left stick
-// swept like gyro steering every 4 ms, a Y tap every 500 ms, then a fully idle stretch where Wi-Fi radios
+// swept like gyro steering every 4 ms, a tap (bit 15, no real button) every 500 ms, then a fully idle stretch where Wi-Fi radios
 // doze). It cycles through "variants" of the send policy, so one run compares them on the same air:
 //   adaptive       shipped: 8 ms keep-alive while held + 250 ms tail, 33 ms idle, 3 copies per change
 //   steady8        8 ms keep-alive always
@@ -216,7 +216,10 @@ static void tickLocked(uint64_t nowNs, bool connected, uint32_t auth) {
         bool tap = (inCycle % 500000000ULL) < 50000000ULL;
         if (tap && !g_tapDown) { g_tapsTotal++; g_stats[variant()].taps.fetch_add(1); }
         g_tapDown = tap;
-        currentPayload.buttons = tap ? 0x0008 : 0;        // Y = bit 3
+        // Tap = bit 15 (agreed with the PC: maps to no real button). On the phone bit 15 is also the fine-stick
+        // flag, so keep the fine bits (timestamp low 16 bits) at 0: the frame then differs only by the tap itself.
+        currentPayload.buttons = tap ? 0x8000 : 0;
+        currentPayload.timestamp &= ~0xFFFFULL;
         currentPayload.rightTrigger = 200;
         currentPayload.leftTrigger = 0;
         currentPayload.leftStickX = (uint8_t)(128.0 + 90.0 * __builtin_sin(phase));
