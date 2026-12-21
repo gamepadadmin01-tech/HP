@@ -17,11 +17,12 @@ from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 STUDIO = os.path.dirname(HERE)
 HP = os.path.dirname(os.path.dirname(STUDIO))
-PH = r"D:\AKHIL\tools\downloads\polyhaven"
+E_STUDIO = r"E:\Anekbit-Studio"          # WD Elements USB drive: assets, renders, scenes (scripts stay in HP git)
+PH = os.path.join(E_STUDIO, "assets", "polyhaven")
 SHOTS = os.path.join(HP, "projects", "gamepados", "marketing", "store-graphics", "play-2026-11", "raw-4k")
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-OUT = argv[0] if len(argv) > 0 else os.path.join(STUDIO, "renders", "test_room_v1.png")
+OUT = argv[0] if len(argv) > 0 else os.path.join(E_STUDIO, "renders", "test_room_v1.png")
 SAMPLES = int(argv[1]) if len(argv) > 1 else 160
 RES = tuple(int(v) for v in argv[2].split("x")) if len(argv) > 2 else (1920, 1080)
 SHOT = argv[3] if len(argv) > 3 else "wide"          # wide | close
@@ -470,6 +471,6 @@ scene.render.image_settings.file_format = "PNG"
 scene.render.filepath = OUT
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "gaming_room.blend"))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(E_STUDIO, "scenes", "gaming_room.blend"))
 bpy.ops.render.render(write_still=True)
 print("WROTE", OUT)
