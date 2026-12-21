@@ -223,6 +223,18 @@ pub struct Server<S: PadSink> {
     names: std::collections::HashMap<String, (String, Instant)>,
     /// Connection recorder (recorder.rs): off until the real server enables it.
     pub recorder: crate::recorder::Recorder,
+    /// Automatic link test (linktest.rs): off unless link_test.on exists at start-up.
+    pub linktest: crate::linktest::LinkTest,
+    /// The phone address the running link test last heard from.
+    lt_ip: String,
+}
+
+/// The network a link-test frame came over: the phone's address and the PC's access point.
+fn lt_network(ip: &str) -> String {
+    match crate::recorder::current_link() {
+        Some(l) => format!("phone {ip} | PC Wi-Fi AP {:08x}", l.bssid),
+        None => format!("phone {ip} | PC not on Wi-Fi"),
+    }
 }
 
 /// How long a player name is kept without being repeated (the phone repeats it every 5 s).
@@ -254,6 +266,63 @@ impl<S: PadSink> Server<S> {
             neutralized: 0,
             names: std::collections::HashMap::new(),
             recorder: crate::recorder::Recorder::new(),
+            linktest: crate::linktest::LinkTest::default(),
+            lt_ip: String::new(),
+        }
+    }
+
+    /// A link-test control message (linktest.rs). Returns the reply to send back, if any.
+    pub fn handle_test(&mut self, data: &[u8], addr: SocketAddr, now: Instant) -> Option<[u8; 10]> {
+        if !self.linktest.enabled() {
+            return None;
+        }
+        let m = crate::linktest::parse(data)?;
+        let ip = addr.ip().to_string();
+        let offlan_or_tether = is_offlan(&ip, self.auth.lan_ip.as_deref(), self.auth.lan_prefix_len)
+            || is_usb_tether(&ip, &self.auth.tether_subnets);
+        if !accept_auth(m.auth, self.auth.expected_hash, offlan_or_tether) {
+            self.packets_rejected += 1;
+            return None;
+        }
+        let was = self.linktest.active();
+        let net = lt_network(&ip);
+        let r = self.linktest.control(
+            &m,
+            net.clone(),
+            now,
+            crate::recorder::ping_totals(),
+            crate::recorder::take_ping_max(),
+            crate::camera::stream::now_text(),
+        );
+        if self.linktest.active() {
+            self.lt_ip = ip.clone();
+        }
+        if !was && self.linktest.active() {
+            let line = format!("LINKTEST begin: test {} variant \"{}\" over {net} (pads are NOT written during the test)", m.test_id, m.label);
+            eprintln!("{line}");
+            crate::recorder::write_line(&line);
+            // Read the card's tuning off this thread: the Wi-Fi API can take tens of ms.
+            let _ = std::thread::Builder::new().name("linktest-wifi".into()).spawn(|| {
+                std::thread::sleep(std::time::Duration::from_millis(1500));
+                crate::linktest::set_tuning(crate::wlan::tuning_text());
+            });
+        } else if m.cmd == crate::linktest::CMD_VARIANT && self.linktest.active() {
+            crate::recorder::write_line(&format!("LINKTEST variant \"{}\"", m.label));
+        }
+        self.lt_flush();
+        r
+    }
+
+    /// Write any finished link-test report (rare: once per test).
+    fn lt_flush(&mut self) {
+        for text in std::mem::take(&mut self.linktest.finished) {
+            let when = crate::camera::stream::now_text();
+            let line = match crate::linktest::write_report(&text, &when) {
+                Some(p) => format!("LINKTEST end: report written to {}", p.display()),
+                None => "LINKTEST end: could not write the report file".to_string(),
+            };
+            eprintln!("{line}");
+            crate::recorder::write_line(&line);
         }
     }
 
@@ -354,7 +423,7 @@ impl<S: PadSink> Server<S> {
             let Some(sess) = self.sessions.get_mut(&key) else { continue };
             let Some(pkt) = sess.take_due(now) else { continue };
             let (slot, allow_guide) = (sess.slot, sess.allow_guide);
-            if sess.should_write(Report::from_packet(&pkt)) {
+            if sess.should_write(Report::from_packet(&pkt)) && !self.linktest.active() {
                 self.sink.write(slot, &pkt, allow_guide);
                 self.pad_writes += 1;
             }
@@ -560,6 +629,15 @@ impl<S: PadSink> Server<S> {
         if pkts.is_empty() {
             return out;
         }
+        // Link test (linktest.rs): count every frame, and never write the pad while it runs.
+        let testing = self.linktest.active();
+        if testing {
+            if ip != self.lt_ip {
+                self.lt_ip = ip.clone();
+            }
+            self.linktest.network_seen(now, lt_network(&ip), crate::recorder::ping_totals(), crate::recorder::take_ping_max());
+            self.linktest.observe(now, pkts);
+        }
         // The press hold is for UDP (Wi-Fi / tether). The USB-debugging
         // WebSocket streams every 3 ms over a cable and is left exactly as it was.
         let hold = crate::session::is_udp_key(key);
@@ -664,7 +742,7 @@ impl<S: PadSink> Server<S> {
         };
         self.held_releases += c.held.count_ones() as u64;
         let write = sess.should_write(Report::from_packet(&c.pkt));
-        if write {
+        if write && !testing {
             self.sink.write(slot, &c.pkt, allow_guide);
             self.pad_writes += 1;
         }
@@ -683,6 +761,11 @@ impl<S: PadSink> Server<S> {
     /// Anti-stuck + reap. Call ~1 Hz.
     pub fn idle_tick(&mut self, now: Instant) {
         self.recorder.tick(now);
+        if self.linktest.active() {
+            let net = lt_network(&self.lt_ip);
+            self.linktest.tick(now, net, crate::recorder::ping_totals(), crate::recorder::take_ping_max());
+            self.lt_flush();
+        }
         self.names.retain(|_, (_, t)| now.saturating_duration_since(*t) < NAME_KEEP);
         for action in self.sessions.idle_tick(now) {
             match action {

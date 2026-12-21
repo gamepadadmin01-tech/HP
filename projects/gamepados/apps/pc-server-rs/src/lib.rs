@@ -23,6 +23,7 @@ pub mod announce;
 pub mod camera;
 pub mod grx;
 pub mod http;
+pub mod linktest;
 pub mod net;
 pub mod netdetect;
 pub mod pairing;

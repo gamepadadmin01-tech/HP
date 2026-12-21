@@ -220,14 +220,24 @@ fn log_to_file_without_console() {
     unsafe extern "system" {
         fn GetStdHandle(id: u32) -> isize;
         fn SetStdHandle(id: u32, handle: isize) -> i32;
+        fn GetFileType(handle: isize) -> u32;
+        fn GetConsoleMode(handle: isize, mode: *mut u32) -> i32;
     }
     const STD_OUTPUT_HANDLE: u32 = -11i32 as u32;
     const STD_ERROR_HANDLE: u32 = -12i32 as u32;
+    const FILE_TYPE_DISK: u32 = 1;
+    const FILE_TYPE_CHAR: u32 = 2;
     // SAFETY: plain handle queries/sets; the file handle is intentionally leaked for the process lifetime.
     unsafe {
         let out = GetStdHandle(STD_OUTPUT_HANDLE);
-        if out != 0 && out != -1 {
-            return; // a console or a redirect is already there
+        // Keep a real console (a developer's terminal) or a file someone redirected us to. An INHERITED PIPE is not
+        // kept: started from another app (2026-12-21: the test build, launched next to the Claude app) the server
+        // got that app's pipe, skipped this file, and every line went nowhere. The automated tests use --dry-run,
+        // which never comes here.
+        let mut mode = 0u32;
+        let console = GetFileType(out) == FILE_TYPE_CHAR && GetConsoleMode(out, &mut mode) != 0; // not NUL
+        if out != 0 && out != -1 && (console || GetFileType(out) == FILE_TYPE_DISK) {
+            return;
         }
         let Some(dir) = std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join("GamepadServer")) else { return };
         let _ = std::fs::create_dir_all(&dir);
@@ -714,6 +724,17 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
 ) -> std::io::Result<()> {
     // The loop is bound and about to serve; the window can stop saying so.
     status.set_running(true);
+    // Automatic link test (linktest.rs): only with %LOCALAPPDATA%\GamepadServer\link_test.on (or
+    // GAMEPAD_LINKTEST=1 for the local self-check). Without it 0xE8 messages are ignored entirely.
+    let lt_on = pc_server_rs::linktest::flag_present()
+        || std::env::var("GAMEPAD_LINKTEST").is_ok_and(|v| v == "1");
+    if lt_on {
+        if let Ok(mut s) = shared.lock() {
+            s.linktest.set_enabled(true);
+        }
+        eprintln!("  linktest: ENABLED (link_test.on) — a phone can run an automatic link test; its pads are not written");
+    }
+    let mut tests: Vec<(std::net::SocketAddr, Vec<u8>, Option<pc_server_rs::pktinfo::LocalAddr>)> = Vec::new();
     // Re-scan tether adapters periodically so plugging the cable in AFTER the
     // server started still enables keyless pairing. 5 s matches the cache
     // interval the Python server uses; doing it on the 1 Hz tick would just be
@@ -821,9 +842,12 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
                 handshakes.clear();
                 tickets.clear();
                 names.clear();
+                tests.clear();
                 // Sorts one datagram: handshake, ticket, or input frame.
                 let mut sort = |data: &[u8], addr, local| {
-                    if pc_server_rs::grx::is_handshake(data) {
+                    if lt_on && pc_server_rs::linktest::looks_like_test(data) {
+                        tests.push((addr, data.to_vec(), local));
+                    } else if pc_server_rs::grx::is_handshake(data) {
                         handshakes.push((addr, data.to_vec(), local));
                     } else if pc_server_rs::ticket::looks_like_ticket(data) {
                         // One integer compare for an input frame — see the doc
@@ -862,6 +886,12 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
                     let r = server.handle_datagram(hsdata, *a, now);
                     if let Some(hs) = &r.hs {
                         let _ = replier.send_to(&sock, hs, *a, *local);
+                    }
+                }
+                // Link-test control before the input, so a BEGIN already covers frames in the same pile.
+                for (a, tdata, local) in tests.iter() {
+                    if let Some(r) = server.handle_test(tdata, *a, now) {
+                        let _ = replier.send_to(&sock, &r, *a, *local);
                     }
                 }
                 sources.clear();

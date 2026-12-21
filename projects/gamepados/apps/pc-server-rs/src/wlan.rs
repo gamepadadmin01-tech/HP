@@ -270,6 +270,30 @@ mod imp {
         out
     }
 
+    /// What the PC's Wi-Fi card says right now (for the link test's report).
+    pub fn tuning_text() -> String {
+        let Some(a) = api() else { return "no Wi-Fi API".into() };
+        let Some(h) = open(a) else { return "Wi-Fi API refused".into() };
+        let ifs = connected(a, h);
+        let text = match ifs.first() {
+            None => "PC not on Wi-Fi".to_string(),
+            Some(g) => {
+                let show = |v: Option<u32>, on: &str, off: &str| match v {
+                    Some(0) => off.to_string(),
+                    Some(_) => on.to_string(),
+                    None => "unknown".to_string(),
+                };
+                format!(
+                    "background scan {}, streaming mode {}",
+                    show(query(a, h, g, OP_BACKGROUND_SCAN), "ON", "off (tuned)"),
+                    show(query(a, h, g, OP_MEDIA_STREAMING), "on (tuned)", "OFF")
+                )
+            }
+        };
+        unsafe { (a.close)(h, std::ptr::null()) };
+        text
+    }
+
     /// Phone connected: stop background scans, ask for streaming mode.
     pub fn apply() {
         let Some(a) = api() else {
@@ -541,12 +565,20 @@ mod power {
 
 #[cfg(not(windows))]
 mod imp {
+    pub fn tuning_text() -> String {
+        "not Windows".into()
+    }
     pub fn apply() {}
     pub fn restore() {}
     pub fn restore_leftover() {}
     pub fn link_snapshot() -> Option<crate::recorder::Link> {
         None
     }
+}
+
+/// Background scan / streaming mode as the card reports them now. Takes a few ms: never on the receive thread.
+pub fn tuning_text() -> String {
+    imp::tuning_text()
 }
 
 /// The PC's current Wi-Fi link (signal, speeds, access point) for the connection recorder. Windows only; `None`

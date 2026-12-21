@@ -84,6 +84,40 @@ fn link_slot() -> &'static std::sync::Mutex<Option<Link>> {
     SLOT.get_or_init(|| std::sync::Mutex::new(None))
 }
 
+/// The PC's Wi-Fi link as last sampled (None: no Wi-Fi, or the recorder is off). Used by the link test.
+pub fn current_link() -> Option<Link> {
+    link_slot().try_lock().ok().and_then(|g| *g)
+}
+
+/// Router-ping totals since start (probes, lost, slow >= 100 ms) and the slowest since `take_ping_max` was last
+/// called. Kept for the link test (linktest.rs), which subtracts two readings.
+static PING_N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static PING_LOST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static PING_SLOW: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static PING_MAX: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+pub fn ping_totals() -> (u64, u64, u64) {
+    use std::sync::atomic::Ordering::Relaxed;
+    (PING_N.load(Relaxed), PING_LOST.load(Relaxed), PING_SLOW.load(Relaxed))
+}
+
+pub fn take_ping_max() -> u32 {
+    PING_MAX.swap(0, std::sync::atomic::Ordering::Relaxed)
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn count_ping(rtt_ms: u32, ok: bool) {
+    use std::sync::atomic::Ordering::Relaxed;
+    PING_N.fetch_add(1, Relaxed);
+    if !ok {
+        PING_LOST.fetch_add(1, Relaxed);
+    }
+    if rtt_ms >= 100 {
+        PING_SLOW.fetch_add(1, Relaxed);
+    }
+    PING_MAX.fetch_max(rtt_ms, Relaxed);
+}
+
 fn link_text() -> String {
     match link_slot().try_lock().ok().and_then(|g| *g) {
         Some(l) => format!("Wi-Fi {}% rx {} tx {} Mbps", l.signal_pct, l.rx_mbps, l.tx_mbps),
@@ -188,6 +222,7 @@ mod probe {
                     } else {
                         1000
                     };
+                    super::count_ping(rtt, ok);
                     sec_n += 1;
                     min_n += 1;
                     sec_max = sec_max.max(rtt);
