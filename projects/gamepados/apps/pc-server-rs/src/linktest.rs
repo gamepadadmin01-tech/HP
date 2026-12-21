@@ -401,6 +401,12 @@ impl LinkTest {
 
     /// A new network seen on an input pile (the phone's address changed): same handling as `tick`.
     pub fn network_seen(&mut self, now: Instant, network: String, ping: (u64, u64, u64), ping_max: u32) {
+        // The slowest ping was handed over (and reset) by the caller: keep it, or it is lost (report 2026-12-21
+        // showed "slow 4 | slowest 3 ms").
+        if let Some(r) = self.run.as_mut() {
+            r.seg_ping_max = r.seg_ping_max.max(ping_max);
+        }
+        let ping_max = 0;
         if self.run.as_ref().is_some_and(|r| r.network != network) {
             self.close_segment(now, ping, ping_max);
             if let Some(r) = self.run.as_mut() {
