@@ -873,3 +873,14 @@
 .gp-shell .calm-note-extra { opacity: 0; transition: opacity .2s ease; }
 .gp-shell .calm-note[data-open='1'] .calm-note-extra { opacity: 1; transition: opacity .3s ease .06s; }
 @media (prefers-reduced-motion: reduce) { .gp-shell .calm-note-extra { transition: none; } }
+
+/* Account page: one font and one set of sizes (owner, 2026-12-21: "check all the fonts in account page… mismatches").
+   The name, "Support" and "Cloud backup" were in the display font; the folded cards had 13.1 / 11.25 px text. */
+/* calm-shell.css line 135 forced the display font onto every h2/h3/.font-bold here; this wins over it. */
+.gp-shell .calm-account :is(h1, h2, h3, h4, p, span, li, button, label, .font-bold) { font-family: var(--calm-body) !important; }
+.gp-shell .calm-account .calm-acc-name { font-weight: 600 !important; }
+.gp-shell .calm-account .calm-account-section-title { font-size: 15px !important; font-weight: 600 !important; color: var(--calm-accent) !important; }
+.gp-shell .calm-account .calm-fold-body .text-sm { font-size: 14px; }
+.gp-shell .calm-account .calm-fold-body .text-xs { font-size: 12px; }
+.gp-shell .calm-account .calm-fold-body p.text-sm { font-weight: 600; }
+.gp-shell .calm-account .console-plan-card p.text-sm { font-size: 16px !important; font-weight: 600 !important; }
