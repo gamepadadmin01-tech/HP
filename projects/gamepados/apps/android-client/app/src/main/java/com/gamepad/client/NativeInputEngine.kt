@@ -66,6 +66,10 @@ class NativeInputEngine(private val activity: MainActivity) {
         const val AIM_HOLD_DPS = 2f
         // Older than this (ms) a gyro sample no longer steers (the sensor runs at ~200 Hz = 5 ms).
         const val GYRO_STALE_MS = 250f
+        /** Finger moves are sent at most this often (~250 a second), so a fast touch panel can't flood the Wi-Fi. */
+        const val MOVE_MIN_GAP_NS = 4_000_000L
+        /** A "speed" touchpad needs samples at least this far apart (TouchpadMath.MIN_DT, in ms). */
+        const val PAD_MIN_GAP_MS = 4L
     }
 
     private class Widget(
@@ -93,6 +97,7 @@ class NativeInputEngine(private val activity: MainActivity) {
         var rightSide = false                // touched down on the right half (gyro aim's "thumb on")
         var dirUp = false; var dirDown = false; var dirLeft = false; var dirRight = false
         var atRim = false                    // stick edge-tick re-arm
+        var padMoveT = 0L                    // when this finger last fed its touchpad (event time, ms)
         // Hybrid sticks resolve L/R at PRESS time so a mid-hold mode switch can
         // never strand the previous side deflected.
         var stickLeft = true
@@ -169,6 +174,26 @@ class NativeInputEngine(private val activity: MainActivity) {
 
     // Reused payload buffer — only ever written under `lock`.
     private val payload = ByteArray(20)
+
+    // ── Immediate finger moves (2026-12-22) ──
+    // Android normally holds finger moves until the next screen refresh (~8 ms at 120 Hz). While a pad finger
+    // is down we ask for them at once (requestUnbufferedDispatch) and cap the sending rate ourselves. A move
+    // inside the gap is never dropped: its position is already stored, and moveFlush sends it when the gap ends.
+    private var lastBuildNs = 0L
+    private var moveFlushPending = false
+    private val moveHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val moveFlush = Runnable {
+        synchronized(lock) {
+            if (moveFlushPending && active) buildAndInjectLocked()
+            moveFlushPending = false
+        }
+    }
+    // Measuring only, both off unless switched on over adb (setprop log.tag.<tag> DEBUG), read at each first touch:
+    // GPMMove logs how old a move is when handled; GPBuffered goes back to Android's normal delivery to compare.
+    private var moveStats = false
+    private val moveAges = ArrayList<Float>(2048)
+    private var moveEvents = 0
+    private var moveLogMs = 0L
 
     // ── GPM: native touch→handle latency (the segment JS GPM can no longer see) ──
     private val gpmSamples = ArrayList<Float>(512)
@@ -456,8 +481,28 @@ class NativeInputEngine(private val activity: MainActivity) {
 
     // ═══════════════════════════ Touch handling ═══════════════════════════
 
+    private var immediateMoves = false
+
+    /** Ask Android not to hold this gesture's moves for the next screen refresh. UI thread only. */
+    private fun requestImmediateMoves(ev: MotionEvent) {
+        if (ev.actionMasked == MotionEvent.ACTION_POINTER_DOWN) return
+        immediateMoves = true
+        if (!android.util.Log.isLoggable("GPBuffered", android.util.Log.DEBUG)) overlay.requestUnbufferedDispatch(ev)
+    }
+
+    /** Send the new finger position now, or when MOVE_MIN_GAP_NS has passed since the last packet was built. */
+    private fun sendMoveLocked() {
+        val wait = MOVE_MIN_GAP_NS - (System.nanoTime() - lastBuildNs)
+        if (wait <= 0) buildAndInjectLocked()
+        else if (!moveFlushPending) {
+            moveFlushPending = true
+            moveHandler.postDelayed(moveFlush, (wait + 999_999L) / 1_000_000L)
+        }
+    }
+
     private fun handleTouch(ev: MotionEvent): Boolean {
         if (!active) return false
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) immediateMoves = false
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val idx = ev.actionIndex
@@ -465,6 +510,7 @@ class NativeInputEngine(private val activity: MainActivity) {
                 val vx = ev.getX(idx); val vy = ev.getY(idx)
                 val cssX = vx / dpr; val cssY = vy / dpr
                 val primary = ev.actionMasked == MotionEvent.ACTION_DOWN
+                if (primary) moveStats = android.util.Log.isLoggable("GPMMove", android.util.Log.DEBUG)
                 // GPM: hardware/OS event time → this handler (the native replacement
                 // for JS GPM's touch→dispatch segment).
                 gpmSample((SystemClock.uptimeMillis() - ev.eventTime).toFloat())
@@ -500,10 +546,15 @@ class NativeInputEngine(private val activity: MainActivity) {
                         buildAndInjectLocked()
                     }
                 }
+                // Lasts until the last finger lifts. Android ignores the request on a second finger's touch
+                // (ACTION_POINTER_DOWN), so ACTION_MOVE asks again below.
+                requestImmediateMoves(ev)
                 scheduleVisuals()
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
+                if (!immediateMoves) requestImmediateMoves(ev)
+                if (moveStats) moveSample(ev)
                 var changed = false
                 synchronized(lock) {
                     for (i in 0 until ev.pointerCount) {
@@ -514,9 +565,14 @@ class NativeInputEngine(private val activity: MainActivity) {
                             continue
                         }
                         if (b.inert) continue
+                        if (b.widget.kind == K_PAD && b.widget.padMath?.feel == "speed") {
+                            // Too soon to measure a speed: skip it, the next sample covers the same distance.
+                            if (ev.eventTime - b.padMoveT < PAD_MIN_GAP_MS) continue
+                            b.padMoveT = ev.eventTime
+                        }
                         if (moveLocked(b, designX(cssX, cssY), designY(cssX, cssY), ev.eventTime)) changed = true
                     }
-                    if (changed) buildAndInjectLocked()
+                    if (changed) sendMoveLocked()
                 }
                 if (changed) scheduleVisuals()
                 return true
@@ -842,6 +898,8 @@ class NativeInputEngine(private val activity: MainActivity) {
     // ═══════════════════════════ Payload build ═══════════════════════════
 
     private fun buildAndInjectLocked() {
+        lastBuildNs = System.nanoTime()
+        moveFlushPending = false             // this packet already carries the newest finger position
         val p = payload
         // [0..7] timestamp + [16..19] authToken: the C++ TX thread stamps both on
         // every send — leave zeroed.
@@ -1077,6 +1135,21 @@ class NativeInputEngine(private val activity: MainActivity) {
     }
 
     // ═══════════════════════════ GPM metrics ═══════════════════════════
+
+    /** How old each finger position is when it reaches us, held-back (historical) ones included. UI thread only. */
+    private fun moveSample(ev: MotionEvent) {
+        val now = SystemClock.uptimeMillis()
+        for (h in 0 until ev.historySize) moveAges.add((now - ev.getHistoricalEventTime(h)).toFloat())
+        moveAges.add((now - ev.eventTime).toFloat())
+        moveEvents++
+        if (moveLogMs == 0L || now - moveLogMs > 10_000) { moveLogMs = now; moveAges.clear(); moveEvents = 0; return }
+        if (now - moveLogMs < 5000) return
+        val s = moveAges.sorted()
+        android.util.Log.i("GPM", "move age: positions=${s.size} deliveries=$moveEvents " +
+                "avg=${"%.2f".format(s.sum() / s.size)} p50=${s[s.size / 2]} p95=${s[s.size * 95 / 100]} max=${s.last()}ms " +
+                "buffered=${android.util.Log.isLoggable("GPBuffered", android.util.Log.DEBUG)}")
+        moveAges.clear(); moveEvents = 0; moveLogMs = now
+    }
 
     private fun gpmSample(ms: Float) {
         if (ms < 0f || ms > 500f) return
