@@ -13,4 +13,5 @@ CamOS releases are listed in `projects/camos/RELEASES.md` (CamOS has its own fol
 | 2026-12-08 | 2.1.3 | 76 | Built 2026-12-08, not yet uploaded to Google Play | `2026-12-08_GamepadOS-2.1.3_code76` | `gamepados-v2.1.3-code76` | `app-v2.1.3-code76` |
 | 2026-12-20 | 2.2.0 | 77 | Built 2026-12-20, never uploaded - replaced by code 78 | `2026-12-20_GamepadOS-2.2.0_code77` | `gamepados-v2.2.0-code77` | `app-v2.2.0-code77` |
 | 2026-12-21 | 2.2.0 | 78 | Built 2026-12-21, never uploaded - replaced by code 79 | `2026-12-21_GamepadOS-2.2.0_code78` | `gamepados-v2.2.0-code78` | `app-v2.2.0-code78` |
-| 2026-12-21 | 2.2.0 | 79 | Built 2026-12-21, not yet uploaded to Google Play | `2026-12-21_GamepadOS-2.2.0_code79` | `gamepados-v2.2.0-code79` | `app-v2.2.0-code79` |
+| 2026-12-21 | 2.2.0 | 79 | Built 2026-12-21, never uploaded - replaced by code 80 | `2026-12-21_GamepadOS-2.2.0_code79` | `gamepados-v2.2.0-code79` | `app-v2.2.0-code79` |
+| 2026-12-22 | 2.2.0 | 80 | Built 2026-12-22, not yet uploaded to Google Play | `2026-12-22_GamepadOS-2.2.0_code80` | `gamepados-v2.2.0-code80` | `app-v2.2.0-code80` |

@@ -84,3 +84,12 @@ Run 2 (phone hotspot 5 GHz): 0 lost everywhere; 100-250 ms holds 9 (3 copies) / 
 Run 3 (hotspot 2.4 GHz): ~1 hold/s of ~100 ms on beacon steps for ALL variants (radio power-save; PC pings stall too);
 lost 0/6/0; tap p95 59/72/61 ms. **Verdict (app + PC sessions, 2026-12-21): ship CHANGED_PACKET_REDUNDANCY = 1** — copies never
 rescued a frame on any network, cause piles/holds on 5 GHz, halve traffic. 2.4 GHz needs the band changed, not the send policy.
+
+**2026-12-22 — stick delay fixed, ships in 2.2.0 code 80.** Android held finger MOVES for the next screen refresh (touch-down and
+gyro were never affected; the old timer only measured touch-down, so nobody saw it). `NativeInputEngine.kt` now calls
+`requestUnbufferedDispatch` and caps move sends at 4 ms (`MOVE_MIN_GAP_NS`, a late flush sends the last position). Same phone, same APK,
+stick circles: position age avg 4.9 -> 1.3 ms, p95 10 -> 2-3 ms; updates ~115 -> ~230/s; one >60 ms gap in each ~40 s mode, home 5 GHz.
+Not yet confirmed in a real game. Re-measure any time: `setprop log.tag.GPMMove DEBUG` (logs "move age" under tag GPM);
+`setprop log.tag.GPBuffered DEBUG` = old behaviour; lift the finger after switching; set both to INFO when done.
+Next idea, unmeasured: the PC sends fewer ACKs (they share the air); do it with the PC server session and the link test.
+A new LINKTEST build needs an explicit 3-copy variant: "adaptive" now equals 1 copy.

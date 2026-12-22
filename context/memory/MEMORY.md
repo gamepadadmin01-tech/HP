@@ -25,7 +25,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Video deliverables](feedback-video-deliverables.md) — 4K60 masters, readable one-action-at-a-time motion
 
 ## GamepadOS now
-- [Status + versions](project-gamepados-status.md) — 2.1.3 (76) built 2026-12-08, not uploaded; what each 2.1.x has
+- [Status + versions](project-gamepados-status.md) — 2.2.0 (80) built 2026-12-22, not uploaded yet; what each version has
 - [Open items](project-open-items.md) — everything waiting on the owner or on Claude
 - [Tester program](project-tester-program-2026-12.md) — Activate 3 days, CamOS Premium for testers until 31 Dec
 - [Vibration check](project-vibration-check-2026-12-08.md) — phone blocks vibration; Settings note; motor kinds (amplitude / primitives / on-off) and the 2.1.4 simple-motor taps
@@ -37,7 +37,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Server switches](project-server-switches.md) — app-config, kill switch, OPEN_PLAY_UNTIL, 3-button notices, Home banners slider
 - [Signing keys](project-signing-keys.md) — original keystore recovered; SHA-1s; Google sign-in clients done
 - [PC server](project-pc-server.md) — OSapp Server 2.3.0 (Rust) introduces the PC to phones (ARP fix), instant USB; unsigned → SAC blocks it
-- [Wireless latency](project-wireless-latency-research.md) — already 10–18 ms; spikes are the radio link; paused
+- [Wireless latency](project-wireless-latency-research.md) — 1 copy per change + immediate stick moves ship in code 80; link test; spikes are the radio link
 - [Ideas parked](project-ideas-parked.md) — flag icon, wheel mode (promised), iOS, ad split, CamOS remote/Win10
 
 ## CamOS + company
