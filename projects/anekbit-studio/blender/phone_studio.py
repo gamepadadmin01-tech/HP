@@ -100,7 +100,7 @@ elif SHOT in ("stand", "home", "camset", "secure", "langs"):
     box((-.6, -.15, .35), (.16, .9), 7); box((.5, .35, .3), (.25, .8), 8, ORANGE); box((0, -.7, .7), (.9, .3), 1.6)
     sx = 0 if V else -.085; z0 = .094 if V else .079; cam_d.lens = 58 if V else 48                       # wide: phone on the right, words on the left
     tgt.location = (sx, 0, z0); move(cam, "location", (sx + .07, -.46, .11), (sx - .05, -.43, .10), 6)
-    if SHOT == "camset": z = .112; q = 0 if V else -.05; cam_d.lens = 70; move(tgt, "location", (q, 0, z + .012), (q, 0, z - .006), 3); move(cam, "location", (q + .06, -.36, .13), (q - .02, -.33, .115), 3)
+    if SHOT == "camset": z = .112; q = 0 if V else -.05; cam_d.lens = 70; move(tgt, "location", (q, 0, z + (.014 if V else .012)), (q, 0, z + (.017 if V else -.006)), 3); move(cam, "location", (q + .06, -.36, .13), (q - .02, -.33, .115), 3)
     if SHOT == "home": rig.rotation_euler = R(88, 0, -40); key(rig, "rotation_euler", F(0), R(88, 0, -70)); key(rig, "rotation_euler", F(2.4), R(88, 0, -14))
     if SHOT == "secure":
         for o in sc.objects:

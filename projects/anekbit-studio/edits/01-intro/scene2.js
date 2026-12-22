@@ -9,15 +9,15 @@ const CUTS = [[0, 'lens'], [2.5, '@call'], [4, 'pad'], [6, '@game'], [8, 'logo']
 const T = [   // from, to, html, size v, size w, y v, y w, class
   [.1, 2.5, 'This is a <em>webcam.</em>', 100, 108, 330, 58], [4.1, 7.9, 'This is a <em>controller.</em>', 92, 108, 330, 58],
   [9.6, 13.9, 'Anekbit Labs', 118, 104, 1105, 800], [10.6, 13.9, 'Your phone, turned into PC gear.', 44, 42, 1240, 920, 'small'],
-  [15.2, 18.4, 'CamOS', 140, 120, 1100, 800], [18.9, 23.9, 'Your phone,|now a <em>PC webcam.</em>', 92, 96, 300, 80],
+  [15.2, 18.4, 'CamOS', 140, 120, 1100, 800], [18.9, 23.9, V ? 'Your phone,|now a <em>PC webcam.</em>' : 'Your phone, now a <em>PC webcam.</em>', 92, 74, 300, 945, 'desk left'],
   [27.2, 30.9, 'Background blur.', 96, 100, 965, 380, 'left'], [27.9, 30.9, 'Part of CamOS Premium', 38, 38, 1072, 500, 'small left'],
   [31.3, 33.9, 'Up to <em>1080p, 60 fps.</em>', 88, 92, 300, 400, 'left'], [31.9, 33.9, 'On phones that support it', 40, 38, 412, 520, 'small left'],
   [34.3, 37.9, 'Or a <em>security camera.</em>', 84, 92, 300, 440, 'left'], [38.5, 41.9, 'And <em>GamepadOS?</em>', 96, 88, 300, 470, 'left'],
   [42.7, 47.9, 'A whole new look.', 98, 104, 300, 440, 'left'], [48.4, 51.9, 'Play your PC games.', 96, 100, 300, 70], [52.2, 55.9, 'Tilt to steer.', 110, 100, 300, 70],
   [56.3, 61.9, 'Now in <em>20 languages.</em>', 92, 96, 300, 440, 'left'], [62.2, 65, 'Free to start.', 116, 116, 1080, 820],
-  [66.2, 99, 'CamOS + GamepadOS', 78, 76, 1040, 750], [66.9, 99, Q.get('end') === 'play' ? 'Get both on <em>Google Play</em>' : 'Get both at <em>gamepad.space</em>', 62, 60, 1140, 850], [67.4, 99, 'For Android phones and Windows PCs', 36, 34, 1225, 940, 'small'],
+  [66.2, 99, 'CamOS + GamepadOS', 78, 76, 1064, 750], [66.9, 99, Q.get('end') === 'play' ? 'Get both on <em>Google Play</em>' : 'Get both at <em>gamepad.space</em>', 62, 60, 1158, 850], [67.4, 99, 'For Android phones and Windows PCs', 36, 34, 1236, 940, 'small'],
 ].map(([a, z, h, sv, sw, yv, yw, k = '']) => { const e = document.createElement('div'); e.className = 'cap ' + k; e.innerHTML = h.replace('|', '<br>'); e.style.fontSize = (V ? sv : sw) + 'px'; e.style.top = (V ? yv : yw) + 'px';
-  if (V || !/left/.test(k)) { e.style.left = 0; e.style.right = 0; e.style.textAlign = 'center'; } else e.style.left = 130 + 'px'; $('text').append(e); return { a, z, e }; });
+  if (V || !/left/.test(k)) { e.style.left = 0; e.style.right = 0; e.style.textAlign = 'center'; } else e.style.left = (k.includes('desk') ? 730 : 130) + 'px'; $('text').append(e); return { a, z, e }; });
 const cache = new Map(), get = async (u) => { if (!cache.has(u)) { const i = new Image(); i.src = u; cache.set(u, i.decode().then(() => i, () => null)); if (cache.size > 24) cache.delete(cache.keys().next().value); } return cache.get(u); };
 const pad = (n) => String(n).padStart(4, '0'); let N, quad, off, on2;
 window.ready = (async () => { N = await (await fetch(M + 'v2.json')).json(); quad = await (await fetch(M + 'greenkey/quad.json')).json(); [off, on2] = await Promise.all(['off', 'on'].map((k) => get(SCR + `camos-effects-${k}.png`)));
