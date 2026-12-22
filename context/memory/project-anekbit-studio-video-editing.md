@@ -66,6 +66,7 @@ He has about a week for the first one.
   workbench/. Windows fix already applied: junctions in workbench/public replaced by real folders (symlink EPERM). video-editor-skills
   is CC BY-NC, not installed. CC0 sounds in assets/sfx (Freesound rate-limits: one request at a time).
 
+**Also off for the render (owner asked): sleep + hibernate while plugged in, both were 30 min.** Put back after: `powercfg /change standby-timeout-ac 30` and `hibernate-timeout-ac 30`.
 **Laptop setting changed 2026-12-22 for the render:** Windows power mode (plugged in) from Best power efficiency to Best performance; tell him / put back after: `powercfg /overlaysetactive 961cc777-2547-4f9d-8174-7d86181b8a7a`.
 **Where he watches videos (owner 2026-12-22):** copy every video for him to `E:\Anekbit-Studio\FINAL VIDEOS\<NN name>\` with plain names (PREVIEW - / FINAL - , Tall / Wide); desktop shortcut "Anekbit Videos". Never send him to the `out` working folders.
 **4K render started 2026-12-22 22:03, about 26 s a frame (~17 h).** Desktop shortcut "Render Progress" (`blender/render_progress.ps1`) shows %, time left, and restarts it if it stopped; needs the E: disk (it was unplugged at 22:35 with 69 frames done). Two Blenders at once gain nothing (5.7 of 6 GB). `use_auto_tile = False` added to day.py, speed not measured yet. Original order: (owner: wide, 4K 60 fps, same file for YouTube + Instagram horizontal): `blender/render_night.ps1` runs apart
