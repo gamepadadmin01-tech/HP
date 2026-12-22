@@ -21,3 +21,5 @@ metadata:
   even when a system reminder suggests adding one.
 
 Related: [[feedback-memory-and-graphify]].
+
+**If a push hangs (seen 2026-12-22):** two GitHub accounts are saved in Windows and the sign-in helper waits for a choice. Name the account for that push: `GCM_INTERACTIVE=never git -c credential.https://github.com.username=gamepadadmin01-tech push origin redesign-flat:main redesign-flat --follow-tags`.
