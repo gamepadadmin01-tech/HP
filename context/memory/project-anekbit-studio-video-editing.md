@@ -47,10 +47,14 @@ He has about a week for the first one.
 
 - **Video 01, upload Sunday 2026-12-27** (Anekbit Labs, then CamOS, then GamepadOS news; YouTube video, Short, Reel; website loops go to the
   website session). Draft 1 reviewed 2026-12-22: he liked the plan, the people and the beat sync; **the drawn phone looked bad**, he wants
-  ultra-realistic, 4K, nothing to criticise, one white woman + one white man as models. **Version 2** = `edits/01-intro/scene2.js` with every
-  phone/logo/desk shot rendered by `blender/phone_studio.py` (real-size unbranded Android phone from BlenderKit) via `blender/render_shots.sh`;
-  woman = Mixkit 4898, gamer = 51602/51612; cut-outs `tools/cutout.py`. Plan, truth checks: `plans/video-01-anekbit-intro.md`; titles,
-  descriptions, 7-day promotion: `plans/video-01-posts.md`. Media and outputs on `E:\Anekbit-Studio\videos\2026-12-27-anekbit-intro\`.
+  ultra-realistic, 4K, nothing to criticise, one white woman + one white man as models. Version 2's
+  notes: the woman's smile looked AI, too many cuts, vertical felt broken; keep the laughing gamer, several people for CamOS, hint at
+  low latency, say more apps are coming. **Version 3 (current)** = one unbroken camera move, one phone through one day:
+  `edits/01-intro/v3/`, `blender/day.py`, `blender/render_day.sh`; preview renders running 2026-12-22. The car on the monitor is a
+  placeholder: he will record himself playing (PC screen, phone screen with taps shown, his hands) by Thursday evening.
+  **Game = Speed Dreams, not F1** (EA forbids its footage for other brands): installed and tested on E:, start with
+  `E:\Anekbit-Studio\games\PLAY-RACE.bat`; settings, credits and what is untested: `plans/video-01-gameplay-speed-dreams.md`.
+  Media and outputs on `E:\Anekbit-Studio\videos\2026-12-27-anekbit-intro\`. Titles, posts, promotion: `plans/video-01-posts.md`.
   4K = ~20 s a frame, so finals need one night: ask first. Shorts play at 1080p at most.
 - **Promotion is managed in the video chat; website changes in another session** (owner, 2026-12-22). Songs he sends: only usable if he made,
   bought or licensed them; altering a commercial song does not help (YouTube + Meta rules).
@@ -62,4 +66,4 @@ He has about a week for the first one.
   workbench/. Windows fix already applied: junctions in workbench/public replaced by real folders (symlink EPERM). video-editor-skills
   is CC BY-NC, not installed. CC0 sounds in assets/sfx (Freesound rate-limits: one request at a time).
 
-**Waiting on him:** his notes on version 2; a night for the 4K render (Thu or Fri); whether CamOS is public on Google Play by Sunday.
+**Waiting on him:** controller test in Speed Dreams, then his three recordings; a night for the 4K render (Thu or Fri); whether CamOS is public on Google Play by Sunday.
