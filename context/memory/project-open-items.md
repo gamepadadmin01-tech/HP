@@ -7,7 +7,7 @@ metadata:
 ---
 
 **App kit + tester recruiting for any app (built 2026-12-22, [[project-app-kit]]):**
-- Owner: push the website repo. Claude then checks that the `TestJoin` table exists (account deletion now clears it too, so it fails without it).
+- Website part is LIVE (23dcf14, pushed by Claude on his yes, 2026-12-22): Railway deploy OK, `/api/tests` answers, `TestJoin` exists with row security on.
 - Owner: try the CamOS test APK. The new CamOS version number and the Play upload are his call.
 - When HE says so: tell the GamepadOS session to adopt the kit, drop its old tester screens and fix the CamOS-counted-as-GamepadOS bug. OPEN:
   2.2.0 (80, not uploaded) still has the old tester invitation with 31 Dec promises.
