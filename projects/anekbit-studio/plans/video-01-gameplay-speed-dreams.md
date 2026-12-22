@@ -6,10 +6,14 @@ Why not F1: EA does not allow its footage to promote another brand.
 - Start: `E:\Anekbit-Studio\games\PLAY-RACE.bat` (NVIDIA chip, 1920x1080 window, player in the F1-style car, 1 rival, 2 laps).
 - Source: official files.speed-dreams.net. Installer sha256 553c9b21...f3c753; Defender found nothing; the file has a GPG
   signature that was NOT checked (no trusted copy of the key). Car and track zips match the sha256 in the official assets.json.
-- Keys: F3 = behind the car (use this), F2 = driver's view, F4 = side camera, Enter = start.
+- Keys: F3 = cycles outside views (the game remembers behind-the-car), F2 = driver's view, F4 = side camera, Enter = start.
 - Graphics: osggraph, shaders full, shadow quality "little", shadow texture 1024. "full" + 4096 turned the picture green.
 - Speed: about 50 fps with two Blender renders also running; not yet measured with the chip free.
-- NOT yet tested: GamepadOS as the controller (needs the PC server, started by the owner), full screen, recording.
+- **Always start with `--tracelevel 1`** (it is in PLAY-RACE.bat). The game's default debug log made it lag and freeze on 2026-12-22.
+- Controller (GamepadOS, seen as an Xbox 360 pad; connect the phone BEFORE starting): tilt/left stick = AXIS0, LT = AXIS4 (not 2, which
+  holds the brake half down), RT = AXIS5, A = BTN1 gear up, B = BTN2 handbrake, X = BTN3 gear down. Kept in
+  `E:\Anekbit-Studio\games\controller-preferences.xml`, which PLAY-RACE.bat copies in at every start: change it there.
+- Seen working: steering signal, RT, gears. NOT yet confirmed: LT braking, a full race without lag, full screen, screen recording.
 
 ## Track and car
 - Track: Ruudskogen, no sponsor logos. Do not use Ardennen Spa (crown logo close to a watch brand) or the red Cavallo 360 (sports-car copy).
