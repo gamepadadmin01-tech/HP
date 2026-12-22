@@ -3,7 +3,7 @@ name: reference-applyra-connector
 description: "Applyra = the claude.ai ASO connector he added (Play/App Store keyword ranks, difficulty, competitors, listing score, metadata simulation); used for the 2.1.3 Play listing"
 metadata:
   type: reference
-  updated: 2026-12-12
+  updated: 2026-12-22
 ---
 
 Applyra (https://www.applyra.io/api/mcp) is connected as a claude.ai connector; its tools appear as
@@ -26,5 +26,9 @@ only one variant beat it: "…gyro steering, touchpad. No dongle." = 65 (editor,
 Check 2026-12-11: visibility 73 (holding; 52-58 before 2.1.3). US ranks: pc gamepad 2, usb gamepad 3, wireless game controller 7, gamepad manager 7, gamepad 10, wi-fi game controller 12, android to pc controller 19, phone controller 37, cloud gaming controller 54, low latency controller 88; gyro steering still unranked. Remote Gamepad leads most terms. Morning brief: projects/gamepados/docs/aso/applyra-brief-2026-12-12.md (suggests: first ratings, "gyro steering" early in description, untrack junk terms, add CamOS later).
 Applyra rate-limits parallel calls: run simulate_metadata one at a time. Untracked 2026-12-12 (owner said yes, note added in Applyra): latency, pc, wifi setup, amazon luna setup, controller
 battery, guest mode gaming, cloud direct wifi. 13 terms left on the US app.
+
+Check 2026-12-21/22, all listing languages: report `projects/gamepados/docs/aso/play-languages-report-2026-12-22.md` (live = English + 19; Arabic not uploaded;
+zh-TW live text has a stray "salaried"; change Korean name and short texts for BR, MX, RU, TR, PT, UA; keep the rest). Owner decides when it goes to the GamepadOS chat.
+US ranks 2026-12-21: pc gamepad 2, wireless game controller 6, usb gamepad 7, gamepad 11, phone controller 57, gyro steering unranked.
 
 Related: [[project-app-languages]], [[project-company-and-naming]].

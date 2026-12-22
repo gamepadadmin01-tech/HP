@@ -11,7 +11,7 @@ metadata:
   the portal can switch Play builds to **Unity**: App control → "Google Play build · which ad network" (Setting
   `playAdNetwork`; app asks `/api/app-config?switchable=1` and remembers `ads.network`). Both SDKs are bundled.
 - **Auto-switch (backend/adAutoSwitch.js):** each India day starts on AdMob; it moves to Unity for the day when 5 DIFFERENT players in a row get no AdMob ad within 2 h (one phone tapping counts once; INVALID_REQUEST ignored; changed 2026-12-20 after one impatient player tapping 7× in 20 s switched everyone while AdMob served fine). Two bad days in a row = Unity until the owner presses Use AdMob. AdMob has no API for the "ad serving limited" status: only its website and email show it.
-- **Planned (next app version, handed to the GamepadOS chat 2026-12-20):** Watch-an-ad cooldown, max one request per 20 s counted from the request (so no wait after a watched ad), countdown after a no-ad, 20→40→60 s.
+- **Built in 2.2.0 (since code 77, commit f6286f3; reaches players when 2.2.0 is live on Play):** Watch-an-ad cooldown, max one request per 20 s counted from the request (so no wait after a watched ad), countdown after a no-ad, 20→40→60 s.
 - **Website APK (`direct`) and Uptodown:** Unity only — Game ID `800418226`, placement `BP_Rewarded_Android`
   (public ids). No Unity server callback: signed-in claims go through `POST /api/ads/unity/claim` (one-time nonce,
   credited once, under the cap). If cheating appears, ask Unity Support for S2S callbacks.
