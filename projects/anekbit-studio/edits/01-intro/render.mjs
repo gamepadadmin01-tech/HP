@@ -6,7 +6,7 @@ const fmt = opt('fmt', 'v'), scale = +opt('scale', .5), fps = +opt('fps', 30), O
 const w = fmt === 'v' ? 1080 : 1920, h = fmt === 'v' ? 1920 : 1080;
 const br = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, protocolTimeout: 120000, args: ['--force-color-profile=srgb', '--allow-file-access-from-files', '--use-angle=d3d11', '--ignore-gpu-blocklist'] });
 const p = await br.newPage(); p.on('pageerror', (e) => console.log('pageerror', e.message)); p.on('requestfailed', (r) => console.log('missing', r.url().slice(-80)));
-await p.setViewport({ width: w, height: h, deviceScaleFactor: scale }); await p.goto(pathToFileURL(path.join(HERE, 'scene.html')).href + `?fmt=${fmt}&end=${opt('end', 'site')}`); await p.evaluate(() => window.ready);
+await p.setViewport({ width: w, height: h, deviceScaleFactor: scale }); await p.goto(pathToFileURL(path.join(HERE, opt('scene', 'scene2.html'))).href + `?fmt=${fmt}&end=${opt('end', 'site')}&shots=${opt('shots', 'shots30')}&sfps=${opt('sfps', 30)}&dpr=${scale}`); await p.evaluate(() => window.ready);
 const shot = (type) => p.screenshot({ type, quality: type === 'jpeg' ? 94 : undefined, optimizeForSpeed: true });
 if (opt('stills')) { fs.mkdirSync(OUT + '/stills', { recursive: true }); for (const s of opt('stills').split(',')) { await p.evaluate((t) => render(t * .4615768), +s); fs.writeFileSync(`${OUT}/stills/${fmt}-${s.padStart(5, '0')}.png`, await shot('png')); } await br.close(); process.exit(0); }
 const dur = await p.evaluate(() => DURATION), a = Math.round(+opt('from', 0) * fps), z = Math.min(Math.round(dur * fps), Math.round(+opt('to', dur) * fps)), file = opt('out', `${OUT}/${fmt}-silent.mp4`), big = scale > 1;

@@ -24,6 +24,7 @@ BRANDS = ("logitech", "corsair", "razer", "asus", "rog ", "msi", "nzxt", "hyperx
 
 # key -> asset_base_id (hand-picked) or a search query (best free, logo-free hit)
 BLENDERKIT = {   # hand-picked by id: free, royalty-free/CC0, no big brand logos, no real people
+    "phone_android": "a6d503d4-f7ca-4bab-b310-98fd5ef6fb24",     # Generic Smartphone Obsidian Black (no maker logo)
     "pc_case": "f12815dc-6013-494e-b748-353fe5ad92a7",           # Gaming Computer Case
     "mouse": "66f55354-2b1f-4707-8846-edac0e0be62f",             # Gaming Mouse
     "headset": "4c30f6bc-ac15-4df4-a05f-1a163ab62013",           # Senzer SG500

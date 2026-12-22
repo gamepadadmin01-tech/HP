@@ -26,7 +26,7 @@ const CAM_BRIDGE = `(() => { const answer = (fn, v) => setTimeout(() => window[f
 
 async function open(server, bridge, storage, land) {
   const p = await browser.newPage(), port = server.address().port;
-  await p.setViewport({ width: land ? 904 : 407, height: land ? 407 : 904, deviceScaleFactor: 4, isMobile: true, hasTouch: true });
+  await p.setViewport({ width: land ? 904 : 419, height: land ? 419 : 904, deviceScaleFactor: 4, isMobile: true, hasTouch: true });
   await p.setRequestInterception(true);
   p.on('request', (r) => { const u = r.url(); if (u.startsWith(`http://127.0.0.1:${port}`) || /^(data|blob):/.test(u)) return r.continue();
     if (u.includes('/api/app-config')) return r.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ success: true, ads: { available: true, message: '' }, notice: null, kill: null }) });
