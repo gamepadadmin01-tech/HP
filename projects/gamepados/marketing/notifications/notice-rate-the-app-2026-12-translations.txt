@@ -1,0 +1,123 @@
+GamepadOS portal notification - ask for a rating / feedback (Dec 2026) - 20 languages, translated by hand.
+Upload: Portal -> App control -> Notification in the app -> choose the button type -> 'Upload translations file'.
+
+# English (fills the English box)
+<en>
+Enjoying the app—or running into lag, bugs, or missing controls? Drop a quick rating and let us know what to fix. Your reviews help us catch issues fast and see how much of the community actually likes it.
+Button: Rate GamepadOS
+</en>
+
+# Chinese (Simplified)
+<zh-CN>
+喜欢这款应用吗？还是遇到了延迟、错误或缺少某些按键？花一点时间评个分，告诉我们需要改进什么。你的评价能帮助我们快速发现问题，也让我们知道社区里有多少人真正喜欢它。
+Button: 为 GamepadOS 评分
+</zh-CN>
+
+# Chinese (Traditional)
+<zh-TW>
+喜歡這款應用程式嗎？還是遇到了延遲、錯誤或缺少某些按鍵？花一點時間評個分，告訴我們需要改進什麼。你的評論能幫助我們快速發現問題，也讓我們知道社群裡有多少人真正喜歡它。
+Button: 為 GamepadOS 評分
+</zh-TW>
+
+# Japanese
+<ja-JP>
+アプリを楽しんでいますか？それとも、遅延や不具合、足りないボタンなどでお困りですか？ぜひ評価をつけて、直してほしい点を教えてください。皆さんのレビューは、問題を早く見つけ、どれだけ多くの方に気に入っていただけているかを知る助けになります。
+Button: GamepadOS を評価する
+</ja-JP>
+
+# Korean
+<ko-KR>
+앱을 재미있게 사용하고 계신가요? 아니면 지연, 버그, 부족한 버튼 때문에 불편하신가요? 간단히 평점을 남기고 무엇을 고치면 좋을지 알려 주세요. 여러분의 리뷰는 문제를 빨리 찾고, 얼마나 많은 분이 앱을 좋아하는지 아는 데 도움이 됩니다.
+Button: GamepadOS 평가하기
+</ko-KR>
+
+# Hindi
+<hi-IN>
+ऐप पसंद आ रहा है—या लैग, बग या किसी कंट्रोल की कमी से परेशान हैं? झटपट रेटिंग दें और बताएँ कि हमें क्या ठीक करना चाहिए। आपके रिव्यू से हम समस्याएँ जल्दी पकड़ पाते हैं और जान पाते हैं कि कम्यूनिटी में कितने लोगों को ऐप सच में पसंद है।
+Button: GamepadOS को रेट करें
+</hi-IN>
+
+# Indonesian
+<id>
+Suka aplikasinya—atau mengalami lag, bug, atau ada kontrol yang kurang? Beri nilai sebentar dan beri tahu kami apa yang perlu diperbaiki. Ulasanmu membantu kami menemukan masalah dengan cepat dan melihat seberapa banyak komunitas yang benar-benar menyukainya.
+Button: Beri nilai GamepadOS
+</id>
+
+# Vietnamese
+<vi>
+Bạn thích ứng dụng—hay đang gặp độ trễ, lỗi hoặc thiếu nút điều khiển? Hãy đánh giá nhanh và cho chúng tôi biết cần sửa gì. Đánh giá của bạn giúp chúng tôi phát hiện vấn đề nhanh chóng và biết có bao nhiêu người trong cộng đồng thật sự thích ứng dụng.
+Button: Đánh giá GamepadOS
+</vi>
+
+# Thai
+<th>
+ชอบแอปนี้ไหม หรือกำลังเจออาการแล็ก บั๊ก หรือปุ่มควบคุมที่ยังขาดอยู่? ให้คะแนนสั้นๆ แล้วบอกเราว่าควรแก้ไขอะไร รีวิวของคุณช่วยให้เราพบปัญหาได้เร็ว และรู้ว่ามีคนในคอมมูนิตี้ชอบแอปนี้จริงๆ มากแค่ไหน
+Button: ให้คะแนน GamepadOS
+</th>
+
+# Russian
+<ru-RU>
+Нравится приложение — или мешают задержки, ошибки или нехватка нужных кнопок? Поставьте оценку и напишите, что исправить. Ваши отзывы помогают нам быстро находить проблемы и понимать, скольким людям в сообществе приложение действительно нравится.
+Button: Оценить GamepadOS
+</ru-RU>
+
+# Ukrainian
+<uk>
+Подобається застосунок — чи заважають затримки, помилки або брак потрібних кнопок? Поставте оцінку й напишіть, що виправити. Ваші відгуки допомагають нам швидко знаходити проблеми та розуміти, скільком людям у спільноті застосунок справді подобається.
+Button: Оцінити GamepadOS
+</uk>
+
+# Turkish
+<tr-TR>
+Uygulamayı seviyor musun, yoksa gecikme, hata veya eksik kontrollerle mi karşılaşıyorsun? Hızlıca puan ver ve neyi düzeltmemiz gerektiğini söyle. Yorumların sorunları çabucak bulmamıza ve topluluğun uygulamayı gerçekten ne kadar sevdiğini görmemize yardımcı oluyor.
+Button: GamepadOS'u değerlendir
+</tr-TR>
+
+# German
+<de-DE>
+Gefällt dir die App – oder stören dich Verzögerungen, Fehler oder fehlende Tasten? Gib kurz eine Bewertung ab und sag uns, was wir verbessern sollen. Deine Rezensionen helfen uns, Probleme schnell zu finden und zu sehen, wie vielen in der Community die App wirklich gefällt.
+Button: GamepadOS bewerten
+</de-DE>
+
+# French
+<fr-FR>
+Vous aimez l'application, ou vous rencontrez des ralentissements, des bugs ou des commandes manquantes ? Laissez une petite note et dites-nous quoi corriger. Vos avis nous aident à repérer vite les problèmes et à voir à quel point la communauté l'apprécie vraiment.
+Button: Noter GamepadOS
+</fr-FR>
+
+# Italian
+<it-IT>
+Ti piace l'app, o hai problemi di ritardo, bug o comandi mancanti? Lascia una valutazione veloce e dicci cosa sistemare. Le tue recensioni ci aiutano a trovare in fretta i problemi e a capire a quante persone della community piace davvero.
+Button: Valuta GamepadOS
+</it-IT>
+
+# Polish
+<pl-PL>
+Podoba Ci się aplikacja — a może przeszkadzają Ci opóźnienia, błędy lub brakujące przyciski? Wystaw szybką ocenę i napisz, co poprawić. Twoje opinie pomagają nam szybko wykrywać problemy i sprawdzić, ilu osobom w społeczności aplikacja naprawdę się podoba.
+Button: Oceń GamepadOS
+</pl-PL>
+
+# Spanish (Spain)
+<es-ES>
+¿Te gusta la app, o tienes problemas de retraso, errores o controles que faltan? Deja una valoración rápida y dinos qué debemos arreglar. Tus reseñas nos ayudan a detectar los fallos enseguida y a ver a cuánta gente de la comunidad le gusta de verdad.
+Button: Valorar GamepadOS
+</es-ES>
+
+# Spanish (Latin America)
+<es-419>
+¿Te gusta la app, o tienes problemas de retraso, errores o controles que faltan? Deja una calificación rápida y cuéntanos qué debemos arreglar. Tus reseñas nos ayudan a detectar los problemas rápido y a ver a cuántas personas de la comunidad les gusta de verdad.
+Button: Calificar GamepadOS
+</es-419>
+
+# Portuguese (Brazil)
+<pt-BR>
+Está gostando do app ou encontrou atrasos, bugs ou controles faltando? Deixe uma avaliação rápida e conte para a gente o que corrigir. Suas avaliações nos ajudam a encontrar problemas rapidamente e a ver o quanto a comunidade realmente gosta do app.
+Button: Avaliar o GamepadOS
+</pt-BR>
+
+# Portuguese (Portugal)
+<pt-PT>
+Está a gostar da aplicação ou encontrou atrasos, erros ou controlos em falta? Deixe uma avaliação rápida e diga-nos o que corrigir. As suas avaliações ajudam-nos a encontrar problemas rapidamente e a ver o quanto a comunidade gosta realmente da aplicação.
+Button: Avaliar o GamepadOS
+</pt-PT>
+
