@@ -115,6 +115,9 @@ android {
             proguardFile("proguard-razorpay.pro")   // Razorpay's keep rules, only here (the Play build keeps full optimisation)
         }
     }
+
+    // The code our apps share (PlayKit.kt). Play build only: the website build must not carry Play's libraries.
+    sourceSets.getByName("playstore").kotlin.directories.add("../../../../gamepados/apps/kit-android")
 }
 
 dependencies {
@@ -152,6 +155,9 @@ dependencies {
     "directImplementation"("androidx.credentials:credentials:1.5.0")
     "directImplementation"("androidx.credentials:credentials-play-services-auth:1.5.0")
     "directImplementation"("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    // Google Play's update screen and rating card (Play build only, 2026-12-22), the same versions as GamepadOS.
+    "playstoreImplementation"("com.google.android.play:app-update:2.1.0")
+    "playstoreImplementation"("com.google.android.play:review:2.0.2")
     // "Watch an ad → 45 min HD" (CamAds.kt) + Google's consent form, the same versions as GamepadOS.
     implementation("com.google.android.gms:play-services-ads:25.5.0")
     implementation("com.google.android.ump:user-messaging-platform:4.0.0")

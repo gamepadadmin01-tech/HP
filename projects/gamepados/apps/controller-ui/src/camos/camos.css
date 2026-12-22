@@ -213,3 +213,6 @@
 .gp-shell .camos-panel .camos-chip-scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
 .gp-shell .camos-panel .camos-chip-scroll::-webkit-scrollbar { display: none; }
 .gp-shell .camos-panel .camos-chip-scroll button { flex-shrink: 0; }
+
+/* Portal and Google Play cards at the end of the Camera tab (src/kit). */
+.camos-kit:not(:empty) { margin-top: 22px; }

@@ -198,6 +198,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             addJavascriptInterface(Bridge(), "CamOSBridge")
+            StoreKit.attach(this@MainActivity, this)
             loadUrl("https://appassets.androidplatform.net/assets/dist/index.html")
         }
 
@@ -679,6 +680,9 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun sendState(json: String) = streamer.sendState(json)
         @JavascriptInterface fun deviceName(): String = CamStreamer.deviceName()
         @JavascriptInterface fun version(): String = BuildConfig.VERSION_NAME
+        /** What build this is, for the shared app kit (controller-ui/src/kit): the portal can switch off one version. */
+        @JavascriptInterface fun kitInfo(): String = JSONObject().put("channel", StoreKit.CHANNEL)
+            .put("versionCode", BuildConfig.VERSION_CODE).put("version", BuildConfig.VERSION_NAME).toString()
         /** Test builds can pretend to be Premium or pretend an ad was watched, so every screen can be tried. */
         @JavascriptInterface fun isTestBuild(): Boolean = BuildConfig.DEBUG
         /** Get Premium: Google Play's purchase sheet for camos_lifetime, stamped with this account. */

@@ -3,8 +3,14 @@ name: project-open-items
 description: "Everything waiting right now (as of 2026-12-11) — owner actions (uploads, replies, rotation) and Claude follow-ups (install vibration build). CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
 metadata:
   type: project
-  updated: 2026-12-14
+  updated: 2026-12-22
 ---
+
+**App kit + tester recruiting for any app (built 2026-12-22, [[project-app-kit]]):**
+- Owner: push the website repo. Claude then checks that the `TestJoin` table exists (account deletion now clears it too, so it fails without it).
+- Owner: try the CamOS test APK. The new CamOS version number and the Play upload are his call.
+- When HE says so: tell the GamepadOS session to adopt the kit, drop its old tester screens and fix the CamOS-counted-as-GamepadOS bug. OPEN:
+  2.2.0 (80, not uploaded) still has the old tester invitation with 31 Dec promises.
 
 **CamOS launch day checklist (15 Dec 2026 6 PM IST; website pages + backend are pushed, see [[project-website-and-backend]]):**
 - Owner: publish CamOS to production in Play (needs the 12-testers × 14-days; check the Play Console count — not visible to Claude).

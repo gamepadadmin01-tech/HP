@@ -1,0 +1,22 @@
+/* The app kit's own look: only the app's colour names (styles/calm-shell.css), so it matches whatever app it is in. */
+.kit-card { position: relative; display: flex; margin: 0 0 14px; border-radius: 14px; background: var(--calm-surface); color: var(--calm-ink); }
+.kit-card-hit { flex: 1; min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.kit-card-hit > svg { flex: none; color: var(--calm-accent); }
+.kit-card-hit > span { min-width: 0; }
+.kit-card strong { display: block; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.kit-card small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--calm-muted); }
+.kit-card-close { flex: none; width: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--calm-muted); }
+.kit-icon { flex: none; width: 40px; height: 40px; border-radius: 10px; object-fit: cover; }
+.kit-sheet { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.kit-sheet > .kit-icon { width: 56px; height: 56px; border-radius: 14px; margin-bottom: 14px; }
+.kit-sheet h2 { margin: 0 0 8px; font-size: 20px; font-weight: 600; line-height: 1.3; }
+.kit-sheet p { margin: 0 0 14px; font-size: 15px; line-height: 1.5; color: var(--calm-muted); overflow-wrap: anywhere; }
+.kit-sheet .kit-reward { color: var(--calm-ink); }
+.kit-sheet .kit-error { color: var(--calm-error); }
+.kit-sheet form { width: 100%; }
+.kit-sheet label { display: block; margin-bottom: 6px; font-size: 13px; text-align: left; color: var(--calm-muted); }
+.kit-sheet input { width: 100%; box-sizing: border-box; min-height: 48px; margin-bottom: 16px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--calm-line); background: var(--calm-soft); color: var(--calm-ink); font: inherit; font-size: 16px; -webkit-user-select: text; user-select: text; }
+.kit-sheet ol { width: 100%; box-sizing: border-box; margin: 4px 0 18px; padding-left: 22px; list-style: decimal; text-align: left; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.kit-sheet li { margin-bottom: 8px; }
+.kit-sheet .kit-link { display: block; min-height: 44px; padding: 0; border: 0; background: none; color: var(--calm-accent); font: inherit; font-weight: 600; }
+.kit-sheet > small { margin-top: 12px; font-size: 12px; color: var(--calm-muted); }

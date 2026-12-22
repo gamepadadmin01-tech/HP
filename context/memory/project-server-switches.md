@@ -25,12 +25,14 @@ don't bring it back. Tell users honestly ads have a temporary technical issue.
 **Notifications:** bell beside the account button; portal can attach **up to 3 buttons** per notice (kinds
 link|plans|connect|settings|signin|layout|testers; https-only links, checked on server and app), with translations.
 
+**Per app since 2026-12-22:** notifications, banners and the kill switch take any app in the portal's list ([[project-app-kit]]).
+
 **Home banners (2026-12-09; website `backend/banners.js`, app `components/BannerSlider.tsx` + `store/banners.ts`):**
 portal App control → "Home banners". Each: picture (Setting row `appBannerImage:<id>`, served by public
 `/api/app-banner-image/:id`, 1-year cache; portal shrinks to ≤1280 px JPEG, GIF kept), title (60), line (160), one button
 (notification kinds), **On/Off switch** (prepare, switch on later), pinned or closable → back every app open / every N
 days (1–60), show from / remove at (player's local time), order ↑↓, auto-translated (`translate.translateBanner`).
-`/api/app-config` sends `banners` (On + live only, GamepadOS only; owner skipped the CamOS question). App: slider at
+`/api/app-config` sends `banners` (On + live only, per app since 2026-12-22). App: slider at
 the bottom of Home (owner chose bottom), native scroll-snap, glides every 6 s, no space when none is On. Needs app
 2.1.4+. Same change removed the Play build's Tester status button from Home (owner request); the notification
 "Tester status" button now opens the testers web page. Website commit fd90c44 (owner pushes), HP 6858de2.

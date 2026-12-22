@@ -6,6 +6,8 @@ metadata:
   updated: 2026-12-09
 ---
 
+**CamOS only. New apps use [[project-app-kit]] instead; the GamepadOS screens here will be removed on his word.**
+
 **Why:** Google Play's closed test for CamOS (new personal account rule: testers for 14 days) and more engaged GamepadOS
 users. Built 2026-12-06/07.
 

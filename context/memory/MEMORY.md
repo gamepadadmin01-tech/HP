@@ -28,6 +28,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Status + versions](project-gamepados-status.md) — 2.2.0 (80) built 2026-12-22, not uploaded yet; what each version has
 - [Open items](project-open-items.md) — everything waiting on the owner or on Claude
 - [Tester program](project-tester-program-2026-12.md) — Activate 3 days, CamOS Premium for testers until 31 Dec
+- [App kit + testers for any app](project-app-kit.md) — portal "Apps & tests", `/api/tests`, shared kit in controller-ui/src/kit + kit-android; CamOS wired, GamepadOS later on his word
 - [Vibration check](project-vibration-check-2026-12-08.md) — phone blocks vibration; Settings note; motor kinds (amplitude / primitives / on-off) and the 2.1.4 simple-motor taps
 - [Flat redesign](project-flat-redesign.md) — shipped from 2.1.0; warm dark, one orange accent, dark only
 - [App languages](project-app-languages.md) — English + 19 since 2.1.0 (no Arabic in-app)

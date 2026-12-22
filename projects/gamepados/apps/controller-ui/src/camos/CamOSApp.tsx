@@ -19,7 +19,7 @@ import { govern, startGov, saverMask, SAVER_BIT, type Gov, type HeatRule } from 
 import { NotificationsBell } from "../app/components/NotificationsBell";
 import { SeeWhy } from "../app/components/CalmShell";
 import type { NoticeAction } from "../app/store/notifications";
-import { useNotes } from "./useNotes";
+import { Banners, TesterCards, UpdateCard, goodSession, useServer } from "../kit";
 
 // ─── CamOS ──────────────────────────────────────────────────────────────────────────────────────────────────────
 // Phone as a webcam for Windows, built from GamepadOS's OWN pieces (shell, tabs, settings rows, plan cards, Connect
@@ -264,6 +264,8 @@ export default function CamOSApp() {
   const restartAfterStop = useRef(false);
   /** When this phone's own stream last ended, and whether the PC check after it was already retried. */
   const streamEndedAt = useRef(0);
+  /** When the picture first reached the PC in this stream (0 = not live). */
+  const liveSince = useRef(0);
   const busyRetried = useRef(false);
   /** 60 fps chosen but the camera delivers much less: count live seconds, tell the user once. */
   const lowFpsSeconds = useRef(0);
@@ -685,9 +687,11 @@ export default function CamOSApp() {
       }
       if (st.state === "stopped") {
         if (restartAfterStop.current) { restartAfterStop.current = false; setTimeout(() => start(pc, true), 400); return; }
+        // The person ended a stream that worked: a fair moment to ask for a rating (kit/play.tsx decides).
+        if (liveSince.current) { goodSession(Date.now() - liveSince.current); liveSince.current = 0; }
         setRoute("dashboard"); return;
       }
-      if (st.state === "error") { setScanning(false); setRoute((r) => (r === "live" ? "dashboard" : r)); showToast(st.message); return; }
+      if (st.state === "error") { liveSince.current = 0; setScanning(false); setRoute((r) => (r === "live" ? "dashboard" : r)); showToast(st.message); return; }
       // Low-end phones (2026-12-01): the phone stepped the size or frame rate down to what its video chip can do,
       // or switched off blur / auto-framing because it couldn't keep up. Tell the user; the stream goes on.
       if (st.state === "note") { showToast(st.message); return; }
@@ -699,6 +703,7 @@ export default function CamOSApp() {
       setLive({ state: st.state, message: st.message, fps: st.fps, kbps: st.kbps, portrait: st.portrait, height: st.height,
         tempC: st.tempC, heat: st.heat, charging: st.charging, minutesLeft: st.minutesLeft });
       if (st.state === "live" && st.fps > 0) {
+        if (!liveSince.current) liveSince.current = Date.now();
         // Only when this stream really asked for 60 (a lens without 60, or 60 locked to Premium, streams 30 by design).
         const asked60 = s.fps === 60 && lens.fps.includes(60) && (st.planFps ?? 60) >= 60;
         lowFpsSeconds.current = asked60 && st.fps < 45 ? lowFpsSeconds.current + 1 : 0;
@@ -903,7 +908,7 @@ type DashProps = {
 
 function Dashboard(p: DashProps) {
   const reduced = useReducedMotion();
-  const notes = useNotes();
+  const { notes } = useServer();
   const mainRef = useRef<HTMLElement>(null);
   const entered = useRef(false);
   useEffect(() => { entered.current = true; }, []);
@@ -913,6 +918,21 @@ function Dashboard(p: DashProps) {
     if (t === "home") p.setPage("menu");
   };
   useEffect(() => { mainRef.current?.scrollTo({ top: 0 }); }, [p.page]);
+  /** Where a notification's or a banner's button goes. */
+  const act = (a: NoticeAction) => {
+    if (a.kind === "plans") p.goPremium();
+    else if (a.kind === "connect") p.onConnect();
+    else if (a.kind === "signin") { p.setPage("account"); change("system"); }
+    else if (a.kind === "settings") { p.setPage("menu"); change("system"); }
+    // CamOS has no tester screens of its own: the Tester status button opens the testers page.
+    else if (a.kind === "testers") { try { bridge()?.openUrl?.("https://gamepad.space/testers"); } catch { /* older phone side */ } }
+  };
+  // The kit's "Sign in" opens Settings → Account (main.tsx).
+  useEffect(() => {
+    const on = () => { p.setPage("account"); p.setTab("system"); };
+    window.addEventListener("camos:sign-in", on);
+    return () => window.removeEventListener("camos:sign-in", on);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div className="gp-dashboard gp-shell camos-shell flex flex-col h-full">
     <ShellMotion />
@@ -923,14 +943,7 @@ function Dashboard(p: DashProps) {
         {/* The notifications list (2026-12-01): the portal's notifications ticked for CamOS. */}
         <NotificationsBell notes={notes} brand="CamOS" prefix="camos" lang={navigator.language || "en"}
           openLink={(url) => { if (/^https:\/\//.test(url)) try { bridge()?.openUrl?.(url); } catch { /* older phone side */ } }}
-          onAction={(a: NoticeAction) => {
-            if (a.kind === "plans") p.goPremium();
-            else if (a.kind === "connect") p.onConnect();
-            else if (a.kind === "signin") { p.setPage("account"); change("system"); }
-            else if (a.kind === "settings") { p.setPage("menu"); change("system"); }
-            // CamOS has no tester screens of its own: the Tester status button opens the testers page.
-            else if (a.kind === "testers") { try { bridge()?.openUrl?.("https://gamepad.space/testers"); } catch { /* older phone side */ } }
-          }} />
+          onAction={act} />
         <button className="calm-account-shortcut" data-premium={p.premium} onClick={p.goPremium} aria-label="Premium"><Crown size={18} aria-hidden="true" /></button>
       </div>
     </header>
@@ -938,7 +951,7 @@ function Dashboard(p: DashProps) {
     <main ref={mainRef} className="calm-main">
       <div className={p.tab === "home" ? "calm-home-content" : "calm-legacy-content"}>
         <TabFade key={p.tab} animate={!reduced && entered.current}>
-          {p.tab === "home" && <TabCamera {...p} openSettings={() => { p.setPage("camera"); change("system"); }} openHeat={() => { p.setPage("phone"); change("system"); }} />}
+          {p.tab === "home" && <TabCamera {...p} act={act} openSettings={() => { p.setPage("camera"); change("system"); }} openHeat={() => { p.setPage("phone"); change("system"); }} />}
           {p.tab === "system" && <TabSettings {...p} />}
         </TabFade>
       </div>
@@ -990,7 +1003,7 @@ function pcWhy(pc: PC | null, st: PcStatus): { summary: string; causes: string[]
   }
 }
 
-function TabCamera(p: DashProps & { openSettings: () => void; openHeat: () => void }) {
+function TabCamera(p: DashProps & { openSettings: () => void; openHeat: () => void; act: (a: NoticeAction) => void }) {
   const line = statusLine(p.pc, p.pcStatus);
   const left = minutesLeft(p.hdUntil);
 
@@ -1044,6 +1057,8 @@ function TabCamera(p: DashProps & { openSettings: () => void; openHeat: () => vo
     </SwapIn>
     </>}
     </SwapIn>
+    {/* From the portal and Google Play (src/kit): nothing is drawn unless there is something to say. */}
+    <div className="camos-kit"><UpdateCard /><TesterCards /><Banners onAction={p.act} /></div>
   </div>;
 }
 
