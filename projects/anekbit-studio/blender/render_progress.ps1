@@ -17,7 +17,7 @@ while ($true) {
     $k = [math]::Min(20, $n - 1); $gaps = for ($i = $n - $k; $i -lt $n; $i++) { ($f[$i].LastWriteTime - $f[$i - 1].LastWriteTime).TotalSeconds }
     $sec = ($gaps | Sort-Object)[[int][math]::Floor($k / 2)]; $t = [timespan]::FromSeconds($sec * $left); $eta = "$([int][math]::Floor($t.TotalHours)) h $($t.Minutes) min left, ready about $((Get-Date).Add($t).ToString('ddd h:mm tt'))"
   }
-  $p = [math]::Min(1, $n / $Total); $b = [int](40 * $p)
+  $p = [math]::Min(1.0, [double]$n / $Total); $b = [int](40 * $p)
   if (-not $Once) { Clear-Host }
   Write-Host ""; Write-Host "  ANEKBIT 4K VIDEO" -ForegroundColor DarkYellow; Write-Host ""
   Write-Host ("  [" + ("#" * $b) + ("-" * (40 - $b)) + "]  " + ("{0:n1}" -f (100 * $p)) + " %"); Write-Host ""
