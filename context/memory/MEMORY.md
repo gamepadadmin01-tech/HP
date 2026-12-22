@@ -9,7 +9,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Memory + graphify rules](feedback-memory-and-graphify.md) — one store; burn few credits: index first, graph query --budget 800, rewrite files after each job, re-graph once per session inline (no subagents)
 - [Who Akhil is](user-who-akhil-is.md) — solo dev of GamepadOS + CamOS; "Aukstea" is a customer; replies sign "— GamepadOS"
 - [How to explain](user-how-to-explain.md) — plain English, explain before building, one term at a time, behaviour questions
-- [Who pushes what](feedback-git-push-who.md) — Claude pushes HP with tags; website = owner (he had Claude push it once, 2026-12-08)
+- [Who pushes what](feedback-git-push-who.md) — Claude pushes HP with tags; website = ask him, then Claude pushes after his yes (2026-12-22); account gamepadadmin01-tech
 - [Laptop care](feedback-laptop-care.md) — ask before heavy jobs; keep-awake before overnight runs; "day complete" = save, push, shut down now
 - [Challenge own code](feedback-challenge-own-code.md) — measure; remove what adds nothing
 - [Check query cost](feedback-check-query-cost.md) — every backend change: count round trips, batch reads, compare page speed before/after (analytics slowdown 2026-12-13)
