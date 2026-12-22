@@ -65,7 +65,7 @@ async function open({ signedIn = false, config = {}, stage = "none", play = true
     const h = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*" };
     const json = (b, status = 200) => r.respond({ status, contentType: "application/json", headers: h, body: JSON.stringify(b) });
     if (r.method() === "OPTIONS") return r.respond({ status: 204, headers: h });
-    if (u.pathname === "/api/app-config") { if (u.searchParams.has("app")) seen.config.push(u.search);   /* the other request is GamepadOS code CamOS borrows */ return json({ success: true, notifications: [], banners: [], tests: [], kill: { killed: false }, ...config }); }
+    if (u.pathname === "/api/app-config") { seen.config.push(u.search); return json({ success: true, notifications: [], banners: [], tests: [], kill: { killed: false }, ...config }); }
     if (u.pathname === "/api/tests/me") return json({ success: true, email, tests: [{ app: "newapp", name: "New App", stage: st.stage, playEmail: "a@gmail.com", premiumUntil: null, playLink: "https://play.google.com/apps/testing/com.x.new" }] });
     if (u.pathname === "/api/tests/join") { seen.join.push({ ...JSON.parse(r.postData()), auth: !!r.headers().authorization }); if (r.headers().authorization) st.stage = "waiting"; return json({ success: true, received: true }); }
     if (u.pathname.endsWith("/me")) return json({ success: true, user: { id: "u1", email, displayName: "A" }, plan: "FREE", unlimited: false, apps: {} });
@@ -85,6 +85,7 @@ try {
   { // Signed in: join → waiting → (added on the server) → install
     const { page, seen, st } = await open({ signedIn: true, config: { tests: [TEST] } });
     await stage(page, "none");
+    assert.ok(seen.config.every((q) => /app=camos/.test(q)), "CamOS must never ask as GamepadOS: " + seen.config.join(" "));
     assert.match(seen.config[0], /app=camos/); assert.match(seen.config[0], /channel=playstore/); assert.match(seen.config[0], /versionCode=115/);
     assert.match(await text(page, CARD), /New App/);
     await click(page, CARD + " .kit-card-hit");

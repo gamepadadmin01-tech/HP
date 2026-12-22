@@ -224,7 +224,9 @@ export function outOfTimeText({ guest, playstore }: { guest: boolean; playstore:
     : `Your play time is used up. Watch an ad for ${w.reward} more, or get Lifetime.`;
 }
 
-if (typeof window !== "undefined") {
+// CamOS borrows screens that import this file, but it has its own server answer (src/kit/server.ts). Asking here too
+// counted every CamOS start as a GamepadOS player (fixed 2026-12-22).
+if (typeof window !== "undefined" && !("CamOSBridge" in window)) {
   applyNative(config);                                     // last known numbers, before the network answers
   setTimeout(() => { void refreshAppConfig(); }, 0);
   setInterval(() => { void refreshAppConfig(); }, REFRESH_MS);

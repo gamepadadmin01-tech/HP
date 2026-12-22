@@ -20,8 +20,6 @@ import { ConnectionSummary, DashboardAllowance } from "./components/CalmShell";
 import { ShellMotion } from "./components/ShellMotion";
 import { ShellScreenTransition } from "./components/ShellScreenTransition";
 import { SignInScreen } from "./components/SignInScreen";
-import { TesterFlow } from "./components/TesterFlow";
-import { TESTERS_URL } from "./store/testers";
 import { Ticket } from "lucide-react";
 import { playSellsNothing, sendPlayerName, pushHapticLevel } from "./platform/native";
 import { motion, AnimatePresence, useIsPresent, useReducedMotion } from "framer-motion";
@@ -3089,9 +3087,8 @@ function DashboardScreen({
     else if (a.kind === "connect") onBack();
     else if (a.kind === "signin") openProfile();
     else if (a.kind === "layout") { changeTab('home'); openLayoutDialog(); }
-    // The Tester status button (2026-12-07). The status panel left Home on 2026-12-09 (owner: "the tester status should
-    // disappear"), so every build now opens the testers page in the browser.
-    else if (a.kind === "testers") openExternal(TESTERS_URL);
+    // The portal's "Tester status" button: the website's testers page. The app has no tester screens of its own.
+    else if (a.kind === "testers") openExternal("https://gamepad.space/testers");
   }
   // A Home banner's button (components/BannerSlider.tsx, 2026-12-09) goes where a notification's button goes.
   useEffect(() => {
@@ -3772,9 +3769,6 @@ export default function App() {
           now={() => Date.now()}
         />
       )}
-      {/* The tester program's screens (Google Play build only, 2026-12-07): the sign-in invitation, the tester question
-          and the Activate card. Never over the controller. */}
-      {__PLAY__ && <TesterFlow active={view === "dashboard"} />}
       {/* A build switched off from the admin portal: a full-screen lock above everything,
           with a button to this build's store. Renders nothing otherwise. */}
       <KillScreen />
