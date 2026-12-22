@@ -25,10 +25,9 @@ last day, which apps show it. Optional Google Group = people add themselves, no 
 
 **Default reward (told him, no objection):** free Premium in the new app until the test ends; no GamepadOS days.
 
-**Not done:** GamepadOS adopting the kit and dropping its old tester screens: ONLY when he says so, then tell the
-GamepadOS session. `src/camos/useNotes.ts` is now unused (ask before deleting).
+**GamepadOS:** old tester screens removed in 2.2.0 code 81 (2026-12-22); the kit is not added there, so GamepadOS invites nobody to tests yet. `src/camos/useNotes.ts` is now unused (ask before deleting).
 
-**Bug found, not fixed (the file belongs to GamepadOS):** CamOS bundles `store/appConfig.ts` through CalmShell/PlanPanel, so
+**Bug fixed 2026-12-22 (CamOS needs a new bundle to get it):** CamOS bundles `store/appConfig.ts` through CalmShell/PlanPanel, so
 every CamOS start also asks app-config as GamepadOS "direct" with an installId, and is counted as a GamepadOS player.
 
 Related: [[project-tester-program-2026-12]], [[project-server-switches]], [[project-camos-status]].

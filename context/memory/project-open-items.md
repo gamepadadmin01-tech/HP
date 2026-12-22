@@ -10,8 +10,11 @@ metadata:
 - Website part is LIVE (23dcf14, pushed by Claude on his yes, 2026-12-22): Railway deploy OK, `/api/tests` answers, `TestJoin` exists with row security on.
 - Owner: plug in a phone for the CamOS test (nothing from the kit, Unity ads or Google sign-in is phone-tested). Test APKs with the real key + test ads: `projects/camos/test-builds/1.1.4-app-kit/*REALKEY*`. Then his "go" for 1.1.5 (115).
 - CamOS Google sign-in is in the Play build too since 2026-12-22 (3 Google Cloud clients made for its Play keys, [[project-camos-status]]).
-- When HE says so: tell the GamepadOS session to adopt the kit, drop its old tester screens and fix the CamOS-counted-as-GamepadOS bug. OPEN:
-  2.2.0 (80, not uploaded) still has the old tester invitation with 31 Dec promises.
+- DONE 2026-12-22 on his word: GamepadOS 2.2.0 **code 81** has no tester program (files in context/archive/dead-code-2026-12-22-tester-program),
+  and CamOS no longer counts as a GamepadOS player (reaches CamOS only with its next bundle). The kit itself is NOT added to GamepadOS.
+- **CamOS takes no new testers (owner, 2026-12-22).** The 14 days end about 25 Dec with exactly 12 opted in: nobody may leave before then.
+  The website testers page and `/api/testers/*` still accept requests: his call to close them.
+- Owner: check code 81 on his phone, then upload it. Claude: run the fewer-ACK link test, then [[project-gyro-and-latency-plan]].
 
 **CamOS launch day checklist (15 Dec 2026 6 PM IST; website pages + backend are pushed, see [[project-website-and-backend]]):**
 - Owner: publish CamOS to production in Play (Play Console 2026-12-22: 12 testers, 11 of 14 days; about 25 Dec the Apply for production button opens).

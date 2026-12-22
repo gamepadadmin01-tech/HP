@@ -25,10 +25,10 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Video deliverables](feedback-video-deliverables.md) — 4K60 masters, readable one-action-at-a-time motion
 
 ## GamepadOS now
-- [Status + versions](project-gamepados-status.md) — 2.2.0 (80) built 2026-12-22, not uploaded yet; what each version has
+- [Status + versions](project-gamepados-status.md) — 2.2.0 (81) built 2026-12-22, not uploaded yet; what each version has
 - [Open items](project-open-items.md) — everything waiting on the owner or on Claude
-- [Tester program](project-tester-program-2026-12.md) — Activate 3 days, CamOS Premium for testers until 31 Dec
-- [App kit + testers for any app](project-app-kit.md) — portal "Apps & tests", `/api/tests`, shared kit in controller-ui/src/kit + kit-android; CamOS wired, GamepadOS later on his word
+- [Tester program](project-tester-program-2026-12.md) — out of GamepadOS since code 81; CamOS takes no new testers (test ends about 25 Dec)
+- [App kit + testers for any app](project-app-kit.md) — portal "Apps & tests", `/api/tests`, shared kit in controller-ui/src/kit + kit-android; CamOS wired; GamepadOS dropped its own tester screens (code 81), kit not added there
 - [Vibration check](project-vibration-check-2026-12-08.md) — phone blocks vibration; Settings note; motor kinds (amplitude / primitives / on-off) and the 2.1.4 simple-motor taps
 - [Flat redesign](project-flat-redesign.md) — shipped from 2.1.0; warm dark, one orange accent, dark only
 - [App languages](project-app-languages.md) — English + 19 since 2.1.0 (no Arabic in-app)
@@ -39,10 +39,11 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Signing keys](project-signing-keys.md) — original keystore recovered; SHA-1s; Google sign-in clients done
 - [PC server](project-pc-server.md) — OSapp Server 2.3.0 (Rust) introduces the PC to phones (ARP fix), instant USB; unsigned → SAC blocks it
 - [Wireless latency](project-wireless-latency-research.md) — 1 copy per change + immediate stick moves ship in code 80; link test; spikes are the radio link
+- [Gyro + latency plan](project-gyro-and-latency-plan.md) — after 2.2.0: remove tilt lag, bridge hiccups, then gyro shooting (mouse aim); not started
 - [Ideas parked](project-ideas-parked.md) — flag icon, wheel mode (promised), iOS, ad split, CamOS remote/Win10
 
 ## CamOS + company
-- [CamOS status](project-camos-status.md) — closed testing (3/12 testers, 14 days); 1.1.3 approved in closed testing 2026-12-09 (split, Play-link, reconnect, tester sign-in signal)
+- [CamOS status](project-camos-status.md) — closed testing (12/12 testers, 14 days end about 25 Dec); 1.1.3 approved in closed testing 2026-12-09 (split, Play-link, reconnect, tester sign-in signal)
 - [CamOS 60 fps + heat](project-camos-60fps-and-heat.md) — direct mode; Heat Manager; quality drops only on "Coolest"
 - [Anekbit Studio video editing](project-anekbit-studio-video-editing.md) — Claude edits promos end to end with code; video 01 (upload Sun 2026-12-27) version 2 with a real 3D phone in progress; promotion plan written; assets on E:
 - [Names](project-company-and-naming.md) — Anekbit Labs, "OS account", "OSapp Server", domain pending
