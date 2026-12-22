@@ -6,7 +6,7 @@ $('stage').style.cssText = `width:${W}px;height:${H}px`; C.width = W * DPR; C.he
 const PLAY = Q.get('end') === 'play';
 const T = [   // from, to, time of day, words, extra line, size v/w, y v/w
   [.8, 6.2, '', 'Your phone is about to|have a <em>busy day.</em>', '', 88, 84, 300, 84], [10.6, 19, '9:00 AM', 'It’s your <em>webcam.</em>', '', 104, 88, 300, 850],
-  [20.5, 27.4, '2:00 PM', 'It’s your <em>studio camera.</em>', '', 92, 88, 1120, 850], [28.2, 32.6, '7:00 PM', 'It’s a seat|next to <em>a friend.</em>', '', 92, 88, 1000, 770],
+  [20.5, 27.4, '2:00 PM', 'It’s your <em>studio camera.</em>', '', 92, 88, 300, 850], [28.2, 32.6, '7:00 PM', 'It’s a seat|next to <em>a friend.</em>', '', 92, 88, 1000, 770],
   [33.8, 38.6, '8:30 PM', 'It watches over <em>home.</em>', '', 84, 88, 236, 850], [40.5, 43.8, '10:00 PM', 'It’s your <em>controller.</em>', '', 80, 72, 222, 104],
   [44.2, 48.9, '', 'You tilt. <em>It turns.</em>', '', 92, 76, 262, 116], [49.2, 53.6, '', 'Feels <em>instant.</em>', '', 96, 80, 260, 114],
   [57.4, 62.4, '', 'All from the phone|you <em>already own.</em>', '', 92, 88, 1000, 800], [68.2, 71.9, '', 'CamOS + GamepadOS', 'For Android phones and Windows PCs', 80, 76, 1190, 850], [72.3, 76.2, '', 'More apps <em>on the way.</em>', '', 90, 84, 1190, 870],
