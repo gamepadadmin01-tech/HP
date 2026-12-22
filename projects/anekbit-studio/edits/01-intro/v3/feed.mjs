@@ -1,0 +1,7 @@
+// node feed.mjs <v|w> <width> <fps> <out dir> [from beat] [to beat]    writes the monitor picture, one jpg per video frame (existing ones are kept)
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
+const pp = createRequire('D:/AKHIL/HP/projects/gamepados/apps/controller-ui/package.json')('puppeteer'), [fmt, w, fps, out, a = 7, z = 84] = process.argv.slice(2), H = path.dirname(fileURLToPath(import.meta.url)); fs.mkdirSync(out, { recursive: true });
+const br = await pp.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--force-color-profile=srgb', '--allow-file-access-from-files', '--use-angle=d3d11', '--ignore-gpu-blocklist'] });
+const p = await br.newPage(); p.on('pageerror', (e) => console.log('pageerror', e.message)); await p.setViewport({ width: +w, height: w * 9 / 16 }); await p.goto(pathToFileURL(path.join(H, 'feed.html')).href + `?fmt=${fmt}&w=${w}`); await p.evaluate(() => window.ready);
+const B = .4615768, t0 = Date.now(); let n = 0; for (let f = Math.floor(a * B * fps) + 1; f <= Math.ceil(z * B * fps) + 1; f++) { const o = `${out}/${String(f).padStart(5, '0')}.jpg`; if (fs.existsSync(o)) continue; await p.evaluate((b) => render(b), (f - 1) / fps / B); fs.writeFileSync(o, await p.screenshot({ type: 'jpeg', quality: 95, optimizeForSpeed: true })); n++; }
+await br.close(); console.log(fmt, n, 'frames', ((Date.now() - t0) / 1000).toFixed(0) + 's');
