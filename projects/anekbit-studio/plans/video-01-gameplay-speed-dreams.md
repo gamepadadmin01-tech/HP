@@ -16,6 +16,9 @@ Why not F1: EA does not allow its footage to promote another brand.
 - Pedals measured 2026-12-22: RT sends percentages (107 different values) and the game's input library reads the same; LT sends only 0 or
   100 % because Standard Racing sets LT to Normal (editor > LT > Response > Throttle makes it gradual). His thumb lands at 42-73 % of
   RT, so throttle/brake sensitivity 0.6 softens it (45 % -> 26 %, 70 % -> 55 %).
+- **Hidden clutch, fixed 2026-12-22:** the game's `joystick` defaults put the clutch on AXIS4 (LT), about 94 % pressed while LT is
+  released, so RT revved the engine but hardly drove the wheels. Clutch, reverse (Y) and neutral (LB) are now empty in the `joystick`
+  section; the game log shows "clutch: None". Earlier pedal-feel reports were made with this fault. Awaiting the owner's retest.
 - Seen working: steering signal, RT, gears. NOT yet confirmed: LT braking, a full race without lag, full screen, screen recording.
 
 ## Track and car
