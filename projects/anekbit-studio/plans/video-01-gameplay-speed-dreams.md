@@ -1,4 +1,6 @@
-# Video 01: gameplay source = Speed Dreams 2.4.2 (tested 2026-12-22)
+# Speed Dreams 2.4.2 as gameplay source (tested 2026-12-22)
+
+**Not used in video 01** (owner, 2026-12-22: keep version 3 with the drawn car game). Kept for later gameplay videos.
 
 Why not F1: EA does not allow its footage to promote another brand.
 

@@ -50,9 +50,9 @@ He has about a week for the first one.
   ultra-realistic, 4K, nothing to criticise, one white woman + one white man as models. Version 2's
   notes: the woman's smile looked AI, too many cuts, vertical felt broken; keep the laughing gamer, several people for CamOS, hint at
   low latency, say more apps are coming. **Version 3 (current)** = one unbroken camera move, one phone through one day:
-  `edits/01-intro/v3/`, `blender/day.py`, `blender/render_day.sh`; preview renders running 2026-12-22. The car on the monitor is a
-  placeholder: he will record himself playing (PC screen, phone screen with taps shown, his hands) by Thursday evening.
-  **Game = Speed Dreams, not F1** (EA forbids its footage for other brands): installed and tested on E:, start with
+  `edits/01-intro/v3/`, `blender/day.py`, `blender/render_day.sh`; previews finished 2026-12-22 (`v3-preview-tall/wide.mp4`). **Owner 2026-12-22: go
+  with this version, drawn car game included; no gameplay recording for video 01.** He is examining it and will send changes.
+  **For later gameplay videos: Speed Dreams, not F1** (EA forbids its footage for other brands): on E:, controller works, start with
   `E:\Anekbit-Studio\games\PLAY-RACE.bat`; settings, credits and what is untested: `plans/video-01-gameplay-speed-dreams.md`.
   Media and outputs on `E:\Anekbit-Studio\videos\2026-12-27-anekbit-intro\`. Titles, posts, promotion: `plans/video-01-posts.md`.
   4K = ~20 s a frame, so finals need one night: ask first. Shorts play at 1080p at most.
@@ -66,4 +66,4 @@ He has about a week for the first one.
   workbench/. Windows fix already applied: junctions in workbench/public replaced by real folders (symlink EPERM). video-editor-skills
   is CC BY-NC, not installed. CC0 sounds in assets/sfx (Freesound rate-limits: one request at a time).
 
-**Waiting on him:** controller test in Speed Dreams, then his three recordings; a night for the 4K render (Thu or Fri); whether CamOS is public on Google Play by Sunday.
+**Waiting on him:** his change list for version 3 (or OK); a night for the 4K render (Thu or Fri); whether CamOS is public on Google Play by Sunday.
