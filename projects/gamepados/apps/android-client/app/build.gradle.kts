@@ -313,7 +313,7 @@ android {
         //      Settings, vibration check (Settings > Feel says why the phone blocks vibration), a crash screen with
         //      Reopen instead of a blank page, blank-screen fix for signed-in players on reopen, Play tab plan card +
         //      Watch an ad on one row, notifications with up to 3 buttons.
-        versionCode = 81
+        versionCode = 82
         versionName = "2.2.0"
 
         // AdMob test IDs by default; the release build type swaps in the live ones (see top of file).

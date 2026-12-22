@@ -1,7 +1,5 @@
-import React, { useState, useSyncExternalStore } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { SPRING, FADE } from "../motion";
-import { Edit3, ChevronRight, LogOut, Mail, RefreshCw, Cloud, CloudOff, Trash2, UserRound } from "lucide-react";
+import React, { useId, useState, useSyncExternalStore } from "react";
+import { Edit3, ChevronDown, ChevronRight, LogOut, Mail, RefreshCw, Cloud, CloudOff, Trash2, UserRound } from "lucide-react";
 import { openUrl } from "../platform/native";
 import { getSession, onSessionChange, signOut, deleteAccount } from "../store/account";
 import { ApiError } from "../api/account";
@@ -11,6 +9,7 @@ import { PlanPanel } from "./PlanPanel";
 import { GuestPlans } from "./GuestPlans";   // signed out only
 import { CalmSwitch } from "./CalmSettings";
 import { Fold, Chip } from "./Fold";
+import { Collapse } from "./Motion";
 
 // ─── GamepadOS Account ────────────────────────────────────────────────────────
 //
@@ -212,62 +211,54 @@ function relativeTime(iso: string): string {
   return days === 1 ? "yesterday" : `${days} days ago`;
 }
 
+/** A red row whose confirmation drops down under it (owner, 2026-12-22: "only downward"). The row itself never leaves
+ *  or moves; the shared Collapse opens below it, like every other drop-down. It used to be swapped for the
+ *  confirmation, so the card first shrank by a row and then grew. */
+function DangerRow({ icon, label, open, onToggle, disabled, children }: {
+  icon: React.ReactNode; label: string; open: boolean; onToggle: () => void; disabled?: boolean; children: React.ReactNode;
+}) {
+  const bodyId = useId();
+  return (
+    <div>
+      <button type="button" aria-expanded={open} aria-controls={bodyId} disabled={disabled} onClick={onToggle}
+        className="w-full flex items-center justify-between p-4 hover:bg-white/[0.03] text-left">
+        <div className="flex items-center gap-3" style={{ color: "var(--calm-error, #ffaba6)" }}>
+          {icon}
+          <span className="text-sm font-medium">{label}</span>
+        </div>
+        <span className="calm-row-chev" data-open={open ? "1" : "0"} aria-hidden="true"><ChevronDown size={16} /></span>
+      </button>
+      <Collapse open={open} id={bodyId}>{children}</Collapse>
+    </div>
+  );
+}
+
 /** Two-step, because signing out on a phone is easy to do by accident. */
 function SignOutRow() {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  // Same grow-in-place treatment as Delete account, so the two destructive
-  // controls behave identically.
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      {!confirming ? (
-        <motion.button
-          key="row"
-          onClick={() => setConfirming(true)}
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          transition={FADE}
-          className="w-full flex items-center justify-between p-4 hover:bg-white/[0.03] text-left"
-        >
-          <div className="flex items-center gap-3">
-            <LogOut size={15} style={{ color: "var(--calm-error, #ffaba6)" }} />
-            <span className="text-sm font-medium" style={{ color: "var(--calm-error, #ffaba6)" }}>Sign out</span>
-          </div>
-          <ChevronRight size={16} style={{ color: "var(--calm-muted, #a6b0b3)" }} />
-        </motion.button>
-      ) : (
-        <motion.div
-          key="confirm"
-          // Kept as a height animation deliberately: these are one-line status
-          // rows in a small panel, so the reflow is trivial. The plans list was
-          // different — a tall list inside a long scrolling column.
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: "auto" }}
-          exit={{ opacity: 0, height: 0 }}
-          transition={SPRING}
-          style={{ overflow: "hidden" }}
-        >
-          <div className="p-4 space-y-3">
-            <p className="text-xs" style={{ color: "var(--calm-muted, #a6b0b3)" }}>
-              Your layouts stay on this phone. Sign in again any time.
-            </p>
-            <div className="flex gap-2">
-              <button disabled={busy} onClick={() => setConfirming(false)}
-                className="flex-1 py-2.5 rounded-lg text-xs font-bold disabled:opacity-50"
-                style={{ background: "var(--calm-soft, #292f31)", color: "var(--calm-muted, #a6b0b3)", border: "1px solid var(--calm-line, #343c3f)" }}>
-                Cancel
-              </button>
-              <button disabled={busy}
-                onClick={async () => { setBusy(true); await signOut(); }}
-                className="flex-1 py-2.5 rounded-lg text-xs font-bold disabled:opacity-50"
-                style={{ background: "rgba(224,87,79,0.12)", color: "var(--calm-error, #ffaba6)", border: "1px solid rgba(224,87,79,0.30)" }}>
-                {busy ? "Signing out…" : "Sign out"}
-              </button>
-            </div>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <DangerRow icon={<LogOut size={15} />} label="Sign out" open={confirming} disabled={busy} onToggle={() => setConfirming((v) => !v)}>
+      <div className="px-4 pb-4 space-y-3">
+        <p className="text-xs" style={{ color: "var(--calm-muted, #a6b0b3)" }}>
+          Your layouts stay on this phone. Sign in again any time.
+        </p>
+        <div className="flex gap-2">
+          <button disabled={busy} onClick={() => setConfirming(false)}
+            className="flex-1 py-2.5 rounded-lg text-xs font-bold disabled:opacity-50"
+            style={{ background: "var(--calm-soft, #292f31)", color: "var(--calm-muted, #a6b0b3)", border: "1px solid var(--calm-line, #343c3f)" }}>
+            Cancel
+          </button>
+          <button disabled={busy}
+            onClick={async () => { setBusy(true); await signOut(); }}
+            className="flex-1 py-2.5 rounded-lg text-xs font-bold disabled:opacity-50"
+            style={{ background: "rgba(224,87,79,0.12)", color: "var(--calm-error, #ffaba6)", border: "1px solid rgba(224,87,79,0.30)" }}>
+            {busy ? "Signing out…" : "Sign out"}
+          </button>
+        </div>
+      </div>
+    </DangerRow>
   );
 }
 
@@ -297,44 +288,15 @@ export function DeleteAccountRow({ email, note }: { email: string; note?: React.
     }
   }
 
-  // The row and the confirmation are two states of ONE element, so the panel
-  // grows out of the row rather than replacing it. Height is animated from 0 so
-  // the rows below slide down with it instead of jumping.
+  // Folding it back forgets the password.
+  const close = () => { setOpen(false); setPassword(""); setError(""); };
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      {!open ? (
-        <motion.button
-          key="row"
-          onClick={() => setOpen(true)}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={FADE}
-          className="w-full flex items-center justify-between p-4 hover:bg-white/[0.03] text-left"
-        >
-          <div className="flex items-center gap-3">
-            <Trash2 size={15} style={{ color: "var(--calm-error, #ffaba6)" }} />
-            <span className="text-sm font-medium" style={{ color: "var(--calm-error, #ffaba6)" }}>Delete account</span>
-          </div>
-          <ChevronRight size={16} style={{ color: "var(--calm-muted, #a6b0b3)" }} />
-        </motion.button>
-      ) : (
-        <motion.div
-          key="confirm"
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: "auto" }}
-          exit={{ opacity: 0, height: 0 }}
-          transition={SPRING}
-          style={{ overflow: "hidden" }}
-        >
-          <ConfirmBody
-            email={email} note={note} password={password} setPassword={setPassword}
-            busy={busy} error={error} confirm={confirm}
-            cancel={() => { setOpen(false); setPassword(""); setError(""); }}
-          />
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <DangerRow icon={<Trash2 size={15} />} label="Delete account" open={open} disabled={busy} onToggle={() => (open ? close() : setOpen(true))}>
+      <ConfirmBody
+        email={email} note={note} password={password} setPassword={setPassword}
+        busy={busy} error={error} confirm={confirm} cancel={close}
+      />
+    </DangerRow>
   );
 }
 
@@ -343,7 +305,7 @@ function ConfirmBody({ email, note, password, setPassword, busy, error, confirm,
   busy: boolean; error: string; confirm: () => void; cancel: () => void;
 }) {
   return (
-    <div className="p-4 space-y-3">
+    <div className="px-4 pb-4 space-y-3">
       <p className="text-sm font-bold" style={{ color: "var(--calm-error, #ffaba6)" }}>Delete this account permanently?</p>
       <p className="text-xs leading-relaxed" style={{ color: "var(--calm-muted, #a6b0b3)" }}>
         {note ?? <>

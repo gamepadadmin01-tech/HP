@@ -58,12 +58,9 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
   // with a drop-down button to read the full notification"). Closed, a notification is its first line; open, the
   // rest of the text and its buttons drop down under it (the shared Collapse). Reset each time the list opens.
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const toggleOne = (id: string, from?: HTMLElement) => {
-    const opening = !expanded.has(id);
+  // It opens downward only (owner, 2026-12-22): the list never scrolls by itself.
+  const toggleOne = (id: string) => {
     setExpanded((cur) => { const x = new Set(cur); if (x.has(id)) x.delete(id); else x.add(id); return x; });
-    // Like a Settings card: once it has finished opening (.46 s), bring the whole notification into view.
-    const row = from?.closest<HTMLElement>(".calm-note");
-    if (opening && row) setTimeout(() => row.scrollIntoView({ block: "nearest", behavior: "smooth" }), 480);
   };
 
   const show = () => {
@@ -120,14 +117,14 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
                         animation"): the cut first line, the rest and the buttons all live in it, so there is one move. */}
                     <GrowBox open={isOpen}>{(cut) => <>
                     <button type="button" className="calm-note-head" data-testid="notice-toggle" aria-expanded={isOpen} disabled={!more}
-                      onClick={(e) => toggleOne(n.id, e.currentTarget)} style={{ paddingRight: n.pinned ? 34 : 70 }}>
+                      onClick={() => toggleOne(n.id)} style={{ paddingRight: n.pinned ? 34 : 70 }}>
                       <span data-testid="notice-text" className="calm-note-first" data-open={cut && (long || more) ? "0" : "1"}>{first}</span>
                     </button>
-                    {more && <button type="button" className="calm-note-chev" data-open={isOpen ? "1" : "0"} onClick={(e) => toggleOne(n.id, e.currentTarget)}
+                    {more && <button type="button" className="calm-note-chev" data-open={isOpen ? "1" : "0"} onClick={() => toggleOne(n.id)}
                       aria-label={isOpen ? "Show less" : "Show the full notification"} style={{ right: n.pinned ? 6 : 42 }}>
                       <ChevronDown size={18} aria-hidden="true" /></button>}
                     <div className="calm-note-extra" {...(!isOpen ? { inert: "" as unknown as boolean } : {})}>
-                      {body && <p className="calm-note-rest" onClick={(e) => toggleOne(n.id, e.currentTarget)}>{body}</p>}
+                      {body && <p className="calm-note-rest" onClick={() => toggleOne(n.id)}>{body}</p>}
                       {btns.length === 1 && <button type="button" onClick={() => act(btns[0])} style={{
                         marginTop: 10, minHeight: 40, padding: "8px 18px", borderRadius: 999, border: "none", fontSize: 14, fontWeight: 500,
                         background: ACCENT, color: "var(--calm-on-accent)",

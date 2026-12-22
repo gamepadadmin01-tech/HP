@@ -740,15 +740,19 @@
 /* Drop-downs open over .46 s on an even glide (owner, 2026-12-20: "smoother opening for the dropdowns"); the slide itself is in Collapse (Motion.tsx). */
 .gp-shell .calm-collapse[data-open='1'] { transition: grid-template-rows .46s cubic-bezier(.32, .72, 0, 1), opacity .26s ease; }
 .gp-shell .calm-collapse-inner > * { opacity: 0; transform: translateY(-6px); transition: opacity .15s ease, transform .18s ease; }
-.gp-shell .calm-collapse[data-open='1'] .calm-collapse-inner > * { opacity: 1; transform: none; transition: opacity .3s ease, transform .45s var(--gp-spring); }
-.gp-shell .calm-collapse[data-open='1'] .calm-collapse-inner > :nth-child(2) { transition-delay: .06s; }
-.gp-shell .calm-collapse[data-open='1'] .calm-collapse-inner > :nth-child(3) { transition-delay: .12s; }
-.gp-shell .calm-collapse[data-open='1'] .calm-collapse-inner > :nth-child(n+4) { transition-delay: .18s; }
-.gp-shell :is(.calm-fold-chev, .calm-note-chev, .calm-help-chevron) { transition: transform .5s var(--gp-spring), color .26s ease; }
+.gp-shell .calm-collapse[data-open='1'] > .calm-collapse-inner > * { opacity: 1; transform: none; transition: opacity .3s ease, transform .45s var(--gp-spring); }
+.gp-shell .calm-collapse[data-open='1'] > .calm-collapse-inner > :nth-child(2) { transition-delay: .06s; }
+.gp-shell .calm-collapse[data-open='1'] > .calm-collapse-inner > :nth-child(3) { transition-delay: .12s; }
+.gp-shell .calm-collapse[data-open='1'] > .calm-collapse-inner > :nth-child(n+4) { transition-delay: .18s; }
+.gp-shell :is(.calm-fold-chev, .calm-note-chev, .calm-help-chevron, .calm-row-chev) { transition: transform .5s var(--gp-spring), color .26s ease; }
+/* The browser must not shift the page to a remembered place while a drop-down opens (owner, 2026-12-22: only downward). */
+.gp-shell .calm-main { overflow-anchor: none; }
+.gp-shell .calm-row-chev { flex-shrink: 0; display: grid; color: var(--calm-muted); }
+.gp-shell .calm-row-chev[data-open='1'] { transform: rotate(180deg); }
 .gp-shell .calm-swap-in, .gp-shell .calm-update-under { animation: calm-swap-in .45s var(--gp-spring) both; }
 @media (prefers-reduced-motion: reduce) {
-  .gp-shell .calm-collapse-inner > *, .gp-shell .calm-collapse[data-open='1'] .calm-collapse-inner > * { transition: none; opacity: 1; transform: none; }
-  .gp-shell :is(.calm-fold-chev, .calm-note-chev, .calm-help-chevron) { transition: none; }
+  .gp-shell .calm-collapse-inner > *, .gp-shell .calm-collapse[data-open='1'] > .calm-collapse-inner > * { transition: none; opacity: 1; transform: none; }
+  .gp-shell :is(.calm-fold-chev, .calm-note-chev, .calm-help-chevron, .calm-row-chev) { transition: none; }
 }
 
 /* No blur anywhere (standing rule). The old glass layer (liquid-glass-trial.css) still put a live 22 px blur on every

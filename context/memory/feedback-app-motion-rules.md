@@ -3,7 +3,7 @@ name: feedback-app-motion-rules
 description: "All animation rules for the GamepadOS/CamOS app in one place: controller open/close = the 1.4.16 LOADING curtain, simplest motion that works, one layer with transform/opacity, pop-ups via motion.ts + AnimatePresence, no backdrop blur, judge on the phone"
 metadata:
   type: feedback
-  updated: 2026-12-20
+  updated: 2026-12-22
 ---
 
 This merges four older notes (Nov 1–11, 2026) that partly contradicted each other. What is true now:
@@ -41,6 +41,8 @@ end at the explicit rest + `transitionEnd: none`; exits start from the rest keyf
 
 **How to judge:** when he says an animation is bad, ask for a screen recording and look at it frame by frame before
 changing code. Anything waiting on the OS screen turn must overlap with visible motion.
+
+**Drop-downs open DOWNWARD only (owner, 2026-12-22):** the tapped row and everything above it stay exactly still; content opens under it. Use `Collapse` under a row that stays (never swap the row for the content), and never scroll the page by itself after opening. `.calm-main` has `overflow-anchor: none` for this. Test: `dropdown-down-only.test.mjs` (dev server 5187).
 
 Related: [[feedback-gyro-user-mandates]], CLAUDE.md "Scars" (launch glitch: never a surface under the WebView, never
 `setKeepOnScreenCondition`).

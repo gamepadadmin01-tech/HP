@@ -1,0 +1,407 @@
+import React, { useState, useSyncExternalStore } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { SPRING, FADE } from "../motion";
+import { Edit3, ChevronRight, LogOut, Mail, RefreshCw, Cloud, CloudOff, Trash2, UserRound } from "lucide-react";
+import { openUrl } from "../platform/native";
+import { getSession, onSessionChange, signOut, deleteAccount } from "../store/account";
+import { ApiError } from "../api/account";
+import { getSyncState, onSyncChange, syncNow, lastSyncedAt, cancelScheduledSync } from "../store/sync";
+import { autoSyncEnabled, setAutoSyncEnabled } from "../store/prefs";
+import { PlanPanel } from "./PlanPanel";
+import { GuestPlans } from "./GuestPlans";   // signed out only
+import { CalmSwitch } from "./CalmSettings";
+import { Fold, Chip } from "./Fold";
+
+// ─── GamepadOS Account ────────────────────────────────────────────────────────
+//
+// Signed out, this tab holds plans. The header shortcut has its own dedicated
+// sign-in destination. Signed in, this tab holds the player's real profile.
+//
+// Support and app information live in Settings and remain available to guests.
+
+export function TabAccount({
+  customPadsCount,
+  onSignIn,
+  support,
+}: {
+  customPadsCount: number;
+  /** No longer shown here (the rumble test was removed, owner 2026-12-15); kept so App.tsx needs no change. */
+  rumbleOn?: boolean;
+  onSignIn: () => void;
+  /** Feedback, contact and the privacy policy (AppSupport), last on the page. */
+  support?: React.ReactNode;
+}) {
+  const session = useSyncExternalStore(onSessionChange, getSession, getSession);
+
+  // Plans remain a separate destination; the header goes directly to sign-in.
+  if (!session) {
+    return (
+      <div className="calm-account space-y-3 pb-6">
+        {/* The big intro was removed (owner, 2026-10-26): the plans come first. Kept for screen readers and tests. */}
+        <h1 className="sr-only" data-testid="account-heading">Plans</h1>
+        <GuestPlans key="guest-plans" />
+        <button data-testid="account-signin-toggle-button" className="calm-signin-line" onClick={onSignIn}>
+          Sign in for unlimited time · <b>Already have an account?</b>
+        </button>
+        {support}
+      </div>
+    );
+  }
+
+  const { user } = session;
+  return <SignedIn user={user} customPadsCount={customPadsCount} support={support} />;
+}
+
+/** Signed in (2.2.0, owner 2026-12-15: "the plans page is very long"): the account card with the plan stays open;
+ *  everything under it is a one-line folding card (the same Fold as Settings), only one open at a time. */
+function SignedIn({ user, customPadsCount, support }: {
+  user: { displayName: string; email: string }; customPadsCount: number; support?: React.ReactNode;
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  const toggle = (name: string) => setOpen((o) => (o === name ? null : name));
+  const sync = useSyncExternalStore(onSyncChange, getSyncState, getSyncState);
+  const backupFailed = sync.status === "error";
+
+  return (
+    <div data-testid="profile-screen" className="calm-account space-y-3 pb-6">
+      <h1 className="sr-only" data-testid="account-heading">Your plan and profile</h1>
+      {/* ── The Account card: who you are first, and your plan INSIDE it (owner, 2026-11-02: the plan used
+          to sit above the profile as separate blocks and pushed the account down the page). ── */}
+      <section className="calm-account-card" data-testid="account-card">
+        <div className="calm-acc-head">
+          <div className="calm-acc-avatar" aria-hidden="true">{user.displayName.trim().charAt(0).toUpperCase()}</div>
+          <div className="min-w-0 flex-1">
+            <h2 className="calm-acc-name">{user.displayName}</h2>
+            <p className="calm-acc-mail"><Mail size={11} aria-hidden="true" /> <span>{user.email}</span></p>
+          </div>
+        </div>
+        <PlanPanel />
+      </section>
+
+      {/* ── The rest, folded: one line each (2.2.0) ── */}
+      <div className="calm-folds">
+        {/* The layouts count needs no fold: the number sits on the card. */}
+        <section className="calm-fold calm-fold-static">
+          <h2 className="calm-fold-h"><div className="calm-fold-head">
+            <span className="calm-fold-icon" aria-hidden="true"><Edit3 size={18} /></span>
+            <span className="calm-fold-text"><span className="calm-fold-title">My layouts</span>
+              <span className="calm-fold-sum">{customPadsCount === 0 ? "None yet — create one from Play." : `${customPadsCount} saved on this phone`}</span></span>
+            <span className="calm-fold-count">{customPadsCount}</span>
+          </div></h2>
+        </section>
+
+        <Fold name="backup" icon={backupFailed ? <CloudOff size={18} /> : <Cloud size={18} />} title="Backup" open={open === "backup"} onToggle={toggle}
+          summary={<Chip off={!autoSyncEnabled()}>{backupFailed ? <span style={{ color: "var(--calm-error, #ffaba6)" }}>Backup failed</span> : <>Auto backup · {autoSyncEnabled() ? "On" : "Off"}</>}</Chip>}>
+          <SyncPanel />
+        </Fold>
+
+        {/* Sign out and delete, last, behind one tap so neither is hit by accident. */}
+        <Fold name="session" icon={<UserRound size={18} />} title="Account" open={open === "session"} onToggle={toggle}
+          summary={<><Chip icon={<LogOut size={13} />}>Sign out</Chip><Chip icon={<Trash2 size={13} />} off>Delete account</Chip></>}>
+          <SignOutRow />
+          <DeleteAccountRow email={user.email} />
+        </Fold>
+      </div>
+
+      {support}
+    </div>
+  );
+}
+
+// ─── Pieces ───────────────────────────────────────────────────────────────────
+
+const Section = React.memo(function Section(
+  { title, children }: { title: string; children: React.ReactNode },
+) {
+  return (
+    <section>
+      <h3 className="calm-account-section-title" style={{ color: "var(--calm-muted, #a6b0b3)" }}>
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+});
+
+function Panel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="calm-panel rounded-xl overflow-hidden divide-y divide-white/5"
+      style={{ background: "var(--calm-surface, #202527)", border: "1px solid var(--calm-line, #343c3f)" }}>
+      {children}
+    </div>
+  );
+}
+
+/** Cloud backup: what state it is in, whether it runs by itself, and a way to
+ *  run it right now. Status reports what actually happened — a failed backup
+ *  says so instead of quietly implying the layouts are safe. */
+function SyncPanel() {
+  const sync = useSyncExternalStore(onSyncChange, getSyncState, getSyncState);
+  const [auto, setAuto] = useState(() => autoSyncEnabled());
+  const [, force] = useState(0);
+  const last = lastSyncedAt();
+
+  const busy = sync.status === "syncing";
+  const failed = sync.status === "error";
+
+  const detail =
+    busy ? "Backing up…"
+    : failed ? (sync as { message: string }).message
+    : last ? `Last backed up ${relativeTime(last)}`
+    : auto ? "Not backed up yet" : "Automatic backup is off";
+
+  function toggleAuto(next: boolean) {
+    setAutoSyncEnabled(next);
+    setAuto(next);
+    // Don't let an upload queued a moment ago fire after opting out.
+    if (!next) cancelScheduledSync();
+    else void syncNow().then(() => force((n) => n + 1));
+  }
+
+  return (
+    <>
+      {/* Status */}
+      <div className="flex items-center gap-3 p-4">
+        <div className="p-2.5 rounded-xl"
+          style={{
+            background: failed ? "rgba(224,87,79,0.10)" : "rgba(255,104,38,0.10)",
+            color: failed ? "var(--calm-error, #ffaba6)" : "var(--calm-accent, #abc8db)",
+          }}>
+          {failed ? <CloudOff size={18} /> : <Cloud size={18} />}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-bold calm-ink">Cloud backup</p>
+          <p className="text-xs truncate" style={{ color: failed ? "var(--calm-error, #ffaba6)" : "var(--calm-muted, #a6b0b3)" }}>{detail}</p>
+        </div>
+      </div>
+
+      {/* Auto */}
+      <CalmSwitch label="Auto backup" on={auto} onChange={toggleAuto} />
+
+      {/* Manual — always available, even with auto off */}
+      <button
+        onClick={() => { void syncNow().then(() => force((n) => n + 1)); }}
+        disabled={busy}
+        className="w-full flex items-center justify-between p-4 hover:bg-white/[0.03] transition-colors text-left disabled:opacity-60"
+      >
+        <div className="flex items-center gap-3">
+          <RefreshCw
+            size={15}
+            style={{ color: "var(--calm-accent, #abc8db)", animation: busy ? "gp-spin 900ms linear infinite" : undefined }}
+          />
+          <span className="text-sm font-medium calm-ink">{busy ? "Syncing…" : "Sync now"}</span>
+        </div>
+        <ChevronRight size={16} style={{ color: "var(--calm-muted, #a6b0b3)" }} />
+      </button>
+      <style>{"@keyframes gp-spin{to{transform:rotate(360deg)}}"}</style>
+    </>
+  );
+}
+
+/** "just now" / "5 min ago" / "3 days ago" — a timestamp nobody has to decode. */
+function relativeTime(iso: string): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "recently";
+  const secs = Math.max(0, Math.round((Date.now() - then) / 1000));
+  if (secs < 60) return "just now";
+  const mins = Math.round(secs / 60);
+  if (mins < 60) return `${mins} min ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs} hr ago`;
+  const days = Math.round(hrs / 24);
+  return days === 1 ? "yesterday" : `${days} days ago`;
+}
+
+/** Two-step, because signing out on a phone is easy to do by accident. */
+function SignOutRow() {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  // Same grow-in-place treatment as Delete account, so the two destructive
+  // controls behave identically.
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      {!confirming ? (
+        <motion.button
+          key="row"
+          onClick={() => setConfirming(true)}
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          transition={FADE}
+          className="w-full flex items-center justify-between p-4 hover:bg-white/[0.03] text-left"
+        >
+          <div className="flex items-center gap-3">
+            <LogOut size={15} style={{ color: "var(--calm-error, #ffaba6)" }} />
+            <span className="text-sm font-medium" style={{ color: "var(--calm-error, #ffaba6)" }}>Sign out</span>
+          </div>
+          <ChevronRight size={16} style={{ color: "var(--calm-muted, #a6b0b3)" }} />
+        </motion.button>
+      ) : (
+        <motion.div
+          key="confirm"
+          // Kept as a height animation deliberately: these are one-line status
+          // rows in a small panel, so the reflow is trivial. The plans list was
+          // different — a tall list inside a long scrolling column.
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          exit={{ opacity: 0, height: 0 }}
+          transition={SPRING}
+          style={{ overflow: "hidden" }}
+        >
+          <div className="p-4 space-y-3">
+            <p className="text-xs" style={{ color: "var(--calm-muted, #a6b0b3)" }}>
+              Your layouts stay on this phone. Sign in again any time.
+            </p>
+            <div className="flex gap-2">
+              <button disabled={busy} onClick={() => setConfirming(false)}
+                className="flex-1 py-2.5 rounded-lg text-xs font-bold disabled:opacity-50"
+                style={{ background: "var(--calm-soft, #292f31)", color: "var(--calm-muted, #a6b0b3)", border: "1px solid var(--calm-line, #343c3f)" }}>
+                Cancel
+              </button>
+              <button disabled={busy}
+                onClick={async () => { setBusy(true); await signOut(); }}
+                className="flex-1 py-2.5 rounded-lg text-xs font-bold disabled:opacity-50"
+                style={{ background: "rgba(224,87,79,0.12)", color: "var(--calm-error, #ffaba6)", border: "1px solid rgba(224,87,79,0.30)" }}>
+                {busy ? "Signing out…" : "Sign out"}
+              </button>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/**
+ * Delete the account. Deliberately the most awkward control on the page:
+ * two taps, then the password, before anything irreversible happens.
+ *
+ * It also states plainly that local layouts survive — someone deleting an
+ * account usually wants their data off our servers, not their work destroyed.
+ */
+/** `note`: another app (CamOS) says in its own words what is erased; GamepadOS passes nothing (its layout wording). */
+export function DeleteAccountRow({ email, note }: { email: string; note?: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function confirm() {
+    if (!password || busy) return;
+    setBusy(true); setError("");
+    try {
+      await deleteAccount(password);
+      // The provider clears the session, so this component unmounts itself.
+    } catch (e) {
+      setError((e as ApiError).message || "Could not delete the account.");
+      setBusy(false);
+    }
+  }
+
+  // The row and the confirmation are two states of ONE element, so the panel
+  // grows out of the row rather than replacing it. Height is animated from 0 so
+  // the rows below slide down with it instead of jumping.
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      {!open ? (
+        <motion.button
+          key="row"
+          onClick={() => setOpen(true)}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={FADE}
+          className="w-full flex items-center justify-between p-4 hover:bg-white/[0.03] text-left"
+        >
+          <div className="flex items-center gap-3">
+            <Trash2 size={15} style={{ color: "var(--calm-error, #ffaba6)" }} />
+            <span className="text-sm font-medium" style={{ color: "var(--calm-error, #ffaba6)" }}>Delete account</span>
+          </div>
+          <ChevronRight size={16} style={{ color: "var(--calm-muted, #a6b0b3)" }} />
+        </motion.button>
+      ) : (
+        <motion.div
+          key="confirm"
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          exit={{ opacity: 0, height: 0 }}
+          transition={SPRING}
+          style={{ overflow: "hidden" }}
+        >
+          <ConfirmBody
+            email={email} note={note} password={password} setPassword={setPassword}
+            busy={busy} error={error} confirm={confirm}
+            cancel={() => { setOpen(false); setPassword(""); setError(""); }}
+          />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function ConfirmBody({ email, note, password, setPassword, busy, error, confirm, cancel }: {
+  email: string; note?: React.ReactNode; password: string; setPassword: (v: string) => void;
+  busy: boolean; error: string; confirm: () => void; cancel: () => void;
+}) {
+  return (
+    <div className="p-4 space-y-3">
+      <p className="text-sm font-bold" style={{ color: "var(--calm-error, #ffaba6)" }}>Delete this account permanently?</p>
+      <p className="text-xs leading-relaxed" style={{ color: "var(--calm-muted, #a6b0b3)" }}>
+        {note ?? <>
+        {email} and every layout backed up to it will be erased. This cannot be undone.
+        <br /><br />
+        <span style={{ color: "var(--calm-muted, #a6b0b3)" }}>Layouts saved on this phone are kept</span> — the app
+        keeps working without an account.
+        </>}
+      </p>
+      {error && (
+        <div className="p-2.5 rounded-lg text-xs text-center"
+          style={{ background: "rgba(224,87,79,0.12)", border: "1px solid rgba(224,87,79,0.25)", color: "var(--calm-error, #ffaba6)" }}>
+          {error}
+        </div>
+      )}
+      <input
+        type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+        aria-label="Confirm your password" placeholder="Confirm your password" autoComplete="current-password" autoCapitalize="none"
+        className="w-full rounded-xl px-3.5 py-2.5 text-sm outline-none"
+        style={{ background: "var(--calm-soft, #292f31)", border: "1px solid rgba(224,87,79,0.25)", color: "var(--calm-ink, #f0f2ed)" }}
+      />
+      <div className="flex gap-2">
+        <button disabled={busy}
+          onClick={cancel}
+          className="flex-1 py-2.5 rounded-lg text-xs font-bold disabled:opacity-50"
+          style={{ background: "var(--calm-soft, #292f31)", color: "var(--calm-muted, #a6b0b3)", border: "1px solid var(--calm-line, #343c3f)" }}>
+          Keep my account
+        </button>
+        <button disabled={busy || !password}
+          onClick={confirm}
+          className="flex-1 py-2.5 rounded-lg text-xs font-bold disabled:opacity-45"
+          style={{ background: "rgba(224,87,79,0.14)", color: "var(--calm-error, #ffaba6)", border: "1px solid rgba(224,87,79,0.35)" }}>
+          {busy ? "Deleting…" : "Delete forever"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Support, at the end of the Plans page (signed in or not): feedback, contact, and the privacy
+ *  policy as one quiet line. The policy link must stay reachable inside the app (Google Play user
+ *  data policy), but it does not need its own section. */
+export function AppSupport({ privacyUrl, feedback }: { privacyUrl: string; feedback: React.ReactNode }) {
+  return (
+    <Section title="Support">
+      <Panel>
+        {/* Side by side (2026-12-07): "Contact us" centred at one third of the width, "Privacy policy" at two thirds.
+            The "Support" title above stays at the left. */}
+        <div className="calm-support-pair" data-testid="support-pair">
+          {feedback}
+          <button onClick={() => openUrl(privacyUrl)} data-testid="privacy-policy-link"
+            className="w-full flex items-center justify-between px-4 py-3 text-left"
+            style={{ borderTop: "1px solid var(--calm-line, #343c3f)", minHeight: 0 }}>
+            <span className="text-xs" style={{ color: "var(--calm-muted, #a6b0b3)" }}>Privacy policy</span>
+            <ChevronRight size={14} style={{ color: "var(--calm-muted, #a6b0b3)" }} />
+          </button>
+        </div>
+      </Panel>
+    </Section>
+  );
+}
