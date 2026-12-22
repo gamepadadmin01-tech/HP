@@ -3,7 +3,7 @@ name: project-anekbit-studio-video-editing
 description: Owner wants Claude to edit FicTic-style promo videos end to end (raw clips in, post-ready video out), improving every video; plan agreed 2026-12-21, waiting on his shape/music/logo answers
 metadata:
   type: project
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 **Goal (owner, 2026-12-20/21):** pro-level, FicTic-style edits on a low budget, improving with every video. First video: about
@@ -24,8 +24,9 @@ He has about a week for the first one.
 - Style conflict to respect: [[feedback-video-deliverables]] says 4K60 masters and readable one-action motion — proposal: FicTic energy
   in transitions/drops, but text and app screens held ~0.6 s. Not yet confirmed by him.
 - Use only his footage and music he has rights to (brand account). Never name reference apps ([[feedback-no-reference-app-in-product]]).
-- DaVinci Resolve 21 is at `D:\AKHIL\DAVINCI\Resolve.exe` (Start-menu shortcut broken, `C:\ProgramData\Blackmagic Design` missing — may
-  need reinstall). Not needed for the engine.
+- **DaVinci (2026-12-22):** the copy at `D:\AKHIL\DAVINCI` is a CRACKED Studio (TEAM R2R DVREMU window on launch, then it exits). Never use,
+  repair or automate it. If he wants DaVinci: official free edition from blackmagicdesign.com, he downloads/registers himself; then the
+  Lua bridge in `E:\Anekbit-Studio\skills-src\davinci-resolve-ai-bridge-mcp` can drive Free 21.1+ (Windows untested by its author).
 - Already on the laptop (an earlier Claude set them up; NOT in the Start menu or registry, so plain searches miss them):
   Blender 5.2.2 LTS portable at `D:\AKHIL\tools\blender-5.2.2-windows-x64\blender.exe` (headless `-b --python` works, OptiX sees the
   RTX 3050); RIFE + Real-ESRGAN (ncnn-vulkan) at `D:\AKHIL\tools\ai-video\`; Poly Haven catalogue + a few assets at
@@ -45,6 +46,13 @@ He has about a week for the first one.
 - **Room v4 (2026-12-21, owner: use ready-made free characters, don't spend credits; GamepadOS on phone, F1 on PC):** player = BlenderKit "Luke" (realistic, already holding a phone; standing back-to-camera in the wide shot so no face shows); his phone screen material PhoneLight is replaced by home.png fitted to its UV rect (PHONE_FLIP: UVs run upside down). Gaming chair = bk:chair_gaming. New shot 'ots' (over the shoulder: phone sharp, monitor blurred). Monitor shows game.png (our own synthwave racing art) until he sends F1 footage — D:\AKHIL\Recordings (the F1 25 OBS takes) no longer exists. Marshmello helmet refused (his trademark); owner dropped the custom-mascot idea. gaming_room.py is LF now (git CRLF working copy broke multi-line anchors — normalise first).
 
 - **Video 01 brief (owner 2026-12-21):** Blender room work parked ("keep this aside"). The first video = introduce Anekbit Labs + what we do → introduce CamOS → GamepadOS updates. **Upload Sunday 2026-12-27**; two endings (CamOS now on Play / coming soon). Storyboard: `projects/anekbit-studio/plans/video-01-anekbit-intro.md` (8 beats, ~50 s; room shots reused for intro/outro).
+
+- **Editing skills (owner 2026-12-22: "not just sliding right and left like AI generated"; install skills, use E:):** rules in
+  `projects/anekbit-studio/playbook.md` (read it before editing). Skills `video-shotcraft` (150 shot demos, Remotion, free for a
+  company of up to 3) and `color-grade` are junctions in ~/.claude/skills to `E:\Anekbit-Studio\skills-src\` (unplugged = missing).
+  Render samples: `node scripts/render-demos.mjs --out <dir> --only <Name> --bundle E:/Anekbit-Studio/tools/shot-bundle` in its
+  workbench/. Windows fix already applied: junctions in workbench/public replaced by real folders (symlink EPERM). video-editor-skills
+  is CC BY-NC, not installed. CC0 sounds in assets/sfx (Freesound rate-limits: one request at a time).
 
 **Waiting on him:** shape (vertical Reel/Short vs 16:9, length ~20–30 s), 2–3 licensed tracks with a hard drop, which Anekbit Labs logo is
 current. Then Day 1: create the folder, script + storyboard + shot list.
