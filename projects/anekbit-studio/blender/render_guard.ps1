@@ -14,7 +14,7 @@ while ($true) {
   $n = Good
   if ($n -ge $Total) {
     Start-Sleep ([math]::Min(30, $Every))                     # let Blender close by itself
-    if (-not $Dry) { powercfg /change standby-timeout-ac 30; powercfg /change hibernate-timeout-ac 30; powercfg /overlaysetactive 961cc777-2547-4f9d-8174-7d86181b8a7a }
+    if (-not $Dry) { powercfg /change standby-timeout-ac 30; powercfg /change hibernate-timeout-ac 30; powercfg /change disk-timeout-ac 20; powercfg /overlaysetactive 961cc777-2547-4f9d-8174-7d86181b8a7a }
     Off "finished, all $n frames are saved"; break
   }
   if (-not (Test-Path $Drive)) {

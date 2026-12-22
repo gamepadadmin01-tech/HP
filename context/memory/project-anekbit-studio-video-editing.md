@@ -67,6 +67,7 @@ He has about a week for the first one.
   is CC BY-NC, not installed. CC0 sounds in assets/sfx (Freesound rate-limits: one request at a time).
 
 **Night guard on since 2026-12-22 22:49 (owner asked):** `blender/render_guard.ps1`, log `renders/01-intro-v3/guard.log`: E: gone or all frames done -> shuts the laptop down (5 min warning, `shutdown /a` cancels); on finish it also puts sleep + power mode back. After a restart the guard is NOT running. Speed is now 22 s a frame.
+**Crash 2026-12-22 23:02 (code 0xC0000006 = Windows could not read the program from E:), restarted by itself.** Likely the 20-minute disk sleep; now off while plugged in (guard puts back 20: `powercfg /change disk-timeout-ac 20`). `render_night.ps1` now runs Blender from the same copy on the NVMe (`D:\AKHIL\tools\blender-5.2.2-windows-x64`, do not delete); the room models and pictures are still read from E:.
 **Also off for the render (owner asked): sleep + hibernate while plugged in, both were 30 min.** Put back after: `powercfg /change standby-timeout-ac 30` and `hibernate-timeout-ac 30`.
 **Laptop setting changed 2026-12-22 for the render:** Windows power mode (plugged in) from Best power efficiency to Best performance; tell him / put back after: `powercfg /overlaysetactive 961cc777-2547-4f9d-8174-7d86181b8a7a`.
 **Where he watches videos (owner 2026-12-22):** copy every video for him to `E:\Anekbit-Studio\FINAL VIDEOS\<NN name>\` with plain names (PREVIEW - / FINAL - , Tall / Wide); desktop shortcut "Anekbit Videos". Never send him to the `out` working folders.

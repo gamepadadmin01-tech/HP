@@ -4,7 +4,7 @@
 param([string]$Start = "", [string]$Fmt = "w", [string]$Size = "3840x2160", [int]$Fps = 60, [int]$Samples = 32,
       [string]$Feed = "feed60", [string]$Out = "take60", [int]$From = 1, [int]$To = 0)
 $root = ((Resolve-Path (Join-Path $PSScriptRoot "..")).Path -replace '\\', '/') + "/renders/01-intro-v3"; $dir = "$root/$Out/$Fmt"; $log = "$root/$Out-$Fmt.log"
-$blender = "E:\Anekbit-Studio\blender\blender-5.2.2-windows-x64\blender.exe"; $day = (Join-Path $PSScriptRoot "day.py") -replace '\\', '/'
+$blender = "D:\AKHIL\tools\blender-5.2.2-windows-x64\blender.exe"; $day = (Join-Path $PSScriptRoot "day.py") -replace '\\', '/'
 if (-not $To) { $To = [int][math]::Ceiling(84 * 0.4615768 * $Fps) + 1 }
 $want = $To - $From + 1
 function Say($m) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $m" | Out-File $log -Append -Encoding utf8 }
