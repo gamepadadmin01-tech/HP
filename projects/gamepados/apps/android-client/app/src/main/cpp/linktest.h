@@ -5,7 +5,10 @@
 // The phone plays by itself through the REAL send path: a scripted F1-like pattern (throttle held, left stick
 // swept like gyro steering every 4 ms, a Y tap every 500 ms, then a fully idle stretch where Wi-Fi radios
 // doze). It cycles through "variants" of the send policy, so one run compares them on the same air:
-//   adaptive       shipped: 8 ms keep-alive while held + 250 ms tail, 33 ms idle, 3 copies per change
+//   adaptive       shipped: 8 ms keep-alive while held + 250 ms tail, 33 ms idle, 1 copy per change (since code 79)
+//   adaptive-red3  adaptive with the old 3 copies per change
+//   adaptive-ack30 / -ack10  phone sends exactly like adaptive; the PC answers at most every 33 / 100 ms instead of
+//                  every frame (PC side, chosen by the label). Read taps and piles; ack>N and RTT counts are not comparable
 //   steady8        8 ms keep-alive always
 //   adaptive-red1  adaptive, but 1 copy per change (no back-to-back resends)
 //   adaptive-red2  adaptive, but 2 copies per change
@@ -25,8 +28,10 @@
 namespace lt {
 
 static const char* DIR = "/sdcard/Android/data/com.gamepad.client/files/";
-enum Variant : uint8_t { ADAPTIVE = 0, STEADY8 = 1, ADAPTIVE_RED1 = 2, ADAPTIVE_RED2 = 3, VARIANT_COUNT = 4 };
-static const char* NAMES[VARIANT_COUNT] = { "adaptive", "steady8", "adaptive-red1", "adaptive-red2" };
+enum Variant : uint8_t { ADAPTIVE = 0, STEADY8 = 1, ADAPTIVE_RED1 = 2, ADAPTIVE_RED2 = 3, ADAPTIVE_RED3 = 4,
+                         ADAPTIVE_ACK30 = 5, ADAPTIVE_ACK10 = 6, VARIANT_COUNT = 7 };
+static const char* NAMES[VARIANT_COUNT] = { "adaptive", "steady8", "adaptive-red1", "adaptive-red2", "adaptive-red3",
+                                            "adaptive-ack30", "adaptive-ack10" };
 static const uint64_t CYCLE_NS = 40000000000ULL;  // 25 s driving + 15 s idle
 static const uint64_t DRIVE_NS = 25000000000ULL;
 
@@ -58,7 +63,7 @@ static inline bool active() { return g_active.load(std::memory_order_relaxed); }
 static inline uint8_t variant() { return g_variant.load(std::memory_order_relaxed); }
 static inline int redundancy(int shipped) {
     if (!active()) return shipped;
-    return variant() == ADAPTIVE_RED1 ? 1 : variant() == ADAPTIVE_RED2 ? 2 : shipped;
+    return variant() == ADAPTIVE_RED1 ? 1 : variant() == ADAPTIVE_RED2 ? 2 : variant() == ADAPTIVE_RED3 ? 3 : shipped;
 }
 static inline bool steady() { return active() && variant() == STEADY8; }
 
