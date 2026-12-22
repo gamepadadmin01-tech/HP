@@ -18,7 +18,7 @@ git-ignored `local.properties`), `D:\AKHIL\HP\keys\old-release-key-recovered-202
 **Spare key** (alias `gamepados`, SHA-1 B9:54:18:E2:…, made 2026-11-04 before the pendrive was found): unused;
 `keys/android-signing-2026-11-04/` + `C:\Users\akhil\GamepadOS-signing-backup\`. Can be deleted only with his OK.
 
-**Play App Signing key** SHA-1 `ED:D8:2B:B0:33:1E:80:25:D4:4F:D7:D2:49:92:5E:39:C5:19:56:26`.
+**Play App Signing key (GamepadOS only; CamOS has its own three, see [[project-camos-status]])** SHA-1 `ED:D8:2B:B0:33:1E:80:25:D4:4F:D7:D2:49:92:5E:39:C5:19:56:26`.
 
 **Google sign-in:** Cloud project `gamepados-512310` (his third Google account) has the Web client plus two Android
 OAuth clients for `com.gamepad.client` (the two SHA-1s above); consent screen in production. Works natively since

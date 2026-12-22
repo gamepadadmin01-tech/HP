@@ -151,10 +151,10 @@ dependencies {
     // splits into two artifacts with the same namespace, which AGP 9 rejects when an APK is assembled).
     "directImplementation"("com.razorpay:checkout:1.6.38")
     "directImplementation"("com.unity3d.ads:unity-ads:4.20.1")   // website build's rewarded ads (CamUnity.kt)
-    // Sign in with Google (website build only, 2026-12-15): the same libraries and versions as GamepadOS.
-    "directImplementation"("androidx.credentials:credentials:1.5.0")
-    "directImplementation"("androidx.credentials:credentials-play-services-auth:1.5.0")
-    "directImplementation"("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    // Sign in with Google (both builds since 2026-12-22): the same libraries and versions as GamepadOS.
+    implementation("androidx.credentials:credentials:1.5.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     // Google Play's update screen and rating card (Play build only, 2026-12-22), the same versions as GamepadOS.
     "playstoreImplementation"("com.google.android.play:app-update:2.1.0")
     "playstoreImplementation"("com.google.android.play:review:2.0.2")

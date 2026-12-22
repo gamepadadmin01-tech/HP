@@ -3,7 +3,7 @@ name: project-camos-status
 description: "CamOS (phone-as-webcam + security camera, GamepadOS theme) on 2026-12-08: in Google Play closed testing (3 of 12 testers, 14-day rule); 1.1.3 (113) built 2026-12-09 with test ads = safety net + Webcam/Security camera split + Play-link and reconnect fixes; Windows 11 only; shared UI/server/key with GamepadOS"
 metadata:
   type: project
-  updated: 2026-12-09
+  updated: 2026-12-22
 ---
 
 **What:** the phone is a webcam for the PC ("CamOS Camera" virtual camera) or a phone-only security camera, in the
@@ -66,6 +66,10 @@ view only (GamepadOS Lifetime neither includes nor blocks it). Build: `gradle as
 for own phones) / `bundlePlaystoreRelease` (Play). Version still 1.1.4 (114). Razorpay rules live in `proguard-razorpay.pro`
 (direct only). Test: `controller-ui/camos-razorpay-dom.test.mjs`. Backups: context/recovery/*before-razorpay-2026-12-15.
 
-**Google sign-in (website build only, 2026-12-15):** `src/direct/DirectGoogle.kt` (Credential Manager, same libs as GamepadOS) behind `CamOSBridge.googleNative()/googleSignInNative()`; Play build has a stub (no Google). Shared `store/account.ts` now uses CamOSBridge when AndroidBridge is absent; CamOS has no browser fallback, so a phone that can't says "isn't available on this phone". Test: `controller-ui/camos-google-dom.test.mjs`. Needs an Android OAuth client for `com.gamepad.camos` + upload-key SHA-1 70:88:DC:…:61:EC in Cloud project `gamepados-512310` — CREATED 2026-12-15 as "CamOS Android (website APK)" under the gamepadadmin01 Google account (authuser=2; the personal account has no access). Play build would need a second client with the Play signing SHA-1 ED:D8:…:56:26. APKs: `projects/camos/test-builds/1.1.4-google/` (GOOGLE-TESTADS for his phone, GOOGLE-LIVE-ADS for the website).
+**Google sign-in in BOTH builds (owner yes, 2026-12-22):** `DirectGoogle.kt` moved to `src/main`; the old Play stub is in `context/recovery/`. CamOS has its OWN Play signing keys (not GamepadOS's ED:D8). Play shows three SHA-1s and each has an Android OAuth client in `gamepados-512310`: current E2:2F:33:14:BE:E9:84:3E:4D:DB:FC:6A:9C:41:94:BE:B7:E2:7C:BA, quantum-ready 9E:7C:0F:4C:64:B5:1E:D5:7B:2F:8E:D8:97:FF:57:94:C9:E1:C0:C2, previous (6 Dec) 4A:91:C9:FE:EB:5B:3E:92:92:A5:09:8B:CA:DE:97:B0:AA:31:8A:A0. Not yet tried on a phone.
+
+**Production access:** Play Console on 2026-12-22 = 12 testers opted in for 11 days in a row (14 needed, so about 25 Dec; exactly 12, so one leaving can break it). Then owner clicks Apply for production. 1.1.4 was never uploaded to Play (last update there 9 Dec = 1.1.3). Next build = 1.1.5 (115) after the phone test and his go.
+
+**Earlier (website build, 2026-12-15):** `src/direct/DirectGoogle.kt` (Credential Manager, same libs as GamepadOS) behind `CamOSBridge.googleNative()/googleSignInNative()`; Play build has a stub (no Google). Shared `store/account.ts` now uses CamOSBridge when AndroidBridge is absent; CamOS has no browser fallback, so a phone that can't says "isn't available on this phone". Test: `controller-ui/camos-google-dom.test.mjs`. Needs an Android OAuth client for `com.gamepad.camos` + upload-key SHA-1 70:88:DC:…:61:EC in Cloud project `gamepados-512310` — CREATED 2026-12-15 as "CamOS Android (website APK)" under the gamepadadmin01 Google account (authuser=2; the personal account has no access). Play clients: see above. APKs: `projects/camos/test-builds/1.1.4-google/` (GOOGLE-TESTADS for his phone, GOOGLE-LIVE-ADS for the website).
 
 **Launch 15 Dec 6 PM IST (website commit 9c5a08e):** banner switches by itself (countdown → "Out now"). While CamOS is in Play closed testing the public Play page is 404, so `PLAY_PUBLIC = false` in `website/frontend/js/camos-banner.js` sends every launch button to `/api/download/camos` (website APK) and hides Play buttons. Flip it to true when CamOS goes public on Play (~26 Dec).

@@ -15,11 +15,12 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import org.json.JSONObject
 
-// Sign in with Google in the website build (2026-12-15): Android's own account chooser, no browser. The same door
+// Sign in with Google (website build 2026-12-15, Google Play build 2026-12-22): Android's own account chooser, no browser. The same door
 // GamepadOS has (AdsBridge.googleSignInNative): the page passes our public web client id and a server nonce, Google
 // hands back an ID token, the page trades it for a session at /api/account/google/idtoken.
-// Needs an Android OAuth client for com.gamepad.camos + the upload key's SHA-1 in the Google Cloud project; without it
-// Google answers "unavailable" and the page says so. The Play build has no Google sign-in yet (src/playstore stub).
+// Needs one Android OAuth client for com.gamepad.camos per signing key in the Google Cloud project: our upload key (website
+// build) and Google Play's own app signing key (installs from Play). Without it Google answers "unavailable" and the page
+// says so.
 object DirectGoogle {
     const val AVAILABLE = true
 
