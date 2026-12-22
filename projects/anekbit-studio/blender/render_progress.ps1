@@ -1,0 +1,30 @@
+# Progress window for render_night.ps1. If the render is not running and not finished (for example after a restart), it starts it again.
+param([int]$Total = 2328, [switch]$Once)
+$root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path + "\renders\01-intro-v3"; $dir = "$root\take60\w"
+$cmd = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File $PSScriptRoot\render_night.ps1 -Fmt w -Size 3840x2160 -Fps 60 -Samples 32 -Feed feed60 -Out take60"
+function Runner { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*render_night.ps1*-Out take60*' }).Count -gt 0 }
+$Host.UI.RawUI.WindowTitle = "Anekbit 4K render"
+while ($true) {
+  $f = @(Get-ChildItem $dir -Filter *.png -ErrorAction SilentlyContinue | Sort-Object LastWriteTime); $n = $f.Count
+  $note = "Rendering"
+  if ($n -ge $Total) { $note = "FINISHED. Open Claude and say: check the render" }
+  elseif (-not (Runner)) {
+    if (-not (Test-Path "E:\Anekbit-Studio\blender")) { $note = "STOPPED: connect the E: disk" }
+    else { [void](Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $cmd }); $note = "It was stopped. Started again, the first new frame takes about 2 minutes" }
+  }
+  $left = $Total - $n; $eta = ""; $sec = 0
+  if ($n -gt 12 -and $left -gt 0) {
+    $k = [math]::Min(20, $n - 1); $gaps = for ($i = $n - $k; $i -lt $n; $i++) { ($f[$i].LastWriteTime - $f[$i - 1].LastWriteTime).TotalSeconds }
+    $sec = ($gaps | Sort-Object)[[int][math]::Floor($k / 2)]; $t = [timespan]::FromSeconds($sec * $left); $eta = "$([int][math]::Floor($t.TotalHours)) h $($t.Minutes) min left, ready about $((Get-Date).Add($t).ToString('ddd h:mm tt'))"
+  }
+  $p = [math]::Min(1, $n / $Total); $b = [int](40 * $p)
+  if (-not $Once) { Clear-Host }
+  Write-Host ""; Write-Host "  ANEKBIT 4K VIDEO" -ForegroundColor DarkYellow; Write-Host ""
+  Write-Host ("  [" + ("#" * $b) + ("-" * (40 - $b)) + "]  " + ("{0:n1}" -f (100 * $p)) + " %"); Write-Host ""
+  Write-Host "  Frames:  $n of $Total"
+  if ($sec) { Write-Host ("  Speed:   {0:n0} seconds a frame" -f $sec) }
+  if ($eta) { Write-Host "  Time:    $eta" }
+  if ($n) { Write-Host "  Last:    frame saved at $($f[-1].LastWriteTime.ToString('h:mm:ss tt'))" }
+  Write-Host "  Status:  $note"; Write-Host ""; Write-Host "  You can close this window, the render keeps going." -ForegroundColor DarkGray
+  if ($Once) { break }; Start-Sleep 20
+}

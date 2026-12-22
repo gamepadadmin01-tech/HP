@@ -117,7 +117,7 @@ def pin(f):
 # ---- render
 sc.render.engine = "CYCLES"; cy = sc.cycles; p_ = bpy.context.preferences.addons["cycles"].preferences; p_.compute_device_type = "OPTIX"; p_.get_devices()
 for dv in p_.devices: dv.use = dv.type == "OPTIX"
-cy.device = "GPU"; cy.samples = int(SPP); cy.use_adaptive_sampling = True; cy.adaptive_threshold = .02; cy.use_denoising = True; cy.denoiser = "OPTIX"; cy.max_bounces = 6; cy.sample_clamp_indirect = 4
+cy.device = "GPU"; cy.use_auto_tile = False; cy.samples = int(SPP); cy.use_adaptive_sampling = True; cy.adaptive_threshold = .02; cy.use_denoising = True; cy.denoiser = "OPTIX"; cy.max_bounces = 6; cy.sample_clamp_indirect = 4
 sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .5; sc.render.use_persistent_data = True; sc.view_settings.view_transform = "Khronos PBR Neutral"
 sc.render.resolution_x, sc.render.resolution_y = W, H; sc.render.image_settings.file_format = "JPEG" if W * H < 3e6 else "PNG"; sc.render.image_settings.quality = 96; EXT = ".jpg" if W * H < 3e6 else ".png"
 if FR[0] == "b": fr = [round(float(x.strip("b")) * B * FPS) + 1 for x in FR.split(",")]
