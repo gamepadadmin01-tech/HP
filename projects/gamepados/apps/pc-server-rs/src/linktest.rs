@@ -49,6 +49,16 @@ pub const CMD_END: u8 = 4;
 pub const TAP_BIT: u16 = 0x0008;
 /// A test with no frames and no control messages for this long is over (phone gone, app closed).
 pub const SILENCE_END: Duration = Duration::from_secs(10);
+/// Variants that make the PC answer less often, to measure whether ACKs cost Wi-Fi airtime (asked for by the app
+/// session, 2026-12-22). Every other label ACKs each pile as always. The phone's encrypted-session watchdog needs an
+/// ACK inside 1.5 s, so 100 ms is safe.
+fn ack_every(variant: &str) -> Option<Duration> {
+    match variant {
+        "adaptive-ack30" => Some(Duration::from_millis(33)),
+        "adaptive-ack10" => Some(Duration::from_millis(100)),
+        _ => None,
+    }
+}
 /// Gap buckets for the histogram, in ms.
 const BUCKETS: [u64; 5] = [30, 60, 100, 250, 500];
 
@@ -134,6 +144,8 @@ pub struct Block {
     pub sent: u64,
     pub taps_sent: u64,
     pub rx: u64,
+    /// ACKs sent back (fewer than piles only in the `ack_every` variants).
+    pub acks: u64,
     pub dups: u64,
     pub stale: u64,
     pub piles: u64,
@@ -196,6 +208,8 @@ fn tuning() -> String {
 pub struct LinkTest {
     enabled: bool,
     run: Option<Run>,
+    /// When each phone was last ACKed during the test (only `ack_due` uses it).
+    last_ack: BTreeMap<String, Instant>,
     /// Finished reports waiting to be written by the caller (file I/O stays off the hot path's lock where possible).
     pub finished: Vec<String>,
 }
@@ -210,6 +224,21 @@ impl LinkTest {
     /// True while a test runs: frames must not reach the virtual pad.
     pub fn active(&self) -> bool {
         self.run.is_some()
+    }
+
+    /// May this pile be ACKed? Always yes outside a test and for ordinary variants.
+    pub fn ack_due(&mut self, ip: &str, now: Instant) -> bool {
+        let Some(r) = self.run.as_ref() else { return true };
+        if let Some(every) = ack_every(&r.variant) {
+            if self.last_ack.get(ip).is_some_and(|t| now.saturating_duration_since(*t) < every) {
+                return false;
+            }
+        }
+        self.last_ack.insert(ip.to_string(), now);
+        if let Some(b) = self.block() {
+            b.acks += 1;
+        }
+        true
     }
 
     fn block(&mut self) -> Option<&mut Block> {
@@ -418,6 +447,7 @@ impl LinkTest {
 
     fn finish(&mut self, now: Instant, ping: (u64, u64, u64), ping_max: u32, why: &str) {
         self.close_segment(now, ping, ping_max);
+        self.last_ack.clear();
         if let Some(r) = self.run.take() {
             self.finished.push(render(&r, now, why));
         }
@@ -456,6 +486,7 @@ fn render(r: &Run, now: Instant, why: &str) -> String {
         let _ = writeln!(s, "  time            {:.0} s", secs);
         let _ = writeln!(s, "  frames          sent {} | received {} ({:.0}/s vs {:.0}/s) | lost {} ({}) | duplicates {} | stale {}",
             b.sent, b.rx, b.sent as f64 / secs, b.rx as f64 / secs, lost, pct(lost, b.sent), b.dups, b.stale);
+        let _ = writeln!(s, "  answers (ACKs)  {} ({:.0}/s)", b.acks, b.acks as f64 / secs);
         let _ = writeln!(s, "  gaps            >30 {} | >60 {} | >100 {} | >250 {} | >500 {} | longest {} ms | beacon steps {}",
             b.gaps[0], b.gaps[1], b.gaps[2], b.gaps[3], b.gaps[4], b.max_gap_ms, b.beacon_steps);
         let _ = writeln!(s, "  piles           {} arrivals: 1 frame {} | 2-4 {} | 5-15 {} | 16+ {} | biggest {}",
@@ -511,6 +542,31 @@ mod tests {
     fn beacon_steps_are_recognised() {
         assert!(is_beacon_step(102) && is_beacon_step(205) && is_beacon_step(300));
         assert!(!is_beacon_step(80) && !is_beacon_step(150));
+    }
+
+    #[test]
+    fn only_the_ack_variants_answer_less_often() {
+        let mut lt = LinkTest::default();
+        lt.set_enabled(true);
+        let t0 = Instant::now();
+        // 1 s of piles every 5 ms from one phone; how many get an answer?
+        let run = |lt: &mut LinkTest, start: u64| {
+            (0..200).filter(|i| lt.ack_due("p", t0 + Duration::from_millis(start + i * 5))).count()
+        };
+        assert_eq!(run(&mut lt, 0), 200, "no test running: every pile");
+        lt.control(&msg(CMD_BEGIN, 0, 0, "adaptive"), "n".into(), t0, P, 0, String::new());
+        assert_eq!(run(&mut lt, 1000), 200);
+        lt.control(&msg(CMD_VARIANT, 0, 0, "adaptive-ack30"), "n".into(), t0, P, 0, String::new());
+        assert_eq!(run(&mut lt, 3000), 29, "every 35 ms: the first pile at or after 33 ms");
+        assert!(lt.ack_due("other phone", t0 + Duration::from_millis(3996)), "each phone has its own clock");
+        lt.control(&msg(CMD_VARIANT, 0, 0, "adaptive-ack10"), "n".into(), t0, P, 0, String::new());
+        assert_eq!(run(&mut lt, 5000), 10);
+        lt.control(&msg(CMD_VARIANT, 0, 0, "adaptive-red3"), "n".into(), t0, P, 0, String::new());
+        assert_eq!(run(&mut lt, 7000), 200);
+        lt.control(&msg(CMD_VARIANT, 0, 0, "adaptive-ack10"), "n".into(), t0, P, 0, String::new());
+        lt.control(&msg(CMD_END, 0, 0, ""), "n".into(), t0, P, 0, String::new());
+        assert_eq!(run(&mut lt, 9000), 200, "test over: every pile again");
+        assert!(lt.finished.pop().unwrap().contains("answers (ACKs)  200"));
     }
 
     #[test]

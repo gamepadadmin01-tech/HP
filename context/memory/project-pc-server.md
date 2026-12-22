@@ -3,7 +3,7 @@ name: project-pc-server
 description: "The Windows PC side: Rust OSapp Server (apps/pc-server-rs) — 2.4.0 built 2026-12-20, staged, awaiting Register & Activate (2.3.0 live); serves GamepadOS AND CamOS; installer unsigned so Smart App Control blocks it"
 metadata:
   type: project
-  updated: 2026-12-21
+  updated: 2026-12-22
 ---
 
 - **Code:** `projects/gamepados/apps/pc-server-rs` (Rust), version **2.3.0** (2026-12-09, e7e891d). Version lives in 4
@@ -54,3 +54,4 @@ Related: [[project-wireless-latency-research]], [[project-camos-status]].
 - 2026-12-21 "QR doesn't change / can't connect after switching PC to the phone hotspot": NOT a bug. The QR did update (window showed 10.198.138.150). Cause: the hotspot is a Windows "Public" network, and a test exe run from test-builds only gets the Windows-prompt firewall rule for Private networks, so the phone's packets were dropped. The installed server has installer rules for Any profile. Test builds on a hotspot need the normal server, or an explicit firewall rule (ask first). Owner approved; added inbound rules "OSapp Server LINKTEST (UDP)/(TCP)", Profile Any, for the linktest exe only (2026-12-21). A rebuilt exe at the same path keeps them.
 - OPEN: the LINKTEST run started from Explorer still logged no println lines (banner/qr) in server.log, only eprintln. The inherited-pipe fix (8eb6ef7) did not cover this case; investigate in the next server version.
 - Hotspot runs 2026-12-21. 5 GHz (19:02): no loss in any variant; 100-250 ms holds 9 / 4 / 0 for 3 / 2 / 1 copies; red1 worst tap 12 ms vs 190 ms. 2.4 GHz (20:03): ~1 hold/s for all variants on beacon steps (the radio's power-save rhythm; the PC's pings stall too); losses 0/6/0; tap p95 59/72/61 ms (equal). Verdict sent to the app session: red1 (no back-to-back copies) is safe to ship from the PC side; the 2.4 GHz holds need the band changed, not the send policy.
+- ACK-rate test build 2026-12-22 (asked for by the app session): labels "adaptive-ack30" / "adaptive-ack10" make the server ACK at most every 33 / 100 ms per phone, only during a link test; every other label ACKs each pile. The report has an "answers (ACKs)" line. Exe: `test-builds/osapp-server-2.4.0-linktest-ack-20261222/GamepadServer-LINKTEST-ACK-DO-NOT-UPLOAD.exe`. New path = NO hotspot firewall rule yet (the approved rule is for the 20261221 exe only; ask the owner). Shipping 2.4.0 r2 unchanged.

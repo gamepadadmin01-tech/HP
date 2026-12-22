@@ -754,7 +754,10 @@ impl<S: PadSink> Server<S> {
         // back to cleartext. So: ACK only frames that decrypted (or passed the
         // cleartext checks), and never send anything for a frame that failed to
         // open. Changing either breaks that fallback.
-        out.ack = Some(ack_frame(newest.ts));
+        // The link test's two "answer less often" variants may skip some (linktest.rs); outside a test, never.
+        if self.linktest.ack_due(&ip, now) {
+            out.ack = Some(ack_frame(newest.ts));
+        }
         out
     }
 
