@@ -13,6 +13,9 @@ Why not F1: EA does not allow its footage to promote another brand.
 - Controller (GamepadOS, seen as an Xbox 360 pad; connect the phone BEFORE starting): tilt/left stick = AXIS0, LT = AXIS4 (not 2, which
   holds the brake half down), RT = AXIS5, A = BTN1 gear up, B = BTN2 handbrake, X = BTN3 gear down. Kept in
   `E:\Anekbit-Studio\games\controller-preferences.xml`, which PLAY-RACE.bat copies in at every start: change it there.
+- Pedals measured 2026-12-22: RT sends percentages (107 different values) and the game's input library reads the same; LT sends only 0 or
+  100 % because Standard Racing sets LT to Normal (editor > LT > Response > Throttle makes it gradual). His thumb lands at 42-73 % of
+  RT, so throttle/brake sensitivity 0.6 softens it (45 % -> 26 %, 70 % -> 55 %).
 - Seen working: steering signal, RT, gears. NOT yet confirmed: LT braking, a full race without lag, full screen, screen recording.
 
 ## Track and car
