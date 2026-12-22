@@ -4,18 +4,20 @@ One edit, one beat grid, several shapes. Code: `edits/01-intro/` (scene.js = eve
 Media, drafts and finals: `E:\Anekbit-Studio\videos\2026-12-27-anekbit-intro\`.
 
 ## Versions
-| Where | Shape | Length | Notes |
-|---|---|---|---|
-| YouTube Shorts | 1080x1920 (4K master 2160x3840) | 33 s | captions stay in the top part, clear of the buttons |
-| Instagram Reel | same picture | 33 s | own cover + caption text |
-| YouTube video | 3840x2160, 60 fps | 33 s | words left, phone right |
-| Website | wide + tall, no sound, small files | ~15 s loop | after his yes; website repo is asked first |
+| Where | Shape | Notes |
+|---|---|---|
+| YouTube Shorts, Instagram Reel | 1080x1920 | Shorts play at 1080p at most; words and logos stay inside x 65-888, y 288-1248 |
+| YouTube video | 3840x2160, 60 fps | words left, phone right |
+| Website | silent loop files only | the website session puts them in |
 
-## Shots (beat = 0.4616 s)
-0 "You already own a webcam." phone back · 4 "And a controller." · 8 DROP: Anekbit Labs · 14 Introducing CamOS ·
-18.5 phone = webcam on the monitor · 24 full screen, 27 blur switch turns on (real cut-out) · 31 1080p 60 fps · 34 security camera ·
-38 phone spins, CamOS becomes GamepadOS · 42 new look · 48 play PC games / 52 tilt to steer (real room, our game put in the monitor) ·
-56 20 languages, one per beat · 62 "Free to start." · 65.6 both icons, gamepad.space
+## Version 2 (after the owner's review of draft 1)
+Code: `scene2.js` + `scene2.html` (edit), `../../blender/phone_studio.py` (every phone, logo and desk shot), `../../blender/render_shots.sh` (renders them),
+`../../tools/cutout.py` (person cut-out). Shots on E: `shots30/` (720p, 30 fps preview).
+Beat 0 phone cameras "This is a webcam." | 2.5 the woman, live | 4 controller phone | 6 gamer and game | 8 DROP Anekbit logo | 14 CamOS icon |
+18.5 desk: focus moves from the phone's lens to the monitor | 24 full screen, 27 blur switch | 31 1080p 60 | 34 security camera | 38 CamOS turns into the controller |
+42 new look | 48 play / 52 tilt | 56 languages | 62 "Free to start." | 65 both icons.
+People: woman = Mixkit 4898, gamer = Mixkit 51602 + 51612. Real app screens on a real-size unbranded Android phone (BlenderKit, royalty free, its made-up logo covered).
+4K costs about 20 s a frame on this laptop: ask before the long render. Posts and promotion: `video-01-posts.md`.
 
 ## Truth checks (2026-12-22)
 - CamOS 1.1.4 is public on gamepad.space. Google Play: not public. The ending says gamepad.space. `--end play` only if it is public on Sunday.

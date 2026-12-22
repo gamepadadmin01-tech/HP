@@ -29,16 +29,13 @@ def smudge():
     ad = t.nodes.new("ShaderNodeMath"); t.links.new(n.outputs[0], r.inputs[0]); t.links.new(src, ad.inputs[0]); t.links.new(r.outputs[0], ad.inputs[1]); t.links.new(ad.outputs[0], b.inputs["Roughness"])
 smudge()
 def plain_back():
-    """The model has a made-up maker's mark low on its back: use the plain glass around it instead."""
-    t = bpy.data.materials["phone_mat"].node_tree; N = t.nodes.new; b = [n for n in t.nodes if n.type == "BSDF_PRINCIPLED"][0]
-    co = N("ShaderNodeTexCoord"); sp = N("ShaderNodeSeparateXYZ"); t.links.new(co.outputs["Object"], sp.inputs[0]); parts = []
-    for ax, c0, hw in ((0, 0, .013), (1, LOGO_Y, .013), (2, -.0055, .0035)):
-        su = N("ShaderNodeMath"); su.operation = "SUBTRACT"; su.inputs[1].default_value = c0; ab = N("ShaderNodeMath"); ab.operation = "ABSOLUTE"; lt = N("ShaderNodeMath"); lt.operation = "LESS_THAN"; lt.inputs[1].default_value = hw
-        t.links.new(sp.outputs[ax], su.inputs[0]); t.links.new(su.outputs[0], ab.inputs[0]); t.links.new(ab.outputs[0], lt.inputs[0]); parts.append(lt)
-    m1 = N("ShaderNodeMath"); m1.operation = "MULTIPLY"; m2 = N("ShaderNodeMath"); m2.operation = "MULTIPLY"; t.links.new(parts[0].outputs[0], m1.inputs[0]); t.links.new(parts[1].outputs[0], m1.inputs[1]); t.links.new(m1.outputs[0], m2.inputs[0]); t.links.new(parts[2].outputs[0], m2.inputs[1])
-    for name, val in (("Base Color", BACK[0]), ("Metallic", BACK[1]), ("Roughness", BACK[2])):
-        l = b.inputs[name].links[0]; mx = N("ShaderNodeMix"); mx.data_type = "RGBA"; q = [i for i in mx.inputs if i.type == "RGBA"]; t.links.new(m2.outputs[0], mx.inputs[0]); t.links.new(l.from_socket, q[0]); q[1].default_value = val if isinstance(val, tuple) else (val, val, val, 1); t.links.new([o for o in mx.outputs if o.type == "RGBA"][0], b.inputs[name])
-LOGO_Y = -.0475; BACK = ((.0062, .0042, .0088, 1), 0, .26)
+    """The model has a made-up maker's mark painted low on its back: cover it with the plain glass beside it."""
+    import numpy as np
+    for n in bpy.data.materials["phone_mat"].node_tree.nodes:
+        if n.type != "TEX_IMAGE" or not n.image: continue
+        im = n.image; w_, h_ = im.size; a = np.empty(w_ * h_ * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(h_, w_, 4)
+        x0, x1, y0, y1, dx = int(.13 * w_), int(.27 * w_), int(.17 * h_), int(.31 * h_), int(.17 * w_)
+        a[y0:y1, x0:x1] = a[y0:y1, x0 + dx:x1 + dx].copy(); im.pixels.foreach_set(a.ravel()); im.update()
 def box(loc, size, power, col=(1, 1, 1), aim=(0, 0, 0)):
     l = bpy.data.lights.new("box", "AREA"); l.shape = "RECTANGLE"; l.size, l.size_y = size; l.energy = power; l.color = col
     o = bpy.data.objects.new("box", l); sc.collection.objects.link(o); o.location = loc; o.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat("-Z", "Y").to_euler(); return o
@@ -101,7 +98,7 @@ elif SHOT in ("stand", "home", "camset", "secure", "langs"):
     names = {"stand": ["camos-home"], "home": ["gamepados-home"], "camset": ["camos-camera"], "secure": ["camos-security"], "langs": ["gamepados-home", "gamepados-home-hi-IN", "gamepados-home-ja-JP", "gamepados-home-es-419", "gamepados-home-ko-KR", "gamepados-home-de-DE"]}[SHOT]
     T, _ = screen(names[0], 1.15); surface(); rig.location = (0, 0, .0795); rig.rotation_euler = R(88, 0, -16)
     box((-.6, -.15, .35), (.16, .9), 7); box((.5, .35, .3), (.25, .8), 8, ORANGE); box((0, -.7, .7), (.9, .3), 1.6)
-    sx = 0 if V else -.072; z0 = .094 if V else .079; cam_d.lens = 58 if V else 56                       # wide: phone on the right, words on the left
+    sx = 0 if V else -.085; z0 = .094 if V else .079; cam_d.lens = 58 if V else 48                       # wide: phone on the right, words on the left
     tgt.location = (sx, 0, z0); move(cam, "location", (sx + .07, -.46, .11), (sx - .05, -.43, .10), 6)
     if SHOT == "camset": z = .112; q = 0 if V else -.05; cam_d.lens = 70; move(tgt, "location", (q, 0, z + .012), (q, 0, z - .006), 3); move(cam, "location", (q + .06, -.36, .13), (q - .02, -.33, .115), 3)
     if SHOT == "home": rig.rotation_euler = R(88, 0, -40); key(rig, "rotation_euler", F(0), R(88, 0, -70)); key(rig, "rotation_euler", F(2.4), R(88, 0, -14))
@@ -160,6 +157,6 @@ for f in fr:
     if SHOT == "spin" and f > F(1.4): T.image = bpy.data.images.load(SCR + "gamepados-controller-p.png", check_existing=True)
     if os.path.exists(f"{OUT}_{f:04d}.png"): continue
     if SHOT == "webcam":
-        import json; c_ = json.load(open("E:/Anekbit-Studio/videos/2026-12-27-anekbit-intro/media/v2.json"))["call"]; n_ = c_["last"] - c_["first"]; k_ = round((f - 1) / FPS * 23.976) % (2 * n_); k_ = 2 * n_ - k_ if k_ > n_ else k_
+        import json; c_ = json.load(open("E:/Anekbit-Studio/videos/2026-12-27-anekbit-intro/media/v2.json"))["call"]; n_ = c_["last"] - c_["first"]; k_ = round((f - 1) / FPS * c_["fps"]) % (2 * n_); k_ = 2 * n_ - k_ if k_ > n_ else k_
         old = MT.image; MT.image = bpy.data.images.load(f"E:/Anekbit-Studio/videos/2026-12-27-anekbit-intro/media/{c_['dir']}/{c_['first'] + k_:04d}.jpg"); old and bpy.data.images.remove(old)
     sc.frame_set(f); sc.render.filepath = f"{OUT}_{f:04d}.png"; bpy.ops.render.render(write_still=True)

@@ -45,14 +45,15 @@ He has about a week for the first one.
 
 - **Room v4 (2026-12-21, owner: use ready-made free characters, don't spend credits; GamepadOS on phone, F1 on PC):** player = BlenderKit "Luke" (realistic, already holding a phone; standing back-to-camera in the wide shot so no face shows); his phone screen material PhoneLight is replaced by home.png fitted to its UV rect (PHONE_FLIP: UVs run upside down). Gaming chair = bk:chair_gaming. New shot 'ots' (over the shoulder: phone sharp, monitor blurred). Monitor shows game.png (our own synthwave racing art) until he sends F1 footage — D:\AKHIL\Recordings (the F1 25 OBS takes) no longer exists. Marshmello helmet refused (his trademark); owner dropped the custom-mascot idea. gaming_room.py is LF now (git CRLF working copy broke multi-line anchors — normalise first).
 
-- **Video 01 (owner 2026-12-21/22), upload Sunday 2026-12-27:** introduces Anekbit Labs, then CamOS, then the GamepadOS updates. He gave Claude
-  the whole job (read projects, research, assets, edit) and wants it as a YouTube Short, an Instagram Reel, a normal YouTube video and on the
-  website. One 33 s edit in two shapes, on a beat grid: `projects/anekbit-studio/edits/01-intro/` (`scene.js` shots, `sound.py` music + sounds,
-  `render.mjs --fmt v|w --scale --fps --stills <beats>`); plan and truth checks in `plans/video-01-anekbit-intro.md`. Drafts and finals:
-  `E:\Anekbit-Studio\videos\2026-12-27-anekbit-intro\out\`. Real people come from Mixkit (`tools/stock_get.py` refuses clips whose licence is
-  not free for commercial use); the monitor in the gamer clip is a tracked green screen (`tools/green_key.py`) with our own racing art in it.
-  App screens: `tools/capture_screens.mjs`. The 3D room is not used in this one. Ending says gamepad.space; `--end play` only if CamOS is public
-  on Google Play that day.
+- **Video 01, upload Sunday 2026-12-27** (Anekbit Labs, then CamOS, then GamepadOS news; YouTube video, Short, Reel; website loops go to the
+  website session). Draft 1 reviewed 2026-12-22: he liked the plan, the people and the beat sync; **the drawn phone looked bad**, he wants
+  ultra-realistic, 4K, nothing to criticise, one white woman + one white man as models. **Version 2** = `edits/01-intro/scene2.js` with every
+  phone/logo/desk shot rendered by `blender/phone_studio.py` (real-size unbranded Android phone from BlenderKit) via `blender/render_shots.sh`;
+  woman = Mixkit 4898, gamer = 51602/51612; cut-outs `tools/cutout.py`. Plan, truth checks: `plans/video-01-anekbit-intro.md`; titles,
+  descriptions, 7-day promotion: `plans/video-01-posts.md`. Media and outputs on `E:\Anekbit-Studio\videos\2026-12-27-anekbit-intro\`.
+  4K = ~20 s a frame, so finals need one night: ask first. Shorts play at 1080p at most.
+- **Promotion is managed in the video chat; website changes in another session** (owner, 2026-12-22). Songs he sends: only usable if he made,
+  bought or licensed them; altering a commercial song does not help (YouTube + Meta rules).
 
 - **Editing skills (owner 2026-12-22: "not just sliding right and left like AI generated"; install skills, use E:):** rules in
   `projects/anekbit-studio/playbook.md` (read it before editing). Skills `video-shotcraft` (150 shot demos, Remotion, free for a
@@ -61,4 +62,4 @@ He has about a week for the first one.
   workbench/. Windows fix already applied: junctions in workbench/public replaced by real folders (symlink EPERM). video-editor-skills
   is CC BY-NC, not installed. CC0 sounds in assets/sfx (Freesound rate-limits: one request at a time).
 
-**Waiting on him:** his notes on draft 1 of video 01; then 4K60 finals, covers and post texts, and the website loop (ask before pushing the website).
+**Waiting on him:** his notes on version 2; a night for the 4K render (Thu or Fri); whether CamOS is public on Google Play by Sunday.

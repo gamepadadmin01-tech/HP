@@ -31,6 +31,15 @@ Rules every video follows. Add one line each time the owner gives a note.
 9. **Check on a phone-sized frame** before delivery: can every word be read?
 10. **Look at rendered frames before showing the owner.**
 
+## Learned from the owner's reviews and the research (2026-12-22)
+
+- Phones are always the 3D model rendered in Blender, never drawn with CSS. Large soft lights, 50-90 mm lens, gentle blur, screen glowing under glass.
+- Show the product working in the first 3 seconds; the logo comes after.
+- Words are short whole phrases, one typeface, one accent colour. No word-by-word pop-ins. Never over a face.
+- One grain and one colour treatment over footage and renders together.
+- People: licensed adult stock actors with natural expressions; never presented as real users.
+- Changing a commercial song does not make it allowed. Use licensed music and keep the licence.
+
 ## Tools (on `E:\Anekbit-Studio`)
 
 - `skills-src/video-shotcraft`: shot recipes and renderer (Remotion). Free for an individual or a company of up to 3 people.
