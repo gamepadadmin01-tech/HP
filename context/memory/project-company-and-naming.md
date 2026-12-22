@@ -18,3 +18,5 @@ metadata:
 - Google Play English app name (2.1.3 listing): "GamepadOS: Wireless PC Gamepad" (chosen with Applyra, 94c4b11).
 
 Related: [[project-camos-status]], [[project-website-and-backend]].
+
+**YouTube channel (2026-12-22):** being moved from "Gamepad_official" to Anekbit Labs; banner, picture, watermark and texts in `projects/gamepados/marketing/anekbit-labs-logo/youtube/`. Suggested keeping the handle @GamepadOS; not confirmed as published yet.
