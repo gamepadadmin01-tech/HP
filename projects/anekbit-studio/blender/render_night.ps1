@@ -14,6 +14,11 @@ $mutex = New-Object System.Threading.Mutex($false, "AnekbitRenderNight"); if (-n
 Add-Type 'using System.Runtime.InteropServices; public class Awake { [DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f); }'
 [void][Awake]::SetThreadExecutionState([uint32]2147483649)          # stay awake until this script ends; the screen may still turn off
 if ($Start) { $t = [datetime]$Start; Say "waiting until $t for frames $From-$To"; while ((Get-Date) -lt $t) { Start-Sleep 5 } }
+# do not start on top of a game: wait until no game is open and the graphics chip has been quiet for a minute
+function Busy { if (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^(F1_?\d|speed-dreams)' }) { return $true }
+  $u = 0; try { $u = [int](& nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits | Select-Object -First 1) } catch {}; return $u -gt 40 }
+$quiet = 0; $told = $false
+while ($quiet -lt 6) { if (Busy) { $quiet = 0; if (-not $told) { Say "a game is using the graphics chip, waiting for it to close"; $told = $true } } else { $quiet++ }; Start-Sleep 10 }
 $bad = 0
 while ((Done) -lt $want -and $bad -lt 5) {
   # a frame cut off by a crash is tiny or broken: remove the newest one so it is made again
