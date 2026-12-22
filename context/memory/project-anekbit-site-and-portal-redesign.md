@@ -16,7 +16,7 @@ The owner asked on 2026-12-15 for two things. Both are done and pushed (website 
 - Old links `/#features`, `/#how`, `/#latency` and `/#demo` forward to `/gamepados#…` (an inline script on the home
   page). `/#download` stays on the home page.
 - **Menu on every page:** Anekbit Labs · GamepadOS · CamOS · Guides · Support · Contact · Downloads · Sign in.
-  - The logo mark is an orange "A" tile (CSS in `style.css`); `public/camos-icon.png` was added.
+  - The logo (2026-12-22) is an A whose last piece is a loose "bit" ("anek" = many): site `public/logo.svg`, favicon, touch icon; masters + draw-logo.py in `projects/gamepados/marketing/anekbit-labs-logo/`. GamepadOS and CamOS pages keep their own tab icons. `og-image.jpg` is still the old blue GamepadOS picture; `public/camos-icon.png` was added.
   - The footer has an "Apps" column; the copyright line reads "© 2026 Anekbit Labs".
   - Generic page titles now end in "— Anekbit Labs". The app pages keep their own titles.
 - **Menu pill (commit 4786841):** one orange pill (`.nav-ind`, code at the end of `js/nav-auth.js`, the one script every page loads) marks the current page and slides to it from its spot on the previous page (sessionStorage `navPill`). On the home page it sits on Downloads only while that section is on screen. Downloads is a plain item; the account item has no outlined box. On phones the current row is orange.
