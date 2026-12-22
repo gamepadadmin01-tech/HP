@@ -19,4 +19,4 @@ metadata:
 
 Related: [[project-camos-status]], [[project-website-and-backend]].
 
-**YouTube channel (2026-12-22):** being moved from "Gamepad_official" to Anekbit Labs; banner, picture, watermark and texts in `projects/gamepados/marketing/anekbit-labs-logo/youtube/`. Suggested keeping the handle @GamepadOS; not confirmed as published yet.
+**YouTube channel (live 2026-12-22):** name Anekbit Labs, handle @AnekbitLabs (was @GamepadOS; YouTube holds the old handle for 14 days, to about 5 Jan 2027). Kit and texts: `projects/gamepados/marketing/anekbit-labs-logo/youtube/`.

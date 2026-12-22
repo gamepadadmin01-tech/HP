@@ -3,7 +3,7 @@
 Files: `banner-2560x1440.png`, `profile-800.png`, `watermark-150.png`
 
 **Name:** Anekbit Labs
-**Handle:** keep @GamepadOS (@AnekbitLabs looked free on 2026-12-22)
+**Handle:** @AnekbitLabs (was @GamepadOS until 2026-12-22)
 **Contact email:** support@gamepad.space
 
 ## Description
