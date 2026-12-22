@@ -24,6 +24,9 @@ The owner asked on 2026-12-15 for two things. Both are done and pushed (website 
 - **The domain stays gamepad.space.** Write nothing about a domain change until revenue pays for one.
 - `about.html` rewritten for Anekbit Labs (commit 76d308b): both apps, one PC app, cost, data, help. No personal name.
 - **Menu fixes (76d308b):** `html` no longer has `scroll-behavior:smooth` (an arrival at /#download from another page started at the old spot, then jumped ~230 px); `scroll-padding-top` keeps headings clear of the bar; same-page # links glide via `js/main.js`; every bar item is 38 px; the phone menu fades open and closes on an outside tap or Escape.
+- **Site motion (2026-12-22):** every page uses the Apps menu's soft bounce (`mo-rise` / `mo-fade` / `mo-pop`, `--mo-bounce` in
+  style.css; account.css for sign-in, account, testers, refunds). CSS keyframes, never a `transition` for reveals: tilt and hover
+  styles override a transition, which made cards snap in on PCs. GamepadOS and CamOS heroes keep GSAP.
 - **CamOS page (commit 2e91d5c):** the countdown banner is gone; the page opens in its after-launch state (it used to flash the pre-launch banner, then swap). New hero stage (phone, dashed link, monitor in a video call, LIVE light, 1080p · 60 fps pill), animated by `js/camos.js` (GSAP, mouse parallax). Animated parts start hidden via `html.camos-anim`, with safety nets at 2.5 s and 4.5 s. **`PLAY_PUBLIC` now lives in `js/camos.js`**: set it to true when CamOS is public on Play. `js/camos-banner.js` was deleted 2026-12-16 at the owner's request (commit 271f526).
 
 **Admin portal: DONE** (pushed 2026-12-15; rebased onto the owner's launch commits, which had been pushed under new hashes):
