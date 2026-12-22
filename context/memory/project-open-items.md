@@ -8,12 +8,13 @@ metadata:
 
 **App kit + tester recruiting for any app (built 2026-12-22, [[project-app-kit]]):**
 - Website part is LIVE (23dcf14, pushed by Claude on his yes, 2026-12-22): Railway deploy OK, `/api/tests` answers, `TestJoin` exists with row security on.
-- Owner: try the CamOS test APK. The new CamOS version number and the Play upload are his call.
+- Owner: plug in a phone for the CamOS test (nothing from the kit, Unity ads or Google sign-in is phone-tested). Test APKs with the real key + test ads: `projects/camos/test-builds/1.1.4-app-kit/*REALKEY*`. Then his "go" for 1.1.5 (115).
+- CamOS Google sign-in is in the Play build too since 2026-12-22 (3 Google Cloud clients made for its Play keys, [[project-camos-status]]).
 - When HE says so: tell the GamepadOS session to adopt the kit, drop its old tester screens and fix the CamOS-counted-as-GamepadOS bug. OPEN:
   2.2.0 (80, not uploaded) still has the old tester invitation with 31 Dec promises.
 
 **CamOS launch day checklist (15 Dec 2026 6 PM IST; website pages + backend are pushed, see [[project-website-and-backend]]):**
-- Owner: publish CamOS to production in Play (needs the 12-testers × 14-days; check the Play Console count — not visible to Claude).
+- Owner: publish CamOS to production in Play (Play Console 2026-12-22: 12 testers, 11 of 14 days; about 25 Dec the Apply for production button opens).
 - **Website APK built + pushed 2026-12-14** (`CamOS-1.1.4.apk`, 114, live AdMob ids, minSdk 24, upload-key signed, website b2b2234; archive `projects/camos/releases/2026-12-14_CamOS-1.1.4_code114-website/`). DONE 2026-12-15: the Unity-ads 1.1.4 (sha1 84217409…) is live on Railway AND R2 (downloads redirect to R2), launched 6 PM. (Old note: owner to upload the same file to the R2 bucket root (optional; without it the file is served from Railway) and portal Releases → CamOS → Register & Activate (or leave it: with no live row the newest file is served). It is the R8-shrunk build, **never tried on a phone** — try the test APK first. Never tap its ads.
 - Owner: answer the co-owner permissions question; decide if CamOS Premium should also be sold on the website (Razorpay plan rows) — now Play only.
 - Claude: Railway deploy of 3f9f4fd was SUCCESS; for b2b2234 confirm SUCCESS. `/api/download/camos` answers 404 until launch time unless `?early=<CAMOS_EARLY_KEY>` (Claude did not use the key).
