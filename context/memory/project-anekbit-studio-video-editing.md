@@ -66,4 +66,5 @@ He has about a week for the first one.
   workbench/. Windows fix already applied: junctions in workbench/public replaced by real folders (symlink EPERM). video-editor-skills
   is CC BY-NC, not installed. CC0 sounds in assets/sfx (Freesound rate-limits: one request at a time).
 
+**Where he watches videos (owner 2026-12-22):** copy every video for him to `E:\Anekbit-Studio\FINAL VIDEOS\<NN name>\` with plain names (PREVIEW - / FINAL - , Tall / Wide); desktop shortcut "Anekbit Videos". Never send him to the `out` working folders.
 **Waiting on him:** his change list for version 3 (or OK); a night for the 4K render (Thu or Fri); whether CamOS is public on Google Play by Sunday.
