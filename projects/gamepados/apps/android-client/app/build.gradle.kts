@@ -313,7 +313,10 @@ android {
         //      Settings, vibration check (Settings > Feel says why the phone blocks vibration), a crash screen with
         //      Reopen instead of a blank page, blank-screen fix for signed-in players on reopen, Play tab plan card +
         //      Watch an ad on one row, notifications with up to 3 buttons.
-        versionCode = 84
+        // 85 = 2.2.0 (2026-12-23), the one to upload (81 to 84 were never uploaded). Since 84: touches on their own thread
+        //      (TouchWindow.kt), which send their packet themselves; game rumble straight to the motor; held buttons are let
+        //      go when the app is left; faster Wi-Fi/cable switching.
+        versionCode = 85
         versionName = "2.2.0"
 
         // AdMob test IDs by default; the release build type swaps in the live ones (see top of file).
