@@ -1,6 +1,6 @@
 // Video 01 version 3: the finished picture = the one-take 3D render (blender/day.py) + words. render(t) is pure. ?fmt=v|w &shots=<folder in v3/> &sfps= &dpr=
 const Q = new URLSearchParams(location.search), B = .4615768, V = (Q.get('fmt') || 'v') === 'v', W = V ? 1080 : 1920, H = V ? 1920 : 1080, SF = +(Q.get('sfps') || 30), DPR = +(Q.get('dpr') || 1), EXT = Q.get('ext') || 'jpg';
-window.DURATION = 84 * B; const DIR = `file:///E:/Anekbit-Studio/videos/2026-12-27-anekbit-intro/v3/${Q.get('shots') || 'take30'}/${V ? 'v' : 'w'}/`;
+window.DURATION = 84 * B; const SH = Q.get('shots') || 'take30', DIR = `file:///${/^[A-Z]:/i.test(SH) ? SH : 'E:/Anekbit-Studio/videos/2026-12-27-anekbit-intro/v3/' + SH}/${V ? 'v' : 'w'}/`;
 const $ = (i) => document.getElementById(i), C = $('c'), X = C.getContext('2d'), G = $('g').getContext('2d'), cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), out = (u) => 1 - (1 - u) ** 4, io = (u) => u * u * (3 - 2 * u);
 $('stage').style.cssText = `width:${W}px;height:${H}px`; C.width = W * DPR; C.height = H * DPR; $('g').width = W; $('g').height = H; for (const c of [C, $('g')]) { c.style.width = W + 'px'; c.style.height = H + 'px'; } X.imageSmoothingQuality = 'high';
 const PLAY = Q.get('end') === 'play';
