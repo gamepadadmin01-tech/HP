@@ -7,6 +7,14 @@ metadata:
 ---
 
 **GamepadOS 2.2.0 release, planned for Thu 2026-12-24 (code 85, built and archived 2026-12-23):**
+- **DO FIRST: build code 86, upload that and not 85 (found 2026-12-23 evening).** The guard that drops old tilt (12 Dec) compared the sensor's own time
+  stamp with the phone clock; Android's own test allows stamps up to 1 s late, so on such a phone tilt would not work at all in code 85 (his POCO is fine).
+  Fixed in `MainActivity.kt` (`lastSensorEventNs` = arrival time), committed on `redesign-flat` only, **NOT compiled, tested or built**. Next: versionCode
+  85 -> 86, 51 unit tests, `bundlePlaystoreRelease assembleDirectRelease assembleUptodownRelease`, same file checks as 85, archive, copy the release notes,
+  tag, RELEASES.md row 85 "never uploaded - replaced by code 86". His play test of 85 still covers everything except tilt.
+- The review "what in 2.2.0 fails on phones other than his" was stopped unfinished at the usage limit (script other-phones-review-wf_201ff3ed-11c.js).
+- 2.2.1 try-outs, not started: touchpad follows quick swipes ~12 ms sooner (simulated: smoothing 30 -> 8 ms only when the finger lands 1-2.5 units away from
+  where the old speed puts it; no extra shake), press highlight at once instead of a 0.16 s fade, tilt copy. All need his yes and a test copy first.
 - Owner, today: play ~30 min with the copy on his phone (`2.2.0-scantest`, code 85 + Google scanner): buttons, sticks, rumble, cable in/out, Wi-Fi off/on once, turn the phone round once, one QR scan. Found something -> Claude fixes it as code 86.
 - Then he uploads `releases/2026-12-23_GamepadOS-2.2.0_code85/…-playstore.aab` to **Internal testing** and test-buys the Pack; tomorrow Production, Uptodown, website APK + PC server 2.4.0 activated in the portal. Never upload codes 77-84.
 - "What's new" text for Play in all 21 language entries is ready: `play-release-notes-2.2.0.txt` in that release folder (git copy: `projects/gamepados/marketing/store-listing-2.0/release-notes-2.2.0.txt`). Translations are Claude's, not checked by native speakers.

@@ -109,7 +109,9 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     // its native gyro→payload path (same values the JS bridge poll exposes).
     @Volatile internal var fusedRollDeg = 0f   // roll = left/right steering (deg), 1€-filtered
     @Volatile internal var fusedPitchDeg = 0f  // pitch = forward/back lean (deg) — 3D-mode look Y
-    @Volatile private var lastSensorEventNs = 0L  // event.timestamp of the latest sample (staleness probe)
+    // When the newest sample REACHED us, by our own clock. Not event.timestamp: Android's own test lets a phone stamp its
+    // samples up to 1 s wrong, and on such a phone every sample would look older than 250 ms = no tilt at all.
+    @Volatile private var lastSensorEventNs = 0L
 
     // ── Resting-flat detection (gyro idle) ────────────────────────────────────
     // "Placed on a flat surface" ⇔ the screen is horizontal (world-up points out
@@ -1295,8 +1297,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                     // USB-debugging (WebSocket) mode where the native engine isn't started.
                     // nx = roll (left/right STEERING, deg), ny = pitch (fwd/back, deg),
                     // both from the fused rotation-vector pipeline (onSensorChanged).
-                    // age = ms between the sensor event and this read — lets the JS
-                    // layer measure true sensor→read staleness (latency verification).
+                    // age = ms since the newest sample reached the app; the page drops a tilt older than 250 ms.
                     val nx = fusedRollDeg   // steering vs captured neutral (recenter baked into sensor math)
                     val ny = fusedPitchDeg
                     val age = if (lastSensorEventNs == 0L) -1.0
@@ -2395,7 +2396,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         fusedRollDeg  = rollFilter.filter(rollDeg, event.timestamp, if (useRate) rollRate else Double.NaN).toFloat()
         fusedPitchDeg = pitchFilter.filter(pitchDeg, event.timestamp, if (useRate) pitchRate else Double.NaN).toFloat()
         tiltRecorder?.add(event.timestamp, gyroRateNs, rollDeg, rollRate, fusedRollDeg, pitchDeg, pitchRate, fusedPitchDeg)
-        lastSensorEventNs = event.timestamp
+        lastSensorEventNs = android.os.SystemClock.elapsedRealtimeNanos()   // arrival time, see the field
 
         // Resting-flat detection — see the field docs. Uses the raw up-vector
         // (well-defined at every pose, unlike roll), gated by the user setting.

@@ -39,7 +39,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Server switches](project-server-switches.md) — app-config, kill switch, OPEN_PLAY_UNTIL, 3-button notices, Home banners slider
 - [Signing keys](project-signing-keys.md) — original keystore recovered; SHA-1s; Google sign-in clients done
 - [PC server](project-pc-server.md) — OSapp Server (Rust): 2.3.0 live, 2.4.0 goes live 2026-12-24 with app 2.2.0, 2.4.1 designed and waiting for his yes (controller number kept on a network change, faster USB-debugging rumble); unsigned → SAC blocks it
-- [Wireless latency](project-wireless-latency-research.md) — 1 copy per change + immediate stick moves ship in code 80; link test; spikes are the radio link
+- [Wireless latency](project-wireless-latency-research.md) — pauses left are the link: his home router goes silent 60-95 ms every 14.34 s (proven 2026-12-23, `tools/wifi-beat.py`); no app change helps
 - [Latency sweep 2026-12-23](project-latency-sweep-2026-12-23.md) — phone side DONE in code 85 with before/after numbers (let-go after a pause 59 -> 4 ms, rumble 27 -> 9); off switch; PC side checked, in the PC server note
 - [Gyro + latency plan](project-gyro-and-latency-plan.md) — after 2.2.0: tilt-lag fix in a test copy, code 83 lag clean-up (measured), then gyro shooting; gyro aim removed 2026-12-23
 - [Google QR scanner](project-google-scanner-2026-12-23.md) — test copy for 2.2.1 (`-PgScan=1`), our camera as fallback; real scan not tried yet; Play bitmap notice is AdMob's
