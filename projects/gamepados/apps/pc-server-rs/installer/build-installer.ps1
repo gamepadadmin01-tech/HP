@@ -91,6 +91,24 @@ New-Item -ItemType Directory -Force "$here\staging" | Out-Null
 Copy-Item "$root\target\release\pc-server-rs.exe" "$here\staging\GamepadServer.exe" -Force
 Copy-Item "$root\vcam\target\release\camos_vcam.dll" "$here\staging\camos_vcam.dll" -Force
 
+# -- No test build for players -------------------------------------------------
+# Only a TEST build (--features test-build) writes log files, and players must never get one (owner, 2026-12-23).
+# The names of their folder and of the link-test switch are inside a test build and inside no player build.
+$logNames = @{
+  "GamepadServer.exe" = @("test-logs", "link_test.on")
+  "camos_vcam.dll"    = @("ProgramData\CamOS")
+}
+foreach ($file in $logNames.Keys) {
+  $text = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes("$here\staging\$file"))
+  foreach ($name in $logNames[$file]) {
+    if ($text.Contains($name)) {
+      Write-Error "The staged $file is a TEST build (it contains '$name'). Build it without --features test-build."
+      exit 1
+    }
+  }
+}
+Write-Host "  player build confirmed: it writes no log files"
+
 # ── Code signing ────────────────────────────────────────────────────────────
 # WHY THIS MATTERS MORE THAN IT LOOKS: Windows 11's Smart App Control refuses to
 # run executables whose publisher it cannot verify. On a machine with SAC enabled

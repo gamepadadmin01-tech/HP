@@ -2,8 +2,10 @@
 //!
 //! A light, always-safe observer of the input stream. It never changes what reaches the game: it only reads
 //! numbers the receive loop already has and writes ONE short line when something looks wrong, plus one summary
-//! line a minute, to `%LOCALAPPDATA%\GamepadServer\connection-record.log` (kept under 2 MB, previous file as
+//! line a minute, to `connection-record.log` in `crate::test_log_dir` (kept under 2 MB, previous file as
 //! `connection-record.old.log`).
+//!
+//! TEST builds only (`crate::TEST_BUILD`): a player release writes no log and sends no router pings.
 //!
 //! ## What it tells apart
 //!
@@ -21,8 +23,8 @@
 //! The reading of each stall is written next to the numbers, with the Wi-Fi signal and link speed of the PC's
 //! card (sampled by a background thread every 5 s — never on the receive thread).
 //!
-//! Cost on the receive thread: a handful of integer operations per frame; a file write only on a stall (at most
-//! one per second) and once a minute.
+//! Cost on the receive thread: a handful of integer operations per frame; one short line only on a stall (at most
+//! one per second) and once a minute. The file is written by a thread of its own.
 
 use std::io::Write;
 use std::time::{Duration, Instant};
@@ -125,23 +127,36 @@ fn link_text() -> String {
     }
 }
 
-fn dir() -> Option<std::path::PathBuf> {
-    std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join("GamepadServer"))
+/// Note one line (with the local time) for the record file. Never waits for the disk: a thread of its own writes it.
+pub fn write_line(line: &str) {
+    if !crate::TEST_BUILD {
+        return;
+    }
+    static OUT: std::sync::OnceLock<std::sync::mpsc::Sender<String>> = std::sync::OnceLock::new();
+    let out = OUT.get_or_init(|| {
+        let (tx, rx) = std::sync::mpsc::channel::<String>();
+        let _ = std::thread::Builder::new().name("conn-rec-file".into()).spawn(move || {
+            for line in rx {
+                append(&line);
+            }
+        });
+        tx
+    });
+    // now_text is "YYYY-MM-DD HH:MM:SS.mmm"; the date only matters at the top of a session. Taken here, not when the
+    // disk gets to it.
+    let t = crate::camera::stream::now_text();
+    let _ = out.send(format!("{}  {line}", t.get(11..).unwrap_or(&t)));
 }
 
-/// Append one line (with the local time) to the record file. Never panics; a failure just loses the line.
-pub fn write_line(line: &str) {
-    let Some(dir) = dir() else { return };
-    let _ = std::fs::create_dir_all(&dir);
+/// Append one finished line to the record file. Never panics; a failure just loses the line.
+fn append(line: &str) {
+    let Some(dir) = crate::test_log_dir() else { return };
     let path = dir.join("connection-record.log");
     if std::fs::metadata(&path).map(|m| m.len() > MAX_FILE).unwrap_or(false) {
         let _ = std::fs::rename(&path, dir.join("connection-record.old.log"));
     }
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
-        let t = crate::camera::stream::now_text();
-        // now_text is "YYYY-MM-DD HH:MM:SS.mmm"; the date only matters at the top of a session.
-        let short = t.get(11..).unwrap_or(&t);
-        let _ = writeln!(f, "{short}  {line}");
+        let _ = writeln!(f, "{line}");
     }
 }
 
@@ -325,9 +340,9 @@ impl Recorder {
         }
     }
 
-    /// Switch it on (the real server does; automated tests and dry-runs leave it off).
+    /// Switch it on (the real server does; automated tests and dry-runs leave it off). Nothing in a player release.
     pub fn enable(&mut self) {
-        if self.on {
+        if self.on || !crate::TEST_BUILD {
             return;
         }
         self.on = true;

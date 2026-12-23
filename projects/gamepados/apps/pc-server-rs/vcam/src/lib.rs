@@ -66,10 +66,14 @@ static MODULE: AtomicIsize = AtomicIsize::new(0);
 
 // ───────────────────────────── logging ─────────────────────────────
 
-/// Best-effort log at C:\ProgramData\CamOS\vcam.log. The Frame Server is a
+/// Best-effort log at C:\ProgramData\CamOS\vcam-<account>.log. The Frame Server is a
 /// service — no console, no debugger by default — so this file is the only
-/// practical way to see what Windows asked us to do.
+/// practical way to see what Windows asked us to do. TEST builds only
+/// (`--features test-build`): players get no log files (owner, 2026-12-23).
 fn log(msg: &str) {
+    if !cfg!(feature = "test-build") {
+        return;
+    }
     let dir = std::path::Path::new(r"C:\ProgramData\CamOS");
     let _ = std::fs::create_dir_all(dir);
     let who: String = std::env::var("USERNAME").unwrap_or_default().chars().filter(|c| c.is_ascii_alphanumeric()).collect();

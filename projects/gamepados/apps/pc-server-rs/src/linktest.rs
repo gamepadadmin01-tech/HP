@@ -63,8 +63,11 @@ fn ack_every(variant: &str) -> Option<Duration> {
 const BUCKETS: [u64; 5] = [30, 60, 100, 250, 500];
 
 /// Is the link test switched on? `link_test.on` next to the server's .exe (a test build in its own folder) or in
-/// `%LOCALAPPDATA%\GamepadServer`. Checked once at start-up.
+/// `%LOCALAPPDATA%\GamepadServer`. Checked once at start-up. TEST builds only: a player release cannot run it.
 pub fn flag_present() -> bool {
+    if !crate::TEST_BUILD {
+        return false;
+    }
     let beside_exe = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("link_test.on")));
     let in_appdata =
         std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join("GamepadServer").join("link_test.on"));
@@ -502,8 +505,7 @@ fn render(r: &Run, now: Instant, why: &str) -> String {
 
 /// Write a finished report next to the server log. Returns the file name.
 pub fn write_report(text: &str, now_text: &str) -> Option<std::path::PathBuf> {
-    let dir = std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join("GamepadServer"))?;
-    let _ = std::fs::create_dir_all(&dir);
+    let dir = crate::test_log_dir()?;
     // now_text = "YYYY-MM-DD HH:MM:SS.mmm" -> "YYYYMMDD-HHMMSS"
     let stamp: String = now_text.chars().take(19).filter(|c| c.is_ascii_digit() || *c == ' ').collect::<String>().replace(' ', "-");
     let path = dir.join(format!("link-test-{stamp}.txt"));

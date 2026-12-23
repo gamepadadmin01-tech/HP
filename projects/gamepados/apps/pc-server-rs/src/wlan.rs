@@ -297,7 +297,7 @@ mod imp {
     /// Phone connected: stop background scans, ask for streaming mode.
     pub fn apply() {
         let Some(a) = api() else {
-            println!("wifi    : Wi-Fi API not available on this PC — nothing to tune");
+            eprintln!("wifi    : Wi-Fi API not available on this PC — nothing to tune");
             return;
         };
         let mut guard = APPLIED.lock().unwrap_or_else(|e| e.into_inner());
@@ -326,7 +326,7 @@ mod imp {
         for (g, b, m) in &originals {
             let scan = set(a, h, g, OP_BACKGROUND_SCAN, 0);
             let stream = set(a, h, g, OP_MEDIA_STREAMING, 1);
-            println!(
+            eprintln!(
                 "wifi    : phone connected -> background scan off ({}), streaming mode on ({}) [was scan={} stream={}]",
                 if scan == 0 { "ok".to_string() } else { format!("refused, error {scan}") },
                 if stream == 0 { "ok".to_string() } else { format!("refused, error {stream}") },
@@ -353,7 +353,7 @@ mod imp {
         }
         unsafe { (a.close)(applied.handle, std::ptr::null()) };
         let _ = std::fs::remove_file(restore_file());
-        println!("wifi    : no phone connected -> original Wi-Fi settings restored");
+        eprintln!("wifi    : no phone connected -> original Wi-Fi settings restored");
     }
 
     /// The server was killed while a phone was connected: undo it now.
@@ -375,7 +375,7 @@ mod imp {
         }
         unsafe { (a.close)(h, std::ptr::null()) };
         let _ = std::fs::remove_file(restore_file());
-        println!("wifi    : restored Wi-Fi settings left by a previous run that did not close cleanly");
+        eprintln!("wifi    : restored Wi-Fi settings left by a previous run that did not close cleanly");
     }
 }
 
@@ -385,6 +385,9 @@ mod imp {
 /// connected; the originals are written to `power_restore.txt` first and put back afterwards (or by the next start
 /// after a crash). The Wi-Fi driver's own vendor properties are NOT touched. Uses powrprof.dll, loaded at runtime,
 /// so no `powercfg` window flashes and a PC without it still starts.
+///
+/// TEST builds only: it has never run on a PC that has this setting (the owner's Wi-Fi driver doesn't register it).
+/// The two restore functions run in every build, so a PC left changed by a test build is put back.
 #[cfg(windows)]
 mod power {
     use core::ffi::c_void;
@@ -487,6 +490,9 @@ mod power {
     }
 
     pub fn apply() {
+        if !crate::TEST_BUILD {
+            return;
+        }
         let Some(a) = api() else { return };
         let mut saved = SAVED.lock().unwrap_or_else(|e| e.into_inner());
         if saved.is_some() {
@@ -507,11 +513,11 @@ mod power {
                 && (a.read_dc)(0, &scheme, &SUB_WIRELESS, &WIRELESS_POWER, &mut dc) == 0
         };
         if !ok {
-            println!("power   : could not read the Wi-Fi power-saving setting — left as it is");
+            eprintln!("power   : could not read the Wi-Fi power-saving setting — left as it is");
             return;
         }
         if ac == MAX_PERFORMANCE && dc == MAX_PERFORMANCE {
-            println!("power   : Wi-Fi power saving already at Maximum Performance");
+            eprintln!("power   : Wi-Fi power saving already at Maximum Performance");
             return;
         }
         // Write the originals down BEFORE changing anything (crash-safe, like wlan_restore.txt).
@@ -523,7 +529,7 @@ mod power {
         } else {
             let _ = std::fs::remove_file(file());
         }
-        println!(
+        eprintln!(
             "power   : phone connected -> Wi-Fi power saving = Maximum Performance (plugged in {}, battery {}) [was {ac}/{dc}]",
             if r1 == 0 { "ok".to_string() } else { format!("refused, error {r1}") },
             if r2 == 0 { "ok".to_string() } else { format!("refused, error {r2}") },
@@ -535,7 +541,7 @@ mod power {
         let Some((scheme, ac, dc)) = SAVED.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
         write(a, &scheme, ac, dc);
         let _ = std::fs::remove_file(file());
-        println!("power   : no phone connected -> Wi-Fi power saving restored ({ac}/{dc})");
+        eprintln!("power   : no phone connected -> Wi-Fi power saving restored ({ac}/{dc})");
     }
 
     pub fn restore_leftover() {
@@ -545,7 +551,7 @@ mod power {
         if let (Some(g), Some(ac), Some(dc)) = (it.next(), it.next(), it.next()) {
             if let (Some(g), Ok(ac), Ok(dc)) = (guid_parse(g), ac.parse::<u32>(), dc.parse::<u32>()) {
                 write(a, &g, ac, dc);
-                println!("power   : restored Wi-Fi power saving left by a previous run ({ac}/{dc})");
+                eprintln!("power   : restored Wi-Fi power saving left by a previous run ({ac}/{dc})");
             }
         }
         let _ = std::fs::remove_file(file());

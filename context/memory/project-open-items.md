@@ -16,11 +16,13 @@ metadata:
 - 2.2.1 try-outs, not started: touchpad follows quick swipes ~12 ms sooner (simulated: smoothing 30 -> 8 ms only when the finger lands 1-2.5 units away from
   where the old speed puts it; no extra shake), press highlight at once instead of a 0.16 s fade, tilt copy. All need his yes and a test copy first.
 - Owner, today: play ~30 min with the copy on his phone (`2.2.0-scantest`, code 85 + Google scanner): buttons, sticks, rumble, cable in/out, Wi-Fi off/on once, turn the phone round once, one QR scan. Found something -> Claude fixes it as code 86.
-- Then he uploads `releases/2026-12-23_GamepadOS-2.2.0_code85/…-playstore.aab` to **Internal testing** and test-buys the Pack; tomorrow Production, Uptodown, website APK + PC server 2.4.0 activated in the portal. Never upload codes 77-84.
+- Then he uploads `releases/2026-12-23_GamepadOS-2.2.0_code85/…-playstore.aab` to **Internal testing** and test-buys the Pack; tomorrow Production, Uptodown, website APK + PC server **2.4.1** (not 2.4.0) activated in the portal. Never upload codes 77-84.
 - "What's new" text for Play in all 21 language entries is ready: `play-release-notes-2.2.0.txt` in that release folder (git copy: `projects/gamepados/marketing/store-listing-2.0/release-notes-2.2.0.txt`). Translations are Claude's, not checked by native speakers.
 - His answers needed: Pack price, website push (banner translations, `d289ed0`), touchpad smoothing + instant press highlight for 2.2.1.
-- **His yes needed:** next PC server (2.4.1 proposed, NOT part of the 24 Dec release): keeps the controller number when a phone changes network, instant rumble over USB debugging, three small speed fixes, complete log file (cause found 2026-12-23). Checked, not built: [[project-pc-server]].
-  PC server 2.4.0 itself is ready for the 24th: same file in the release folder and in the pushed website, SHA-256 ed91b1a8…; he Registers & Activates it. Phone side: [[project-latency-sweep-2026-12-23]].
+- **PC server 2.4.1** (his yes 2026-12-23) takes the place of 2.4.0 on the 24th: 2.4.0 writes log files on players' PCs. State and what is left: [[project-pc-server]].
+  He must still: say his phone test is finished (then Claude installs 2.4.1 on his PC for one play test), say yes to the website push, activate 2.4.1.
+- **His yes needed:** delete 8 fake rows in the live `PcInstall` table (version 2.4.1, firstSeen 2026-12-23 14:01-14:03 UTC, made by Claude's window tests; can't be undone).
+- Phone-app items went to the app chat 2026-12-23 19:49 for 2.2.1. Phone side of the lag work: [[project-latency-sweep-2026-12-23]].
 
 **App kit + tester recruiting for any app (built 2026-12-22, [[project-app-kit]]):**
 - Website part is LIVE (23dcf14, pushed by Claude on his yes, 2026-12-22): Railway deploy OK, `/api/tests` answers, `TestJoin` exists with row security on.
@@ -51,7 +53,7 @@ metadata:
   translations file for banners (website commit, NOT pushed until his yes); files `marketing/notifications/banner-{pack,camos,rate}-2026-12-translations.txt`
   (19 languages, fit checked in the app at 360 px). After the push he makes the banners with them. Banners show in GamepadOS 2.1.4+.
 - **Automatic translation is off**: `GOOGLE_TRANSLATE_API_KEY` is not set on Railway, so banners and notifications are English only (portal says so). Owner decision: get a Google Cloud Translation key and add it on Railway.
-- Live version file (checked 2026-12-23): website APK 2.1.3 (76), PC server 2.3.0. PC server 2.4.0 must be activated in the portal WITH the 2.2.0 release, because the "What's new" text names it.
+- Live version file (checked 2026-12-23): website APK 2.1.3 (76), PC server 2.3.0. PC server 2.4.1 must be activated in the portal WITH the 2.2.0 release (the "What's new" text says "OSapp Server 2.4").
 - **GamepadOS 2.1.3 (76) is in Google Play review** (submitted 2026-12-08). When Play decides: update the RELEASES.md row, push HP with tags, attach the release folder files to a GitHub Release on tag gamepados-v2.1.3-code76. Send the tester notification (text in docs/release-2.1.3-draft-texts.md) only after Play approves.
 - Play Console listing (owner pastes): English en-IN + en-US only (he removes the other English variants), 19 translations, what's new, screenshots (English set only; per-language screenshots not offered in his console) — files in projects/gamepados/releases/2.1.3/ (FINAL-1-STORE-LISTING, FINAL-2-DESCRIPTIONS, FINAL-3-RELEASE-NOTES). English app name chosen: "GamepadOS: Wireless PC Gamepad". Translations and the 6 screenshot-language headlines are drafts for a native check. Remove the "Become a tester" block on 31 Dec.
 - **Uptodown** (website APK 2.1.3 is live, checked 2026-12-23): upload the uptodown APK + new texts (releases/2.1.3/website-and-uptodown/); description still says "no account and no ads" (outdated); support ticket drafted about low downloads/impressions ("5 per day at the start").

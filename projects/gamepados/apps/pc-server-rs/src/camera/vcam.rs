@@ -269,7 +269,7 @@ fn pipe_server() {
             }
             continue;
         }
-        println!("camos: camera service connected (an app opened CamOS Camera)");
+        eprintln!("camos: camera service connected (an app opened CamOS Camera)");
         let raw = h.0 as isize;
         let _ = std::thread::Builder::new().name("camos-pipe-writer".into()).spawn(move || {
             serve(HANDLE(raw as *mut _));
@@ -304,7 +304,7 @@ fn serve(h: HANDLE) {
         let _ = DisconnectNamedPipe(h);
         let _ = CloseHandle(h);
     }
-    println!("camos: camera service disconnected");
+    eprintln!("camos: camera service disconnected");
 }
 
 fn write_all(h: HANDLE, mut buf: &[u8]) -> bool {

@@ -347,13 +347,65 @@ pub fn origin_allowed(origin: Option<&str>) -> bool {
 // ── The bridge ───────────────────────────────────────────────────────────────
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::net::{PadSink, Server};
 
-/// Rumble poll interval — matches `server.py`'s `await asyncio.sleep(0.05)`.
-const RUMBLE_POLL: Duration = Duration::from_millis(50);
+/// The rhythm of rumble messages while a motor runs. The phone answers each one with a vibration of at least 50 ms for
+/// a steady medium rumble, so they must come a little faster than that to join up, but not much: each one restarts its
+/// motor. Windows ends this wait only on its 15.6 ms clock tick: 40 comes out as 47 ms (50 would come out as 62).
+const RUMBLE_EVERY: Duration = Duration::from_millis(40);
+/// A new hit does not wait for that rhythm, but two messages are never closer together than this.
+const RUMBLE_MIN_GAP: Duration = Duration::from_millis(15);
+/// A motor this much stronger than what the phone was last told is a new hit.
+const RUMBLE_HIT: u8 = 32;
+/// While nothing vibrates, look at the motors at least this often even if the bell never rings.
+const RUMBLE_IDLE: Duration = Duration::from_millis(500);
+
+/// Wakes the USB-debugging rumble pumps when a game changes a motor (since 2.4.1). Before, every pump only looked each
+/// 50 ms, so a hit could reach the phone 50 ms late. (UDP phones get their rumble with the next answer; no pump.)
+pub struct RumbleBell {
+    rings: Mutex<u64>,
+    wake: Condvar,
+}
+
+pub static RUMBLE_BELL: RumbleBell = RumbleBell { rings: Mutex::new(0), wake: Condvar::new() };
+
+impl RumbleBell {
+    /// Called from the driver's notification thread: must stay tiny.
+    pub fn ring(&self) {
+        if let Ok(mut n) = self.rings.lock() {
+            *n = n.wrapping_add(1);
+        }
+        self.wake.notify_all();
+    }
+
+    fn count(&self) -> u64 {
+        self.rings.lock().map(|n| *n).unwrap_or(0)
+    }
+
+    /// Sleep until the bell has rung since `heard`, at most `limit`.
+    fn wait(&self, heard: u64, limit: Duration) {
+        match self.rings.lock() {
+            Ok(n) => drop(self.wake.wait_timeout_while(n, limit, |n| *n == heard)),
+            Err(_) => std::thread::sleep(limit),
+        }
+    }
+}
+
+/// How long until the phone must be told that the motors are now at `cur`; `None` = nothing to tell.
+/// `told` is the last message, sent `since` ago.
+fn rumble_wait(told: (u8, u8), since: Duration, cur: (u8, u8)) -> Option<Duration> {
+    if told == (0, 0) && cur == (0, 0) {
+        return None;
+    }
+    let starts = told == (0, 0);
+    let stronger = cur.0.saturating_sub(told.0) >= RUMBLE_HIT || cur.1.saturating_sub(told.1) >= RUMBLE_HIT;
+    // A stop keeps the rhythm on purpose: ending a short hit after 15 ms would hide it on a slow vibration motor.
+    let gap = if starts || stronger { RUMBLE_MIN_GAP } else { RUMBLE_EVERY };
+    Some(gap.saturating_sub(since))
+}
 
 /// How long the reader blocks before checking liveness. Short enough that a dead
 /// peer is noticed promptly, long enough to cost nothing while idle.
@@ -412,7 +464,7 @@ where
                 return;
             }
         };
-        println!("  ws      : listening on 127.0.0.1:{port} (USB-debugging via adb reverse)");
+        eprintln!("  ws      : listening on 127.0.0.1:{port} (USB-debugging via adb reverse)");
         for conn in listener.incoming() {
             match conn {
                 Ok(stream) => {
@@ -452,10 +504,13 @@ where
     // again, just slower. A timed-out write errors out and runs the teardown.
     let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
     handshake(&mut stream)?;
+    // From here on this thread reads a phone's input, like the UDP receive thread (winperf.rs).
+    crate::winperf::raise_receive_thread();
 
+    let opened = Instant::now();
     let seq = WS_CONN_SEQ.fetch_add(1, Ordering::Relaxed) + 1;
     let key = format!("usb:{seq}");
-    println!("WS connected: {key}");
+    eprintln!("WS connected: {key}");
 
     // Count this link for the WHOLE connection lifetime, session or not. The
     // phone keeps this socket open on EVERY screen (the same contract Python
@@ -475,7 +530,7 @@ where
     // One writer shared by the recv loop (ACK) and the rumble thread (RMB).
     let writer = Arc::new(Mutex::new(stream.try_clone()?));
 
-    // Rumble pump: polls this session's motors and pushes RMB, sustaining while
+    // Rumble pump: watches this session's motors and pushes RMB, sustaining while
     // non-zero plus one final zero to stop — same contract as UDP and Python.
     let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let rumble_handle = {
@@ -484,9 +539,15 @@ where
         let stop = Arc::clone(&stop);
         let key = key.clone();
         std::thread::spawn(move || {
-            let mut last = (255u8, 255u8); // impossible => first real value always sends
-            while !stop.load(Ordering::Relaxed) {
-                std::thread::sleep(RUMBLE_POLL);
+            let mut told = (255u8, 255u8); // impossible => first real value always sends
+            let mut told_at = Instant::now();
+            loop {
+                // First the bell, then the motors: a change after this line rings again, and the wait below returns
+                // at once. The same goes for `stop`.
+                let heard = RUMBLE_BELL.count();
+                if stop.load(Ordering::Relaxed) {
+                    return;
+                }
                 let cur = {
                     let mut s = match srv.lock() {
                         Ok(g) => g,
@@ -497,16 +558,21 @@ where
                         None => (0, 0),
                     }
                 };
-                if cur != (0, 0) || last != (0, 0) {
-                    last = cur;
-                    let frame = encode_frame(0x2, &[b'R', b'M', b'B', cur.0, cur.1]);
-                    let mut g = match w.lock() {
-                        Ok(g) => g,
-                        Err(_) => return,
-                    };
-                    if g.write_all(&frame).is_err() {
-                        return;
+                match rumble_wait(told, told_at.elapsed(), cur) {
+                    Some(wait) if wait.is_zero() => {
+                        told = cur;
+                        told_at = Instant::now();
+                        let frame = encode_frame(0x2, &[b'R', b'M', b'B', cur.0, cur.1]);
+                        let mut g = match w.lock() {
+                            Ok(g) => g,
+                            Err(_) => return,
+                        };
+                        if g.write_all(&frame).is_err() {
+                            return;
+                        }
                     }
+                    Some(wait) => RUMBLE_BELL.wait(heard, wait),
+                    None => RUMBLE_BELL.wait(heard, RUMBLE_IDLE),
                 }
             }
         })
@@ -539,7 +605,7 @@ where
             // button press, for a gate that is inert on every build shipped so
             // far. Order matters here; do not "simplify" it.
             if gate.armed() && gate.expired(Instant::now()) {
-                println!("playtime: no fresh ticket — ending session");
+                eprintln!("playtime: no fresh ticket — ending session");
                 return Ok(());
             }
             let frame = match read_frame(&mut stream) {
@@ -573,7 +639,7 @@ where
                             // closing is the only sane option.
                             .unwrap_or(true);
                         if holds_pad {
-                            println!(
+                            eprintln!(
                                 "WS idle {:.0}s with no input — closing (frees the pad)",
                                 last_frame.elapsed().as_secs_f32()
                             );
@@ -602,7 +668,7 @@ where
                         // a 20-byte frame never reaches this branch at all.
                         match gate.offer(&payload, Instant::now()) {
                             Ok(t) => {
-                                println!(
+                                eprintln!(
                                     "playtime: ticket accepted (seq {}, {}s)",
                                     t.seq,
                                     t.ttl.as_secs()
@@ -614,7 +680,7 @@ where
                                 // A ticket that failed verification is a real
                                 // signal, not noise: either a forgery or a
                                 // resumed zombie session.
-                                println!("playtime: ticket rejected ({e:?})");
+                                eprintln!("playtime: ticket rejected ({e:?})");
                             }
                         }
                         continue; // not an input frame
@@ -623,7 +689,7 @@ where
                         let mut s = server
                             .lock()
                             .map_err(|_| std::io::Error::other("server mutex poisoned"))?;
-                        s.handle_ws_frame(&key, &payload, Instant::now())
+                        s.handle_ws_frame(&key, opened, &payload, Instant::now())
                     };
                     if let Some(ack) = replies.ack {
                         let frame = encode_frame(0x2, &ack);
@@ -655,9 +721,10 @@ where
     if let Ok(mut s) = server.lock() {
         if let Some(sess) = s.sessions.remove(&key) {
             s.sink.release(sess.slot);
-            println!("WS disconnected: {key} (active={})", s.sessions.count());
+            eprintln!("WS disconnected: {key} (active={})", s.sessions.count());
         }
     }
+    RUMBLE_BELL.ring(); // the pump may be asleep: let it see `stop` now
     let _ = rumble_handle.join();
     result
 }
@@ -783,5 +850,77 @@ mod tests {
         // RMB is 5 bytes.
         let r = encode_frame(0x2, b"RMB\xC8\x20");
         assert_eq!(r[1], 5);
+    }
+
+    // ── Rumble over USB debugging (2.4.1) ───────────────────────────────────
+    #[test]
+    fn a_new_hit_does_not_wait_for_the_rhythm() {
+        let ms = Duration::from_millis;
+        let (off, soft, hard) = ((0, 0), (40, 0), (200, 0));
+        assert_eq!(rumble_wait(off, ms(9999), off), None, "silence stays silent");
+        assert_eq!(rumble_wait(off, ms(9999), soft), Some(ms(0)), "a start: at once");
+        assert_eq!(rumble_wait(off, ms(5), soft), Some(ms(10)), "but never closer than 15 ms to the last message");
+        assert_eq!(rumble_wait(soft, ms(20), hard), Some(ms(0)), "clearly stronger: at once");
+        assert_eq!(rumble_wait((0, 40), ms(20), (0, 200)), Some(ms(0)), "either motor");
+        // Everything else keeps the steady rhythm the phone is used to.
+        assert_eq!(rumble_wait(hard, ms(20), hard), Some(ms(20)), "goes on");
+        assert_eq!(rumble_wait(hard, ms(20), (210, 0)), Some(ms(20)), "a little stronger");
+        assert_eq!(rumble_wait(hard, ms(20), soft), Some(ms(20)), "weaker");
+        assert_eq!(rumble_wait(hard, ms(20), off), Some(ms(20)), "a stop");
+        assert_eq!(rumble_wait(hard, ms(40), off), Some(ms(0)));
+        // The first message after connecting comes one beat later, as before.
+        assert_eq!(rumble_wait((255, 255), ms(0), off), Some(ms(40)));
+    }
+
+    /// The whole path over a real socket: input in, answer and rumble out, and a clean end.
+    #[test]
+    fn a_phone_on_the_cable_hears_hits_and_leaves_no_pad_behind() {
+        use crate::net::{AuthConfig, NullSink};
+        let server = Arc::new(Mutex::new(Server::new(NullSink::default(), AuthConfig::default())));
+        let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let srv = Arc::clone(&server);
+        let bridge = std::thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            let _ = serve_conn(stream, srv);
+        });
+
+        let mut phone = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        phone.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        phone.write_all(b"GET / HTTP/1.1\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n").unwrap();
+        let mut head = Vec::new();
+        while !head.ends_with(b"\r\n\r\n") {
+            let mut b = [0u8; 1];
+            phone.read_exact(&mut b).unwrap();
+            head.push(b[0]);
+        }
+        // Wait for one exact message; anything else (the first "motors off") is skipped.
+        let hear = |phone: &mut TcpStream, want: &[u8]| loop {
+            let mut h = [0u8; 2];
+            phone.read_exact(&mut h).unwrap();
+            let mut body = vec![0u8; h[1] as usize];
+            phone.read_exact(&mut body).unwrap();
+            if body.starts_with(want) {
+                return;
+            }
+        };
+        let set_motors = |large: u8| {
+            server.lock().unwrap().sink.rumble_value = (large, 0);
+            RUMBLE_BELL.ring();
+        };
+
+        let mut input = vec![0x82, 0x80 | 20, 0, 0, 0, 0]; // binary, masked with zeros
+        input.extend_from_slice(&[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 128, 128, 128, 0, 0, 0, 0]);
+        phone.write_all(&input).unwrap();
+        hear(&mut phone, b"ACK");
+        set_motors(200);
+        hear(&mut phone, b"RMB\xC8\x00");
+        set_motors(0);
+        hear(&mut phone, b"RMB\x00\x00");
+
+        drop(phone);
+        bridge.join().unwrap();
+        let s = server.lock().unwrap();
+        assert_eq!((s.sessions.count(), s.sink.acquired, s.sink.released), (0, 1, 1));
     }
 }

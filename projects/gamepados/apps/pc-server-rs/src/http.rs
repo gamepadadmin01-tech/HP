@@ -51,6 +51,13 @@ use std::time::Duration;
 /// never meant to be. Patch-level because nothing about the wire protocol,
 /// pairing format or UI changed.
 ///
+/// **2.4.1** — (1) player releases write no log files any more; only builds with the `test-build` feature do
+/// (`TEST_BUILD`), and only those run the connection recorder and its router pings. (2) A phone that changes its
+/// network or goes to USB debugging keeps its player number, recognised by its own clock (`session.rs`, `who_is`).
+/// (3) Vibration over USB debugging starts at once instead of up to 50 ms late (`ws::RUMBLE_BELL`). (4) The check for
+/// a USB-tether adapter runs on its own thread, no longer between two input frames. Patch-level: no wire-protocol,
+/// pairing-format or message change.
+///
 /// **2.1.4** — Wi-Fi input reliability (2026-10-05). Over Wi-Fi, quick taps
 /// went missing in F1. Causes and fixes: (1) the drain kept only the LAST frame
 /// of a received pile, so a press and its release arriving together left only
@@ -119,7 +126,7 @@ use std::time::Duration;
 /// the same number. One definition now feeds both; they cannot drift.
 macro_rules! app_version {
     () => {
-        "2.4.0"
+        "2.4.1"
     };
 }
 
@@ -205,13 +212,10 @@ fn parse_version(v: &str) -> Vec<u32> {
     if parts.is_empty() { vec![0] } else { parts }
 }
 
-/// Append an update-check failure to a log next to the exe, so a user reporting
-/// "it says it can't check" can actually be diagnosed. Best-effort; never fails.
+/// Append an update-check failure to a log, so "it says it can't check" can actually be diagnosed.
+/// TEST builds only; a player sees the reason in the window. Best-effort; never fails.
 fn log_update_error(msg: &str) {
-    let dir = std::env::current_exe()
-        .ok()
-        .and_then(|p| p.parent().map(|d| d.to_path_buf()))
-        .unwrap_or_else(|| std::path::PathBuf::from("."));
+    let Some(dir) = crate::test_log_dir() else { return };
     let _ = std::fs::OpenOptions::new()
         .create(true)
         .append(true)

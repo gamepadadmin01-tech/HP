@@ -26,6 +26,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RS_ROOT = os.path.dirname(HERE)
 PY_DIRS = [
     os.path.abspath(os.path.join(RS_ROOT, "..", "pc-server")),
+    # Retired on 2026-09-30 and kept in the archive.
+    os.path.abspath(os.path.join(RS_ROOT, "..", "..", "..", "..", "context", "archive",
+                                 "dead-code-2026-09-30", "apps", "pc-server")),
     os.path.abspath(os.path.join(RS_ROOT, "..", "..", "releases", "archive",
                                  "pc-server-python-2026-07-21")),
 ]

@@ -18,6 +18,23 @@
 //! It stays the documented rollback until the Rust build has real-world soak
 //! time beyond this one machine.
 
+/// True only in a TEST build (`cargo build --release --features test-build`). Log files exist in test builds only:
+/// a player release writes none at all (owner, 2026-12-23), and `installer/build-installer.ps1` refuses to pack a
+/// test build. Every place that writes a log file asks `test_log_dir` for the folder.
+pub const TEST_BUILD: bool = cfg!(feature = "test-build");
+
+/// Where a TEST build writes its log files: `%LOCALAPPDATA%\GamepadServer\test-logs`. A folder of its own, because a
+/// player release deletes the log files that versions up to 2.4.0 left one folder up (main.rs). `None` in a player
+/// release: nothing to write to.
+pub fn test_log_dir() -> Option<std::path::PathBuf> {
+    if !TEST_BUILD {
+        return None;
+    }
+    let dir = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("GamepadServer").join("test-logs");
+    let _ = std::fs::create_dir_all(&dir);
+    Some(dir)
+}
+
 pub mod adbreverse;
 pub mod announce;
 pub mod camera;

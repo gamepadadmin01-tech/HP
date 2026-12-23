@@ -170,6 +170,13 @@ if [ "$MODE" = "--full" ] || [ "$MODE" = "--device" ]; then
       tail -4 /tmp/ghost.log 2>/dev/null | sed 's/^/        /'
     fi
     kill $SRV3 2>/dev/null; wait $SRV3 2>/dev/null
+
+    # A phone at a new address keeps its pad and number (2.4.1). Starts its own server.
+    if (cd "$RS" && timeout 60 python tools/move_test.py >/tmp/move.log 2>&1); then
+      pass "a phone that changes its network keeps its player number"
+    else
+      fail "player number after a network change - see /tmp/move.log"
+    fi
   else
     fail "pc-server-rs.exe not built — run: cd $RS && cargo build --release"
   fi

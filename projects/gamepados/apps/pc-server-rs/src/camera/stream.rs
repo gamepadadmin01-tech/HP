@@ -57,17 +57,16 @@ pub fn now_text() -> String {
     local_time()
 }
 
-/// Every CamOS connect, stop and error also goes to `%LOCALAPPDATA%\GamepadServer\camos.log` (kept under 1 MB,
-/// the previous one as camos.old.log). A server started from its shortcut has no console, so before this a dropped
-/// stream left no reason behind (owner, 2026-11-23: "keeps on disconnecting, I don't know why").
+/// Every CamOS connect, stop and error. A TEST build also writes it to camos.log in `crate::test_log_dir` (kept under
+/// 1 MB, the previous one as camos.old.log): a server started from its shortcut has no console, so a dropped stream
+/// left no reason behind (owner, 2026-11-23: "keeps on disconnecting, I don't know why").
 pub fn log(line: &str) {
     eprintln!("camos: {line}");
-    let Some(dir) = std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join("GamepadServer")) else { return };
+    let Some(dir) = crate::test_log_dir() else { return };
     let path = dir.join("camos.log");
     if std::fs::metadata(&path).map(|m| m.len() > 1_000_000).unwrap_or(false) {
         let _ = std::fs::rename(&path, dir.join("camos.old.log"));
     }
-    let _ = std::fs::create_dir_all(&dir);
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
         let _ = writeln!(f, "{} {line}", local_time());
     }
@@ -218,7 +217,7 @@ fn serve(c: &mut TcpStream, key: &str) -> Result<(), String> {
     c.write_all(&proto::server_ack(proto::STATUS_OK)).map_err(|e| e.to_string())?;
     if hello.check {
         // The phone's "is this PC ready?" check after pairing: key proven, nothing to stream.
-        println!("camos: {} checked this PC (ready)", hello.name);
+        eprintln!("camos: {} checked this PC (ready)", hello.name);
         return Ok(());
     }
     // Smooth Wi-Fi mode (udp.rs): the phone asked, and it is not on the USB cable (the cable stays on TCP).

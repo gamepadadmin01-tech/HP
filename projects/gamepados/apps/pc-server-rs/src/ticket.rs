@@ -562,7 +562,7 @@ mod latency {
         }
         let demux_ns = t.elapsed().as_nanos() as f64 / N as f64;
         assert_eq!(seen, 0, "an input frame must never be taken for a ticket");
-        println!("  UDP demux on input   : {demux_ns:.3} ns/frame ({:.3} ns over a bare loop)",
+        eprintln!("  UDP demux on input   : {demux_ns:.3} ns/frame ({:.3} ns over a bare loop)",
                  demux_ns - base_ns);
 
         // The bar that means something: a clock syscall is ~30 ns, and refusing
@@ -575,9 +575,9 @@ mod latency {
             "the demux predicate must stay a compare, not become parsing — got {demux_ns:.2} ns/frame"
         );
 
-        println!("  gate check, un-armed : {inert_ns:.3} ns/frame");
-        println!("  gate check, armed    : {armed_ns:.3} ns/frame");
-        println!("  at 1000 Hz input     : {:.4} ms/sec un-armed, {:.4} ms/sec armed",
+        eprintln!("  gate check, un-armed : {inert_ns:.3} ns/frame");
+        eprintln!("  gate check, armed    : {armed_ns:.3} ns/frame");
+        eprintln!("  at 1000 Hz input     : {:.4} ms/sec un-armed, {:.4} ms/sec armed",
                  inert_ns * 1000.0 / 1e6, armed_ns * 1000.0 / 1e6);
 
         // Assert the PROPERTY, not an absolute speed. What matters is that the

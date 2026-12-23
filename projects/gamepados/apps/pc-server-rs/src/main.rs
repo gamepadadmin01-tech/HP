@@ -193,7 +193,7 @@ fn push_frame(
 ///
 /// A `windows_subsystem = "windows"` binary starts with NULL std handles. When
 /// launched from a terminal, AttachConsole(ATTACH_PARENT_PROCESS) wires them to
-/// that terminal so println!/eprintln! appear. When launched from Explorer there
+/// that terminal so the printed lines appear. When launched from Explorer there
 /// is no parent console and the call fails — silently, by design. Crucially it
 /// does NOT clobber handles that are already valid, so output redirected by a
 /// parent (the regression runner) keeps flowing to the redirect target.
@@ -209,13 +209,24 @@ fn attach_parent_console() {
     }
 }
 
-/// Started from its shortcut there is no console, so every line the server prints (GamepadOS phones joining
-/// and leaving, refused frames, USB, the Wi-Fi introductions) went nowhere — on 2026-12-09 a phone that could
-/// not connect left no trace at all. Then stdout and stderr go to `%LOCALAPPDATA%\GamepadServer\server.log`
-/// (kept under 1 MB, the previous one as server.old.log), next to camos.log. A terminal or a redirect wins.
+/// False when nobody can see what the server prints: a player release started from its shortcut. The 5-second
+/// health lines are then not worked out at all.
+static OUTPUT_SEEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// Decide where the printed lines go. Every line uses the ERROR output (`eprintln!`): Windows gives a program
+/// started from the taskbar no usable normal output, and `println!` lines then vanish without an error (found
+/// 2026-12-23: that is why server.log was incomplete).
+///
+/// * A file someone redirected us to, or else a real console (a developer's terminal): there.
+/// * TEST build started from its shortcut: server.log in `pc_server_rs::test_log_dir` (kept under 1 MB, the
+///   previous one as server.old.log).
+/// * Player release started from its shortcut: nowhere. Players get no log file (owner, 2026-12-23).
+///
+/// An INHERITED PIPE is never kept: started from another app (2026-12-21: next to the Claude app) the server gets
+/// that app's pipe. Nobody reads it, so once it is full every printed line would wait for ever. The automated tests
+/// do read theirs; they use --dry-run, which never comes here.
 #[cfg(windows)]
-fn log_to_file_without_console() {
-    use std::os::windows::io::IntoRawHandle;
+fn set_up_output() {
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn GetStdHandle(id: u32) -> isize;
@@ -226,31 +237,48 @@ fn log_to_file_without_console() {
     const STD_OUTPUT_HANDLE: u32 = -11i32 as u32;
     const STD_ERROR_HANDLE: u32 = -12i32 as u32;
     const FILE_TYPE_DISK: u32 = 1;
-    const FILE_TYPE_CHAR: u32 = 2;
-    // SAFETY: plain handle queries/sets; the file handle is intentionally leaked for the process lifetime.
+    // SAFETY: plain handle queries/sets; a log file's handle is intentionally leaked for the process lifetime.
     unsafe {
-        let out = GetStdHandle(STD_OUTPUT_HANDLE);
-        // Keep a real console (a developer's terminal) or a file someone redirected us to. An INHERITED PIPE is not
-        // kept: started from another app (2026-12-21: the test build, launched next to the Claude app) the server
-        // got that app's pipe, skipped this file, and every line went nowhere. The automated tests use --dry-run,
-        // which never comes here.
-        let mut mode = 0u32;
-        let console = GetFileType(out) == FILE_TYPE_CHAR && GetConsoleMode(out, &mut mode) != 0; // not NUL
-        if out != 0 && out != -1 && (console || GetFileType(out) == FILE_TYPE_DISK) {
+        let given = [GetStdHandle(STD_ERROR_HANDLE), GetStdHandle(STD_OUTPUT_HANDLE)];
+        let file = given.into_iter().find(|&h| h != 0 && h != -1 && GetFileType(h) == FILE_TYPE_DISK);
+        let console = given.into_iter().find(|&h| GetConsoleMode(h, &mut 0) != 0);
+        if let Some(h) = file.or(console) {
+            SetStdHandle(STD_ERROR_HANDLE, h);
             return;
         }
-        let Some(dir) = std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join("GamepadServer")) else { return };
-        let _ = std::fs::create_dir_all(&dir);
-        let path = dir.join("server.log");
-        if std::fs::metadata(&path).map(|m| m.len() > 1_000_000).unwrap_or(false) {
-            let _ = std::fs::rename(&path, dir.join("server.old.log"));
+        let log = open_server_log();
+        SetStdHandle(STD_OUTPUT_HANDLE, log.unwrap_or(0)); // 0 = "no output": prints are dropped at once
+        SetStdHandle(STD_ERROR_HANDLE, log.unwrap_or(0));
+        if log.is_none() {
+            OUTPUT_SEEN.store(false, std::sync::atomic::Ordering::Relaxed);
         }
-        let Ok(file) = std::fs::OpenOptions::new().create(true).append(true).open(&path) else { return };
-        let h = file.into_raw_handle() as isize;
-        SetStdHandle(STD_OUTPUT_HANDLE, h);
-        SetStdHandle(STD_ERROR_HANDLE, h);
     }
-    println!("\n=== OSapp Server {} started {} ===", env!("CARGO_PKG_VERSION"), pc_server_rs::camera::stream::now_text());
+    eprintln!("\n=== OSapp Server {} started {} ===", env!("CARGO_PKG_VERSION"), pc_server_rs::camera::stream::now_text());
+}
+
+/// Versions up to 2.4.0 wrote log files on every PC. A player release deletes what they left behind (owner,
+/// 2026-12-23: only test servers have log files). By name: the pairing key, the settings and the recordings are in the
+/// same folder.
+fn delete_old_logs() {
+    let Some(local) = std::env::var_os("LOCALAPPDATA") else { return };
+    let dir = std::path::PathBuf::from(local).join("GamepadServer");
+    for log in ["server", "camos", "connection-record"] {
+        let _ = std::fs::remove_file(dir.join(format!("{log}.log")));
+        let _ = std::fs::remove_file(dir.join(format!("{log}.old.log")));
+    }
+}
+
+/// server.log of a TEST build, opened for adding lines. `None` in a player release.
+#[cfg(windows)]
+fn open_server_log() -> Option<isize> {
+    use std::os::windows::io::IntoRawHandle;
+    let dir = pc_server_rs::test_log_dir()?;
+    let path = dir.join("server.log");
+    if std::fs::metadata(&path).map(|m| m.len() > 1_000_000).unwrap_or(false) {
+        let _ = std::fs::rename(&path, dir.join("server.old.log"));
+    }
+    let file = std::fs::OpenOptions::new().create(true).append(true).open(&path).ok()?;
+    Some(file.into_raw_handle() as isize)
 }
 
 /// Modal error box for the paths a windowless launch would otherwise swallow.
@@ -389,9 +417,12 @@ fn main() -> std::io::Result<()> {
     attach_parent_console();
 
     let args = parse_args();
-    #[cfg(windows)]
     if !args.dry_run {
-        log_to_file_without_console();
+        #[cfg(windows)]
+        set_up_output();
+        if !pc_server_rs::TEST_BUILD {
+            delete_old_logs();
+        }
     }
 
     // Single-instance guard FIRST — before the bind, so a duplicate launch gets
@@ -425,13 +456,18 @@ fn main() -> std::io::Result<()> {
         return Ok(());
     }
 
-    let sock = UdpSocket::bind(("0.0.0.0", args.port)).map_err(|e| {
-        eprintln!(
-            "bind 0.0.0.0:{} failed: {e}\n\
-             Is the Python server already running? Only one process may own this port.",
+    let sock = UdpSocket::bind(("0.0.0.0", args.port)).inspect_err(|e| {
+        let msg = format!(
+            "OSapp Server could not start: another program on this PC is using its network port (UDP {}).\n\n\
+             Close that program, or restart the PC, and open OSapp Server again.\n\n({e})",
             args.port
         );
-        e
+        eprintln!("{msg}");
+        if !args.dry_run {
+            // "Open OSapp Server again" has to work while this box is still open.
+            pc_server_rs::singleton::release();
+            message_box("OSapp Server", &msg);
+        }
     })?;
     sock.set_read_timeout(Some(READ_TIMEOUT))?;
 
@@ -486,28 +522,28 @@ fn main() -> std::io::Result<()> {
         tether_subnets: tether_subnets.clone(),
     };
 
-    println!(
+    eprintln!(
         "GamepadOS Rust server ({}) on udp/{}",
         if args.dry_run { "DRY RUN — no virtual pad" } else { "ViGEm virtual pad" },
         args.port
     );
-    println!(
+    eprintln!(
         "  pairing : {} {}",
         if args.key.is_some() { "(from --key)".to_string() } else { pc_server_rs::pairing::key_path().display().to_string() },
         if args.key.is_some() { String::new() } else { format!("[{} chars]", key_hex.len()) }
     );
     let qr_payload = pc_server_rs::pairing::qr_payload(&lan_ip, args.port, &key_hex);
-    println!("  qr      : {qr_payload}");
-    println!(
+    eprintln!("  qr      : {qr_payload}");
+    eprintln!(
         "  lan-ip  : {lan_ip} {}",
         if args.lan_ip.is_some() { "(from --lan-ip)" } else { "(auto-detected)" }
     );
-    println!(
+    eprintln!(
         "  tether  : {:?} {}",
         tether_subnets,
         if auto_detect_tether { "(auto-detected)" } else { "(from --tether-subnet)" }
     );
-    println!(
+    eprintln!(
         "  tuning  : highprio={} no-throttle={} rcvbuf={} sndbuf={} dscp={}",
         prio_ok, ecoqos_off, rcv_ok, snd_ok, tos_ok
     );
@@ -517,7 +553,7 @@ fn main() -> std::io::Result<()> {
     // A phone without GRX simply never handshakes and the legacy cleartext path
     // runs unchanged, so this is safe to leave on.
     let grx_psk = pc_server_rs::grx::psk_from_pairing_key(&key_hex);
-    println!("  grx     : enabled (encrypted input; legacy cleartext still accepted)");
+    eprintln!("  grx     : enabled (encrypted input; legacy cleartext still accepted)");
 
     // CamOS phone webcam (src/camera/). Fully independent of the gamepad: its own
     // port and threads, and a failure here (Windows 10, helper DLL not
@@ -530,12 +566,12 @@ fn main() -> std::io::Result<()> {
         let cam_key = key_hex.clone();
         let _ = std::thread::Builder::new().name("camos-start".into()).spawn(move || {
             match pc_server_rs::camera::vcam::start() {
-                Ok(()) => println!("  camera  : \"{}\" ready", pc_server_rs::camera::vcam::CAMERA_NAME),
-                Err(e) => println!("  camera  : unavailable — {e}"),
+                Ok(()) => eprintln!("  camera  : \"{}\" ready", pc_server_rs::camera::vcam::CAMERA_NAME),
+                Err(e) => eprintln!("  camera  : unavailable — {e}"),
             }
             match pc_server_rs::camera::stream::start(cam_key) {
-                Ok(()) => println!("  camera  : CamOS phones connect on tcp/{}", pc_server_rs::camera::CAMERA_PORT),
-                Err(e) => println!("  camera  : could not listen — {e}"),
+                Ok(()) => eprintln!("  camera  : CamOS phones connect on tcp/{}", pc_server_rs::camera::CAMERA_PORT),
+                Err(e) => eprintln!("  camera  : could not listen — {e}"),
             }
         });
     }
@@ -547,8 +583,8 @@ fn main() -> std::io::Result<()> {
     if !args.no_qr {
         match pc_server_rs::qr::render(&qr_payload) {
             Some(code) => {
-                println!("\nScan with GamepadOS on your phone (Wi-Fi pairing):\n");
-                println!("{code}");
+                eprintln!("\nScan with GamepadOS on your phone (Wi-Fi pairing):\n");
+                eprintln!("{code}");
             }
             None => eprintln!("warn: could not render the pairing QR"),
         }
@@ -585,7 +621,13 @@ fn main() -> std::io::Result<()> {
         // A window failure must NOT take the server down — a running gamepad
         // with no window still works, and is far better than no gamepad. This
         // is the headless fallback rather than an exit.
-        eprintln!("{e}\nContinuing without a window; the server is still running.");
+        let msg = format!(
+            "OSapp Server is running, but Windows could not open its window.\n\n\
+             A phone that was connected before can still play. Updating the graphics driver usually brings the window \
+             back. To stop the server, end \"OSapp Server\" in Task Manager.\n\n({e})"
+        );
+        eprintln!("{msg}");
+        message_box("OSapp Server", &msg);
         loop {
             std::thread::sleep(Duration::from_secs(3600));
         }
@@ -618,7 +660,7 @@ fn start_server(
     // `run` is generic over the sink, so each variant is monomorphised — no
     // dynamic dispatch on the packet path.
     if args.dry_run {
-        println!("  NOTE    : decodes + ACKs real phone traffic; drives nothing.");
+        eprintln!("  NOTE    : decodes + ACKs real phone traffic; drives nothing.");
         let mut srv = Server::new(NullSink::default(), auth);
         srv.grx_psk = Some(grx_psk);
         run(sock, srv, &args, auto_detect_tether, status)
@@ -677,10 +719,10 @@ fn start_server(
                     }
                 }
             };
-            println!("  ViGEmBus : connected — a virtual Xbox 360 pad appears per phone.");
+            eprintln!("  ViGEmBus : connected — a virtual Xbox 360 pad appears per phone.");
             let mut srv = Server::new(sink, auth);
             srv.grx_psk = Some(grx_psk);
-            srv.recorder.enable(); // connection-record.log (recorder.rs): observation only
+            srv.recorder.enable(); // connection-record.log (recorder.rs): observation only, TEST builds only
             run(sock, srv, &args, auto_detect_tether, status)
         }
         #[cfg(not(windows))]
@@ -715,6 +757,25 @@ fn run<S: pc_server_rs::net::PadSink + Send + 'static>(
     run_udp(sock, shared, args, auto_detect_tether, status)
 }
 
+/// Look for USB-tether adapters every 5 s, so plugging the cable in AFTER the server started still enables keyless
+/// pairing. On a thread of its own since 2.4.1: a scan takes 1.3-13 ms, and on the receive thread no input was read
+/// meanwhile. The server is locked only when something changed.
+fn start_tether_scan<S: pc_server_rs::net::PadSink + Send + 'static>(shared: std::sync::Arc<std::sync::Mutex<Server<S>>>) {
+    let _ = std::thread::Builder::new().name("tether-scan".into()).spawn(move || {
+        let Ok(mut known) = shared.lock().map(|s| s.auth.tether_subnets.clone()) else { return };
+        loop {
+            std::thread::sleep(Duration::from_secs(5));
+            let fresh = pc_server_rs::netdetect::tether_subnets();
+            if fresh != known {
+                eprintln!("tether adapters changed: {fresh:?}");
+                let Ok(mut s) = shared.lock() else { return };
+                s.auth.tether_subnets = fresh.clone();
+                known = fresh;
+            }
+        }
+    });
+}
+
 fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
     sock: UdpSocket,
     shared: std::sync::Arc<std::sync::Mutex<Server<S>>>,
@@ -724,10 +785,10 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
 ) -> std::io::Result<()> {
     // The loop is bound and about to serve; the window can stop saying so.
     status.set_running(true);
-    // Automatic link test (linktest.rs): only with %LOCALAPPDATA%\GamepadServer\link_test.on (or
+    // Automatic link test (linktest.rs): only a TEST build with %LOCALAPPDATA%\GamepadServer\link_test.on (or
     // GAMEPAD_LINKTEST=1 for the local self-check). Without it 0xE8 messages are ignored entirely.
-    let lt_on = pc_server_rs::linktest::flag_present()
-        || std::env::var("GAMEPAD_LINKTEST").is_ok_and(|v| v == "1");
+    let lt_on = pc_server_rs::TEST_BUILD
+        && (pc_server_rs::linktest::flag_present() || std::env::var("GAMEPAD_LINKTEST").is_ok_and(|v| v == "1"));
     if lt_on {
         if let Ok(mut s) = shared.lock() {
             s.linktest.set_enabled(true);
@@ -735,12 +796,9 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
         eprintln!("  linktest: ENABLED (link_test.on) — a phone can run an automatic link test; its pads are not written");
     }
     let mut tests: Vec<(std::net::SocketAddr, Vec<u8>, Option<pc_server_rs::pktinfo::LocalAddr>)> = Vec::new();
-    // Re-scan tether adapters periodically so plugging the cable in AFTER the
-    // server started still enables keyless pairing. 5 s matches the cache
-    // interval the Python server uses; doing it on the 1 Hz tick would just be
-    // needless syscalls.
-    const DETECT_EVERY: Duration = Duration::from_secs(5);
-    let mut last_detect = Instant::now();
+    if auto_detect_tether {
+        start_tether_scan(std::sync::Arc::clone(&shared));
+    }
     let mut buf = [0u8; 2048];
     // Playtime capability tickets, demuxed out of the same UDP socket the input
     // frames arrive on.
@@ -767,7 +825,9 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
     // further server micro-optimisation buys nothing — better to know than to
     // guess. `drained` tracks how many datagrams were queued behind the newest,
     // which is the direct signal of whether we are falling behind.
-    let mut handle_ns: Vec<u64> = Vec::with_capacity(8192);
+    // Skipped when nobody can see the lines (OUTPUT_SEEN).
+    let stats = OUTPUT_SEEN.load(std::sync::atomic::Ordering::Relaxed);
+    let mut handle_ns: Vec<u64> = Vec::with_capacity(if stats { 8192 } else { 0 });
     let mut drained_total: u64 = 0;
     let mut drained_max: usize = 0;
     // Reused across batches — no per-packet allocation on the hot path.
@@ -793,7 +853,7 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
     // The receive thread outranks ordinary work, but the PROCESS stays
     // ABOVE_NORMAL so the game is never outranked (winperf.rs).
     let thread_prio_ok = pc_server_rs::winperf::raise_receive_thread();
-    println!("  thread  : receive-thread priority raised={thread_prio_ok}");
+    eprintln!("  thread  : receive-thread priority raised={thread_prio_ok}");
     // Handshake frames collected during a drain. They are a state machine, not a
     // sample, so they are processed individually and never coalesced.
     let mut handshakes: Vec<(
@@ -806,7 +866,7 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
     // Falls back to plain recv_from/send_to if the OS will not play along, so
     // this can only make the reply path more correct, never less.
     let replier = pc_server_rs::pktinfo::Replier::new(&sock);
-    println!(
+    eprintln!(
         "  replies : {}",
         if replier.active() {
             "pinned to the arrival address (VPN/multi-adapter safe)"
@@ -927,7 +987,7 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
                         let _ = replier.send_to(&sock, &ack, *a, *local);
                     }
                     if args.verbose && replies.ack.is_some() {
-                        println!("frame from {a} -> ACK (batch of {drained})");
+                        eprintln!("frame from {a} -> ACK (batch of {drained})");
                     }
                 }
                 // ── Player names (after the input, so they never delay a frame) ──
@@ -944,18 +1004,19 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
                     match gates.offer(key, frame, now) {
                         Ok(t) => {
                             if args.verbose {
-                                println!("playtime: {key} ticket seq {} ({}s)", t.seq, t.ttl.as_secs());
+                                eprintln!("playtime: {key} ticket seq {} ({}s)", t.seq, t.ttl.as_secs());
                             }
                         }
-                        Err(e) => println!("playtime: {key} ticket rejected ({e:?})"),
+                        Err(e) => eprintln!("playtime: {key} ticket rejected ({e:?})"),
                     }
                 }
                 // A registry with nothing armed short-circuits here, so every
                 // build shipped before the billing release does no work at all.
                 if gates.any_armed() {
                     for key in gates.expired(now) {
-                        if server.sessions.remove(&key).is_some() {
-                            println!("playtime: {key} out of time — pad released");
+                        if let Some(sess) = server.sessions.remove(&key) {
+                            server.sink.release(sess.slot);
+                            eprintln!("playtime: {key} out of time — pad released");
                         }
                         gates.forget(&key);
                     }
@@ -967,7 +1028,7 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
 
                 due = server.next_due();
                 drop(server);
-                if handle_ns.len() < 8192 {
+                if stats && handle_ns.len() < 8192 {
                     handle_ns.push(t_start.elapsed().as_nanos() as u64);
                 }
                 drained_total += drained as u64;
@@ -1014,17 +1075,7 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
                 status.set_players(s.players());
             }
         }
-        if auto_detect_tether && now.duration_since(last_detect) >= DETECT_EVERY {
-            last_detect = now;
-            let fresh = pc_server_rs::netdetect::tether_subnets();
-            if let Ok(mut s) = shared.lock() {
-                if fresh != s.auth.tether_subnets {
-                    println!("tether adapters changed: {:?}", fresh);
-                    s.auth.tether_subnets = fresh;
-                }
-            }
-        }
-        if now.duration_since(last_report) >= Duration::from_secs(5) {
+        if stats && now.duration_since(last_report) >= Duration::from_secs(5) {
             last_report = now;
             let snap = shared.lock().ok().map(|mut s| {
                 let t = s.telemetry();
@@ -1039,7 +1090,7 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
                 } else {
                     String::new()
                 };
-                println!(
+                eprintln!(
                     "sessions={} {:?} ok={} stale={} rejected={} pad_writes={}{}",
                     t.sessions, t.clients, t.packets_ok, t.packets_stale,
                     t.packets_rejected, t.pad_writes, grx
@@ -1047,7 +1098,7 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
                 // Wi-Fi health. A playing phone sends at least every 33 ms, so
                 // silences past 100 ms are the network. merged = taps saved from
                 // a pile; held = presses kept 20 ms so the game could see them.
-                println!(
+                eprintln!(
                     "  wifi: gaps>50ms={} >100ms={} >250ms={} longest={}ms (last 5 s) | \
                      merged={} held={} neutral_resets={}",
                     t.gaps_50, t.gaps_100, t.gaps_250, t.max_gap_ms,
@@ -1058,7 +1109,7 @@ fn run_udp<S: pc_server_rs::net::PadSink + Send + 'static>(
                     let n = handle_ns.len();
                     let pct = |q: f64| handle_ns[((n as f64 * q) as usize).min(n - 1)];
                     let sum: u64 = handle_ns.iter().sum();
-                    println!(
+                    eprintln!(
                         "  our handle time: n={} avg={:.1}us p50={:.1}us p95={:.1}us max={:.1}us  \
                          | batches drained: avg={:.2} max={}",
                         n,

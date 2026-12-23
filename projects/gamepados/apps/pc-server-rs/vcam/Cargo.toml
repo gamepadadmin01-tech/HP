@@ -9,6 +9,10 @@ description = "CamOS virtual camera media source (loaded by the Windows 11 Frame
 name = "camos_vcam"
 crate-type = ["cdylib"]
 
+[features]
+# A TEST build: the only kind that writes a log file. Same rule as the server's `test-build` (see ../README.md).
+test-build = []
+
 [dependencies]
 windows-core = "0.61"
 

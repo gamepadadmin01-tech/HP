@@ -137,7 +137,7 @@ pub fn start(enabled: bool) {
             let seen = imp::round();
             // Say it once when the number of devices changes, not every round.
             if seen != last_seen {
-                println!("Wi-Fi: introduced this PC to {seen} device(s) on the network");
+                eprintln!("Wi-Fi: introduced this PC to {seen} device(s) on the network");
                 last_seen = seen;
             }
             // Wait in 1 s steps, so the quick pace comes back as soon as the last phone leaves.

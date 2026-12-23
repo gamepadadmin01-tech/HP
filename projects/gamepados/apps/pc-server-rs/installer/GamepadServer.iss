@@ -23,7 +23,7 @@
 #define AppName        "OSapp Server"
 ; ⚠️ Must equal http.rs APP_VERSION and the backend's pc.version at release —
 ; a skew makes the in-app updater loop forever (install → "update available").
-#define AppVersion      "2.4.0"
+#define AppVersion      "2.4.1"
 #define AppPublisher    "GamepadOS"
 #define AppURL          "https://gamepad.space"
 #define ExeName         "GamepadServer.exe"
@@ -68,7 +68,7 @@ AppMutex=RemoteGamepadServerSingleton
 ; the normal user) — RM-restart + [Run] would launch it twice.
 CloseApplications=force
 RestartApplications=no
-VersionInfoVersion=2.4.0.0
+VersionInfoVersion=2.4.1.0
 VersionInfoCompany={#AppPublisher}
 VersionInfoProductName={#AppName}
 VersionInfoDescription={#AppName} Setup
@@ -110,6 +110,12 @@ Source: "staging\camos_vcam.dll"; DestDir: "{app}"; Flags: ignoreversion regserv
 ; The old name's shortcuts and Start-menu folder (before 2026-12-01 the server was "Gamepad Server").
 Type: files; Name: "{autodesktop}\Gamepad Server.lnk"
 Type: filesandordirs; Name: "{autoprograms}\Gamepad Server"
+; Player releases keep no log files (owner, 2026-12-23): remove the ones versions up to 2.4.0 left where only an admin
+; can delete them. Those in the player's own folder the server deletes itself (main.rs, delete_old_logs).
+Type: files; Name: "{app}\update_check.log"
+; The camera DLL's log: vcam.log, and since 2026-11 one per Windows account (vcam-LOCALSERVICE.log, vcam-<user>.log).
+Type: files; Name: "{commonappdata}\CamOS\vcam*.log"
+Type: dirifempty; Name: "{commonappdata}\CamOS"
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#ExeName}"

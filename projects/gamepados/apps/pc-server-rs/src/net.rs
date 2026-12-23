@@ -17,7 +17,7 @@
 use std::net::{IpAddr, SocketAddr};
 use std::time::Instant;
 
-use crate::session::{Composed, Report, SessionManager};
+use crate::session::{Composed, Report, Sender, SessionManager};
 use crate::wire::{accept_auth, ack_frame, rmb_frame, Packet, PAYLOAD_SIZE};
 
 /// What to send back for one inbound frame. Fixed-size: no heap traffic on the
@@ -223,7 +223,7 @@ pub struct Server<S: PadSink> {
     names: std::collections::HashMap<String, (String, Instant)>,
     /// Connection recorder (recorder.rs): off until the real server enables it.
     pub recorder: crate::recorder::Recorder,
-    /// Automatic link test (linktest.rs): off unless link_test.on exists at start-up.
+    /// Automatic link test (linktest.rs): only in a test build, and only if link_test.on exists at start-up.
     pub linktest: crate::linktest::LinkTest,
     /// The phone address the running link test last heard from.
     lt_ip: String,
@@ -412,7 +412,7 @@ impl<S: PadSink> Server<S> {
             return Replies::default();
         }
         let ip = addr.ip().to_string();
-        self.apply_batch(&ip, addr, &pkts, now)
+        self.apply_batch(&ip, addr, &pkts, None, now)
     }
 
     /// Write any held-back release whose `MIN_PRESS` has run out. Call whenever
@@ -465,7 +465,7 @@ impl<S: PadSink> Server<S> {
                     let Some(pkt) = Packet::decode(&pt) else {
                         return Replies::default();
                     };
-                    self.apply_packet(&ip, addr, &pkt, now)
+                    self.apply_batch(&ip, addr, &[pkt], None, now)
                 }
                 None => {
                     self.grx_dropped += 1;
@@ -480,14 +480,35 @@ impl<S: PadSink> Server<S> {
     /// Open one GRX input frame from `ip`. A session that has keys but never got
     /// its CONFIRM is established by the first frame that authenticates (see
     /// `GrxServerSession::open`), so a lost CONFIRM no longer kills the input.
+    ///
+    /// The keys belong to a phone, not to an address: a phone whose Wi-Fi changed
+    /// goes on sealing with the same keys from its new address. Until 2.4.1 those
+    /// frames were unreadable here and the player was out for 6 s or more. So a
+    /// frame that this address's own keys don't open is tried with the other
+    /// phones' keys. The ones that open it (nobody else can have sealed it, and a
+    /// recorded frame opens only once) move along to this address.
     fn grx_open(&mut self, ip: &str, data: &[u8]) -> Option<Vec<u8>> {
-        let s = self.grx_sessions.get_mut(ip)?;
-        let was = s.established;
-        let pt = s.open(data);
-        if !was && s.established {
-            println!("[GRX] first sealed frame from {ip} authenticated -> session ESTABLISHED (CONFIRM was lost)");
+        if let Some(s) = self.grx_sessions.get_mut(ip) {
+            let was = s.established;
+            let pt = s.open(data);
+            if !was && s.established {
+                eprintln!("[GRX] first sealed frame from {ip} authenticated -> session ESTABLISHED (CONFIRM was lost)");
+            }
+            if pt.is_some() {
+                return pt;
+            }
         }
-        pt
+        let (from, pt) = self
+            .grx_sessions
+            .iter_mut()
+            .filter(|(k, s)| k.as_str() != ip && s.established)
+            .find_map(|(k, s)| s.open(data).map(|pt| (k.clone(), pt)))?;
+        let keys = self.grx_sessions.remove(&from)?;
+        self.grx_sessions.insert(ip.to_string(), keys);
+        self.grx_seen.remove(&from);
+        self.grx_seen.insert(ip.to_string(), Instant::now());
+        eprintln!("[GRX] {from} goes on from {ip} with the same keys");
+        Some(pt)
     }
 
     fn handle_grx_handshake(&mut self, data: &[u8], addr: SocketAddr) -> Replies {
@@ -516,7 +537,7 @@ impl<S: PadSink> Server<S> {
                 // The phone retrying a HELLO whose SERVER_HELLO was lost: answer
                 // with the SAME reply (same ephemeral), so its CONFIRM matches.
                 if let Some(reply) = self.grx_sessions.get(&ip).and_then(|s| s.repeat_reply(data)) {
-                    println!("[GRX] repeated HELLO from {ip} -> re-sent the same SERVER_HELLO");
+                    eprintln!("[GRX] repeated HELLO from {ip} -> re-sent the same SERVER_HELLO");
                     out.hs = Some(reply);
                     return out;
                 }
@@ -530,7 +551,7 @@ impl<S: PadSink> Server<S> {
                 let mut sess = crate::grx::GrxServerSession::new(psk, crate::grx::GRX_LTID);
                 match sess.handle_hello(data, eph) {
                     Ok(reply) => {
-                        println!("[GRX] HELLO from {ip} -> sent SERVER_HELLO");
+                        eprintln!("[GRX] HELLO from {ip} -> sent SERVER_HELLO");
                         self.grx_sessions.insert(ip, sess);
                         out.hs = Some(reply);
                     }
@@ -540,7 +561,7 @@ impl<S: PadSink> Server<S> {
             crate::grx::T_CONFIRM => {
                 if let Some(sess) = self.grx_sessions.get_mut(&ip) {
                     match sess.handle_confirm(data) {
-                        Ok(()) => println!("[GRX] CONFIRM from {ip} -> session ESTABLISHED"),
+                        Ok(()) => eprintln!("[GRX] CONFIRM from {ip} -> session ESTABLISHED"),
                         // Extra copies of the CONFIRM (phone retries) or a replay:
                         // ignored, the live session and its replay window stay as they are.
                         Err(crate::grx::HandshakeError::AlreadyEstablished) => {}
@@ -581,7 +602,7 @@ impl<S: PadSink> Server<S> {
             self.packets_rejected += 1;
             return out;
         }
-        self.apply_packet(&ip, addr, &pkt, now)
+        self.apply_batch(&ip, addr, &[pkt], None, now)
     }
 
     /// Handle one 20-byte frame from the **WebSocket** (USB-debugging) transport.
@@ -593,35 +614,26 @@ impl<S: PadSink> Server<S> {
     ///
     /// `key` is the session identity (`"usb:N"`), not an IP, so a phone on the
     /// WebSocket and a phone on UDP can never collide in the session map.
-    pub fn handle_ws_frame(&mut self, key: &str, data: &[u8], now: Instant) -> Replies {
+    /// `opened`: when this link was opened.
+    pub fn handle_ws_frame(&mut self, key: &str, opened: Instant, data: &[u8], now: Instant) -> Replies {
         let Some(pkt) = Packet::decode(data) else {
             return Replies::default();
         };
         // WS replies go back over the socket, so the stored addr is unused here.
         let dummy: SocketAddr = "0.0.0.0:0".parse().expect("static addr parses");
-        self.apply_packet(key, dummy, &pkt, now)
+        self.apply_batch(key, dummy, &[pkt], Some(opened), now)
     }
 
-    /// The shared tail of both transports: session, rumble, ordering, pad write,
-    /// ACK. Keeping this in one place is what stops the UDP and WebSocket paths
-    /// from drifting apart as the port continues.
-    fn apply_packet(
-        &mut self,
-        key: &str,
-        addr: SocketAddr,
-        pkt: &Packet,
-        now: Instant,
-    ) -> Replies {
-        self.apply_batch(key, addr, std::slice::from_ref(pkt), now)
-    }
-
-    /// `apply_packet` for one or more frames from the same source. A single
-    /// frame behaves exactly as before 2.1.4, apart from the `MIN_PRESS` hold.
+    /// The shared tail of both transports, for one or more frames from the same
+    /// source: session, rumble, ordering, pad write, ACK. Keeping this in one
+    /// place is what stops the UDP and WebSocket paths from drifting apart.
+    /// `link`: USB debugging only, when that link was opened.
     fn apply_batch(
         &mut self,
         key: &str,
         addr: SocketAddr,
         pkts: &[Packet],
+        link: Option<Instant>,
         now: Instant,
     ) -> Replies {
         let mut out = Replies::default();
@@ -644,26 +656,37 @@ impl<S: PadSink> Server<S> {
 
         // ── session (one pad per source) ─────────────────────────────────────
         // No slot available → do NOT ACK: a 5th device must look unconnected.
+        // The same while it is not clear yet whether this is a phone we know at
+        // a new address (session.rs, `who_is`).
         let is_new = self.sessions.get(&ip).is_none();
-        let Some(sess) = self.sessions.acquire(&ip, addr, now) else {
+        let sender = match link {
+            Some(opened) => Sender::Link(opened),
+            None => Sender::Clock(pkts.iter().map(|p| p.ts).max().unwrap_or(0)),
+        };
+        let Some(sess) = self.sessions.acquire(&ip, addr, sender, now) else {
             return out;
         };
         let slot = sess.slot;
         let allow_guide = sess.allow_guide;
 
-        // A brand-new session must get a REAL pad before we acknowledge it.
-        // If the driver refuses, drop the session and stay silent, so the phone
-        // reports "not connected" instead of appearing live but driving nothing.
-        if is_new {
+        if let Some(from) = self.sessions.moved_from.take() {
+            // The same phone at a new address: its pad came along (session.rs logged it), and so does the player's
+            // name, which the phone repeats only every 5 s. Not to USB debugging: there the move is a guess.
+            if let Some(name) = self.names.remove(&from).filter(|_| hold) {
+                self.names.entry(ip.clone()).or_insert(name);
+            }
+        } else if is_new {
+            // A brand-new session must get a REAL pad before we acknowledge it.
+            // If the driver refuses, drop the session and stay silent, so the phone
+            // reports "not connected" instead of appearing live but driving nothing.
             if !self.sink.acquire_pad(slot) {
                 self.sessions.remove(&ip);
                 return out;
             }
-            // A migration already logged itself as "old -> new"; reporting it
-            // again as "+new" would look like a second pad appeared.
-            if !self.sessions.migrated_last {
-                eprintln!("Controller session +{ip} (active={})", self.sessions.count());
-            }
+            eprintln!("Controller session +{ip} (active={})", self.sessions.count());
+        }
+        if is_new && !hold {
+            crate::ws::RUMBLE_BELL.ring(); // the game may be rumbling this pad already
         }
         // Re-borrow after the &mut self.sink call above.
         let Some(sess) = self.sessions.get_mut(&ip) else {
@@ -796,7 +819,8 @@ impl<S: PadSink> Server<S> {
         // encrypted frames met a server that had already thrown the keys away,
         // were dropped unanswered, and only a QR rescan recovered. Kept, they
         // decrypt, a pad is created again and play resumes by itself. State for
-        // an IP that never held a pad (a lone HELLO) is still evicted at once.
+        // an IP that never held a pad (a lone HELLO) is still evicted at once,
+        // unless it is just waiting for one (session.rs, `Newcomer::Unsure`).
         if !self.grx_sessions.is_empty() {
             let live: std::collections::HashSet<String> = self
                 .sessions
@@ -809,9 +833,10 @@ impl<S: PadSink> Server<S> {
                     self.grx_seen.insert(ip.clone(), now);
                 }
             }
-            let seen = &self.grx_seen;
+            let (seen, sessions) = (&self.grx_seen, &self.sessions);
             self.grx_sessions.retain(|ip, _| {
                 live.contains(ip)
+                    || sessions.is_waiting(ip, now)
                     || seen.get(ip).is_some_and(|t| now.saturating_duration_since(*t) < GRX_KEEP)
             });
             let kept = &self.grx_sessions;
@@ -1273,10 +1298,135 @@ mod tests {
     fn usb_websocket_path_is_unchanged() {
         let mut s = server();
         let t0 = Instant::now();
-        s.handle_ws_frame("usb:1", &frame(1, 0x0010, 0), t0);
-        s.handle_ws_frame("usb:1", &frame(2, 0, 0), t0 + ms(1));
+        s.handle_ws_frame("usb:1", t0, &frame(1, 0x0010, 0), t0);
+        s.handle_ws_frame("usb:1", t0, &frame(2, 0, 0), t0 + ms(1));
         assert_eq!(s.sink.last.unwrap().buttons, 0, "no hold on the cable path");
         assert_eq!(s.next_due(), None);
+    }
+
+    // ── The same phone on another connection (session.rs, `who_is`) ─────────
+    /// A phone that was started 28 hours ago.
+    const PHONE: u64 = 100_000 * 1_000_000_000;
+
+    #[test]
+    fn a_phone_that_moves_takes_its_pad_and_name_along() {
+        let mut s = server();
+        let t0 = Instant::now();
+        s.handle_frame(&frame(PHONE, 0, 0), from("192.168.1.55"), t0);
+        s.set_player_name("192.168.1.55", "Ravi".into(), t0);
+        let r = s.handle_frame(&frame(PHONE + 200_000_000, 0x0010, 0), from("10.66.39.130"), t0 + ms(200));
+        assert!(r.ack.is_some());
+        assert_eq!((s.sink.acquired, s.sink.released), (1, 0), "no second pad for Windows");
+        assert_eq!(s.sink.last.unwrap().buttons, 0x0010, "the first press on the new connection counts");
+        let p = s.players();
+        assert_eq!(p.len(), 1);
+        assert_eq!((p[0].slot, p[0].name.as_deref(), p[0].usb), (0, Some("Ravi"), true));
+    }
+
+    #[test]
+    fn a_phone_we_are_not_sure_about_gets_no_answer_and_no_pad() {
+        let mut s = server();
+        let t0 = Instant::now();
+        s.handle_frame(&frame(PHONE, 0, 0), from("192.168.1.55"), t0);
+        let writes = s.sink.writes;
+        let r = s.handle_frame(&frame(PHONE + 40_000_000, 0x0010, 0), from("10.66.39.130"), t0 + ms(40));
+        assert_eq!(r, Replies::default());
+        assert_eq!((s.sink.acquired, s.sink.writes, s.sessions.count()), (1, writes, 1));
+    }
+
+    /// The phone's side of the encryption: the handshake from address `a`, then the sealer for its frames.
+    fn encrypted_phone(s: &mut Server<NullSink>, a: SocketAddr, now: Instant) -> crate::grx::GrxSender {
+        use crate::grx::*;
+        let psk = s.grx_psk.unwrap();
+        let eph = new_ephemeral().unwrap();
+        let mut hello = vec![T_HELLO];
+        hello.extend_from_slice(&x25519_dalek::PublicKey::from(&eph).to_bytes());
+        hello.extend_from_slice(&(GRX_LTID.len() as u32).to_le_bytes());
+        hello.extend_from_slice(GRX_LTID);
+        let reply = s.handle_datagram(&hello, a, now).hs.expect("a SERVER_HELLO");
+        let server_pub: [u8; 32] = reply[1..33].try_into().unwrap();
+        let keys = handshake(&eph, &server_pub, &psk, GRX_LTID, true);
+        let mut confirm = vec![T_CONFIRM];
+        confirm.extend_from_slice(&confirm_tag(&keys.confirm, &keys.transcript, ROLE_CLIENT));
+        s.handle_datagram(&confirm, a, now);
+        GrxSender::new(&keys.c2s, DIR_C2S)
+    }
+
+    /// The phone changes its Wi-Fi and goes on sealing with the same keys from its new address.
+    #[test]
+    fn an_encrypted_phone_plays_on_at_a_new_address() {
+        let mut s = server();
+        s.grx_psk = Some([0x11; 32]);
+        let (home, home_5g, other) = (from("192.168.1.55"), from("192.168.1.77"), from("192.168.1.56"));
+        let t0 = Instant::now();
+        let at = |n: u64| PHONE + n * 1_000_000;
+        let mut a = encrypted_phone(&mut s, home, t0);
+        let mut b = encrypted_phone(&mut s, other, t0);
+        let first = a.seal(&frame(at(0), 0, 0)).unwrap();
+        assert!(s.handle_datagram(&first, home, t0).ack.is_some());
+        assert!(s.handle_datagram(&b.seal(&frame(5 * PHONE, 0, 0)).unwrap(), other, t0).ack.is_some());
+        assert_eq!(s.sink.acquired, 2);
+
+        let sealed = a.seal(&frame(at(1500), 0x1000, 0)).unwrap();
+        assert!(s.handle_datagram(&sealed, home_5g, t0 + ms(1500)).ack.is_some(), "answered at once");
+        assert_eq!((s.sink.acquired, s.sessions.count()), (2, 2), "the same pad");
+        assert_eq!(s.sessions.get("192.168.1.77").unwrap().slot, 0, "the same player");
+        s.idle_tick(t0 + ms(1600));
+        assert!(s.handle_datagram(&a.seal(&frame(at(1700), 0, 0)).unwrap(), home_5g, t0 + ms(1700)).ack.is_some());
+
+        // Neither a recorded frame nor rubbish from somewhere else moves anything.
+        let mut forged = sealed.clone();
+        forged[20] ^= 1;
+        for d in [&first, &sealed, &forged] {
+            let r = s.handle_datagram(d, from("192.168.1.99"), t0 + ms(1800));
+            assert!(r.ack.is_none());
+        }
+        assert!(s.handle_datagram(&b.seal(&frame(5 * PHONE + 1_800_000_000, 0, 0)).unwrap(), other, t0 + ms(1800)).ack.is_some());
+        assert_eq!((s.sink.acquired, s.sessions.count(), s.grx_session_count()), (2, 2, 2));
+
+        // Longer away than a pad is kept: a new pad, but no new handshake needed.
+        s.idle_tick(t0 + ms(2300));
+        s.idle_tick(t0 + ms(6000));
+        assert_eq!(s.sessions.count(), 0);
+        let back = a.seal(&frame(at(6500), 0, 0)).unwrap();
+        assert!(s.handle_datagram(&back, home, t0 + ms(6500)).ack.is_some());
+        assert_eq!(s.sessions.get("192.168.1.55").unwrap().slot, 0);
+    }
+
+    /// The once-a-second clean-up must not throw away the keys of a phone that is just waiting for its pad: every
+    /// later frame of it would be unreadable.
+    #[test]
+    fn a_waiting_phone_keeps_its_encryption_keys() {
+        let mut s = server();
+        s.grx_psk = Some([0x11; 32]);
+        let (wifi, cable) = (from("192.168.1.55"), from("10.66.39.130"));
+        let t0 = Instant::now();
+        s.handle_frame(&frame(PHONE, 0, 0), cable, t0);
+        let mut hello = vec![crate::grx::T_HELLO];
+        hello.extend_from_slice(&[7u8; 32]);
+        hello.extend_from_slice(&(crate::grx::GRX_LTID.len() as u32).to_le_bytes());
+        hello.extend_from_slice(crate::grx::GRX_LTID);
+        s.handle_datagram(&hello, wifi, t0 + ms(20));
+        s.handle_frame(&frame(PHONE + 30_000_000, 0, 0), wifi, t0 + ms(30)); // heard on the cable 30 ms ago: wait
+        assert_eq!(s.sessions.count(), 1);
+        s.idle_tick(t0 + ms(40));
+        assert_eq!(s.grx_session_count(), 1, "kept while it waits");
+        s.idle_tick(t0 + ms(1500));
+        assert_eq!(s.grx_session_count(), 0, "gone once nothing more came");
+    }
+
+    #[test]
+    fn going_to_usb_debugging_keeps_the_pad() {
+        let mut s = server();
+        let t0 = Instant::now();
+        s.handle_frame(&frame(PHONE, 0, 0), from("192.168.1.55"), t0);
+        s.set_player_name("192.168.1.55", "Ravi".into(), t0);
+        let r = s.handle_ws_frame("usb:1", t0 + ms(690), &frame(1_766_000_000_000, 0x0010, 0), t0 + ms(700));
+        assert!(r.ack.is_some());
+        assert_eq!((s.sink.acquired, s.sink.released), (1, 0));
+        let p = s.players();
+        assert_eq!(p.len(), 1);
+        assert_eq!((p[0].slot, p[0].name.as_deref(), p[0].usb), (0, None, true));
     }
 
     #[test]

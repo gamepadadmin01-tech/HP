@@ -26,10 +26,13 @@
 //!   session*, which is what `AppMutex` checks and what fast-user-switching
 //!   wants.
 //! * **Not owned** (`bInitialOwner = FALSE`) — we only care about existence.
-//! * **Never closed.** Windows releases the mutex when the owning process exits,
-//!   so a crashed or force-killed instance never permanently blocks the next
-//!   launch. Releasing it *early* would be a bug: a second instance could start
-//!   while this one still owns the UDP port.
+//! * **Held until the process exits**, so a crashed or force-killed instance
+//!   never permanently blocks the next launch. Releasing it while this server
+//!   runs would be a bug: a second one could start while this one still owns the
+//!   UDP port. Only a start that is over gives it back early (2.4.1): one that
+//!   found another server, and one that didn't get the port (`release`). Both
+//!   then show the player a message, and a guard held for as long as that stays
+//!   open would turn every new start away.
 //! * **A failed guard never blocks startup.** If `CreateMutexW` itself fails we
 //!   run anyway — refusing to start a working server because a guard could not
 //!   be created would trade a minor annoyance for a total outage.
@@ -46,14 +49,19 @@ pub enum Claim {
 #[cfg(windows)]
 mod imp {
     use super::Claim;
+    use std::sync::atomic::{AtomicIsize, Ordering};
 
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn CreateMutexW(lpAttributes: *const u8, bInitialOwner: i32, lpName: *const u16) -> isize;
         fn GetLastError() -> u32;
+        fn CloseHandle(hObject: isize) -> i32;
     }
 
     const ERROR_ALREADY_EXISTS: u32 = 183;
+
+    /// The guard this process holds (0 = none).
+    static GUARD: AtomicIsize = AtomicIsize::new(0);
 
     /// Must match `AppMutex` in `installer/GamepadServer.iss` and the name used
     /// by `apps/pc-server/server.py`. See the module docs before touching it.
@@ -75,8 +83,8 @@ mod imp {
 
         // SAFETY: `wide` is a valid null-terminated UTF-16 buffer that outlives
         // the call, and a null `lpAttributes` is the documented default-security
-        // case. The returned handle is intentionally never closed — see the
-        // module docs ("Never closed").
+        // case. The returned handle stays open for as long as this process is the
+        // server — see the module docs.
         let handle = unsafe { CreateMutexW(std::ptr::null(), 0, wide.as_ptr()) };
 
         // The ordering here matters and mirrors Python: CreateMutexW SUCCEEDS
@@ -96,9 +104,21 @@ mod imp {
         }
 
         if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
+            // This start only looked. Its handle would keep the guard alive even after the other server has ended.
+            unsafe { CloseHandle(handle) };
             Claim::AlreadyRunning
         } else {
+            GUARD.store(handle, Ordering::Relaxed);
             Claim::Acquired
+        }
+    }
+
+    /// Give the guard back. Only for a start that is over but still shows the player why (see the module docs).
+    pub fn release() {
+        let handle = GUARD.swap(0, Ordering::Relaxed);
+        if handle != 0 {
+            // SAFETY: the open handle `claim_named` stored; the swap makes sure it is closed only once.
+            unsafe { CloseHandle(handle) };
         }
     }
 }
@@ -116,9 +136,11 @@ mod imp {
     pub fn claim_named(_name: &str) -> Claim {
         Claim::Acquired
     }
+
+    pub fn release() {}
 }
 
-pub use imp::{claim, claim_named};
+pub use imp::{claim, claim_named, release};
 
 #[cfg(test)]
 mod tests {
@@ -147,6 +169,9 @@ mod tests {
         // so the exclusivity half only applies to the real implementation.
         if cfg!(windows) {
             assert_eq!(claim_named(name), Claim::AlreadyRunning, "second should see it");
+            // Looking must not keep the guard alive: once its owner gives it back, the next start gets it.
+            release();
+            assert_eq!(claim_named(name), Claim::Acquired, "free again");
         }
     }
 }

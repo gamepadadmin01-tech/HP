@@ -192,6 +192,20 @@ because a server that cannot drive a pad must not pretend to be the server.
 > stopping the Python server first. Two servers on one port would mean two
 > virtual pads — the exact bug fixed on 2026-07-21.
 
+## Player builds and test builds (since 2.4.1)
+
+| | `cargo build --release` | `cargo build --release --features test-build` |
+|---|---|---|
+| For | players: the installer, the website | testing on our own PCs, never uploaded |
+| Log files | **none** (adb's own `%TEMP%\adb.log` is switched off too; log files of older versions are deleted at start-up) | `server.log`, `camos.log`, `connection-record.log`, `update_check.log` and the link-test reports in `%LOCALAPPDATA%\GamepadServer\test-logs` |
+| Camera DLL (`vcam/`, same feature name) | no log | `C:\ProgramData\CamOS\vcam-<account>.log` |
+| Router pings, link test, Wi-Fi power-plan change | off | on (the link test needs `link_test.on` too) |
+| Footer | `v2.4.1` | `v2.4.1 TEST` |
+
+`installer/build-installer.ps1` builds the player version and refuses to pack a test build. New log file? Take the
+folder from `crate::test_log_dir()`: a player release gets `None`. Print with `eprintln!`, never `println!`: started from
+the taskbar, a Windows program has no usable normal output and those lines vanish.
+
 ## Still to build (full-port roadmap, in this order)
 
 Sequenced so each step is independently verifiable and the risky parts come

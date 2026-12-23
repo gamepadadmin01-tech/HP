@@ -197,9 +197,9 @@ agree**, and a mismatch fails silently in each:
 * `apps/pc-server-rs/src/singleton.rs` — the Rust server.
 
 **Semantics that must match:** session-local namespace (**no** `Global\` prefix —
-that's what `AppMutex` checks), `bInitialOwner=FALSE`, handle **never closed**
-(Windows releases it on process exit, so a crash never permanently blocks the next
-launch), and a failed guard must **not** block startup.
+that's what `AppMutex` checks), `bInitialOwner=FALSE`, handle **held until the
+process exits** (a crash never permanently blocks the next launch; since 2.4.1 a start that
+is over gives it back before it shows its message box), and a failed guard must **not** block startup.
 
 **Gotcha:** `CreateMutexW` returns a **valid handle even when the mutex already
 exists** — the handle alone tells you nothing. Only `GetLastError() == 183`

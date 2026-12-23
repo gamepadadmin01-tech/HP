@@ -3,8 +3,14 @@ name = "pc-server-rs"
 # Kept in step with http.rs app_version!, build.rs and installer/GamepadServer.iss.
 # It sat at 0.1.0 through 2.0.x — harmless, since build-installer.ps1 gates on the
 # other three, but it was a fourth copy of the number quietly disagreeing.
-version = "2.4.0"
+version = "2.4.1"
 edition = "2024"
+
+[features]
+# A TEST build of the server: the only kind that writes log files (server.log, camos.log, connection-record.log,
+# update_check.log, link-test reports). Player releases are built WITHOUT it and keep no log at all (owner,
+# 2026-12-23).   cargo build --release --features test-build
+test-build = []
 
 [dependencies]
 # ── GRX encrypted input — the ONLY cross-platform dependencies, deliberately ──

@@ -85,6 +85,11 @@ fn new_command(adb: &PathBuf) -> Command {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         c.creation_flags(CREATE_NO_WINDOW);
+        // The first adb command starts adb's own background server, which keeps a log at %TEMP%\adb.log. Not on a
+        // player's PC (`crate::TEST_BUILD`): "NUL" is Windows' bin.
+        if !crate::TEST_BUILD {
+            c.env("ANDROID_ADB_LOG_PATH", "NUL");
+        }
     }
     c
 }
@@ -130,7 +135,7 @@ fn track_devices(adb: &PathBuf, port: u16) {
         let now = parse_track(&String::from_utf8_lossy(&body));
         for serial in now.iter().filter(|s| !ready.contains(s)) {
             reverse_ports(adb, serial, port);
-            println!("adb: {serial} connected over USB — tunnel ready");
+            eprintln!("adb: {serial} connected over USB — tunnel ready");
         }
         ready = now;
     }
@@ -143,10 +148,10 @@ fn track_devices(adb: &PathBuf, port: u16) {
 /// unaffected, only the USB-debugging transport needs this.
 pub fn start_adb_reverse_watcher(port: u16) {
     let Some(adb) = find_adb() else {
-        println!("  adb     : not found — USB-debugging transport unavailable (Wi-Fi/tether unaffected)");
+        eprintln!("  adb     : not found — USB-debugging transport unavailable (Wi-Fi/tether unaffected)");
         return;
     };
-    println!("  adb     : {} (reverse tcp:{port} kept alive)", adb.display());
+    eprintln!("  adb     : {} (reverse tcp:{port} kept alive)", adb.display());
 
     // 2026-12-09 (2.3.0): a freshly plugged-in phone was only noticed after up to 30 s, because the idle
     // check below backs off to 30 s. `adb track-devices` is ONE long-lived adb process that prints the
@@ -163,7 +168,7 @@ pub fn start_adb_reverse_watcher(port: u16) {
                 // isn't supported: try again shortly; after repeated instant failures, leave it to polling.
                 failures = if started.elapsed() < Duration::from_secs(5) { failures + 1 } else { 0 };
                 if failures >= 5 {
-                    println!("adb: live device watch unavailable — checking every few seconds instead");
+                    eprintln!("adb: live device watch unavailable — checking every few seconds instead");
                     return;
                 }
                 std::thread::sleep(Duration::from_secs(2));
@@ -198,9 +203,9 @@ pub fn start_adb_reverse_watcher(port: u16) {
             }
             if serials != announced {
                 if serials.is_empty() {
-                    println!("adb: no devices attached");
+                    eprintln!("adb: no devices attached");
                 } else {
-                    println!("adb: reverse tunnel active for {serials:?}");
+                    eprintln!("adb: reverse tunnel active for {serials:?}");
                 }
                 announced = serials.clone();
             }

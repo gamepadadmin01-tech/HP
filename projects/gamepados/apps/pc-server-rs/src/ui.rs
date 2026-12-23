@@ -1310,7 +1310,8 @@ impl App {
                     ui.label(egui::RichText::new("Checking…").size(12.0).color(MUTED));
                 }
                 _ => {
-                    ui.label(egui::RichText::new(format!("v{}", http::APP_VERSION)).size(12.0).color(MUTED));
+                    let test = if crate::TEST_BUILD { " TEST" } else { "" }; // a test build says so
+                    ui.label(egui::RichText::new(format!("v{}{test}", http::APP_VERSION)).size(12.0).color(MUTED));
                     if link(ui, if self.update_state == UpdateState::UpToDate { "Up to date · check again" } else { "Check for updates" }).clicked() {
                         self.start_update_check(ctx);
                     }
@@ -1401,8 +1402,8 @@ impl App {
 const WHATS_NEW: &[&str] = &[
     "Connects reliably on shaky Wi-Fi",
     "Finer, smoother sticks with GamepadOS 2.2.0",
-    "Safer encrypted connection",
-    "Helps us find the cause of rare freezes",
+    "Keeps your player number on a new network",
+    "Faster vibration with USB debugging",
 ];
 
 /// Where "the first-time tip was dismissed" is remembered (next to the pairing key).

@@ -205,15 +205,18 @@ impl PadSink for ViGEmSink {
         }
 
         // Force feedback: the driver notifies us of motor changes. Runs on its
-        // own thread and only ever stores into an atomic, so the packet path
-        // never blocks on it.
+        // own thread and only stores into an atomic (and wakes a phone on USB
+        // debugging), so the packet path never blocks on it. Keep it this small:
+        // the next change is only asked for once this has returned.
         let rumble = Arc::new(AtomicU32::new(0));
         match target.request_notification() {
             Ok(req) => {
                 let sink = Arc::clone(&rumble);
                 req.spawn_thread(move |_, n| {
                     let packed = ((n.large_motor as u32) << 8) | n.small_motor as u32;
-                    sink.store(packed, Ordering::Relaxed);
+                    if sink.swap(packed, Ordering::Relaxed) != packed {
+                        crate::ws::RUMBLE_BELL.ring();
+                    }
                 });
             }
             Err(e) => {

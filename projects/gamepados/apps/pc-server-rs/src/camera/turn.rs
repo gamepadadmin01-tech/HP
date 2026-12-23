@@ -203,7 +203,7 @@ mod tests {
         for _ in 0..60 {
             std::hint::black_box(turn_nv12(1920, 1080, &src, 1, false));
         }
-        println!("1080p quarter turn: {:.2} ms each", t.elapsed().as_secs_f64() * 1000.0 / 60.0);
+        eprintln!("1080p quarter turn: {:.2} ms each", t.elapsed().as_secs_f64() * 1000.0 / 60.0);
     }
 
     #[test]
@@ -230,7 +230,7 @@ mod tests {
         let mean_in = src[..w * h].iter().map(|&b| b as f64).sum::<f64>() / (w * h) as f64;
         let t = std::time::Instant::now();
         let (ow, oh, out) = fit_nv12(w as u32, h as u32, src, 854, 480);
-        println!("1080p -> 480p fit: {:.2} ms", t.elapsed().as_secs_f64() * 1000.0);
+        eprintln!("1080p -> 480p fit: {:.2} ms", t.elapsed().as_secs_f64() * 1000.0);
         assert_eq!((ow, oh), (852, 480));
         let n = (ow * oh) as usize;
         let mean_out = out[..n].iter().map(|&b| b as f64).sum::<f64>() / n as f64;

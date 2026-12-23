@@ -34,14 +34,40 @@ pub const DROP_AFTER: Duration = Duration::from_secs(3);
 /// once. Only BUTTONS are held: triggers and sticks are never delayed.
 pub const MIN_PRESS: Duration = Duration::from_millis(20);
 
-/// Transport-switch migration window. A phone actively playing pings every
-/// ~16 ms, so a gap in this band means "it moved", not "it's mid-game".
+/// A known phone's new address takes over its pad once the old address has been quiet for this long. A connected
+/// phone is heard from at least every 33 ms, so its last packets have arrived by then.
+pub const MOVE_MIN_QUIET: Duration = Duration::from_millis(100);
+/// How far a new address's clock may be off from a known phone's clock and still be that phone (nanoseconds).
+const SAME_CLOCK_NS: u64 = 1_000_000_000;
+/// A frame can be this old and still arrive: Wi-Fi that stalled hands its queue over later (nanoseconds).
+const LATE_NS: u64 = 10_000_000_000;
+/// After a phone's UDP engine stopped, its last frames are here within this time.
+const LAST_FRAMES: Duration = Duration::from_millis(200);
+/// Longest time a new address gets no answer while it is unclear whether it is a phone we know. Must stay under the
+/// phone's own 1.5 s "no answers, stop encrypting" limit (gamepad-engine.cpp).
+pub const WAIT_MAX: Duration = Duration::from_millis(600);
+/// An unanswered address not heard for this long is forgotten.
+const WAIT_FORGET: Duration = Duration::from_secs(1);
+/// At most this many unanswered addresses are remembered (only 4 phones can play).
+const MAX_WAITING: usize = 8;
+
+/// The older rule for phones without a usable clock: a silence in this band means "it moved", not "it's mid-game".
 pub const MIGRATE_MIN_QUIET: Duration = Duration::from_millis(500);
 pub const MIGRATE_MAX_QUIET: Duration = Duration::from_millis(3500);
 
+/// Every UDP frame carries the phone's own clock: nanoseconds since that phone started, the same clock on Wi-Fi and
+/// on a cable. No two phones show the same value, so it tells whether a new address is a phone we know.
+///
+/// It says nothing below 10 s (test scripts count from 0), above 1e18 (a calendar clock in nanoseconds) and from
+/// 1.6e12 to 2.0e12 (a calendar clock in milliseconds; for a real phone that is minute 27 to 33 after a restart).
+fn usable_clock(ts: u64) -> bool {
+    (10_000_000_000..1_000_000_000_000_000_000).contains(&ts) && !(1_600_000_000_000..2_000_000_000_000).contains(&ts)
+}
+
 /// UDP sessions are keyed by IP. WebSocket ("usb:N") and AOA sessions are not,
-/// and must NEVER migrate — a WS session sits legitimately idle on the dashboard,
-/// so stealing its pad would let two transports drive one controller.
+/// and must NEVER lose their pad to another address — a WS session sits
+/// legitimately idle on the dashboard, so taking its pad would let two
+/// transports drive one controller.
 pub fn is_udp_key(k: &str) -> bool {
     !k.starts_with("usb:") && k != "aoa"
 }
@@ -220,24 +246,42 @@ pub enum IdleAction {
     Drop { slot: usize, key: String },
 }
 
+/// What a frame tells about the phone that sent it.
+#[derive(Debug, Clone, Copy)]
+pub enum Sender {
+    /// UDP: the phone's clock (the newest one in the received pile).
+    Clock(u64),
+    /// USB debugging: when this link was opened.
+    Link(Instant),
+}
+
+/// Who is behind an address that has no session yet?
+enum Newcomer {
+    /// A phone we don't know: it gets a pad of its own.
+    New,
+    /// A phone we know, now at another address: it keeps its pad. `same_clock`: its clock goes on, so frames still on
+    /// their way from the old address are recognised as old.
+    Moved { from: String, same_clock: bool },
+    /// Probably a phone we know, but its old address was heard a moment ago. No answer until that is clear.
+    Unsure,
+}
+
 #[derive(Debug, Default)]
 pub struct SessionManager {
     sessions: HashMap<String, Session>,
     used: [bool; MAX_PADS],
-    /// True when the most recent `acquire` REBOUND an existing session (a
-    /// transport switch) rather than creating one. The caller reads this so a
-    /// migration isn't logged as a brand-new session — these logs are the
-    /// primary diagnostic for double-pad bugs, so they have to be honest.
-    pub migrated_last: bool,
+    /// Set when the most recent `acquire` gave a known phone's pad to its new
+    /// address: the old key. The caller reads it, so that a move isn't logged as
+    /// a brand-new session — these logs are the primary diagnostic for double-pad
+    /// bugs, so they have to be honest — and the player's name can follow.
+    pub moved_from: Option<String>,
+    /// Addresses that get no answer yet (`Newcomer::Unsure`): when a frame of theirs was first and last ignored.
+    waiting: HashMap<String, (Instant, Instant)>,
 }
 
 impl SessionManager {
     pub fn new() -> Self {
-        Self {
-            sessions: HashMap::new(),
-            used: [false; MAX_PADS],
-            migrated_last: false,
-        }
+        Self::default()
     }
 
     pub fn count(&self) -> usize {
@@ -267,23 +311,128 @@ impl SessionManager {
         self.sessions.keys()
     }
 
-    /// Get the existing session for this source, or create one if a pad slot is
-    /// free. Returns `None` at the MAX_PADS limit — caller must not ACK.
-    pub fn acquire(&mut self, key: &str, addr: SocketAddr, now: Instant) -> Option<&mut Session> {
-        self.migrated_last = false;
-        if self.sessions.contains_key(key) {
-            let s = self.sessions.get_mut(key)?;
-            s.addr = addr; // phone may change source port across reconnects
-            return Some(s);
+    /// The session of this source. A source without one gets the pad it had at its previous address, or a free pad.
+    /// `None` = no pad (all 4 in use, or not sure yet who this is) — caller must not ACK.
+    pub fn acquire(&mut self, key: &str, addr: SocketAddr, sender: Sender, now: Instant) -> Option<&mut Session> {
+        self.moved_from = None;
+        if !self.sessions.contains_key(key) {
+            match self.who_is(key, sender, now) {
+                Newcomer::Moved { from, same_clock } => self.rebind(from, key, same_clock, now),
+                Newcomer::Unsure if self.keep_waiting(key, now) => return None,
+                Newcomer::Unsure | Newcomer::New => self.create(key, addr, now)?,
+            }
+            self.waiting.remove(key);
         }
-        // The SAME phone may have just hopped Wi-Fi <-> USB tether, which gives
-        // it a new source IP. Rebind rather than allocate, so it keeps its pad.
-        if self.try_migrate(key, now) {
-            let s = self.sessions.get_mut(key)?;
-            s.addr = addr;
-            return Some(s);
+        let s = self.sessions.get_mut(key)?;
+        s.addr = addr; // phone may change source port across reconnects
+        Some(s)
+    }
+
+    /// A phone gets a new address when it goes from Wi-Fi to a cable, or to another network. It has to KEEP its
+    /// **ViGEm pad and therefore its XInput slot**: with a second pad it is parked as player 2, and games only listen
+    /// to player 1 — exactly the "buttons work on wireless but not wired" symptom.
+    ///
+    /// Taking a pad from a phone that is using it would be worse, so the evidence must be good:
+    /// * **the phone's clock** (`usable_clock`) settles it whenever there is one, for any number of phones and even
+    ///   with all 4 pads in use (since 2.4.1; before, the silence rule below had to guess and a quick change got a
+    ///   second pad)
+    /// * **USB debugging** has another clock (calendar milliseconds). There: exactly one phone, on UDP, and it went
+    ///   quiet before this link was opened (the app stops its UDP engine first) and more than 0.5 s ago. A phone that
+    ///   is still heard after that is another player
+    /// * **no clock at all**: exactly one phone, on UDP, in a DIFFERENT `/24` (the same one means two phones on one
+    ///   router), quiet for 0.5-3.5 s
+    /// * a pad is never taken FROM a WebSocket phone
+    fn who_is(&self, key: &str, sender: Sender, now: Instant) -> Newcomer {
+        let quiet = |s: &Session| now.saturating_duration_since(s.last_seen);
+        let only = self.only_udp_session();
+        let ts = match sender {
+            Sender::Clock(ts) => ts,
+            Sender::Link(opened) => {
+                return match only {
+                    Some(s) if s.last_seen > opened + LAST_FRAMES => Newcomer::New,
+                    Some(s) if quiet(s) > NEUTRAL_AFTER => Newcomer::Moved { from: s.key.clone(), same_clock: false },
+                    Some(_) => Newcomer::Unsure,
+                    None => Newcomer::New,
+                };
+            }
+        };
+        if usable_clock(ts) {
+            let phones = || self.sessions.values().filter(|s| is_udp_key(&s.key));
+            // The known phone whose clock, moved on by its silence, is closest to this one. Some seconds BEHIND a
+            // phone's last frame is that phone too: a late one.
+            let known = phones()
+                .filter(|s| usable_clock(s.last_ts))
+                .map(|s| (ts.abs_diff(s.last_ts.saturating_add(quiet(s).as_nanos() as u64)), s))
+                .filter(|(off, s)| *off <= SAME_CLOCK_NS || (ts <= s.last_ts && s.last_ts - ts <= LATE_NS))
+                .min_by_key(|(off, _)| *off);
+            if let Some((_, s)) = known {
+                // An older clock is a late frame from the phone's previous address: that must not become a pad either.
+                return if ts > s.last_ts && quiet(s) >= MOVE_MIN_QUIET {
+                    Newcomer::Moved { from: s.key.clone(), same_clock: true }
+                } else {
+                    Newcomer::Unsure
+                };
+            }
+            if phones().all(|s| usable_clock(s.last_ts)) {
+                return Newcomer::New;
+            }
         }
-        let slot = self.used.iter().position(|u| !u)?; // None => all 4 in use
+        match only {
+            Some(s)
+                if key_subnet(&s.key) != key_subnet(key)
+                    && quiet(s) > MIGRATE_MIN_QUIET
+                    && quiet(s) < MIGRATE_MAX_QUIET =>
+            {
+                Newcomer::Moved { from: s.key.clone(), same_clock: false }
+            }
+            _ => Newcomer::New,
+        }
+    }
+
+    /// The one and only session, if that is a UDP one.
+    fn only_udp_session(&self) -> Option<&Session> {
+        let s = self.sessions.values().next()?;
+        (self.sessions.len() == 1 && is_udp_key(&s.key)).then_some(s)
+    }
+
+    /// Is this address waiting for its pad (`Newcomer::Unsure`)? Its encryption keys must be kept meanwhile.
+    pub fn is_waiting(&self, key: &str, now: Instant) -> bool {
+        self.waiting.get(key).is_some_and(|(_, last)| now.saturating_duration_since(*last) < WAIT_FORGET)
+    }
+
+    /// One more frame from an address we are not sure about. `false` once this went on for `WAIT_MAX`: a phone we know
+    /// would have been recognised by then, so this is another one.
+    fn keep_waiting(&mut self, key: &str, now: Instant) -> bool {
+        self.waiting.retain(|_, (_, last)| now.saturating_duration_since(*last) < WAIT_FORGET);
+        if let Some((first, last)) = self.waiting.get_mut(key) {
+            *last = now;
+            return now.saturating_duration_since(*first) < WAIT_MAX;
+        }
+        if self.waiting.len() < MAX_WAITING {
+            self.waiting.insert(key.to_string(), (now, now));
+        }
+        true
+    }
+
+    /// Hand the pad of session `from` to the address `key`: same slot, same rumble. The connection itself starts clean.
+    fn rebind(&mut self, from: String, key: &str, same_clock: bool, now: Instant) {
+        let Some(mut s) = self.sessions.remove(&from) else { return };
+        s.key = key.to_string();
+        if !same_clock {
+            s.last_ts = 0; // new stream -> new ordering base
+        }
+        s.last_report = None; // force the first report through the dedup gate
+        s.pending = None;
+        s.press_at = [None; 16];
+        s.last_seen = now;
+        self.sessions.insert(key.to_string(), s);
+        eprintln!("Controller session {from} -> {key} (same phone, new connection; pad + XInput slot kept)");
+        self.moved_from = Some(from);
+    }
+
+    /// A new session on the lowest free slot. `None` => all 4 in use.
+    fn create(&mut self, key: &str, addr: SocketAddr, now: Instant) -> Option<()> {
+        let slot = self.used.iter().position(|u| !u)?;
         self.used[slot] = true;
         self.sessions.insert(
             key.to_string(),
@@ -302,53 +451,7 @@ impl SessionManager {
                 pending: None,
             },
         );
-        self.sessions.get_mut(key)
-    }
-
-    /// Single-phone transport migration (Wi-Fi ↔ USB tether).
-    ///
-    /// The same phone reappears from a new source IP while its old session has
-    /// just gone quiet. Rebinding that session keeps its **ViGEm pad and
-    /// therefore its XInput slot**. Without this, the switch creates pad 2 while
-    /// the old pad lingers, and the new pad is parked as player 2 — games only
-    /// listen to player 1, which is exactly the "buttons work on wireless but
-    /// not wired" symptom.
-    ///
-    /// Every guard below is required; each one prevents stealing a pad from a
-    /// device that is legitimately using it:
-    /// * incoming key is UDP — WS/AOA never migrate
-    /// * exactly ONE existing session, and it is UDP (a second device present ⇒
-    ///   a newcomer always gets its own fresh pad, no stealing, no overlap)
-    /// * a DIFFERENT `/24` — same subnet means two phones on one router
-    /// * the lone session went quiet 0.5-3.5 s ago — an actively-playing phone
-    ///   pings every ~16 ms, so this band means "switched", not "still playing"
-    fn try_migrate(&mut self, new_key: &str, now: Instant) -> bool {
-        if !is_udp_key(new_key) || self.sessions.len() != 1 {
-            return false;
-        }
-        let Some(old_key) = self.sessions.keys().next().cloned() else {
-            return false;
-        };
-        if !is_udp_key(&old_key) || key_subnet(&old_key) == key_subnet(new_key) {
-            return false;
-        }
-        let quiet = now.saturating_duration_since(self.sessions[&old_key].last_seen);
-        if quiet <= MIGRATE_MIN_QUIET || quiet >= MIGRATE_MAX_QUIET {
-            return false;
-        }
-        let Some(mut s) = self.sessions.remove(&old_key) else {
-            return false;
-        };
-        s.key = new_key.to_string();
-        s.last_ts = 0; // new stream -> new ordering base (different clock)
-        s.last_report = None; // force the first report through the dedup gate
-        s.pending = None;
-        s.press_at = [None; 16];
-        s.last_seen = now;
-        self.sessions.insert(new_key.to_string(), s);
-        self.migrated_last = true;
-        println!("Controller session {old_key} -> {new_key} (single-device transport switch; pad + XInput slot kept)");
-        true
+        Some(())
     }
 
     /// Drop a session immediately (freeing its slot), e.g. on explicit teardown.
@@ -390,6 +493,14 @@ impl SessionManager {
 mod tests {
     use super::*;
 
+    impl SessionManager {
+        /// A source that tells nothing about its phone: no clock, or a link opened just now.
+        fn plain(&mut self, key: &str, addr: SocketAddr, now: Instant) -> Option<&mut Session> {
+            let sender = if is_udp_key(key) { Sender::Clock(0) } else { Sender::Link(now) };
+            self.acquire(key, addr, sender, now)
+        }
+    }
+
     fn addr(n: u8) -> SocketAddr {
         format!("10.0.0.{n}:5000").parse().unwrap()
     }
@@ -402,8 +513,8 @@ mod tests {
     fn udp_count_excludes_ws_transport_sessions() {
         let mut t = SessionManager::new();
         let now = Instant::now();
-        assert!(t.acquire("10.0.0.1", addr(1), now).is_some());
-        assert!(t.acquire("usb:1", addr(2), now).is_some());
+        assert!(t.plain("usb:1", addr(2), now).is_some());
+        assert!(t.plain("10.0.0.1", addr(1), now).is_some());
         assert_eq!(t.count(), 2, "both sessions exist");
         assert_eq!(t.udp_count(), 1, "but only the IP-keyed one is UDP");
     }
@@ -412,12 +523,12 @@ mod tests {
     fn one_pad_per_source_and_slot_is_stable() {
         let mut m = SessionManager::new();
         let t = Instant::now();
-        let slot_a = m.acquire("10.0.0.1", addr(1), t).unwrap().slot;
-        let slot_again = m.acquire("10.0.0.1", addr(1), t).unwrap().slot;
+        let slot_a = m.plain("10.0.0.1", addr(1), t).unwrap().slot;
+        let slot_again = m.plain("10.0.0.1", addr(1), t).unwrap().slot;
         assert_eq!(slot_a, slot_again, "same IP must reuse its pad");
         assert_eq!(m.count(), 1, "same IP must not create a second session");
 
-        let slot_b = m.acquire("10.0.0.2", addr(2), t).unwrap().slot;
+        let slot_b = m.plain("10.0.0.2", addr(2), t).unwrap().slot;
         assert_ne!(slot_a, slot_b);
         assert_eq!(m.count(), 2);
     }
@@ -428,16 +539,16 @@ mod tests {
         let t = Instant::now();
         for i in 0..MAX_PADS {
             assert!(
-                m.acquire(&format!("10.0.0.{i}"), addr(i as u8), t).is_some(),
+                m.plain(&format!("10.0.0.{i}"), addr(i as u8), t).is_some(),
                 "pad {i} should fit"
             );
         }
         // 5th device: no pad, caller must not ACK.
-        assert!(m.acquire("10.0.0.99", addr(99), t).is_none());
+        assert!(m.plain("10.0.0.99", addr(99), t).is_none());
         assert_eq!(m.count(), MAX_PADS);
 
         let freed = m.remove("10.0.0.2").unwrap().slot;
-        let reused = m.acquire("10.0.0.99", addr(99), t).unwrap().slot;
+        let reused = m.plain("10.0.0.99", addr(99), t).unwrap().slot;
         assert_eq!(freed, reused, "freed slot should be reused");
     }
 
@@ -445,9 +556,9 @@ mod tests {
     fn acquire_updates_addr_on_reconnect() {
         let mut m = SessionManager::new();
         let t = Instant::now();
-        m.acquire("10.0.0.1", addr(1), t).unwrap();
+        m.plain("10.0.0.1", addr(1), t).unwrap();
         let new: SocketAddr = "10.0.0.1:60001".parse().unwrap();
-        let s = m.acquire("10.0.0.1", new, t).unwrap();
+        let s = m.plain("10.0.0.1", new, t).unwrap();
         assert_eq!(s.addr, new, "reply addr must follow the phone's new source port");
     }
 
@@ -456,7 +567,7 @@ mod tests {
         let mut m = SessionManager::new();
         let t0 = Instant::now();
         {
-            let s = m.acquire("10.0.0.1", addr(1), t0).unwrap();
+            let s = m.plain("10.0.0.1", addr(1), t0).unwrap();
             s.should_write(Report { buttons: 1, lt: 0, rt: 0, ls_x: 128, ls_y: 128, rs_x: 128, rs_y: 128, fine: 0 });
             assert!(!s.is_neutral);
         }
@@ -484,12 +595,12 @@ mod tests {
     fn single_phone_transport_switch_keeps_its_pad() {
         let mut m = SessionManager::new();
         let t0 = Instant::now();
-        let slot = m.acquire("192.168.1.55", addr(1), t0).unwrap().slot;
+        let slot = m.plain("192.168.1.55", addr(1), t0).unwrap().slot;
         m.get_mut("192.168.1.55").unwrap().last_ts = 9999;
 
         // Phone reappears on the tether subnet after a ~1s switch gap.
         let t1 = t0 + Duration::from_millis(1000);
-        let s = m.acquire("10.66.39.130", addr(2), t1).unwrap();
+        let s = m.plain("10.66.39.130", addr(2), t1).unwrap();
         assert_eq!(s.slot, slot, "must KEEP the same pad/XInput slot");
         assert_eq!(s.last_ts, 0, "new stream needs a fresh ordering base");
         assert!(s.last_report.is_none(), "dedup baseline must be cleared");
@@ -500,10 +611,10 @@ mod tests {
     fn migration_refuses_when_a_second_device_is_present() {
         let mut m = SessionManager::new();
         let t0 = Instant::now();
-        m.acquire("192.168.1.55", addr(1), t0).unwrap();
-        m.acquire("192.168.1.56", addr(2), t0).unwrap();
+        m.plain("192.168.1.55", addr(1), t0).unwrap();
+        m.plain("192.168.1.56", addr(2), t0).unwrap();
         let t1 = t0 + Duration::from_millis(1000);
-        m.acquire("10.66.39.130", addr(3), t1).unwrap();
+        m.plain("10.66.39.130", addr(3), t1).unwrap();
         assert_eq!(m.count(), 3, "with 2 devices present a newcomer gets its OWN pad");
     }
 
@@ -511,9 +622,9 @@ mod tests {
     fn migration_refuses_same_subnet_two_phones_on_one_router() {
         let mut m = SessionManager::new();
         let t0 = Instant::now();
-        m.acquire("192.168.1.55", addr(1), t0).unwrap();
+        m.plain("192.168.1.55", addr(1), t0).unwrap();
         let t1 = t0 + Duration::from_millis(1000);
-        m.acquire("192.168.1.77", addr(2), t1).unwrap();
+        m.plain("192.168.1.77", addr(2), t1).unwrap();
         assert_eq!(m.count(), 2, "same /24 = a second phone, never a transport switch");
     }
 
@@ -521,10 +632,10 @@ mod tests {
     fn migration_refuses_while_the_phone_is_still_playing() {
         let mut m = SessionManager::new();
         let t0 = Instant::now();
-        m.acquire("192.168.1.55", addr(1), t0).unwrap();
+        m.plain("192.168.1.55", addr(1), t0).unwrap();
         // Only 100ms quiet — an active phone pings every ~16ms, so this is NOT a switch.
         let t1 = t0 + Duration::from_millis(100);
-        m.acquire("10.66.39.130", addr(2), t1).unwrap();
+        m.plain("10.66.39.130", addr(2), t1).unwrap();
         assert_eq!(m.count(), 2, "an actively-playing session must not be stolen");
     }
 
@@ -532,35 +643,251 @@ mod tests {
     fn migration_refuses_after_the_window_closes() {
         let mut m = SessionManager::new();
         let t0 = Instant::now();
-        m.acquire("192.168.1.55", addr(1), t0).unwrap();
+        m.plain("192.168.1.55", addr(1), t0).unwrap();
         let t1 = t0 + Duration::from_millis(4000); // past 3.5s
-        m.acquire("10.66.39.130", addr(2), t1).unwrap();
+        m.plain("10.66.39.130", addr(2), t1).unwrap();
         assert_eq!(m.count(), 2, "too late to be a switch — allocate fresh");
     }
 
     /// A WebSocket session sits idle on the dashboard legitimately; stealing its
     /// pad would let two transports drive one controller.
     #[test]
-    fn websocket_sessions_never_migrate() {
+    fn a_pad_is_never_taken_from_a_websocket_phone() {
         let mut m = SessionManager::new();
         let t0 = Instant::now();
-        m.acquire("usb:1", addr(1), t0).unwrap();
+        m.plain("usb:1", addr(1), t0).unwrap();
         let t1 = t0 + Duration::from_millis(1000);
-        m.acquire("10.66.39.130", addr(2), t1).unwrap();
+        m.plain("10.66.39.130", addr(2), t1).unwrap();
         assert_eq!(m.count(), 2, "a WS session must never be migrated away");
 
-        // ...and a WS newcomer must never steal a UDP session either.
-        let mut m2 = SessionManager::new();
-        m2.acquire("192.168.1.55", addr(1), t0).unwrap();
-        m2.acquire("usb:9", addr(2), t1).unwrap();
-        assert_eq!(m2.count(), 2, "a WS newcomer must not migrate a UDP session");
+        // A phone clock in the newcomer's frames makes no difference.
+        let mut m = SessionManager::new();
+        m.plain("usb:1", addr(1), t0).unwrap();
+        m.acquire("10.66.39.130", addr(2), Sender::Clock(PHONE_A), t1).unwrap();
+        assert_eq!(m.count(), 2);
+    }
+
+    // ── The phone's clock decides who is who (2.4.1) ────────────────────────
+    /// Two phones' clocks: nanoseconds since each was started (about 28 hours, and 2.5 hours).
+    const PHONE_A: u64 = 100_000 * 1_000_000_000;
+    const PHONE_B: u64 = 9_000 * 1_000_000_000;
+
+    fn ms(n: u64) -> Duration {
+        Duration::from_millis(n)
+    }
+
+    /// One frame from `key`, `at` ms into the test, by the phone whose clock read `phone` at the start. Returns the
+    /// slot it drives, or None when it gets no pad.
+    fn frame(m: &mut SessionManager, t0: Instant, key: &str, phone: u64, at: u64) -> Option<usize> {
+        let now = t0 + ms(at);
+        let ts = phone + at * 1_000_000;
+        let s = m.acquire(key, addr(1), Sender::Clock(ts), now)?;
+        if s.accept_ts(ts) {
+            s.last_seen = now;
+        }
+        Some(s.slot)
+    }
+
+    /// The same over USB debugging, on the link `key` that was opened `opened` ms into the test.
+    fn usb(m: &mut SessionManager, t0: Instant, key: &str, opened: u64, at: u64) -> Option<usize> {
+        let now = t0 + ms(at);
+        let s = m.acquire(key, addr(1), Sender::Link(t0 + ms(opened)), now)?;
+        s.last_seen = now;
+        Some(s.slot)
+    }
+
+    #[test]
+    fn a_quick_change_of_address_keeps_the_pad() {
+        let mut m = SessionManager::new();
+        let t0 = Instant::now();
+        let slot = frame(&mut m, t0, "192.168.1.55", PHONE_A, 0).unwrap();
+        // 200 ms later on the cable. The older rule wanted 500 ms of silence and made a second pad.
+        assert_eq!(frame(&mut m, t0, "10.66.39.130", PHONE_A, 200), Some(slot));
+        assert_eq!(m.count(), 1, "the same phone, not a second one");
+        assert_eq!(m.moved_from.as_deref(), Some("192.168.1.55"));
+        assert_eq!(m.get("10.66.39.130").unwrap().last_ts, PHONE_A + 200_000_000, "its clock goes on");
+        // The next frame is an ordinary one.
+        assert_eq!(frame(&mut m, t0, "10.66.39.130", PHONE_A, 210), Some(slot));
+        assert!(m.moved_from.is_none());
+    }
+
+    #[test]
+    fn a_new_address_waits_until_the_old_one_is_quiet() {
+        let mut m = SessionManager::new();
+        let t0 = Instant::now();
+        frame(&mut m, t0, "192.168.1.55", PHONE_A, 0).unwrap();
+        assert_eq!(frame(&mut m, t0, "10.66.39.130", PHONE_A, 40), None, "heard 40 ms ago: not yet");
+        assert_eq!(m.count(), 1, "and no second pad meanwhile");
+        assert_eq!(frame(&mut m, t0, "10.66.39.130", PHONE_A, 105), Some(0));
+        assert_eq!(m.count(), 1);
+    }
+
+    #[test]
+    fn late_frames_from_the_old_address_make_no_second_pad() {
+        let mut m = SessionManager::new();
+        let t0 = Instant::now();
+        frame(&mut m, t0, "192.168.1.55", PHONE_A, 0).unwrap();
+        frame(&mut m, t0, "10.66.39.130", PHONE_A, 300).unwrap();
+        // The Wi-Fi held frames stamped at 20 ms and hands them over much later.
+        for at in [310, 1_800, 6_000] {
+            assert_eq!(frame(&mut m, t0, "10.66.39.130", PHONE_A, at), Some(0), "the phone plays on");
+            let late = m.acquire("192.168.1.55", addr(1), Sender::Clock(PHONE_A + 20_000_000), t0 + ms(at));
+            assert!(late.is_none(), "no answer to a late frame at {at} ms");
+            assert_eq!(m.count(), 1);
+        }
+    }
+
+    #[test]
+    fn going_back_to_the_first_address_keeps_the_pad_too() {
+        let mut m = SessionManager::new();
+        let t0 = Instant::now();
+        for (at, key) in [(0, "192.168.1.55"), (200, "10.66.39.130"), (400, "192.168.1.55"), (600, "10.66.39.130")] {
+            assert_eq!(frame(&mut m, t0, key, PHONE_A, at), Some(0), "{at} ms");
+        }
+        assert_eq!(m.count(), 1);
+    }
+
+    #[test]
+    fn a_second_phone_gets_its_own_pad_at_once() {
+        let mut m = SessionManager::new();
+        let t0 = Instant::now();
+        frame(&mut m, t0, "192.168.1.55", PHONE_A, 0).unwrap();
+        // The first phone is silent for 1 s (bad Wi-Fi) when the second one joins from another network. Silence alone
+        // looked like a move, and the second phone took over the first one's pad.
+        assert_eq!(frame(&mut m, t0, "10.66.39.130", PHONE_B, 1000), Some(1));
+        assert_eq!(frame(&mut m, t0, "192.168.1.55", PHONE_A, 1010), Some(0), "player 1 stays player 1");
+        assert_eq!(m.count(), 2);
+    }
+
+    #[test]
+    fn a_move_with_two_phones_keeps_both_numbers() {
+        let mut m = SessionManager::new();
+        let t0 = Instant::now();
+        frame(&mut m, t0, "192.168.1.55", PHONE_A, 0).unwrap();
+        frame(&mut m, t0, "192.168.1.56", PHONE_B, 0).unwrap();
+        frame(&mut m, t0, "192.168.1.56", PHONE_B, 690).unwrap();
+        assert_eq!(frame(&mut m, t0, "10.66.39.130", PHONE_A, 700), Some(0), "player 1 moved to the cable");
+        assert_eq!(frame(&mut m, t0, "192.168.1.56", PHONE_B, 700), Some(1), "player 2 is not touched");
+        assert_eq!(m.count(), 2);
+    }
+
+    #[test]
+    fn a_move_works_with_all_four_pads_in_use() {
+        let mut m = SessionManager::new();
+        let t0 = Instant::now();
+        for i in 0..MAX_PADS as u64 {
+            frame(&mut m, t0, &format!("192.168.1.{i}"), PHONE_A + i * PHONE_B, 0).unwrap();
+        }
+        assert_eq!(frame(&mut m, t0, "10.66.39.130", PHONE_A + 2 * PHONE_B, 700), Some(2));
+        assert_eq!(m.count(), MAX_PADS);
+        // A fifth phone still gets nothing.
+        assert_eq!(frame(&mut m, t0, "10.66.39.131", PHONE_A + 9 * PHONE_B, 700), None);
+    }
+
+    #[test]
+    fn a_new_address_on_the_same_router_keeps_the_pad() {
+        let mut m = SessionManager::new();
+        let t0 = Instant::now();
+        frame(&mut m, t0, "192.168.1.55", PHONE_A, 0).unwrap();
+        assert_eq!(frame(&mut m, t0, "192.168.1.77", PHONE_A, 900), Some(0));
+        assert_eq!(m.count(), 1);
+    }
+
+    /// Should two phones ever show the same clock, the second one is not locked out: it only waits a moment.
+    #[test]
+    fn an_unsure_address_gets_its_own_pad_after_the_wait() {
+        let mut m = SessionManager::new();
+        let t0 = Instant::now();
+        for at in (0..=700).step_by(10) {
+            assert_eq!(frame(&mut m, t0, "192.168.1.55", PHONE_A, at), Some(0));
+            let twin = frame(&mut m, t0, "192.168.1.56", PHONE_A, at);
+            assert_eq!(twin, if at < 600 { None } else { Some(1) }, "{at} ms");
+        }
+    }
+
+    #[test]
+    fn the_wait_starts_over_after_a_silence() {
+        let mut m = SessionManager::new();
+        let t0 = Instant::now();
+        // A stray frame now and then from an old address never adds up to a wait.
+        for at in (0..=6000).step_by(10) {
+            frame(&mut m, t0, "192.168.1.55", PHONE_A, at).unwrap();
+            if at % 1500 == 0 {
+                assert_eq!(frame(&mut m, t0, "10.0.0.9", PHONE_A, at), None, "{at} ms");
+            }
+        }
+        assert_eq!(m.count(), 1);
+    }
+
+    #[test]
+    fn clocks_that_say_nothing_use_the_silence_rule() {
+        // Test scripts count from 0; very old apps may stamp calendar time in ms or in ns.
+        for t in [5_000_000_000, 1_766_000_000_000, 1_766_000_000_000_000_000] {
+            assert!(!usable_clock(t), "{t}");
+            let mut m = SessionManager::new();
+            let t0 = Instant::now();
+            frame(&mut m, t0, "192.168.1.55", t, 0).unwrap();
+            assert_eq!(frame(&mut m, t0, "10.66.39.130", t, 200), Some(1), "200 ms is too soon to call it a move");
+            let mut m = SessionManager::new();
+            frame(&mut m, t0, "192.168.1.55", t, 0).unwrap();
+            assert_eq!(frame(&mut m, t0, "10.66.39.130", t, 900), Some(0));
+            assert_eq!(m.count(), 1);
+        }
+    }
+
+    // ── To USB debugging: another clock, so silence decides ─────────────────
+    #[test]
+    fn a_phone_that_goes_to_usb_debugging_keeps_its_pad() {
+        for at in [700, 1500, 3400] {
+            let mut m = SessionManager::new();
+            let t0 = Instant::now();
+            frame(&mut m, t0, "192.168.1.55", PHONE_A, 0).unwrap();
+            assert_eq!(usb(&mut m, t0, "usb:1", at, at), Some(0), "{at} ms");
+            assert_eq!(m.count(), 1);
+        }
+    }
+
+    #[test]
+    fn a_very_quick_change_to_usb_debugging_waits_for_the_silence() {
+        let mut m = SessionManager::new();
+        let t0 = Instant::now();
+        frame(&mut m, t0, "192.168.1.55", PHONE_A, 0).unwrap();
+        for at in (30..=500).step_by(3) {
+            assert_eq!(usb(&mut m, t0, "usb:1", 30, at), None, "{at} ms");
+        }
+        assert_eq!(usb(&mut m, t0, "usb:1", 30, 503), Some(0));
+        assert_eq!(m.count(), 1);
+    }
+
+    #[test]
+    fn a_second_phone_on_usb_debugging_gets_its_own_pad() {
+        let mut m = SessionManager::new();
+        let t0 = Instant::now();
+        for at in 0..=300 {
+            assert_eq!(frame(&mut m, t0, "192.168.1.55", PHONE_A, at), Some(0), "player 1 plays on");
+            let own = usb(&mut m, t0, "usb:1", 0, at);
+            assert_eq!(own, if at <= 200 { None } else { Some(1) }, "{at} ms");
+        }
+        // With more than one phone there is nothing to guess: a pad at once.
+        assert_eq!(usb(&mut m, t0, "usb:2", 301, 301), Some(2));
+    }
+
+    /// The app keeps the link open on every screen and sends only from the controller screen. Player 1 was heard after
+    /// this link was opened, so it cannot be player 1: no wait, and no taking over during a Wi-Fi hiccup.
+    #[test]
+    fn a_phone_on_an_old_link_never_takes_player_1s_pad() {
+        let mut m = SessionManager::new();
+        let t0 = Instant::now();
+        frame(&mut m, t0, "192.168.1.55", PHONE_A, 60_000).unwrap();
+        assert_eq!(usb(&mut m, t0, "usb:1", 0, 60_700), Some(1), "at once, while player 1 is silent for 0.7 s");
+        assert_eq!(frame(&mut m, t0, "192.168.1.55", PHONE_A, 60_710), Some(0), "player 1 stays player 1");
     }
 
     #[test]
     fn dedup_skips_identical_reports() {
         let mut m = SessionManager::new();
         let t = Instant::now();
-        let s = m.acquire("10.0.0.1", addr(1), t).unwrap();
+        let s = m.plain("10.0.0.1", addr(1), t).unwrap();
         let r = Report { buttons: 5, lt: 10, rt: 0, ls_x: 128, ls_y: 200, rs_x: 128, rs_y: 128, fine: 0 };
         assert!(s.should_write(r), "first report must be written");
         assert!(!s.should_write(r), "identical report must be skipped");
@@ -572,7 +899,7 @@ mod tests {
     fn stale_frames_rejected_clock_reset_accepted() {
         let mut m = SessionManager::new();
         let t = Instant::now();
-        let s = m.acquire("10.0.0.1", addr(1), t).unwrap();
+        let s = m.plain("10.0.0.1", addr(1), t).unwrap();
         assert!(s.accept_ts(1000));
         assert!(s.accept_ts(1000), "equal timestamp is not stale");
         assert!(!s.accept_ts(999), "older frame must be dropped");
@@ -595,7 +922,7 @@ mod tests {
     fn rmb_sends_while_active_then_one_final_zero() {
         let mut m = SessionManager::new();
         let t = Instant::now();
-        let s = m.acquire("10.0.0.1", addr(1), t).unwrap();
+        let s = m.plain("10.0.0.1", addr(1), t).unwrap();
         assert_eq!(s.should_send_rmb(), None, "idle motors send nothing");
 
         s.rumble = (200, 50);
