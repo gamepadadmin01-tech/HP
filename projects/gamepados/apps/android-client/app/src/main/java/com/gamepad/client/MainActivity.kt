@@ -57,6 +57,9 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     // input snapshot re-broadcasting at the keep-alive rate. private, NOT
     // internal — see the mangling warning above.
     private external fun setInputStreamingNative(on: Boolean)
+    private external fun fastTouchThreadNative(): Int
+    /** Called on the touch window's thread: it sends its touches itself and stays on the phone's fast cores. */
+    internal fun fastTouchThread(): Int = try { fastTouchThreadNative() } catch (_: Throwable) { 0 }
     // AOA direct-USB: hand the opened accessory's raw fd to the native engine.
     private external fun initAccessoryNative(fd: Int)
     private external fun getNativePacketCount(): Long

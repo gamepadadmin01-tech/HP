@@ -1,0 +1,6 @@
+# Android runs an app's code in a slow, step-by-step mode until it has seen the same piece run many thousands of times.
+# Opening the app or pressing a button never gets there, so a press was handled in slow mode for a whole evening of play.
+# These lines tell the phone to prepare all of our own code when the app is installed (2026-12-23).
+# Build input: the Android Gradle plugin turns it into assets/dexopt/baseline.prof (and follows R8's renames).
+HSPLcom/gamepad/client/**;->**(**)**
+Lcom/gamepad/client/**;

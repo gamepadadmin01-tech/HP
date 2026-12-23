@@ -67,6 +67,8 @@ class NativeInputEngine(private val activity: MainActivity) {
         const val MOVE_MIN_GAP_NS = 4_000_000L
         /** A "speed" touchpad needs samples at least this far apart (TouchpadMath.MIN_DT, in ms). */
         const val PAD_MIN_GAP_MS = 4L
+        /** The touch window waits this long after the pad opens: the opening curtain takes about half a second. */
+        const val WINDOW_DELAY_MS = 700L
     }
 
     private class Widget(
@@ -225,13 +227,18 @@ class NativeInputEngine(private val activity: MainActivity) {
     private val touchWindow = TouchWindow(activity, touchHandler, ::handleTouch)
     private var touchWindowAllowed = true      // the page can switch it off (app-config from the server)
 
-    /** UI thread. Only while the app is on screen. Without the window, touches reach `overlay` on the main thread. */
-    private fun openTouchWindow() {
-        if (hostPaused || !touchWindowAllowed) return
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+    private val showTouchWindow = Runnable {
         // Measuring only: "setprop log.tag.GPTouchMain DEBUG" keeps touches on the main thread, to compare.
-        if (android.util.Log.isLoggable("GPTouchMain", android.util.Log.DEBUG)) return
-        touchWindow.show()
+        if (active && !hostPaused && touchWindowAllowed &&
+            !android.util.Log.isLoggable("GPTouchMain", android.util.Log.DEBUG)) touchWindow.show()
     }
+
+    /** UI thread. The window comes up a moment after the pad: while the pad opens, its animation needs the phone (putting the
+     *  window up right then cost the opening about one frame), and the page switches the pad on, off and on again.
+     *  Until the window is there, touches reach `overlay` on the main thread, as they always did. */
+    private fun openTouchWindow() { ui.removeCallbacks(showTouchWindow); ui.postDelayed(showTouchWindow, WINDOW_DELAY_MS) }
+    private fun closeTouchWindow() { ui.removeCallbacks(showTouchWindow); touchWindow.hide() }
 
     /** UI thread. The activity is going away: the window first, then its thread. */
     fun destroy() { touchWindow.removeNow(); touchThread.quitSafely() }
@@ -363,7 +370,7 @@ class NativeInputEngine(private val activity: MainActivity) {
             buildAndInjectLocked()   // neutral frame so nothing can stay held across the switch
         }
         overlay.visibility = if (on) View.VISIBLE else View.GONE
-        if (on) openTouchWindow() else touchWindow.hide()
+        if (on) openTouchWindow() else closeTouchWindow()
         if (on) android.util.Log.i("GPM", "native input path ACTIVE (widgets=${widgets.size})")
         else android.util.Log.i("GPM", "native input path inactive")
         scheduleVisuals()
@@ -994,6 +1001,8 @@ class NativeInputEngine(private val activity: MainActivity) {
         // Throwable, not Exception: a JNI linkage failure raises an Error, and it
         // must never take down the app from the sensor/touch threads.
         try { activity.injectPayload(p) } catch (e: Throwable) { /* engine not loaded */ }
+        for (i in dueHaptics.indices) activity.playHapticEvent(dueHaptics[i])
+        dueHaptics.clear()
     }
 
     /** The stick response lives in StickMath.response (unit-tested against the page's stickResponse). */
@@ -1011,11 +1020,13 @@ class NativeInputEngine(private val activity: MainActivity) {
 
     // ═══════════════════════════ Haptics ═══════════════════════════
 
-    /** Same tiers the JS side uses; gated by the user's haptics toggle. */
+    /** Same tiers the JS side uses; gated by the user's haptics toggle. Played right after the packet that is about to be
+     *  built (2026-12-23): waking the motor's thread first sometimes let it take the processor core from this touch. */
     private fun haptic(tier: String) {
         if (tier.isEmpty() || !hapticsEnabled) return
-        activity.playHapticEvent(tier)
+        dueHaptics.add(tier)
     }
+    private val dueHaptics = ArrayList<String>(4)
 
     // ═══════════════════════════ Visual feedback → JS ═══════════════════════════
 

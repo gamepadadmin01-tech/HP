@@ -214,7 +214,7 @@ static void recordRttSample(float rttMs) {
 }
 
 // Rumble from the PC (Wi-Fi, tethering and the USB accessory): "RMB" + large motor + small motor, 0..255 each.
-int rumbleLeft = 0, rumbleRight = 0;    // what the PC last asked for; send thread only (reset before it starts)
+std::atomic<int> rumbleLeft(0), rumbleRight(0);    // what the PC last asked for
 
 // Buzz the phone at once (2026-12-23). The values used to wait here until the page asked for them, every 33 ms.
 // The PC repeats them in its answer to every packet while the motors run, up to a few hundred times a second. The first
@@ -504,6 +504,269 @@ namespace adpf {
 }
 
 // ==========================================
+// 2c. ONE FRAME OUT
+// ==========================================
+// Held while a frame is built and sent, and by the send thread while it changes the connection.
+// A touch is sent by the thread that brings it (injectNativePayload), which only ever TRIES this lock: when the send
+// thread holds it, that thread is awake and picks the new input up itself a moment later. So a touch never waits here.
+static std::mutex txMutex;
+static bool socketBroken = false;   // a send failed for good; the send thread closes the socket and opens a new one
+// Set on the thread that brings the pad's touches (fastTouchThreadNative): the only one that sends by itself.
+static thread_local bool sendsItself = false;
+// All of this is guarded by txMutex.
+// What went out last: buttons..rightStickY (8 bytes) + the 16 fine stick bits (2 bytes, app 2.2.0).
+static uint8_t lastSentInput[10];
+// Last timestamp written into a frame. With fine bits in the low 16 bits, two frames
+// stamped within one 65.5 us bucket could go out with the LATER one carrying a smaller
+// timestamp — and the PC drops a frame older than the last one it accepted. Kept
+// strictly increasing below (event-driven sends can be microseconds apart).
+static uint64_t lastStampedTs = 0;
+static uint64_t lastSendNs = 0;
+// The actual send rate is variable by design (event-driven input plus
+// redundancy and heartbeat), so report it over a one-second window instead
+// of the obsolete fixed "1000 Hz" dashboard value.
+static uint64_t rateWindowStartNs = 0;
+static uint64_t rateWindowPackets = 0;
+// FIX 1: remaining back-to-back resends for the most recent CHANGED input.
+// Set to CHANGED_PACKET_REDUNDANCY when input changes; decremented each poll
+// it forces an extra send. Keep-alive heartbeats do not touch this.
+static int redundancyRemaining = 0;
+// When the sent input last CHANGED; drives the 8 ms active keep-alive tail.
+static uint64_t lastChangeNs = 0;
+
+// A new session, before its send thread starts.
+static void resetSendState() {
+    std::lock_guard<std::mutex> tx(txMutex);
+    memset(lastSentInput, 0xFF, sizeof(lastSentInput)); // != neutral → forces the first send
+    lastStampedTs = lastSendNs = rateWindowStartNs = rateWindowPackets = lastChangeNs = 0;
+    redundancyRemaining = 0;
+    socketBroken = false;
+}
+
+// Take the newest input and send it if it changed or a keep-alive is due. Call with txMutex held.
+// Returns the time it looked at the input. onSendThread: only that thread owns the ADPF session.
+static uint64_t sendFrameLocked(bool onSendThread) {
+    GamepadPayload networkPayload;
+    // Lock, snapshot newest state, clear the dirty flag (we're consuming this
+    // input), unlock. (Ultra-fast, prevents tearing.)
+    {
+        std::lock_guard<std::mutex> lock(payloadMutex);
+#ifdef GAMEPAD_TEST_PATTERN
+        if (g_testPattern.load(std::memory_order_relaxed)) applyTestPatternLocked(monoNowNs());
+#endif
+#ifdef GAMEPAD_LINK_TEST
+        lt::tickLocked(monoNowNs(), socketConnected, htole32(expectedHash));
+#endif
+        networkPayload = currentPayload;
+        payloadDirty = false;
+        // Minimum press: keep recently pressed buttons down (see MIN_PRESS_NS).
+        networkPayload.buttons |= heldPressesLocked(monoNowNs());
+    }
+
+    // Decide whether to actually transmit. Holding the pad still used to blast
+    // ~1000 identical packets/second (the CPU + heat hog); now we send ONLY when
+    // the input changed, plus a ~30Hz keep-alive so the link/ACK stays warm and
+    // dropped packets recover. Real input still goes out within one 2ms poll, so
+    // responsiveness is unchanged. (buttons..rightStickY = 8 contiguous bytes.)
+    // Fine sticks (app 2.2.0): when Kotlin sets FINE_FLAG (buttons bit 15) it
+    // writes 4 extra bits per axis into the low 16 bits of the timestamp field
+    // (LX, LY, RX, RY nibbles). They are kept through the time stamp below and
+    // count as input, so a movement smaller than one byte step is still sent.
+    // The flag is read from what was INJECTED (held presses never add bit 15),
+    // so a neutral latch (buttons = 0) also drops the fine bits.
+    const bool fineOn = (networkPayload.buttons & FINE_FLAG) != 0;
+    const uint16_t fineBits = fineOn ? (uint16_t)(networkPayload.timestamp & 0xFFFFULL) : 0;
+    uint8_t curInput[10];
+    memcpy(curInput, &networkPayload.buttons, 8);
+    curInput[8] = (uint8_t)(fineBits & 0xFF);
+    curInput[9] = (uint8_t)(fineBits >> 8);
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    uint64_t rawTimestamp = (uint64_t)now.tv_sec * 1000000000LL + now.tv_nsec;
+    bool changed   = (memcmp(curInput, lastSentInput, sizeof(curInput)) != 0);
+    // Adaptive keep-alive: ~30Hz normally (the thermal/CPU win noted above), but
+    // ~60Hz while rumble is active. The PC only emits fresh RMB in reply to an
+    // inbound frame, so when the pad is held steady during rumble a 30Hz uplink
+    // caps rumble-state updates at ~33ms; 60Hz halves that. Reverts to 30Hz the
+    // moment rumble clears (rumbleLeft/Right are the last values the PC sent us).
+    bool rumbleActive = rumbleLeft != 0 || rumbleRight != 0;
+    uint64_t heartbeatNs = rumbleActive ? 16000000ULL : 33000000ULL;
+    // 8 ms while anything is held or input changed recently (ACTIVE_KEEPALIVE_NS).
+    if (!inputIsNeutral(curInput) || (rawTimestamp - lastChangeNs) < ACTIVE_TAIL_NS) {
+        heartbeatNs = ACTIVE_KEEPALIVE_NS;
+    }
+#ifdef GAMEPAD_LINK_TEST
+    if (lt::steady()) heartbeatNs = ACTIVE_KEEPALIVE_NS;
+#endif
+    bool heartbeat = (rawTimestamp - lastSendNs) >= heartbeatNs; // adaptive keep-alive
+    // FIX 1: a fresh change arms CHANGED_PACKET_REDUNDANCY back-to-back sends.
+    // While that counter is positive we keep re-sending (redundant) even when
+    // the input hasn't changed again, so a single dropped datagram recovers
+    // fast. The counter is (re)armed below once we confirm a successful send.
+    bool redundant = (redundancyRemaining > 0);
+    bool doSend    = changed || heartbeat || redundant;
+
+    // Under 66 us of the nanosecond clock carry the fine bits; ordering (frames are
+    // >= 2 ms apart) and the ACK round trip can't tell. rawTimestamp itself stays
+    // exact for the keep-alive timing below.
+    uint64_t stamped = fineOn ? ((rawTimestamp & ~0xFFFFULL) | fineBits) : rawTimestamp;
+    if (stamped <= lastStampedTs) {
+        stamped = fineOn ? ((((lastStampedTs >> 16) + 1) << 16) | fineBits) : (lastStampedTs + 1);
+    }
+    lastStampedTs = stamped;
+    networkPayload.timestamp = htole64(stamped);
+    networkPayload.buttons = htole16(networkPayload.buttons);
+    networkPayload.authToken = htole32(expectedHash);
+    // Note: uint8_t analog values do not require endianness swapping.
+
+    // GRX: when the encrypted session is established (grxReady), seal the 20-byte
+    // frame into a 41-byte wire frame via a Kotlin up-call. grxReady=false leaves
+    // outBuf/outLen at the raw payload → byte-identical to the legacy path. Applies
+    // to the UDP send/sendto path; AOA stays raw 20B for now (server AOA isn't GRX yet).
+    const void* outBuf = &networkPayload;
+    size_t outLen = sizeof(GamepadPayload);
+    uint8_t grxBuf[64];
+    // Hoisted above the seal (it used to be declared just before the send below):
+    // sealing without a transport is pure waste, and on AOA the sealed frame is
+    // thrown away outright — the write below sends &networkPayload, the raw 20-byte
+    // struct, because USB is point-to-point and the server's AOA path isn't GRX.
+    bool haveTransport = accessoryMode ? (accessoryFd != -1) : (udpSocket != -1);
+    // Only seal when we're actually transmitting this tick. The seal is a JNI
+    // up-call into Kotlin AES-GCM plus heap allocations; gating it on grxReady
+    // ALONE (the old code) ran it on every idle 2ms poll — ~500 seals/sec whose
+    // output was discarded because the send below is gated on doSend. Gating on
+    // doSend cuts that to only the frames we send (change + redundancy + keep-alive).
+    //
+    // haveTransport + !accessoryMode close the remaining hole: grxReady is a latch
+    // that Kotlin only ever sets true, so after any Wi-Fi GRX session it stayed set
+    // for the process lifetime. Attaching USB then left every frame sealing into a
+    // buffer the AOA branch ignores — full AES-GCM plus 7 JNI ops per packet, on the
+    // lowest-latency transport, for output nothing reads.
+    if (doSend && haveTransport && !accessoryMode && grxReady.load() && g_mid_seal && g_activity) {
+        JNIEnv* e = grxEnv();
+        if (e) {
+            jbyteArray in = e->NewByteArray((jsize)sizeof(GamepadPayload));
+            if (in) {
+                e->SetByteArrayRegion(in, 0, (jsize)sizeof(GamepadPayload), (const jbyte*)&networkPayload);
+                jbyteArray wire = (jbyteArray)e->CallObjectMethod(g_activity, g_mid_seal, in);
+                if (wire) {
+                    jsize wn = e->GetArrayLength(wire);
+                    if (wn > 0 && wn <= (jsize)sizeof(grxBuf)) {
+                        e->GetByteArrayRegion(wire, 0, wn, (jbyte*)grxBuf);
+                        outBuf = grxBuf;
+                        outLen = (size_t)wn;
+                        // Watchdog: start the clock on the first sealed frame; give up if the PC never ACKs.
+                        struct timespec wd; clock_gettime(CLOCK_MONOTONIC, &wd);
+                        uint64_t wdNs = (uint64_t)wd.tv_sec * 1000000000LL + wd.tv_nsec;
+                        uint64_t since = grxSealedSinceNs.load(std::memory_order_relaxed);
+                        uint64_t lastSeal = grxLastSealNs.exchange(wdNs, std::memory_order_relaxed);
+                        // Sending paused (controller closed) before any ACK counted: restart the clock, so the
+                        // pause itself is never read as "the PC is not answering".
+                        if (since == 0 || (!grxSealAcked.load(std::memory_order_relaxed) && wdNs - lastSeal > 500000000ULL))
+                            grxSealedSinceNs.store(wdNs, std::memory_order_relaxed);
+                        else if (!grxSealAcked.load(std::memory_order_relaxed) && wdNs - since > GRX_NO_ACK_LIMIT_NS) {
+                            grxGaveUp.store(true);
+                            grxReady.store(false);           // next frames go out as cleartext
+                            __android_log_print(ANDROID_LOG_WARN, "GamepadOS",
+                                "GRX: no ACK for 1.5 s of sealed input -> cleartext for this session");
+                        }
+                    }
+                    e->DeleteLocalRef(wire);
+                }
+                e->DeleteLocalRef(in);
+            }
+        }
+    }
+
+    // Fire & Forget (Zero Blocking) — only when there's something to send.
+    // (haveTransport is computed above, before the GRX seal.)
+    if (haveTransport && doSend) {
+        ssize_t sent;
+        if (accessoryMode) {
+            // AOA: write the 20-byte frame straight to the accessory fd (raw USB
+            // bulk → PC). No addressing/auth handshake — USB is point-to-point.
+            sent = write(accessoryFd, &networkPayload, sizeof(GamepadPayload));
+        } else if (socketConnected) {
+            // FIX 2: socket is connect()ed to the locked unicast peer, so the
+            // kernel route is cached — send() skips the per-call route lookup
+            // and address copy that sendto() repeats every time.
+            sent = send(udpSocket, outBuf, outLen, MSG_DONTWAIT);
+        } else {
+            // Broadcast discovery (or not yet locked on): keep the explicit
+            // destination so the datagram still reaches the broadcast address.
+            sent = sendto(udpSocket, outBuf, outLen, MSG_DONTWAIT,
+                          (struct sockaddr*)&serverAddr, sizeof(serverAddr));
+            // ...and to the paired PC's own address (see homePeer). An ACK from
+            // it locks on through the normal discovery path below.
+            if (discoveringPeer && homePeer != 0 && homePeer != serverAddr.sin_addr.s_addr) {
+                struct sockaddr_in home = serverAddr;
+                home.sin_addr.s_addr = homePeer;
+                sendto(udpSocket, outBuf, outLen, MSG_DONTWAIT, (struct sockaddr*)&home, sizeof(home));
+            }
+        }
+        if (sent > 0) {
+            packetCount++;
+            if (rateWindowStartNs == 0) rateWindowStartNs = rawTimestamp;
+            rateWindowPackets++;
+            uint64_t rateWindowNs = rawTimestamp - rateWindowStartNs;
+            if (rateWindowNs >= 1000000000ULL) {
+                txRateHzAtomic.store(
+                    (float)rateWindowPackets * 1000000000.0f / (float)rateWindowNs,
+                    std::memory_order_relaxed);
+                rateWindowStartNs = rawTimestamp;
+                rateWindowPackets = 0;
+            }
+            memcpy(lastSentInput, curInput, sizeof(curInput));   // remember what we sent
+#ifdef GAMEPAD_LINK_TEST
+            lt::noteSent();
+#endif
+            lastSendNs = rawTimestamp;
+            // ADPF: report what this wake→send actually cost. rawTimestamp was
+            // taken before the send decision, so this covers the whole unit of
+            // work the governor can influence. Reported only on a real send —
+            // an idle loop has no deadline to protect and reporting zero-work
+            // cycles would teach the governor it can safely slow down.
+            if (onSendThread) {
+                struct timespec doneTs;
+                clock_gettime(CLOCK_MONOTONIC, &doneTs);
+                uint64_t doneNs = (uint64_t)doneTs.tv_sec * 1000000000ULL + doneTs.tv_nsec;
+                if (doneNs > rawTimestamp) adpf::report((int64_t)(doneNs - rawTimestamp));
+            }
+            // FIX 1: (re)arm redundancy on a genuine input change; otherwise
+            // burn down the counter so each armed extra send fires once.
+            if (changed) {
+                lastChangeNs = rawTimestamp;
+#ifdef GAMEPAD_LINK_TEST
+                redundancyRemaining = lt::redundancy(CHANGED_PACKET_REDUNDANCY) - 1;
+#else
+                redundancyRemaining = CHANGED_PACKET_REDUNDANCY - 1; // this send counts as the 1st
+#endif
+            } else if (redundancyRemaining > 0) {
+                redundancyRemaining--;
+            }
+        }
+        if (sent < 0) {
+            sendFailureCount.fetch_add(1, std::memory_order_relaxed);
+            int err = errno;
+            if (accessoryMode) {
+                // EAGAIN/EWOULDBLOCK = USB OUT buffer momentarily full; harmless,
+                // the keep-alive/redundancy resends recover it. Any other error
+                // means the accessory detached → close so Kotlin tears down.
+                if (err != EAGAIN && err != EWOULDBLOCK) {
+                    LOGE("Accessory write failed (errno %d). Closing accessory fd.", err);
+                    close(accessoryFd);
+                    accessoryFd = -1;
+                }
+            } else if (err == ENETUNREACH || err == ENETDOWN || err == EADDRNOTAVAIL || err == EBADF) {
+                LOGE("Network failure detected (errno %d). Closing socket...", err);
+                socketBroken = true;    // only the send thread closes it: it may be reading answers from it right now
+            }
+        }
+    }
+    return rawTimestamp;
+}
+
+// ==========================================
 // 2. NETWORK TX THREAD (1000Hz Heartbeat)
 // ==========================================
 void* txThreadLoop(void* arg) {
@@ -548,247 +811,15 @@ void* txThreadLoop(void* arg) {
     // HOW FAST the core runs. No-op below API 33. 2 ms = the loop's own poll budget.
     adpf::start((int32_t)gettid(), 2000000LL);
 
-    GamepadPayload networkPayload;
-    // buttons..rightStickY (8 bytes) + the 16 fine stick bits (2 bytes, app 2.2.0).
-    uint8_t lastSentInput[10];
-    // Last timestamp written into a frame. With fine bits in the low 16 bits, two frames
-    // stamped within one 65.5 us bucket could go out with the LATER one carrying a smaller
-    // timestamp — and the PC drops a frame older than the last one it accepted. Kept
-    // strictly increasing below (event-driven sends can be microseconds apart).
-    uint64_t lastStampedTs = 0;
-    memset(lastSentInput, 0xFF, sizeof(lastSentInput)); // != neutral → forces the first send
-    uint64_t lastSendNs = 0;
-    // The actual send rate is variable by design (event-driven input plus
-    // redundancy and heartbeat), so report it over a one-second window instead
-    // of the obsolete fixed "1000 Hz" dashboard value.
-    uint64_t rateWindowStartNs = 0;
-    uint64_t rateWindowPackets = 0;
-    // FIX 1: remaining back-to-back resends for the most recent CHANGED input.
-    // Set to CHANGED_PACKET_REDUNDANCY when input changes; decremented each poll
-    // it forces an extra send. Keep-alive heartbeats do not touch this.
-    int redundancyRemaining = 0;
-    // When the sent input last CHANGED; drives the 8 ms active keep-alive tail.
-    uint64_t lastChangeNs = 0;
-
     while (isRunning) {
-        // Lock, snapshot newest state, clear the dirty flag (we're consuming this
-        // input), unlock. (Ultra-fast, prevents tearing.)
-        {
-            std::lock_guard<std::mutex> lock(payloadMutex);
-#ifdef GAMEPAD_TEST_PATTERN
-            if (g_testPattern.load(std::memory_order_relaxed)) applyTestPatternLocked(monoNowNs());
-#endif
-#ifdef GAMEPAD_LINK_TEST
-            lt::tickLocked(monoNowNs(), socketConnected, htole32(expectedHash));
-#endif
-            networkPayload = currentPayload;
-            payloadDirty = false;
-            // Minimum press: keep recently pressed buttons down (see MIN_PRESS_NS).
-            networkPayload.buttons |= heldPressesLocked(monoNowNs());
-        }
-
-        // Decide whether to actually transmit. Holding the pad still used to blast
-        // ~1000 identical packets/second (the CPU + heat hog); now we send ONLY when
-        // the input changed, plus a ~30Hz keep-alive so the link/ACK stays warm and
-        // dropped packets recover. Real input still goes out within one 2ms poll, so
-        // responsiveness is unchanged. (buttons..rightStickY = 8 contiguous bytes.)
-        // Fine sticks (app 2.2.0): when Kotlin sets FINE_FLAG (buttons bit 15) it
-        // writes 4 extra bits per axis into the low 16 bits of the timestamp field
-        // (LX, LY, RX, RY nibbles). They are kept through the time stamp below and
-        // count as input, so a movement smaller than one byte step is still sent.
-        // The flag is read from what was INJECTED (held presses never add bit 15),
-        // so a neutral latch (buttons = 0) also drops the fine bits.
-        const bool fineOn = (networkPayload.buttons & FINE_FLAG) != 0;
-        const uint16_t fineBits = fineOn ? (uint16_t)(networkPayload.timestamp & 0xFFFFULL) : 0;
-        uint8_t curInput[10];
-        memcpy(curInput, &networkPayload.buttons, 8);
-        curInput[8] = (uint8_t)(fineBits & 0xFF);
-        curInput[9] = (uint8_t)(fineBits >> 8);
-        struct timespec now;
-        clock_gettime(CLOCK_MONOTONIC, &now);
-        uint64_t rawTimestamp = (uint64_t)now.tv_sec * 1000000000LL + now.tv_nsec;
-        bool changed   = (memcmp(curInput, lastSentInput, sizeof(curInput)) != 0);
-        // Adaptive keep-alive: ~30Hz normally (the thermal/CPU win noted above), but
-        // ~60Hz while rumble is active. The PC only emits fresh RMB in reply to an
-        // inbound frame, so when the pad is held steady during rumble a 30Hz uplink
-        // caps rumble-state updates at ~33ms; 60Hz halves that. Reverts to 30Hz the
-        // moment rumble clears (rumbleLeft/Right are the last values the PC sent us).
-        bool rumbleActive = rumbleLeft != 0 || rumbleRight != 0;
-        uint64_t heartbeatNs = rumbleActive ? 16000000ULL : 33000000ULL;
-        // 8 ms while anything is held or input changed recently (ACTIVE_KEEPALIVE_NS).
-        if (!inputIsNeutral(curInput) || (rawTimestamp - lastChangeNs) < ACTIVE_TAIL_NS) {
-            heartbeatNs = ACTIVE_KEEPALIVE_NS;
-        }
-#ifdef GAMEPAD_LINK_TEST
-        if (lt::steady()) heartbeatNs = ACTIVE_KEEPALIVE_NS;
-#endif
-        bool heartbeat = (rawTimestamp - lastSendNs) >= heartbeatNs; // adaptive keep-alive
-        // FIX 1: a fresh change arms CHANGED_PACKET_REDUNDANCY back-to-back sends.
-        // While that counter is positive we keep re-sending (redundant) even when
-        // the input hasn't changed again, so a single dropped datagram recovers
-        // fast. The counter is (re)armed below once we confirm a successful send.
-        bool redundant = (redundancyRemaining > 0);
-        bool doSend    = changed || heartbeat || redundant;
-
-        // Under 66 us of the nanosecond clock carry the fine bits; ordering (frames are
-        // >= 2 ms apart) and the ACK round trip can't tell. rawTimestamp itself stays
-        // exact for the keep-alive timing below.
-        uint64_t stamped = fineOn ? ((rawTimestamp & ~0xFFFFULL) | fineBits) : rawTimestamp;
-        if (stamped <= lastStampedTs) {
-            stamped = fineOn ? ((((lastStampedTs >> 16) + 1) << 16) | fineBits) : (lastStampedTs + 1);
-        }
-        lastStampedTs = stamped;
-        networkPayload.timestamp = htole64(stamped);
-        networkPayload.buttons = htole16(networkPayload.buttons);
-        networkPayload.authToken = htole32(expectedHash);
-        // Note: uint8_t analog values do not require endianness swapping.
-
-        // GRX: when the encrypted session is established (grxReady), seal the 20-byte
-        // frame into a 41-byte wire frame via a Kotlin up-call. grxReady=false leaves
-        // outBuf/outLen at the raw payload → byte-identical to the legacy path. Applies
-        // to the UDP send/sendto path; AOA stays raw 20B for now (server AOA isn't GRX yet).
-        const void* outBuf = &networkPayload;
-        size_t outLen = sizeof(GamepadPayload);
-        uint8_t grxBuf[64];
-        // Hoisted above the seal (it used to be declared just before the send below):
-        // sealing without a transport is pure waste, and on AOA the sealed frame is
-        // thrown away outright — the write below sends &networkPayload, the raw 20-byte
-        // struct, because USB is point-to-point and the server's AOA path isn't GRX.
-        bool haveTransport = accessoryMode ? (accessoryFd != -1) : (udpSocket != -1);
-        // Only seal when we're actually transmitting this tick. The seal is a JNI
-        // up-call into Kotlin AES-GCM plus heap allocations; gating it on grxReady
-        // ALONE (the old code) ran it on every idle 2ms poll — ~500 seals/sec whose
-        // output was discarded because the send below is gated on doSend. Gating on
-        // doSend cuts that to only the frames we send (change + redundancy + keep-alive).
-        //
-        // haveTransport + !accessoryMode close the remaining hole: grxReady is a latch
-        // that Kotlin only ever sets true, so after any Wi-Fi GRX session it stayed set
-        // for the process lifetime. Attaching USB then left every frame sealing into a
-        // buffer the AOA branch ignores — full AES-GCM plus 7 JNI ops per packet, on the
-        // lowest-latency transport, for output nothing reads.
-        if (doSend && haveTransport && !accessoryMode && grxReady.load() && g_mid_seal && g_activity) {
-            JNIEnv* e = grxEnv();
-            if (e) {
-                jbyteArray in = e->NewByteArray((jsize)sizeof(GamepadPayload));
-                if (in) {
-                    e->SetByteArrayRegion(in, 0, (jsize)sizeof(GamepadPayload), (const jbyte*)&networkPayload);
-                    jbyteArray wire = (jbyteArray)e->CallObjectMethod(g_activity, g_mid_seal, in);
-                    if (wire) {
-                        jsize wn = e->GetArrayLength(wire);
-                        if (wn > 0 && wn <= (jsize)sizeof(grxBuf)) {
-                            e->GetByteArrayRegion(wire, 0, wn, (jbyte*)grxBuf);
-                            outBuf = grxBuf;
-                            outLen = (size_t)wn;
-                            // Watchdog: start the clock on the first sealed frame; give up if the PC never ACKs.
-                            struct timespec wd; clock_gettime(CLOCK_MONOTONIC, &wd);
-                            uint64_t wdNs = (uint64_t)wd.tv_sec * 1000000000LL + wd.tv_nsec;
-                            uint64_t since = grxSealedSinceNs.load(std::memory_order_relaxed);
-                            uint64_t lastSeal = grxLastSealNs.exchange(wdNs, std::memory_order_relaxed);
-                            // Sending paused (controller closed) before any ACK counted: restart the clock, so the
-                            // pause itself is never read as "the PC is not answering".
-                            if (since == 0 || (!grxSealAcked.load(std::memory_order_relaxed) && wdNs - lastSeal > 500000000ULL))
-                                grxSealedSinceNs.store(wdNs, std::memory_order_relaxed);
-                            else if (!grxSealAcked.load(std::memory_order_relaxed) && wdNs - since > GRX_NO_ACK_LIMIT_NS) {
-                                grxGaveUp.store(true);
-                                grxReady.store(false);           // next frames go out as cleartext
-                                __android_log_print(ANDROID_LOG_WARN, "GamepadOS",
-                                    "GRX: no ACK for 1.5 s of sealed input -> cleartext for this session");
-                            }
-                        }
-                        e->DeleteLocalRef(wire);
-                    }
-                    e->DeleteLocalRef(in);
-                }
-            }
-        }
-
-        // Fire & Forget (Zero Blocking) — only when there's something to send.
-        // (haveTransport is computed above, before the GRX seal.)
-        if (haveTransport && doSend) {
-            ssize_t sent;
-            if (accessoryMode) {
-                // AOA: write the 20-byte frame straight to the accessory fd (raw USB
-                // bulk → PC). No addressing/auth handshake — USB is point-to-point.
-                sent = write(accessoryFd, &networkPayload, sizeof(GamepadPayload));
-            } else if (socketConnected) {
-                // FIX 2: socket is connect()ed to the locked unicast peer, so the
-                // kernel route is cached — send() skips the per-call route lookup
-                // and address copy that sendto() repeats every time.
-                sent = send(udpSocket, outBuf, outLen, MSG_DONTWAIT);
-            } else {
-                // Broadcast discovery (or not yet locked on): keep the explicit
-                // destination so the datagram still reaches the broadcast address.
-                sent = sendto(udpSocket, outBuf, outLen, MSG_DONTWAIT,
-                              (struct sockaddr*)&serverAddr, sizeof(serverAddr));
-                // ...and to the paired PC's own address (see homePeer). An ACK from
-                // it locks on through the normal discovery path below.
-                if (discoveringPeer && homePeer != 0 && homePeer != serverAddr.sin_addr.s_addr) {
-                    struct sockaddr_in home = serverAddr;
-                    home.sin_addr.s_addr = homePeer;
-                    sendto(udpSocket, outBuf, outLen, MSG_DONTWAIT, (struct sockaddr*)&home, sizeof(home));
-                }
-            }
-            if (sent > 0) {
-                packetCount++;
-                if (rateWindowStartNs == 0) rateWindowStartNs = rawTimestamp;
-                rateWindowPackets++;
-                uint64_t rateWindowNs = rawTimestamp - rateWindowStartNs;
-                if (rateWindowNs >= 1000000000ULL) {
-                    txRateHzAtomic.store(
-                        (float)rateWindowPackets * 1000000000.0f / (float)rateWindowNs,
-                        std::memory_order_relaxed);
-                    rateWindowStartNs = rawTimestamp;
-                    rateWindowPackets = 0;
-                }
-                memcpy(lastSentInput, curInput, sizeof(curInput));   // remember what we sent
-#ifdef GAMEPAD_LINK_TEST
-                lt::noteSent();
-#endif
-                lastSendNs = rawTimestamp;
-                // ADPF: report what this wake→send actually cost. rawTimestamp was
-                // taken before the send decision, so this covers the whole unit of
-                // work the governor can influence. Reported only on a real send —
-                // an idle loop has no deadline to protect and reporting zero-work
-                // cycles would teach the governor it can safely slow down.
-                {
-                    struct timespec doneTs;
-                    clock_gettime(CLOCK_MONOTONIC, &doneTs);
-                    uint64_t doneNs = (uint64_t)doneTs.tv_sec * 1000000000ULL + doneTs.tv_nsec;
-                    if (doneNs > rawTimestamp) adpf::report((int64_t)(doneNs - rawTimestamp));
-                }
-                // FIX 1: (re)arm redundancy on a genuine input change; otherwise
-                // burn down the counter so each armed extra send fires once.
-                if (changed) {
-                    lastChangeNs = rawTimestamp;
-#ifdef GAMEPAD_LINK_TEST
-                    redundancyRemaining = lt::redundancy(CHANGED_PACKET_REDUNDANCY) - 1;
-#else
-                    redundancyRemaining = CHANGED_PACKET_REDUNDANCY - 1; // this send counts as the 1st
-#endif
-                } else if (redundancyRemaining > 0) {
-                    redundancyRemaining--;
-                }
-            }
-            if (sent < 0) {
-                sendFailureCount.fetch_add(1, std::memory_order_relaxed);
-                int err = errno;
-                if (accessoryMode) {
-                    // EAGAIN/EWOULDBLOCK = USB OUT buffer momentarily full; harmless,
-                    // the keep-alive/redundancy resends recover it. Any other error
-                    // means the accessory detached → close so Kotlin tears down.
-                    if (err != EAGAIN && err != EWOULDBLOCK) {
-                        LOGE("Accessory write failed (errno %d). Closing accessory fd.", err);
-                        close(accessoryFd);
-                        accessoryFd = -1;
-                    }
-                } else if (err == ENETUNREACH || err == ENETDOWN || err == EADDRNOTAVAIL || err == EBADF) {
-                    LOGE("Network failure detected (errno %d). Closing socket...", err);
-                    close(udpSocket);
-                    udpSocket = -1;
-                    socketConnected = false;            // socket gone → must reconnect
-                    connectedPeer.s_addr = 0;
-                }
-            }
+        std::unique_lock<std::mutex> tx(txMutex);
+        const uint64_t rawTimestamp = sendFrameLocked(true);
+        if (socketBroken) {
+            socketBroken = false;
+            if (udpSocket != -1) close(udpSocket);
+            udpSocket = -1;
+            socketConnected = false;            // socket gone → must reconnect
+            connectedPeer.s_addr = 0;
         }
 
         // ── Peer recovery: re-discover when the locked server goes silent ──────
@@ -838,6 +869,10 @@ void* txThreadLoop(void* arg) {
                      oldIp, (unsigned long long)(PEER_SILENT_NS / 1000000ULL));
             }
         }
+
+        tx.unlock();
+        // From here on without the lock, so a touch can go out meanwhile: only this thread changes the socket and the
+        // address, and it takes the lock again for that.
 
         // FIX 4: drain incoming ACK / rumble EVERY poll, regardless of whether we
         // transmitted this tick. Previously this lived inside `if (doSend)`, so
@@ -970,6 +1005,7 @@ void* txThreadLoop(void* arg) {
                         uint32_t curDest = ntohl(serverAddr.sin_addr.s_addr);
                         bool curIsBroadcast = discoveringPeer;
                         if (curIsBroadcast) {
+                            std::lock_guard<std::mutex> change(txMutex);
                             serverAddr.sin_addr = fromAddr.sin_addr;
                             discoveringPeer = false;
                             char ipStr[INET_ADDRSTRLEN];
@@ -985,6 +1021,7 @@ void* txThreadLoop(void* arg) {
                             bool lockedIsBroadcast = discoveringPeer;
                             bool peerChanged = (serverAddr.sin_addr.s_addr != connectedPeer.s_addr);
                             if (!lockedIsBroadcast && (!socketConnected || peerChanged)) {
+                                std::lock_guard<std::mutex> change(txMutex);
                                 if (connect(udpSocket, (struct sockaddr*)&serverAddr, sizeof(serverAddr)) == 0) {
                                     socketConnected = true;
                                     connectedPeer = serverAddr.sin_addr;
@@ -1056,17 +1093,20 @@ void* txThreadLoop(void* arg) {
         if (!accessoryMode && udpSocket == -1 && isRunning) {
             int backoff = 50; // ms
             while (isRunning && udpSocket == -1) {
-                udpSocket = socket(AF_INET, SOCK_DGRAM, 0);
-                if (udpSocket != -1) {
-                    int flags = fcntl(udpSocket, F_GETFL, 0);
-                    fcntl(udpSocket, F_SETFL, flags | O_NONBLOCK);
+                int fresh = socket(AF_INET, SOCK_DGRAM, 0);
+                if (fresh != -1) {
+                    int flags = fcntl(fresh, F_GETFL, 0);
+                    fcntl(fresh, F_SETFL, flags | O_NONBLOCK);
                     int broadcastEnable = 1;
-                    setsockopt(udpSocket, SOL_SOCKET, SO_BROADCAST, &broadcastEnable, sizeof(broadcastEnable));
-                    applyLowLatencyTos(udpSocket);
+                    setsockopt(fresh, SOL_SOCKET, SO_BROADCAST, &broadcastEnable, sizeof(broadcastEnable));
+                    applyLowLatencyTos(fresh);
                     // FIX 2: a fresh socket is unconnected. Force re-discovery via
                     // sendto() until we re-lock + re-connect() to the unicast peer.
+                    tx.lock();
+                    udpSocket = fresh;
                     socketConnected = false;
                     connectedPeer.s_addr = 0;
+                    tx.unlock();
                     LOGI("Socket successfully recovered.");
                     break;
                 }
@@ -1128,15 +1168,53 @@ Java_com_gamepad_client_MainActivity_injectNativePayload(JNIEnv* env, jobject th
         // thread's read. The 20-byte length guard above is preserved.
         {
             std::lock_guard<std::mutex> lock(payloadMutex);
+            if (!inputStreaming.load(std::memory_order_relaxed)) return;   // switched off just now: neutral stays
             env->GetByteArrayRegion(data, 0, sizeof(GamepadPayload), reinterpret_cast<jbyte*>(&currentPayload));
             notePressesLocked();
             payloadDirty = true;
         }
-        // Wake the TX thread NOW so this input transmits immediately rather than on
-        // the next poll tick. Notify after releasing the lock so the woken thread
-        // doesn't immediately block on a mutex we still hold.
-        payloadCv.notify_one();
+        // A touch goes out from this very thread (2026-12-23): waking the send thread for it cost 0.2 ms as a rule, but
+        // 2-6 ms now and then. If that thread is at work right now it sends this input itself, straight after what it is
+        // doing. Not on the USB accessory, whose write can wait for the PC.
+        // Notify after releasing the lock so the woken thread doesn't immediately block on a mutex we still hold.
+        if (sendsItself && !accessoryMode && txMutex.try_lock()) {
+            if (isRunning) sendFrameLocked(false);
+            txMutex.unlock();
+        } else {
+            payloadCv.notify_one();
+        }
     }
+}
+
+// Called by the thread that brings the pad's touches. From now on it sends them itself (see injectNativePayload) and runs
+// only on the phone's fast cores: Android keeps the main thread there by itself, but put this one on the slow cores, where
+// waking up alone took 1-3 ms. No heat: the thread only runs while a finger does something.
+// A phone with only one or two fast cores is left alone: the page is drawn on those, and a touch would wait behind it.
+// Returns how many cores it may use, 0 = left alone.
+extern "C" JNIEXPORT jint JNICALL
+Java_com_gamepad_client_MainActivity_fastTouchThreadNative(JNIEnv*, jobject) {
+    sendsItself = true;
+    int n = (int)sysconf(_SC_NPROCESSORS_CONF);
+    if (n < 2 || n > 64) return 0;
+    long power[64] = {0}, best = 0;
+    for (int i = 0; i < n; i++) {
+        for (const char* what : {"cpu_capacity", "cpufreq/cpuinfo_max_freq"}) {
+            char path[96], text[24] = {0};
+            snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu%d/%s", i, what);
+            int fd = open(path, O_RDONLY | O_CLOEXEC);
+            if (fd < 0) continue;
+            ssize_t got = read(fd, text, sizeof(text) - 1);
+            close(fd);
+            if (got > 0) power[i] = atol(text);
+            if (power[i] > 0) break;
+        }
+        best = std::max(best, power[i]);
+    }
+    if (best <= 0) return 0;
+    cpu_set_t cores; CPU_ZERO(&cores);
+    int k = 0;
+    for (int i = 0; i < n; i++) if (power[i] * 2 >= best) { CPU_SET(i, &cores); k++; }
+    return k >= 3 && sched_setaffinity(0, sizeof(cores), &cores) == 0 ? k : 0;
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -1270,6 +1348,7 @@ Java_com_gamepad_client_MainActivity_initNetworkNative(JNIEnv* env, jobject thiz
     lastRttMsAtomic.store(0.0f, std::memory_order_relaxed);
     rttJitterMsAtomic.store(0.0f, std::memory_order_relaxed);
     rumbleLeft = rumbleRight = 0;       // clear stale motor state
+    resetSendState();
     isRunning = true;
     registerSignalHandler(); // Register the fatal crash signal handler
     pthread_create(&txThread, nullptr, txThreadLoop, nullptr);
@@ -1288,6 +1367,8 @@ Java_com_gamepad_client_MainActivity_stopNetworkNative(JNIEnv* env, jobject thiz
     // GRX-encrypted one) with 3 bytes. The server's idle watchdog cleans up the
     // pad within ~3s anyway — that latency is the price of not shipping a
     // remote kill-switch.
+    // The send thread is gone; a touch may still be sending its own frame. Wait for it before anything is closed.
+    std::lock_guard<std::mutex> tx(txMutex);
     if (udpSocket != -1) {
         close(udpSocket);
         udpSocket = -1;
@@ -1363,6 +1444,7 @@ Java_com_gamepad_client_MainActivity_initAccessoryNative(JNIEnv* env, jobject th
     lastRttMsAtomic.store(0.0f, std::memory_order_relaxed);
     rttJitterMsAtomic.store(0.0f, std::memory_order_relaxed);
     rumbleLeft = rumbleRight = 0;
+    resetSendState();
     isRunning = true;
     registerSignalHandler();
     pthread_create(&txThread, nullptr, txThreadLoop, nullptr);
