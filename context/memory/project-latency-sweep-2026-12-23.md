@@ -1,29 +1,41 @@
 ---
 name: project-latency-sweep-2026-12-23
-description: "GamepadOS latency sweep (owner: lowest latency on every path): cause (touches wait behind page drawing), what is built in the phone app, before numbers, how to measure, what the PC server chat gets."
+description: "GamepadOS latency sweep (owner: lowest latency on every path): phone side DONE and measured (2.2.0 code 85), before/after numbers, what was tried, what only his play test can show, the six PC-side fixes sent to the PC server chat, how to measure again."
 metadata:
   type: project
   updated: 2026-12-23
 ---
 
-**Asked:** find and fix every "slow work at the wrong moment", on every path. **State 2026-12-23 14:00: the phone side is written, reviewed, unit-tested and committed (`92dcec1`), but NOT yet measured or behaviour-tested on the phone.**
+**Asked:** find and fix every "slow work at the wrong moment", on every path. **State 2026-12-23: the phone side is finished, measured and in 2.2.0 code 85 (`ad433c1`); the PC side was handed to the PC server chat (its own server version, does not block the phone release).**
 
-**Release planned for Thu 2026-12-24 (owner).** Safe rule: if the touch window is not proven by tonight, 2.2.0 ships with the old way (page default `touchWindow: false`) and the window waits for 2.2.1.
+**Cause:** the thread that receives fingers also draws the page and sleeps while the graphics thread works (up to 55 ms).
 
-**Proven cause:** the thread that receives fingers also draws the page and sleeps while the graphics thread works (up to 55 ms).
+**What is in the app now:**
+- `TouchWindow.kt`: while a controller is open, an empty see-through window made by the "touch" thread takes the fingers. It comes up 0.7 s after the pad opens (earlier cost the opening animation a frame). The old layer stays underneath as fallback.
+- That thread sends its packet itself (`sendFrameLocked` under `txMutex`; it only TRIES the lock), stays on the fast cores (only on phones with 3 or more), and has an Android 12+ performance hint. `baseline-prof.txt` makes Android prepare our code at install.
+- The button's own vibration starts after the packet is out. Game rumble goes straight from the send thread to the motor (`RumbleMath.kt`); the page used to fetch it every 33 ms.
+- Real old bug, proven on code 84 and fixed: leaving the app (HOME, a call) while holding a button left it **pressed on the PC**.
+- USB debugging sends a change at once; Wi-Fi <-> cable waits 0.7 s so the PC keeps the same player; no ad network start while a controller is open.
+- **Off switch:** app-config `touchWindow: false` (the server does not send it yet) gives the old way back; `setprop log.tag.GPTouchMain DEBUG` on one phone, to compare.
 
-**Built (all in 92dcec1):**
-- `TouchWindow.kt`: while a controller is open, an empty see-through window made by the "touch" thread takes the fingers. The old layer stays underneath as fallback. Off switches: app-config `touchWindow: false` (server does not send it yet), `setprop log.tag.GPTouchMain DEBUG` (compare switch).
-- Real old bug fixed: buttons held when Android takes the touches away (pause, cancel) stayed pressed on the PC.
-- Game rumble goes straight from the send thread to the motor (`RumbleMath.kt`); the page used to fetch it every 33 ms. All vibration on the haptics thread.
-- Finger moves keep their own pace; USB-debug sends changes at once; Wi-Fi <-> cable waits 0.7 s so the PC keeps the same player; cable address from memory; no ad network start while a controller is open.
-- Left out on purpose: gyro thread priority (gyro parked), sending from the touch thread itself.
+**Measured on his POCO, test touch -> packet out, ms (typical / 95 of 100 / worst), code 84 -> 85:**
+| | press | let-go |
+|---|---|---|
+| single taps | 5.3 / 9.6 / 14.0 -> 4.2 / 9.1 / 11.2 | 5.1 / 8.4 / 79 -> 3.4 / 6.9 / 9.3 |
+| quick taps | 4.7 / 9.5 / 17.7 -> 3.7 / 7.5 / 14.5 | 3.9 / 10.8 / 20.8 -> 3.1 / 6.5 / 9.0 |
+| first press after a pause | 12.9 / - / 18.6 -> 5.9 / - / 8.6 | 58.7 / - / 71.7 -> 3.9 / - / 11.5 |
+| while a stick circles | 2.5 / 7.4 / 11.1 -> 2.1 / 5.9 / 7.4 | 2.3 / 4.5 / 7.6 -> 1.5 / 3.8 / 7.0 |
 
-**Before (code 84, his POCO, touch -> packet leaves the app, typical / 95 of 100 / worst ms):** single press 5.3 / 9.6 / 14.0, let-go 5.1 / 8.4 / 79;
-quick taps 4.7 / 9.5 / 17.7, let-go 3.9 / 10.8 / 20.8; press while a stick moves 2.5 / 7.4 / 11.1; first press after a 5 s pause 12.9 / - / 18.6, let-go 58.7 / - / 71.7.
+Game rumble over UDP, PC asks -> motor starts: 27 / 46 / 50 -> 9 / 14 / 46. The motor runs on ~100 ms after the PC says stop (the last pulse ends; same as before, on purpose).
+Older/cheaper phones, imitated: no fast cores but the hint = as good; neither = typical 3.0 (was 2.6), slow end 6.2 (was 10.0), worst 10 (was 57): still better.
+No extra processor use during play. Opening animation as smooth as before.
 
-**Ask him after the fixes:** touchpad smoothing 30 ms -> ~10 ms when speeding up; instant press highlight.
-**PC server chat:** he gave the go (2026-12-23); send only after the phone tests, because a PC server running during test touches would press real buttons. Six items: adapter scan off the receive thread, rumble over USB debugging woken by the driver, receive priority in ws.rs, recorder file writes off-thread, unplug within 0.5 s makes player 2, two-phone tether switch.
+**Checked:** every button, three fingers, cancel, HOME and BACK while holding, GYRO/CALIBRATE, notification shade, a finger held while the window comes up, PC silent 9 s and back, encrypted sending (5,919 packets under load, none missing/repeated/out of order; done with a side-by-side test app, `-PthemeTest=cool`, so his pairing stayed untouched).
+**Only his play test can show:** real PC server + game, real Wi-Fi off/on, cable in/out, turning the phone round.
 
-**Measure:** tools in `projects/gamepados/test-builds/latency-20261223/tools/` (fakepc runs ON the phone, presses nothing; run1.sh <label> <0|1|2 rumble> <taps|two> <n>). "Before" APK beside it. Never with a real PC server connected.
-**At the end:** versionCode 85, tests, scanner copy back on his phone, remove /data/local/tmp/lat_* and adb forward 9333, website push still needs his yes.
+**Tried, no gain, don't repeat:** thread priority -19 for touches; hint targets 0.6 / 1.0 ms; sending outside the lock (could put an old frame after a new one).
+**PC side (sent 2026-12-23 to the PC server chat):** adapter scan off the receive thread; USB-debugging rumble woken by the driver (now up to 50 ms late); receive priority in ws.rs; recorder file writes on their own thread; unplug within 0.5 s makes player 2; with two phones Wi-Fi -> cable changes the number.
+**Ask him:** touchpad smoothing 30 -> ~10 ms when speeding up; instant press highlight (both feel changes, 2.2.1).
+**Later idea:** in USB-debugging mode the pad still uses the slower page touches (the native path is off there).
+
+**Measure again:** `projects/gamepados/test-builds/latency-20261223/tools/` (fakepc = stand-in PC running ON the phone, presses nothing; `open.sh`, `run1.sh`, `tr.sh` + `out2.py`, `rumble.py`, `jank.sh`, `enc.py`), APKs beside it. Never with a real PC server connected.

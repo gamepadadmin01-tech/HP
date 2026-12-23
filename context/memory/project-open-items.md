@@ -1,12 +1,16 @@
 ---
 name: project-open-items
-description: "Everything waiting right now (as of 2026-12-11) — owner actions (uploads, replies, rotation) and Claude follow-ups (install vibration build). CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
+description: "Everything waiting right now (as of 2026-12-23): the 2.2.0 release steps first, — owner actions (uploads, replies, rotation) and Claude follow-ups (install vibration build). CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
 metadata:
   type: project
   updated: 2026-12-23
 ---
 
-**Latency sweep: paused 2026-12-23 10:55, continues 12:51 — state, numbers and the fix list are in [[project-latency-sweep-2026-12-23]].**
+**GamepadOS 2.2.0 release, planned for Thu 2026-12-24 (code 85, built and archived 2026-12-23):**
+- Owner, today: play ~30 min with the copy on his phone (`2.2.0-scantest`, code 85 + Google scanner): buttons, sticks, rumble, cable in/out, Wi-Fi off/on once, turn the phone round once, one QR scan. Found something -> Claude fixes it as code 86.
+- Then he uploads `releases/2026-12-23_GamepadOS-2.2.0_code85/…-playstore.aab` to **Internal testing** and test-buys the Pack; tomorrow Production, Uptodown, website APK + PC server 2.4.0 activated in the portal. Never upload codes 77-84.
+- His answers needed: Pack price, website push (banner translations, `d289ed0`), touchpad smoothing + instant press highlight for 2.2.1.
+- PC side of the latency sweep is with the PC server chat (sent 2026-12-23). Details: [[project-latency-sweep-2026-12-23]].
 
 **App kit + tester recruiting for any app (built 2026-12-22, [[project-app-kit]]):**
 - Website part is LIVE (23dcf14, pushed by Claude on his yes, 2026-12-22): Railway deploy OK, `/api/tests` answers, `TestJoin` exists with row security on.
@@ -16,7 +20,7 @@ metadata:
   and CamOS no longer counts as a GamepadOS player (reaches CamOS only with its next bundle). The kit itself is NOT added to GamepadOS.
 - **CamOS takes no new testers (owner, 2026-12-22).** The 14 days end about 25 Dec with exactly 12 opted in: nobody may leave before then.
   The website testers page and `/api/testers/*` still accept requests: his call to close them.
-- Owner: check code 84 on his phone (his phone now has the SCANTEST copy = code 84 + Google scanner, [[project-google-scanner-2026-12-23]]: he tries a scan, then put the normal code 84 back, `test-builds/code84-20261223/`), then Claude makes the release files and he uploads. Claude: run the fewer-ACK link test, then [[project-gyro-and-latency-plan]].
+- After his QR scan test: Google scanner on by default in 2.2.1 ([[project-google-scanner-2026-12-23]]). Claude: run the fewer-ACK link test, then [[project-gyro-and-latency-plan]].
 
 **CamOS launch day checklist (15 Dec 2026 6 PM IST; website pages + backend are pushed, see [[project-website-and-backend]]):**
 - Owner: publish CamOS to production in Play (Play Console 2026-12-22: 12 testers, 11 of 14 days; about 25 Dec the Apply for production button opens).
