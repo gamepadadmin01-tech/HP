@@ -11,6 +11,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [How to explain](user-how-to-explain.md) — plain English, explain before building, one term at a time, behaviour questions
 - [Who pushes what](feedback-git-push-who.md) — Claude pushes HP with tags; website = ask him, then Claude pushes after his yes (2026-12-22); account gamepadadmin01-tech
 - [Laptop care](feedback-laptop-care.md) — ask before heavy jobs; keep-awake before overnight runs; "day complete" = save, push, shut down now
+- [Effort vs credits](feedback-effort-vs-credits.md) — don't hold back on finding/fixing bugs, but never pay twice for the same search
 - [Challenge own code](feedback-challenge-own-code.md) — measure; remove what adds nothing
 - [Check query cost](feedback-check-query-cost.md) — every backend change: count round trips, batch reads, compare page speed before/after (analytics slowdown 2026-12-13)
 - [Start PC server for tests](feedback-start-pc-server-for-tests.md) — never launch GamepadServer from Claude's shell for a play test: its log silently goes nowhere; he starts it from the shortcut (wasted test 2026-12-15)
