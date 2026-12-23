@@ -41,6 +41,7 @@ export interface AndroidBridge {
   stopEngine(): void;
   startCameraScan(): void;
   stopCameraScan(): void;
+  usesGoogleScanner(): boolean;
 
   // Telemetry
   getSystemStatsJson(): string;

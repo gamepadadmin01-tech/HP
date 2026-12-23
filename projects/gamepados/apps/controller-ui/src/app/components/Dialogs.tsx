@@ -75,6 +75,9 @@ export function QRScanOverlay({ onClose, onConnect }: { onClose: () => void; onC
   const verifyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const verifyPoll = useRef<ReturnType<typeof setInterval> | null>(null);
   const verifying = useRef(false);
+  // Google's scanner is its own screen on top of the app (2.2.1): behind it this page is a plain waiting screen, not a
+  // window onto our camera. Turned off if the phone cannot use Google's and our own camera takes over.
+  const [googleScreen, setGoogleScreen] = useState(() => (window as any).AndroidBridge?.usesGoogleScanner?.() === true);
 
   const stopVerifyTimers = () => {
     if (verifyTimer.current) { clearTimeout(verifyTimer.current); verifyTimer.current = null; }
@@ -88,6 +91,8 @@ export function QRScanOverlay({ onClose, onConnect }: { onClose: () => void; onC
     // scanner from USB auto-connect until it closes (even before a QR is found).
     prepareWirelessConnection();
     const scanIntent = setInterval(() => { (window as any).__wirelessIntentAt = Date.now(); }, 1000);
+    (window as any).onScanCancelled = () => onClose();
+    (window as any).onScanFallback = () => setGoogleScreen(false);
     if (bridge && bridge.startCameraScan) bridge.startCameraScan();
 
     (window as any).onQRScanned = (payload: string) => {
@@ -204,6 +209,8 @@ export function QRScanOverlay({ onClose, onConnect }: { onClose: () => void; onC
       stopVerifyTimers();
       if (bridge && bridge.stopCameraScan) bridge.stopCameraScan();
       delete (window as any).onQRScanned;
+      delete (window as any).onScanCancelled;
+      delete (window as any).onScanFallback;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -215,6 +222,49 @@ export function QRScanOverlay({ onClose, onConnect }: { onClose: () => void; onC
     const bridge = (window as any).AndroidBridge;
     try { bridge?.startCameraScan?.(); } catch {}
   };
+
+  // Verifying / failed status overlay
+  const statusPane = status && (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center px-8 text-center bg-black/80 backdrop-blur-sm">
+          {status === "verifying" ? (
+            <>
+              <div className="w-10 h-10 rounded-full border-2 border-primary/30 border-t-primary animate-spin mb-4" />
+              <p className="text-sm font-bold text-primary" style={{ fontFamily: "'Space Grotesk',sans-serif" }}>Pairing…</p>
+              <p className="text-xs text-white/60 mt-2 whitespace-pre-line">{statusMsg}</p>
+            </>
+          ) : (
+            <>
+              <div className="w-12 h-12 rounded-full bg-red-500/15 border border-red-500/40 flex items-center justify-center mb-4">
+                <X size={22} className="text-red-400" />
+              </div>
+              <p className="text-sm font-bold text-red-400" style={{ fontFamily: "'Space Grotesk',sans-serif" }}>Pairing failed</p>
+              <p className="text-xs text-white/60 mt-2 whitespace-pre-line max-w-[300px]">{statusMsg}</p>
+              <div className="flex gap-3 mt-6">
+                <button onClick={retryScan}
+                  className="px-5 py-2.5 rounded-full bg-primary text-black font-bold text-sm active:scale-95 transition-all">
+                  Rescan
+                </button>
+                <button onClick={onClose}
+                  className="px-5 py-2.5 rounded-full bg-white/10 text-white font-medium text-sm active:scale-95 transition-all">
+                  Cancel
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      );
+
+  if (googleScreen) return (
+    <div data-testid="google-scanner-wait" className="gp-shell fixed inset-0 z-50 flex items-center justify-center" style={{ background: "#1A1210" }}>
+      <div className="w-10 h-10 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
+      <button data-testid="close-scanner-button" aria-label="Close scanner" onClick={onClose}
+        className="absolute right-5 w-11 h-11 flex items-center justify-center rounded-full"
+        style={{ top: "calc(var(--android-safe-top, env(safe-area-inset-top, 0px)) + 16px)", background: "rgba(255,255,255,0.08)" }}>
+        <X size={16} className="text-foreground" />
+      </button>
+      {statusPane}
+    </div>
+  );
 
   return (
     <div data-testid="qr-scanner-screen" className="gp-shell console-scanner fixed inset-0 z-50 flex flex-col items-center justify-center bg-transparent scanner-overlay-active"
@@ -283,36 +333,7 @@ export function QRScanOverlay({ onClose, onConnect }: { onClose: () => void; onC
         <p className="text-xs font-mono text-primary/70">Align the PC Server QR Code within the frame</p>
       </div>
 
-      {/* Verifying / failed status overlay */}
-      {status && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center px-8 text-center bg-black/80 backdrop-blur-sm">
-          {status === "verifying" ? (
-            <>
-              <div className="w-10 h-10 rounded-full border-2 border-primary/30 border-t-primary animate-spin mb-4" />
-              <p className="text-sm font-bold text-primary" style={{ fontFamily: "'Space Grotesk',sans-serif" }}>Pairing…</p>
-              <p className="text-xs text-white/60 mt-2 whitespace-pre-line">{statusMsg}</p>
-            </>
-          ) : (
-            <>
-              <div className="w-12 h-12 rounded-full bg-red-500/15 border border-red-500/40 flex items-center justify-center mb-4">
-                <X size={22} className="text-red-400" />
-              </div>
-              <p className="text-sm font-bold text-red-400" style={{ fontFamily: "'Space Grotesk',sans-serif" }}>Pairing failed</p>
-              <p className="text-xs text-white/60 mt-2 whitespace-pre-line max-w-[300px]">{statusMsg}</p>
-              <div className="flex gap-3 mt-6">
-                <button onClick={retryScan}
-                  className="px-5 py-2.5 rounded-full bg-primary text-black font-bold text-sm active:scale-95 transition-all">
-                  Rescan
-                </button>
-                <button onClick={onClose}
-                  className="px-5 py-2.5 rounded-full bg-white/10 text-white font-medium text-sm active:scale-95 transition-all">
-                  Cancel
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
+      {statusPane}
     </div>
   );
 }

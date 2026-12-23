@@ -38,3 +38,8 @@
 # first 1.4.6 build crashed at launch: "Failed to create an instance of
 # androidx.work.impl.WorkDatabase". Keep every Room database's constructor.
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
+
+# Google's QR scanner (ML Kit, `-PgScan=1` builds, 2026-12-23): its start-up classes are created by name from the
+# manifest. Same R8 full-mode trap as Room above: the class stayed but its constructor was removed, so the scanner
+# failed with a NullPointerException and the app always fell back to its own camera screen.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }

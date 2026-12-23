@@ -14,7 +14,7 @@ metadata:
   and CamOS no longer counts as a GamepadOS player (reaches CamOS only with its next bundle). The kit itself is NOT added to GamepadOS.
 - **CamOS takes no new testers (owner, 2026-12-22).** The 14 days end about 25 Dec with exactly 12 opted in: nobody may leave before then.
   The website testers page and `/api/testers/*` still accept requests: his call to close them.
-- Owner: check code 83 on his phone (his phone now has a TEST copy, put a normal build back), then Claude makes the release files and he uploads. Claude: run the fewer-ACK link test, then [[project-gyro-and-latency-plan]].
+- Owner: check code 83 on his phone (his phone now has the SCANTEST copy = code 83 + Google scanner, [[project-google-scanner-2026-12-23]]: he tries a scan, then put the normal code 83 back), then Claude makes the release files and he uploads. Claude: run the fewer-ACK link test, then [[project-gyro-and-latency-plan]].
 
 **CamOS launch day checklist (15 Dec 2026 6 PM IST; website pages + backend are pushed, see [[project-website-and-backend]]):**
 - Owner: publish CamOS to production in Play (Play Console 2026-12-22: 12 testers, 11 of 14 days; about 25 Dec the Apply for production button opens).

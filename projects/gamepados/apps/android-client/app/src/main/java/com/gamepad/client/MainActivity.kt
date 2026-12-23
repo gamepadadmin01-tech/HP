@@ -666,6 +666,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         }
         // Failsafe: if the JS side never signals (load failure), lift the splash anyway so the app never hangs on it.
         mainHandler.postDelayed({ uiReady = true; fadeOutSplash() }, 4000)
+        if (GoogleScan.BUILT_IN) runAfterLaunch { GoogleScan.prepare(applicationContext) }
         mainHandler.postDelayed({ settleLaunch() }, 6000)          // whatever happens to the splash
 
         super.onCreate(savedInstanceState)
@@ -916,18 +917,27 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                 @android.webkit.JavascriptInterface
                 fun startCameraScan() {
                     runOnUiThread {
-                        if (allPermissionsGranted()) {
-                            cameraBehindPage(true)
-                            startCameraXScanner()
-                        } else {
-                            ActivityCompat.requestPermissions(this@MainActivity, REQUIRED_PERMISSIONS, REQUEST_CODE_PERMISSIONS)
-                        }
+                        val turn = ++scanTurn
+                        if (!GoogleScan.BUILT_IN) { startOwnScanner(); return@runOnUiThread }
+                        GoogleScan.start(this@MainActivity, stillWanted = { turn == scanTurn && !isFinishing },
+                            onText = { deliverQr(it) },
+                            onCancel = { evalJs("if(window.onScanCancelled)window.onScanCancelled();") },
+                            onUnavailable = { why ->
+                                android.util.Log.i("QRScan", "own scanner instead of Google's: $why")
+                                evalJs("if(window.onScanFallback)window.onScanFallback();")
+                                startOwnScanner()
+                            })
                     }
                 }
+
+                /** true = this build opens Google's scanner screen first, so the page must not show its camera window. */
+                @android.webkit.JavascriptInterface
+                fun usesGoogleScanner(): Boolean = GoogleScan.BUILT_IN
 
                 @android.webkit.JavascriptInterface
                 fun stopCameraScan() {
                     runOnUiThread {
+                        scanTurn++
                         stopCameraXScanner()
                         cameraBehindPage(false)
                     }
@@ -1971,6 +1981,21 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         webView?.setBackgroundColor(if (on) Color.TRANSPARENT else Color.parseColor("#1A1210"))
     }
 
+    // Counts scans, so an answer that arrives after the scanner was closed or restarted is ignored. Main thread only.
+    private var scanTurn = 0
+
+    private fun startOwnScanner() {
+        if (allPermissionsGranted()) {
+            cameraBehindPage(true)
+            startCameraXScanner()
+        } else {
+            ActivityCompat.requestPermissions(this, REQUIRED_PERMISSIONS, REQUEST_CODE_PERMISSIONS)
+        }
+    }
+
+    /** Hand the text of a QR code to the page. */
+    private fun deliverQr(text: String) = evalJs("if (window.onQRScanned) window.onQRScanned(${org.json.JSONObject.quote(text)});")
+
     private fun startCameraXScanner() {
         val cameraProviderFuture = ProcessCameraProvider.getInstance(this)
         cameraProviderFuture.addListener({
@@ -2067,19 +2092,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
             android.util.Log.d("QRScan", "frame ${width}x${height} stride=$rowStride px=$pixelStride decoded=${payload != null}")
 
             if (payload != null && !isEngineRunning) {
-                val found: String = payload
-                runOnUiThread {
-                    // Escape backslash FIRST, then the quote — otherwise a payload
-                    // containing \' breaks out of the JS string literal (or a raw
-                    // newline makes the script a syntax error and pairing silently
-                    // fails). Matches showTextInput.
-                    val escapedPayload = found
-                        .replace("\\", "\\\\")
-                        .replace("'", "\\'")
-                        .replace("\n", "\\n")
-                        .replace("\r", "\\r")
-                    webView?.evaluateJavascript("if (window.onQRScanned) window.onQRScanned('$escapedPayload');", null)
-                }
+                deliverQr(payload)
             }
             try { imageProxy.close() } catch(e: Exception) {}
         } catch (e: Exception) {
