@@ -1,7 +1,7 @@
 # Progress window for render_night.ps1. If the render is not running and not finished (for example after a restart), it starts it again.
-param([int]$Total = 2328, [switch]$Once)
-$root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path + "\renders\01-intro-v3"; $dir = "$root\take60\w"
-$cmd = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File $PSScriptRoot\render_night.ps1 -Fmt w -Size 3840x2160 -Fps 60 -Samples 32 -Feed feed60 -Out take60"
+param([int]$Total = 2328, [switch]$Once, [ValidateSet("w","v")][string]$Fmt = "w")
+$root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path + "\renders\01-intro-v3"; $dir = "$root\take60\$Fmt"
+$size = if ($Fmt -eq "v") { "1080x1920" } else { "3840x2160" }; $cmd = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File $PSScriptRoot\render_night.ps1 -Fmt $Fmt -Size $size -Fps 60 -Samples 32 -Feed feed60 -Out take60"
 function Runner { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*render_night.ps1*-Out take60*' }).Count -gt 0 }
 $Host.UI.RawUI.WindowTitle = "Anekbit 4K render"
 while ($true) {
@@ -19,7 +19,7 @@ while ($true) {
   }
   $p = [math]::Min(1.0, [double]$n / $Total); $b = [int](40 * $p)
   if (-not $Once) { Clear-Host }
-  Write-Host ""; Write-Host "  ANEKBIT 4K VIDEO" -ForegroundColor DarkYellow; Write-Host ""
+  Write-Host ""; Write-Host "  ANEKBIT $(if ($Fmt -eq 'v') { 'TALL' } else { '4K' }) VIDEO" -ForegroundColor DarkYellow; Write-Host ""
   Write-Host ("  [" + ("#" * $b) + ("-" * (40 - $b)) + "]  " + ("{0:n1}" -f (100 * $p)) + " %"); Write-Host ""
   Write-Host "  Frames:  $n of $Total"
   if ($sec) { Write-Host ("  Speed:   {0:n0} seconds a frame" -f $sec) }

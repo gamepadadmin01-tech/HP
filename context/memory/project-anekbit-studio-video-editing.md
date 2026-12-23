@@ -75,4 +75,5 @@ He has about a week for the first one.
   from Claude and waits for games to close. Frames -> `projects/anekbit-studio/renders/01-intro-v3/take60/w` (NVMe, git-ignored), log `take60-w.log`, 2,328 frames,
   13-15 h. To continue after a stop: run it again with the line in its header, without -Start. NEXT: add words with `render.mjs` (--scene v3/scene3.html --fmt w
   --scale 2 --fps 60 --sfps 60; its shots folder must point at take60), join `mix3.wav` +2 dB, check, save as FINAL in `E:\Anekbit-Studio\FINAL VIDEOS\01 ...`.
-**Waiting on him:** any changes to version 3 (he started the render without naming any); tall 1080x1920 60 fps for Shorts (separate night); whether CamOS is public on Google Play by Sunday.
+**Tall 1080x1920 60 fps (Shorts + Reels): he said yes 2026-12-23, start it that evening after the wide one is finished** (est. 3-4 h, not measured). Pictures for the monitor: `renders/01-intro-v3/feed60/v` (2560 wide, should be 2,135). Start with the same WMI command as the wide one but `-Fmt v -Size 1080x1920`; look at 2 test frames first; guard and progress window take `-Fmt v`.
+**Waiting on him:** any changes to version 3 (he started the render without naming any);  whether CamOS is public on Google Play by Sunday.

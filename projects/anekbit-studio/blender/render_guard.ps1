@@ -1,9 +1,9 @@
 # Night guard for render_night.ps1 (owner, 2026-12-22): every 5 minutes, drive gone -> stop Blender, keep the frames, shut down;
 # all frames done -> put the sleep settings back, shut down; render stopped by itself -> start it again (3 times at most).
 # The shutdown shows a 5 minute warning; cancel it with:  shutdown /a       -Dry only writes what it would do.
-param([string]$Drive = "E:\Anekbit-Studio", [int]$Total = 2328, [int]$Every = 300, [int]$Confirm = 60, [switch]$Dry)
-$root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path + "\renders\01-intro-v3"; $dir = "$root\take60\w"; $log = "$root\guard.log"
-$cmd = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File $PSScriptRoot\render_night.ps1 -Fmt w -Size 3840x2160 -Fps 60 -Samples 32 -Feed feed60 -Out take60"
+param([string]$Drive = "E:\Anekbit-Studio", [int]$Total = 2328, [int]$Every = 300, [int]$Confirm = 60, [switch]$Dry, [ValidateSet("w","v")][string]$Fmt = "w")
+$root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path + "\renders\01-intro-v3"; $dir = "$root\take60\$Fmt"; $log = "$root\guard.log"
+$size = if ($Fmt -eq "v") { "1080x1920" } else { "3840x2160" }; $cmd = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File $PSScriptRoot\render_night.ps1 -Fmt $Fmt -Size $size -Fps 60 -Samples 32 -Feed feed60 -Out take60"
 function Say($m) { $x = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $(if ($Dry) { 'TEST ' })$m"; $x | Out-File $log -Append -Encoding utf8; if ($Dry) { $x } }
 function Good { $h = @{}; Get-ChildItem $dir -Filter *.png -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 10000 } | ForEach-Object { $h[[int]$_.BaseName] = 1 }; $c = 0; for ($i = 1; $i -le $Total; $i++) { if ($h[$i]) { $c++ } }; $c }
 function Runner { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*render_night.ps1*-Out take60*' }) }
