@@ -1,13 +1,13 @@
 ---
 name: project-payments-and-plans
-description: "Plans and payments for GamepadOS + CamOS: one-time 'App only' ₹19/$0.50 and 'Pack' ₹29/$0.99; Google Play Billing; Razorpay India-only since 2026-11-15 (foreigners sent to Play); server plan codes; Play build shows only Play's price"
+description: "Plans and payments for GamepadOS + CamOS: one-time 'App only' (GamepadOS ₹29/$0.59, CamOS ₹19) and 'Pack' ₹39/$0.99; Google Play Billing; Razorpay India-only since 2026-11-15 (foreigners sent to Play); server plan codes; Play build shows only Play's price"
 metadata:
   type: project
   updated: 2026-12-08
 ---
 
-**Plans (owner 2026-11-29), all paid once:** each app has "App only" (₹19 India / $0.50 elsewhere) and the "Pack"
-(₹29 / $0.99, every app). Old GamepadOS Lifetime buyers keep **GamepadOS only** (not CamOS). Prices stay tiny on
+**Plans (owner 2026-11-29), all paid once:** each app has "App only" (GamepadOS ₹29 / $0.59, CamOS ₹19) and the "Pack"
+(₹39 / $0.99, every app); live server checked 2026-12-23. Old GamepadOS Lifetime buyers keep **GamepadOS only** (not CamOS). Prices stay tiny on
 purpose ([[feedback-pricing-users-dont-pay]]).
 
 **Server (website backend):** plan codes `LIFETIME` (= GamepadOS only), `CAMOS_LIFETIME`, `PACK_LIFETIME`; each plan

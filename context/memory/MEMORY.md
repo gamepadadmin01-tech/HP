@@ -21,7 +21,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [App motion rules](feedback-app-motion-rules.md) — controller open/close = 1.4.16 curtain; simplest motion; motion.ts pop-ups; no blur
 - [Gyro mandates](feedback-gyro-user-mandates.md) — 1 s idle gate; indicator top edge, no glow; don't change
 - [No reference-app names](feedback-no-reference-app-in-product.md) — never name the design reference in the product
-- [Prices stay tiny](feedback-pricing-users-dont-pay.md) — ₹19/$0.50, Pack ₹29/$0.99; never push higher
+- [Prices stay tiny](feedback-pricing-users-dont-pay.md) — GamepadOS App only ₹29/$0.59, Pack ₹39/$0.99 (live 2026-12-23); never push higher
 - [CamOS raw camera](feedback-camos-raw-camera-default.md) — no picture-changing feature on by default
 - [Video deliverables](feedback-video-deliverables.md) — 4K60 masters, readable one-action-at-a-time motion
 
