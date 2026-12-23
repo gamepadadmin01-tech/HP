@@ -43,9 +43,8 @@ try {
  await p.evaluate(()=>{const b=[...document.querySelectorAll('[role="switch"]')].find(b=>document.getElementById(b.getAttribute('aria-labelledby')).textContent==='Wheel mode');b.click()});await settle();
  assert.ok(await p.$('[aria-label="Wheel range"]'));
  await click('720°');assert.equal(await p.evaluate(()=>localStorage.getItem('gyro_wheel_range')),'720');
- await p.click('[aria-label="Use light appearance"]');await settle();await shot('settings-light');
- await click('Account');await shot('account-guest-light');assert.equal(await p.$('input[type="password"]'),null);
- await click('Get 3 Days');await p.waitForSelector('.calm-auth');await shot('signin-light');
+ await click('Account');await shot('account-guest');assert.equal(await p.$('input[type="password"]'),null);
+ await click('Get 3 Days');await p.waitForSelector('.calm-auth');await shot('signin');
  assert.ok(await p.$('input[autocomplete="email"]'));
  await click('Forgot your password?');await p.type('input[type="email"]','player@example.test');await click('Send reset code');
  await p.waitForSelector('input[autocomplete="one-time-code"]');await p.type('input[autocomplete="one-time-code"]','123456');await p.type('input[autocomplete="new-password"]','Fixture-pass-123');await click('Change password');
@@ -54,9 +53,9 @@ try {
  await p.type('input[autocomplete="new-password"]','Fixture-pass-123');await click('Create account');await p.waitForSelector('input[autocomplete="one-time-code"]');
  await p.type('input[autocomplete="one-time-code"]','123456');await click('Confirm email');
  assert.ok(await p.evaluate(()=>localStorage.getItem('gp_account')?.includes('fixture-token')));
- await click('Back to plans');await shot('account-signed-in-light');
+ await click('Back to plans');await shot('account-signed-in');
  assert.ok(await p.evaluate(()=>document.body.innerText.includes('Cloud backup')));
- await click('Delete account');await shot('delete-confirm-light');
+ await click('Delete account');await shot('delete-confirm');
  assert.ok(await p.$('input[aria-label="Confirm your password"]'));await click('Keep my account');
  assert.equal(requests.some(r=>r.path==='/api/account/delete'),false);
  results.push('Settings switches/range, guest plan selection, forgot/reset/register/verify, signed-in account and safe delete cancellation');

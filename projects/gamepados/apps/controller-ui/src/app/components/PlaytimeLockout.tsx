@@ -19,8 +19,8 @@ import { ruleWords } from "../store/appConfig";
 import { AdRewardButton } from "./AdRewardButton";
 import { playSellsNothing } from "../platform/native";
 
-// The app's theme tokens (styles/calm-shell.css); the wrapper below carries .gp-shell and the
-// current light/dark theme, because this screen sits over the controller, outside the dashboard.
+// The app's theme tokens (styles/calm-shell.css); the wrapper below carries .gp-shell,
+// because this screen sits over the controller, outside the dashboard.
 const MUTED = "var(--calm-muted)";
 const ACCENT = "var(--calm-accent)";
 

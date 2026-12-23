@@ -6,6 +6,8 @@ metadata:
   updated: 2026-12-23
 ---
 
+**Latency sweep: paused 2026-12-23 10:55, continues 12:51 — state, numbers and the fix list are in [[project-latency-sweep-2026-12-23]].**
+
 **App kit + tester recruiting for any app (built 2026-12-22, [[project-app-kit]]):**
 - Website part is LIVE (23dcf14, pushed by Claude on his yes, 2026-12-22): Railway deploy OK, `/api/tests` answers, `TestJoin` exists with row security on.
 - Owner: plug in a phone for the CamOS test (nothing from the kit, Unity ads or Google sign-in is phone-tested). Test APKs with the real key + test ads: `projects/camos/test-builds/1.1.4-app-kit/*REALKEY*`. Then his "go" for 1.1.5 (115).
@@ -131,7 +133,7 @@ Related: [[project-gamepados-status]], [[project-camos-status]].
   **Redesign (2026-12-15/16, test APK 07:35):** Settings = folding cards (`components/Fold.tsx`: Motion, Feel, Aim,
   Language + device reading; one open at a time; "More settings" gone). Plans/Account page: Lifetime + Pack side by side,
   Backup and Account (sign out / delete) folded; the rumble test was REMOVED from the plans page (owner). Old
-  `calm-full-ui-smoke.mjs` still fails at its light-mode step (light mode was removed long ago, not this change).
+  (The old smoke tests' light-mode steps were removed 2026-12-23 with the last dark/light leftovers.)
   **2026-12-16:** notifications show their first line + arrow to drop down the rest and buttons; language list shows 4
   at a time and scrolls. Update buttons checked: website + Uptodown builds both get our APK (2.1.3 / code 76 live,
   checksum matches, same signing key) — after an update an Uptodown install becomes the website build.

@@ -39,6 +39,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Signing keys](project-signing-keys.md) — original keystore recovered; SHA-1s; Google sign-in clients done
 - [PC server](project-pc-server.md) — OSapp Server 2.3.0 (Rust) introduces the PC to phones (ARP fix), instant USB; unsigned → SAC blocks it
 - [Wireless latency](project-wireless-latency-research.md) — 1 copy per change + immediate stick moves ship in code 80; link test; spikes are the radio link
+- [Latency sweep 2026-12-23](project-latency-sweep-2026-12-23.md) — IN PROGRESS: before numbers, cause (touches wait behind drawing), design + ordered fix list
 - [Gyro + latency plan](project-gyro-and-latency-plan.md) — after 2.2.0: tilt-lag fix in a test copy, code 83 lag clean-up (measured), then gyro shooting; gyro aim removed 2026-12-23
 - [Google QR scanner](project-google-scanner-2026-12-23.md) — test copy for 2.2.1 (`-PgScan=1`), our camera as fallback; real scan not tried yet; Play bitmap notice is AdMob's
 - [Ideas parked](project-ideas-parked.md) — flag icon, wheel mode (promised), iOS, ad split, CamOS remote/Win10

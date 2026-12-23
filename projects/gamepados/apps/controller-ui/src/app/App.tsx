@@ -3135,7 +3135,7 @@ function DashboardScreen({
     <div className="gp-dashboard gp-shell flex flex-col h-full" style={{ pointerEvents: shellPresent ? 'auto' : 'none' }}>
       <ShellMotion />
       {/* Top bar (2026-11-08): the notification bell in the left corner, the account button in the right one.
-          The page name, the logo and the light/dark switch were removed the same day (the app is dark only).
+          The page name and the logo were removed the same day.
           Each page keeps its own sr-only h1. */}
       <header className="calm-header calm-header-centred">
         <NoticeBell onAction={handleNoticeAction} />{/* bell in the LEFT corner (owner, 2026-11-08) */}
