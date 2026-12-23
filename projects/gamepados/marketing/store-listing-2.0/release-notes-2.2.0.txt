@@ -1,0 +1,168 @@
+<en-US>
+• Faster: your buttons and sticks reach the PC sooner, most of all after a short pause.
+• Game rumble starts sooner, and button vibration adapts to your phone's motor.
+• Turbo for any button or trigger, in the layout editor.
+• Finer stick movement with OSapp Server 2.4.
+• The Pack: every app, once.
+• Fixed: tilt steering could stay turned after a pop-up, and a held button could stay pressed on the PC after you left the app.
+</en-US>
+<en-IN>
+• Faster: your buttons and sticks reach the PC sooner, most of all after a short pause.
+• Game rumble starts sooner, and button vibration adapts to your phone's motor.
+• Turbo for any button or trigger, in the layout editor.
+• Finer stick movement with OSapp Server 2.4.
+• The Pack: every app, once.
+• Fixed: tilt steering could stay turned after a pop-up, and a held button could stay pressed on the PC after you left the app.
+</en-IN>
+<zh-CN>
+• 更快：按键和摇杆更早传到电脑，短暂停顿之后尤其明显。
+• 游戏震动来得更快，按键振动会适应你手机的马达。
+• 在布局编辑器中，可为任意按键或扳机开启“连发”。
+• 配合 OSapp Server 2.4，摇杆移动更细腻。
+• 组合包：一次购买，拥有所有应用。
+• 已修复：弹窗之后倾斜转向可能一直偏着；离开应用后，按住的按键可能在电脑上一直处于按下状态。
+</zh-CN>
+<zh-TW>
+• 更快：按鍵和搖桿更早傳到電腦，短暫停頓之後尤其明顯。
+• 遊戲震動來得更快，按鍵震動會配合你手機的馬達。
+• 在配置編輯器中，可為任何按鍵或扳機開啟「連發」。
+• 搭配 OSapp Server 2.4，搖桿移動更細膩。
+• 組合包：一次購買，擁有所有 App。
+• 已修正：彈出視窗之後傾斜轉向可能一直偏著；離開 App 後，按住的按鍵可能在電腦上一直保持按下。
+</zh-TW>
+<ja-JP>
+• さらに速く：ボタンとスティックの操作が PC に早く届きます。少し間をあけたあとに特に効果があります。
+• ゲームの振動が早く始まり、ボタンの振動はスマホのモーターに合わせて変わります。
+• レイアウト編集で、どのボタンやトリガーにも「ターボ」を設定できます。
+• OSapp Server 2.4 と組み合わせると、スティックの動きがより細かくなります。
+• パック：一度の購入ですべてのアプリ。
+• 修正：ポップアップのあとチルト操作が傾いたままになる問題と、アプリを離れたあと押していたボタンが PC で押されたままになる問題。
+</ja-JP>
+<ko-KR>
+• 더 빠르게: 버튼과 스틱 입력이 PC에 더 빨리 도착합니다. 잠시 쉬었다가 누를 때 특히 빨라졌습니다.
+• 게임 진동이 더 빨리 시작되고, 버튼 진동이 휴대폰 모터에 맞춰집니다.
+• 레이아웃 편집기에서 모든 버튼과 트리거에 터보를 켤 수 있습니다.
+• OSapp Server 2.4와 함께 쓰면 스틱 움직임이 더 세밀해집니다.
+• 팩: 한 번 구매로 모든 앱.
+• 수정: 팝업 뒤에 기울여 조향이 한쪽으로 고정되던 문제, 앱을 나간 뒤 누르고 있던 버튼이 PC에서 계속 눌려 있던 문제.
+</ko-KR>
+<hi-IN>
+• और तेज़: आपके बटन और स्टिक PC तक जल्दी पहुँचते हैं, ख़ासकर थोड़ा रुकने के बाद।
+• गेम रंबल जल्दी शुरू होता है, और बटन का वाइब्रेशन आपके फ़ोन की मोटर के हिसाब से होता है।
+• लेआउट एडिटर में किसी भी बटन या ट्रिगर के लिए टर्बो।
+• OSapp Server 2.4 के साथ स्टिक की और बारीक चाल।
+• द पैक: एक बार ख़रीदें, हर ऐप पाएँ।
+• ठीक किया गया: पॉप-अप के बाद झुकाकर स्टीयरिंग मुड़ी रह सकती थी, और ऐप छोड़ने पर दबाया हुआ बटन PC पर दबा रह सकता था।
+</hi-IN>
+<id>
+• Lebih cepat: tombol dan stik sampai ke PC lebih awal, terutama setelah jeda sebentar.
+• Getaran game mulai lebih cepat, dan getaran tombol menyesuaikan motor HP kamu.
+• Turbo untuk tombol atau trigger mana pun, di editor tata letak.
+• Gerakan stik lebih halus dengan OSapp Server 2.4.
+• Paket: semua aplikasi, sekali beli.
+• Diperbaiki: setir miring bisa tetap berbelok setelah pop-up, dan tombol yang ditahan bisa tetap tertekan di PC setelah kamu keluar dari aplikasi.
+</id>
+<es-ES>
+• Más rápido: los botones y los sticks llegan antes al PC, sobre todo tras una breve pausa.
+• La vibración del juego empieza antes y la de los botones se adapta al motor de tu móvil.
+• Turbo para cualquier botón o gatillo, en el editor de diseños.
+• Sticks más precisos con OSapp Server 2.4.
+• El Pack: todas las apps con un solo pago.
+• Corregido: la dirección por inclinación podía quedarse girada tras una ventana emergente, y un botón podía seguir pulsado en el PC al salir de la app.
+</es-ES>
+<es-419>
+• Más rápido: los botones y los sticks llegan antes a la PC, sobre todo después de una breve pausa.
+• La vibración del juego empieza antes y la de los botones se adapta al motor de tu celular.
+• Turbo para cualquier botón o gatillo, en el editor de diseños.
+• Sticks más precisos con OSapp Server 2.4.
+• El Pack: todas las apps con un solo pago.
+• Corregido: la dirección por inclinación podía quedar girada tras una ventana emergente, y un botón podía seguir presionado en la PC al salir de la app.
+</es-419>
+<pt-BR>
+• Mais rápido: botões e analógicos chegam antes ao PC, principalmente depois de uma pausa curta.
+• A vibração do jogo começa antes, e a dos botões se adapta ao motor do seu celular.
+• Turbo para qualquer botão ou gatilho, no editor de layouts.
+• Analógicos mais precisos com o OSapp Server 2.4.
+• O Pacote: todos os apps em uma única compra.
+• Corrigido: a direção por inclinação podia ficar virada depois de um pop-up, e um botão podia continuar pressionado no PC ao sair do app.
+</pt-BR>
+<pt-PT>
+• Mais rápido: os botões e os analógicos chegam mais cedo ao PC, sobretudo após uma pausa curta.
+• A vibração do jogo começa mais cedo e a dos botões adapta-se ao motor do seu telemóvel.
+• Turbo para qualquer botão ou gatilho, no editor de esquemas.
+• Analógicos mais precisos com o OSapp Server 2.4.
+• O Pacote: todas as apps numa única compra.
+• Corrigido: a direção por inclinação podia ficar virada após uma janela pop-up, e um botão podia continuar premido no PC ao sair da app.
+</pt-PT>
+<fr-FR>
+• Plus rapide : boutons et sticks arrivent plus tôt au PC, surtout après une courte pause.
+• Les vibrations du jeu démarrent plus vite, celles des boutons s'adaptent au moteur de votre téléphone.
+• Turbo pour tout bouton ou gâchette, dans l'éditeur.
+• Sticks plus précis avec OSapp Server 2.4.
+• Le Pack : toutes les apps en un achat.
+• Corrigé : la direction par inclinaison pouvait rester tournée après une fenêtre pop-up, et un bouton rester enfoncé sur le PC après avoir quitté l'app.
+</fr-FR>
+<de-DE>
+• Schneller: Tasten und Sticks kommen früher am PC an, vor allem nach einer kurzen Pause.
+• Die Vibration im Spiel startet früher, die Tastenvibration passt sich dem Motor deines Handys an.
+• Turbo für jede Taste und jeden Trigger, im Layout-Editor.
+• Feinere Sticks mit OSapp Server 2.4.
+• Das Paket: alle Apps, ein Kauf.
+• Behoben: Die Neigungslenkung konnte nach einem Pop-up eingeschlagen bleiben, und eine Taste konnte am PC gedrückt bleiben, wenn du die App verlassen hast.
+</de-DE>
+<it-IT>
+• Più veloce: pulsanti e levette arrivano prima al PC, soprattutto dopo una breve pausa.
+• La vibrazione del gioco parte prima e quella dei pulsanti si adatta al motore del telefono.
+• Turbo per qualsiasi pulsante o grilletto, nell'editor dei layout.
+• Levette più precise con OSapp Server 2.4.
+• Il Pack: tutte le app con un solo acquisto.
+• Corretto: lo sterzo con inclinazione poteva restare girato dopo un pop-up, e un pulsante poteva restare premuto sul PC uscendo dall'app.
+</it-IT>
+<ru-RU>
+• Быстрее: кнопки и стики раньше доходят до ПК, особенно после короткой паузы.
+• Вибрация в игре начинается раньше, а вибрация кнопок подстраивается под мотор телефона.
+• Турбо для любой кнопки или курка в редакторе раскладок.
+• Более точные стики с OSapp Server 2.4.
+• Пакет: все приложения за одну покупку.
+• Исправлено: руление наклоном могло остаться повёрнутым после всплывающего окна, а кнопка — нажатой на ПК после выхода из приложения.
+</ru-RU>
+<uk>
+• Швидше: кнопки й стики раніше доходять до ПК, особливо після короткої паузи.
+• Вібрація в грі починається раніше, а вібрація кнопок підлаштовується під мотор телефону.
+• Турбо для будь-якої кнопки чи курка в редакторі розкладок.
+• Точніші стики з OSapp Server 2.4.
+• Пакет: усі застосунки за одну покупку.
+• Виправлено: кермування нахилом могло лишитися повернутим після спливного вікна, а кнопка — натиснутою на ПК після виходу із застосунку.
+</uk>
+<pl-PL>
+• Szybciej: przyciski i drążki docierają do komputera wcześniej, zwłaszcza po krótkiej przerwie.
+• Wibracje w grze zaczynają się wcześniej, a wibracje przycisków dopasowują się do silnika telefonu.
+• Turbo dla każdego przycisku i spustu w edytorze układów.
+• Dokładniejsze drążki z OSapp Server 2.4.
+• Pakiet: wszystkie aplikacje za jednym zakupem.
+• Naprawiono: kierowanie przechyłem mogło zostać skręcone po wyskakującym oknie, a przycisk wciśnięty na PC po wyjściu z aplikacji.
+</pl-PL>
+<tr-TR>
+• Daha hızlı: düğmeler ve çubuklar PC'ye daha erken ulaşır, özellikle kısa bir aradan sonra.
+• Oyun titreşimi daha erken başlar, düğme titreşimi telefonunuzun motoruna uyum sağlar.
+• Düzen düzenleyicide her düğme veya tetik için Turbo.
+• OSapp Server 2.4 ile daha hassas çubuklar.
+• Paket: tek satın almayla tüm uygulamalar.
+• Düzeltildi: eğerek direksiyon bir açılır pencereden sonra dönük kalabiliyordu; uygulamadan çıkınca basılı düğme PC'de basılı kalabiliyordu.
+</tr-TR>
+<vi>
+• Nhanh hơn: nút bấm và cần điều khiển đến PC sớm hơn, nhất là sau khi dừng một chút.
+• Rung trong game bắt đầu sớm hơn, rung nút bấm tự hợp với mô-tơ của điện thoại.
+• Turbo cho mọi nút hoặc cò, trong trình sửa bố cục.
+• Cần điều khiển mịn hơn với OSapp Server 2.4.
+• Gói: mua một lần, có mọi ứng dụng.
+• Đã sửa: nghiêng để lái có thể bị lệch mãi sau cửa sổ bật lên, và nút đang giữ có thể vẫn bị nhấn trên PC sau khi bạn rời ứng dụng.
+</vi>
+<th>
+• เร็วขึ้น: ปุ่มและสติ๊กส่งถึงพีซีเร็วกว่าเดิม โดยเฉพาะหลังหยุดไปครู่หนึ่ง
+• การสั่นในเกมเริ่มเร็วขึ้น และการสั่นของปุ่มปรับตามมอเตอร์ของโทรศัพท์
+• เทอร์โบสำหรับทุกปุ่มหรือทริกเกอร์ ในตัวแก้ไขเลย์เอาต์
+• สติ๊กละเอียดขึ้นเมื่อใช้กับ OSapp Server 2.4
+• แพ็ก: ซื้อครั้งเดียว ได้ทุกแอป
+• แก้ไขแล้ว: เอียงเพื่อเลี้ยวอาจค้างหลังมีหน้าต่างป๊อปอัป และปุ่มที่กดค้างอาจค้างบนพีซีหลังออกจากแอป
+</th>

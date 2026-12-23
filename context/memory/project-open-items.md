@@ -9,6 +9,7 @@ metadata:
 **GamepadOS 2.2.0 release, planned for Thu 2026-12-24 (code 85, built and archived 2026-12-23):**
 - Owner, today: play ~30 min with the copy on his phone (`2.2.0-scantest`, code 85 + Google scanner): buttons, sticks, rumble, cable in/out, Wi-Fi off/on once, turn the phone round once, one QR scan. Found something -> Claude fixes it as code 86.
 - Then he uploads `releases/2026-12-23_GamepadOS-2.2.0_code85/…-playstore.aab` to **Internal testing** and test-buys the Pack; tomorrow Production, Uptodown, website APK + PC server 2.4.0 activated in the portal. Never upload codes 77-84.
+- "What's new" text for Play in all 21 language entries is ready: `play-release-notes-2.2.0.txt` in that release folder (git copy: `projects/gamepados/marketing/store-listing-2.0/release-notes-2.2.0.txt`). Translations are Claude's, not checked by native speakers.
 - His answers needed: Pack price, website push (banner translations, `d289ed0`), touchpad smoothing + instant press highlight for 2.2.1.
 - PC side of the latency sweep is with the PC server chat (sent 2026-12-23). Details: [[project-latency-sweep-2026-12-23]].
 
