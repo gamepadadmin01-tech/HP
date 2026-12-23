@@ -3,7 +3,7 @@ name: project-anekbit-studio-video-editing
 description: Claude edits FicTic-style promos end to end for the owner; video 01 (Anekbit Labs + CamOS + GamepadOS, upload 2026-12-27) has a first draft; tools, assets on E:, licences and lessons
 metadata:
   type: project
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 **Goal (owner, 2026-12-20/21):** pro-level, FicTic-style edits on a low budget, improving with every video. First video: about
@@ -75,5 +75,5 @@ He has about a week for the first one.
   from Claude and waits for games to close. Frames -> `projects/anekbit-studio/renders/01-intro-v3/take60/w` (NVMe, git-ignored), log `take60-w.log`, 2,328 frames,
   13-15 h. To continue after a stop: run it again with the line in its header, without -Start. NEXT: add words with `render.mjs` (--scene v3/scene3.html --fmt w
   --scale 2 --fps 60 --sfps 60; its shots folder must point at take60), join `mix3.wav` +2 dB, check, save as FINAL in `E:\Anekbit-Studio\FINAL VIDEOS\01 ...`.
-**Tall 1080x1920 60 fps (Shorts + Reels): starts by itself 2026-12-23 21:30** (one-time Windows task "Anekbit tall video tonight" -> `blender/night_tall.ps1`; survives a restart, waits for charger + E:). It renders (~4.2 s a frame, ~2 h 45), adds words + sound, saves `FINAL - Tall - Shorts and Reels.mp4` in FINAL VIDEOS. Log `renders/01-intro-v3/night-tall.log`; desktop "Render Progress" shows it. Six-frame test of the whole chain passed. Shutdown afterwards: not asked, so not set. Next: check the finished file like the wide one.
+**TALL VIDEO DONE 2026-12-24 02:07:** `E:\Anekbit-Studio\FINAL VIDEOS\01 Anekbit intro (Sunday 27 Dec)\FINAL - Tall - Shorts and Reels.mp4` (1080x1920, 60 fps, 2,326 frames, 38.8 s, 211 MB, -14.1 LUFS, peak -1.2 dBFS, BT.709; ending = gamepad.space). Checked: no freezes, black only at the start, the 3.6 s cut and the last 0.1 s, 16-picture sheet looks right. He has not watched it yet. Copy `renders/01-intro-v3/final/v-ready.mp4`, frames `take60/v`. Made by `blender/night_tall.ps1` (one-time Windows task, 4.3 s a frame, 2 h 50 + 7 min words/sound). The 21:30 start slipped to 23:10 because the laptop fell asleep again seconds after the task woke it.
 **Waiting on him:** any changes to version 3 (he started the render without naming any);  whether CamOS is public on Google Play by Sunday.
