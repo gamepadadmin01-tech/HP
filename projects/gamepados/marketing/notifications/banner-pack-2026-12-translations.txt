@@ -1,0 +1,142 @@
+GamepadOS Home banner "Get the Pack" (Dec 2026) - 20 languages, translated by hand.
+Upload: Portal -> App control -> Home banners -> New banner -> 'Upload translations file'. Step 3, button: the plans page.
+
+# English (fills the English boxes)
+<en>
+Title: One price, every app
+Line: GamepadOS, CamOS and every future app. Pay once.
+Button: See plans
+</en>
+
+# Chinese (Simplified)
+<zh-CN>
+Title: 一个价格，所有应用
+Line: GamepadOS、CamOS 以及未来的所有应用。只需付费一次。
+Button: 查看方案
+</zh-CN>
+
+# Chinese (Traditional)
+<zh-TW>
+Title: 一個價格，所有應用程式
+Line: GamepadOS、CamOS 以及未來的所有應用程式。只需付費一次。
+Button: 查看方案
+</zh-TW>
+
+# Japanese
+<ja-JP>
+Title: ひとつの価格で、すべてのアプリ
+Line: GamepadOS、CamOS、そして今後のすべてのアプリ。お支払いは一度だけ。
+Button: プランを見る
+</ja-JP>
+
+# Korean
+<ko-KR>
+Title: 한 번의 가격으로 모든 앱
+Line: GamepadOS, CamOS, 앞으로 나올 모든 앱까지. 한 번만 결제하세요.
+Button: 요금제 보기
+</ko-KR>
+
+# Hindi
+<hi-IN>
+Title: एक कीमत, सभी ऐप
+Line: GamepadOS, CamOS और आने वाले सभी ऐप। बस एक बार भुगतान करें।
+Button: प्लान देखें
+</hi-IN>
+
+# Indonesian
+<id>
+Title: Satu harga, semua aplikasi
+Line: GamepadOS, CamOS, dan semua aplikasi mendatang. Cukup bayar sekali.
+Button: Lihat paket
+</id>
+
+# Vietnamese
+<vi>
+Title: Một mức giá, mọi ứng dụng
+Line: GamepadOS, CamOS và mọi ứng dụng trong tương lai. Chỉ trả một lần.
+Button: Xem các gói
+</vi>
+
+# Thai
+<th>
+Title: ราคาเดียว ได้ทุกแอป
+Line: GamepadOS, CamOS และทุกแอปในอนาคต จ่ายครั้งเดียว
+Button: ดูแพ็กเกจ
+</th>
+
+# Russian
+<ru-RU>
+Title: Одна цена — все приложения
+Line: GamepadOS, CamOS и все будущие приложения. Платите один раз.
+Button: Посмотреть тарифы
+</ru-RU>
+
+# Ukrainian
+<uk>
+Title: Одна ціна — усі застосунки
+Line: GamepadOS, CamOS і всі майбутні застосунки. Платіть один раз.
+Button: Переглянути тарифи
+</uk>
+
+# Turkish
+<tr-TR>
+Title: Tek fiyat, tüm uygulamalar
+Line: GamepadOS, CamOS ve gelecekteki tüm uygulamalar. Yalnızca bir kez öde.
+Button: Planları gör
+</tr-TR>
+
+# German
+<de-DE>
+Title: Ein Preis, alle Apps
+Line: GamepadOS, CamOS und alle künftigen Apps. Nur einmal zahlen.
+Button: Pläne ansehen
+</de-DE>
+
+# French
+<fr-FR>
+Title: Un seul prix, toutes les applis
+Line: GamepadOS, CamOS et toutes les applis à venir. Un seul paiement.
+Button: Voir les offres
+</fr-FR>
+
+# Italian
+<it-IT>
+Title: Un prezzo, tutte le app
+Line: GamepadOS, CamOS e tutte le app future. Paghi una volta sola.
+Button: Vedi piani
+</it-IT>
+
+# Polish
+<pl-PL>
+Title: Jedna cena, wszystkie aplikacje
+Line: GamepadOS, CamOS i wszystkie przyszłe aplikacje. Płacisz raz.
+Button: Zobacz plany
+</pl-PL>
+
+# Spanish (Spain)
+<es-ES>
+Title: Un precio, todas las apps
+Line: GamepadOS, CamOS y todas las apps futuras. Pagas una sola vez.
+Button: Ver planes
+</es-ES>
+
+# Spanish (Latin America)
+<es-419>
+Title: Un precio, todas las apps
+Line: GamepadOS, CamOS y todas las apps futuras. Pagas una sola vez.
+Button: Ver planes
+</es-419>
+
+# Portuguese (Brazil)
+<pt-BR>
+Title: Um preço, todos os apps
+Line: GamepadOS, CamOS e todos os apps futuros. Pague uma única vez.
+Button: Ver planos
+</pt-BR>
+
+# Portuguese (Portugal)
+<pt-PT>
+Title: Um preço, todas as apps
+Line: GamepadOS, CamOS e todas as apps futuras. Paga uma única vez.
+Button: Ver planos
+</pt-PT>

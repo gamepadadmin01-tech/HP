@@ -30,6 +30,7 @@ import { CONTROLLER } from "./themeVariant";
 import { CustomPadEditor } from "./components/CustomPadEditor";
 import { FeatureIntroOverlay, recordSessionEnd, noteControllerOpened, suppressIntroOnce, introRated, askForRating } from "./FeatureIntroOverlay";
 import { FEEDBACK_URL, initFeedbackSync, markFeedbackSent, withPhoneDetails } from "./feedback";
+import { preparePadSymbols } from "./padSymbols";
 import { stickFeel, stickResponse, installStickFeelToggle, STICK_DEADZONE, PAD_DEADZONE } from "./stickFeel";
 // Saved layouts are owned by the store, not by this component. mkUid lives
 // there too because pad migrations mint widget ids.
@@ -3252,6 +3253,7 @@ export default function App() {
     }
     return () => { cancelled = true; cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); clearTimeout(t); };
   }, []);
+  useEffect(preparePadSymbols, []);   // the first controller open must not stop to look for fonts
 
   const viewRef = useRef<View>(view);
   const [isCurtainDown, setIsCurtainDown] = useState(false);

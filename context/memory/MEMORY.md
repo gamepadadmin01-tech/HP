@@ -25,7 +25,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Video deliverables](feedback-video-deliverables.md) — 4K60 masters, readable one-action-at-a-time motion
 
 ## GamepadOS now
-- [Status + versions](project-gamepados-status.md) — 2.2.0: code 83 in the code (check APK), release files still 81, not uploaded yet; what each version has
+- [Status + versions](project-gamepados-status.md) — 2.2.0: code 84 in the code (check APK), release files still 81, not uploaded yet; what each version has
 - [Open items](project-open-items.md) — everything waiting on the owner or on Claude
 - [Tester program](project-tester-program-2026-12.md) — out of GamepadOS since code 81; CamOS takes no new testers (test ends about 25 Dec)
 - [App kit + testers for any app](project-app-kit.md) — portal "Apps & tests", `/api/tests`, shared kit in controller-ui/src/kit + kit-android; CamOS wired; GamepadOS dropped its own tester screens (code 81), kit not added there

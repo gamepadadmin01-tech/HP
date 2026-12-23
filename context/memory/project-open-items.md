@@ -14,7 +14,7 @@ metadata:
   and CamOS no longer counts as a GamepadOS player (reaches CamOS only with its next bundle). The kit itself is NOT added to GamepadOS.
 - **CamOS takes no new testers (owner, 2026-12-22).** The 14 days end about 25 Dec with exactly 12 opted in: nobody may leave before then.
   The website testers page and `/api/testers/*` still accept requests: his call to close them.
-- Owner: check code 83 on his phone (his phone now has the SCANTEST copy = code 83 + Google scanner, [[project-google-scanner-2026-12-23]]: he tries a scan, then put the normal code 83 back), then Claude makes the release files and he uploads. Claude: run the fewer-ACK link test, then [[project-gyro-and-latency-plan]].
+- Owner: check code 84 on his phone (his phone now has the SCANTEST copy = code 84 + Google scanner, [[project-google-scanner-2026-12-23]]: he tries a scan, then put the normal code 84 back, `test-builds/code84-20261223/`), then Claude makes the release files and he uploads. Claude: run the fewer-ACK link test, then [[project-gyro-and-latency-plan]].
 
 **CamOS launch day checklist (15 Dec 2026 6 PM IST; website pages + backend are pushed, see [[project-website-and-backend]]):**
 - Owner: publish CamOS to production in Play (Play Console 2026-12-22: 12 testers, 11 of 14 days; about 25 Dec the Apply for production button opens).
@@ -31,7 +31,9 @@ metadata:
   Set a Railway usage alert (~$4). Press Remind for the remaining 27 testers. Every release file goes to `backend/downloads/` AND the R2 bucket.
 - **Testers not claiming (2026-12-09 evening):** 29 requests, 11 guests never signed in anywhere, 0 CamOS sign-ins, 2 claimed. Owner: notification first, rethink joining in the next app version, keep the Activate tap. Live (website d7fcb3f): portal "Remind who hasn't claimed" mail + automatic "Unlocked" mail on the first CamOS sign-in. Done 2026-12-09: reminder mailed to 27 (0 failed); notification "your 3 days haven't started yet" posted (Install CamOS / Sign in / Activate), the morning's tester notification deleted. The old pinned "Already have a GamepadOS account? Join testers" notification was deleted (owner OK); live now: the claim notification (PINNED 2026-12-09, top, also what older app versions show) + payments-fixed.
 - **Tester claims (2026-12-09):** 21 Added, only 2 activated (8 never signed in with their tester email). Posted 2026-12-09: tester notification (Accept invite / Install CamOS / Activate) + payments-fixed notification (See plans); banner "Tester access approved" saved **Off** (shows from 2.1.4). **CamOS sign-in lock built:** website 3aa1dd6 (pushed + verified live 2026-12-09) + CamOS 1.1.3 rebuilt (HP a5e8a5c, tag camos-v1.1.3-code113-build2; the old 1.1.3 AAB is in camos/test-builds as SUPERSEDED). CamOS 1.1.3 approved by Google 2026-12-09; owner switched the lock **On** the same day (28 added, 2 activated, 0 signed in to CamOS yet at that moment — first CamOS sign-ins should appear as 'signed in to CamOS' in the portal). Auto-approve on CamOS sign-in live (website 0aa8ee8, verified 2026-12-09; switch On). Note: the browser kept an old copy of the portal page after the deploy — fixed: portal pages now sent with Cache-Control: no-cache (website f6b0aa6, live + verified 2026-12-09). Still open: a self-join Google Group as CamOS's Play tester list (owner sets it up in Google Groups + Play Console; then point the testers page/notification at the group).
-- Home banners are live on the portal (verified 2026-12-09 end to end with a test banner, deleted). Banners show in GamepadOS 2.1.4+.
+- Home banners: none exist now (all four, incl. Pack / CamOS / Rate, were deleted by hand in the portal 2026-12-22). **2026-12-23:** the portal takes a
+  translations file for banners (website commit, NOT pushed until his yes); files `marketing/notifications/banner-{pack,camos,rate}-2026-12-translations.txt`
+  (19 languages, fit checked in the app at 360 px). After the push he makes the banners with them. Banners show in GamepadOS 2.1.4+.
 - **Automatic translation is off**: `GOOGLE_TRANSLATE_API_KEY` is not set on Railway, so banners and notifications are English only (portal says so). Owner decision: get a Google Cloud Translation key and add it on Railway.
 - Android website APK file still says **2.1.1 (74)** in /api/version (checked 2026-12-09): activate 2.1.3 in Releases.
 - **GamepadOS 2.1.3 (76) is in Google Play review** (submitted 2026-12-08). When Play decides: update the RELEASES.md row, push HP with tags, attach the release folder files to a GitHub Release on tag gamepados-v2.1.3-code76. Send the tester notification (text in docs/release-2.1.3-draft-texts.md) only after Play approves.
@@ -137,8 +139,9 @@ Related: [[project-gamepados-status]], [[project-camos-status]].
   server banks them in the background and the phone copy is dropped on the next fresh read; taken back only if the server
   says the player was at the cap. Controller start always counts phone-held time.
   **Motion + launch lag (2026-12-19):** website-style bounce on pop-ups/menus/cards/toasts/drop-downs; top-bar blur removed
-  (was on every page); ad SDK starts 4 s after launch settles. Still open: first controller open after launch freezes ~0.23 s
-  under the curtain (transitions.test round 1, already failing before).
+  (was on every page); ad SDK starts 4 s after launch settles. First-open freeze halved 2026-12-23 (code 84): it was
+  the browser finding fonts for the pad's symbols (🎮 ≡ ▲▶▼◀); `padSymbols.ts` prepares them at the pad's size while Home is idle
+  (longest block 118-148 -> 75 ms on the laptop, CPU 4x slower; **not measured on the phone**).
   **Connect handshake (2026-12-20):** packet layouts match PC byte for byte. Phone now re-sends HELLO (0.5 s, then every
   0.4 s, ~3 s max) and sends CONFIRM 3x. PC half asked of the PC server session: same SERVER_HELLO for a repeated HELLO,
   ignore CONFIRM once established (done by PC session, f545107, ships in OSapp Server 2.4.0). Old PCs (2.3.0-): phone engine

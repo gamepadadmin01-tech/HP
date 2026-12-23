@@ -9,7 +9,7 @@ metadata:
 Owner asked for Google's (or the phone's) scanner and said yes to a test copy for **2.2.1**, 2026-12-23.
 
 - Build: `-PgScan=1` on direct / playstore / uptodown (`src/gscan`; every other build compiles `src/nogscan`, no Google code in it).
-  Copy: `projects/gamepados/test-builds/google-scanner-20261223/…SCANTEST-DO-NOT-UPLOAD.apk` (+85 KB). Library `play-services-code-scanner:16.1.0`.
+  Copy: `projects/gamepados/test-builds/code84-20261223/…SCANTEST-DO-NOT-UPLOAD.apk` (+85 KB). Library `play-services-code-scanner:16.1.0`.
 - Flow: Scan → Google's screen → same `onQRScanned`. Our camera screen takes over by itself if the module is not on the phone, Play services
   is missing or does not answer in 1.5 s. The module is asked for after launch (`GoogleScan.prepare`). Server and QR unchanged.
 - R8 trap (first copy silently always fell back): ML Kit's `ComponentRegistrar` constructors were stripped → keep rule in proguard-rules.pro.

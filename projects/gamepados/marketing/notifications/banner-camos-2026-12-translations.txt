@@ -1,0 +1,142 @@
+GamepadOS Home banner "Try CamOS" (Dec 2026) - 20 languages, translated by hand.
+Upload: Portal -> App control -> Home banners -> New banner -> 'Upload translations file'. Step 3, button: a website link: the CamOS page on Google Play.
+
+# English (fills the English boxes)
+<en>
+Title: Your phone is a webcam now
+Line: CamOS turns your phone into a PC webcam.
+Button: Get CamOS
+</en>
+
+# Chinese (Simplified)
+<zh-CN>
+Title: 你的手机现在就是摄像头
+Line: CamOS 让你的手机变成电脑摄像头。
+Button: 获取 CamOS
+</zh-CN>
+
+# Chinese (Traditional)
+<zh-TW>
+Title: 你的手機現在就是網路攝影機
+Line: CamOS 讓你的手機變成電腦的網路攝影機。
+Button: 取得 CamOS
+</zh-TW>
+
+# Japanese
+<ja-JP>
+Title: スマホがウェブカメラに
+Line: CamOS でスマホを PC のウェブカメラとして使えます。
+Button: CamOS を入手
+</ja-JP>
+
+# Korean
+<ko-KR>
+Title: 이제 휴대폰이 웹캠입니다
+Line: CamOS가 휴대폰을 PC 웹캠으로 바꿔 줍니다.
+Button: CamOS 받기
+</ko-KR>
+
+# Hindi
+<hi-IN>
+Title: अब आपका फ़ोन ही वेबकैम है
+Line: CamOS आपके फ़ोन को PC का वेबकैम बना देता है।
+Button: CamOS पाएँ
+</hi-IN>
+
+# Indonesian
+<id>
+Title: Ponselmu kini jadi webcam
+Line: CamOS mengubah ponselmu menjadi webcam PC.
+Button: Dapatkan CamOS
+</id>
+
+# Vietnamese
+<vi>
+Title: Điện thoại của bạn giờ là webcam
+Line: CamOS biến điện thoại của bạn thành webcam cho PC.
+Button: Tải CamOS
+</vi>
+
+# Thai
+<th>
+Title: มือถือของคุณเป็นเว็บแคมได้แล้ว
+Line: CamOS เปลี่ยนมือถือของคุณให้เป็นเว็บแคมสำหรับ PC
+Button: รับ CamOS
+</th>
+
+# Russian
+<ru-RU>
+Title: Ваш телефон теперь веб-камера
+Line: CamOS превращает телефон в веб-камеру для ПК.
+Button: Скачать CamOS
+</ru-RU>
+
+# Ukrainian
+<uk>
+Title: Ваш телефон тепер вебкамера
+Line: CamOS перетворює телефон на вебкамеру для ПК.
+Button: Завантажити CamOS
+</uk>
+
+# Turkish
+<tr-TR>
+Title: Telefonun artık bir web kamerası
+Line: CamOS, telefonunu PC için web kamerasına dönüştürür.
+Button: CamOS'u edin
+</tr-TR>
+
+# German
+<de-DE>
+Title: Dein Handy ist jetzt eine Webcam
+Line: CamOS macht dein Handy zur PC-Webcam.
+Button: CamOS holen
+</de-DE>
+
+# French
+<fr-FR>
+Title: Votre téléphone devient une webcam
+Line: CamOS transforme votre téléphone en webcam pour PC.
+Button: Obtenir CamOS
+</fr-FR>
+
+# Italian
+<it-IT>
+Title: Il tuo telefono ora è una webcam
+Line: CamOS trasforma il tuo telefono in una webcam per PC.
+Button: Scarica CamOS
+</it-IT>
+
+# Polish
+<pl-PL>
+Title: Twój telefon to teraz kamera
+Line: CamOS zmienia telefon w kamerę internetową do PC.
+Button: Pobierz CamOS
+</pl-PL>
+
+# Spanish (Spain)
+<es-ES>
+Title: Tu móvil ahora es una webcam
+Line: CamOS convierte tu móvil en una webcam para PC.
+Button: Descargar CamOS
+</es-ES>
+
+# Spanish (Latin America)
+<es-419>
+Title: Tu celular ahora es una webcam
+Line: CamOS convierte tu celular en una webcam para PC.
+Button: Descargar CamOS
+</es-419>
+
+# Portuguese (Brazil)
+<pt-BR>
+Title: Seu celular agora é uma webcam
+Line: O CamOS transforma seu celular em uma webcam para PC.
+Button: Baixar o CamOS
+</pt-BR>
+
+# Portuguese (Portugal)
+<pt-PT>
+Title: O seu telemóvel é agora uma webcam
+Line: O CamOS transforma o seu telemóvel numa webcam para PC.
+Button: Obter o CamOS
+</pt-PT>

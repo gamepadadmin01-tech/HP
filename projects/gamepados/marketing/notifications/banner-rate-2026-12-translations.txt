@@ -1,0 +1,142 @@
+GamepadOS Home banner "Rate GamepadOS" (Dec 2026) - 20 languages, translated by hand.
+Upload: Portal -> App control -> Home banners -> New banner -> 'Upload translations file'. Step 3, button: the rating button.
+
+# English (fills the English boxes)
+<en>
+Title: Enjoying GamepadOS?
+Line: A quick rating helps a lot.
+Button: Rate GamepadOS
+</en>
+
+# Chinese (Simplified)
+<zh-CN>
+Title: 喜欢 GamepadOS 吗？
+Line: 花一点时间评个分，对我们帮助很大。
+Button: 为 GamepadOS 评分
+</zh-CN>
+
+# Chinese (Traditional)
+<zh-TW>
+Title: 喜歡 GamepadOS 嗎？
+Line: 花一點時間評個分，對我們幫助很大。
+Button: 為 GamepadOS 評分
+</zh-TW>
+
+# Japanese
+<ja-JP>
+Title: GamepadOS を楽しんでいますか？
+Line: 簡単な評価が大きな助けになります。
+Button: GamepadOS を評価する
+</ja-JP>
+
+# Korean
+<ko-KR>
+Title: GamepadOS가 마음에 드시나요?
+Line: 간단한 평점이 큰 도움이 됩니다.
+Button: GamepadOS 평가하기
+</ko-KR>
+
+# Hindi
+<hi-IN>
+Title: GamepadOS पसंद आ रहा है?
+Line: आपकी एक झटपट रेटिंग से बहुत मदद मिलती है।
+Button: GamepadOS को रेट करें
+</hi-IN>
+
+# Indonesian
+<id>
+Title: Suka GamepadOS?
+Line: Penilaian singkat sangat membantu.
+Button: Beri nilai GamepadOS
+</id>
+
+# Vietnamese
+<vi>
+Title: Bạn thích GamepadOS chứ?
+Line: Một đánh giá nhanh giúp chúng tôi rất nhiều.
+Button: Đánh giá GamepadOS
+</vi>
+
+# Thai
+<th>
+Title: ชอบ GamepadOS ไหม?
+Line: ให้คะแนนสั้นๆ ช่วยเราได้มาก
+Button: ให้คะแนน GamepadOS
+</th>
+
+# Russian
+<ru-RU>
+Title: Нравится GamepadOS?
+Line: Быстрая оценка очень помогает.
+Button: Оценить GamepadOS
+</ru-RU>
+
+# Ukrainian
+<uk>
+Title: Подобається GamepadOS?
+Line: Швидка оцінка дуже допомагає.
+Button: Оцінити GamepadOS
+</uk>
+
+# Turkish
+<tr-TR>
+Title: GamepadOS'u sevdin mi?
+Line: Kısa bir değerlendirme çok yardımcı olur.
+Button: GamepadOS'u değerlendir
+</tr-TR>
+
+# German
+<de-DE>
+Title: Gefällt dir GamepadOS?
+Line: Eine kurze Bewertung hilft uns sehr.
+Button: GamepadOS bewerten
+</de-DE>
+
+# French
+<fr-FR>
+Title: Vous aimez GamepadOS ?
+Line: Une petite note nous aide beaucoup.
+Button: Noter GamepadOS
+</fr-FR>
+
+# Italian
+<it-IT>
+Title: Ti piace GamepadOS?
+Line: Una valutazione veloce ci aiuta molto.
+Button: Valuta GamepadOS
+</it-IT>
+
+# Polish
+<pl-PL>
+Title: Podoba Ci się GamepadOS?
+Line: Szybka ocena bardzo pomaga.
+Button: Oceń GamepadOS
+</pl-PL>
+
+# Spanish (Spain)
+<es-ES>
+Title: ¿Te gusta GamepadOS?
+Line: Una valoración rápida ayuda mucho.
+Button: Valorar GamepadOS
+</es-ES>
+
+# Spanish (Latin America)
+<es-419>
+Title: ¿Te gusta GamepadOS?
+Line: Una calificación rápida ayuda mucho.
+Button: Calificar GamepadOS
+</es-419>
+
+# Portuguese (Brazil)
+<pt-BR>
+Title: Gostando do GamepadOS?
+Line: Uma avaliação rápida ajuda muito.
+Button: Avaliar o GamepadOS
+</pt-BR>
+
+# Portuguese (Portugal)
+<pt-PT>
+Title: Está a gostar do GamepadOS?
+Line: Uma avaliação rápida ajuda muito.
+Button: Avaliar o GamepadOS
+</pt-PT>
