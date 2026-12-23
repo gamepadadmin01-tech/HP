@@ -11,7 +11,8 @@ metadata:
 - Then he uploads `releases/2026-12-23_GamepadOS-2.2.0_code85/…-playstore.aab` to **Internal testing** and test-buys the Pack; tomorrow Production, Uptodown, website APK + PC server 2.4.0 activated in the portal. Never upload codes 77-84.
 - "What's new" text for Play in all 21 language entries is ready: `play-release-notes-2.2.0.txt` in that release folder (git copy: `projects/gamepados/marketing/store-listing-2.0/release-notes-2.2.0.txt`). Translations are Claude's, not checked by native speakers.
 - His answers needed: Pack price, website push (banner translations, `d289ed0`), touchpad smoothing + instant press highlight for 2.2.1.
-- **His yes needed:** next PC server (2.4.1 proposed, NOT part of the 24 Dec release): keeps the controller number when a phone changes network, instant rumble over USB debugging, four small speed fixes. Checked, not built: [[project-pc-server]]. Phone side: [[project-latency-sweep-2026-12-23]].
+- **His yes needed:** next PC server (2.4.1 proposed, NOT part of the 24 Dec release): keeps the controller number when a phone changes network, instant rumble over USB debugging, three small speed fixes, complete log file (cause found 2026-12-23). Checked, not built: [[project-pc-server]].
+  PC server 2.4.0 itself is ready for the 24th: same file in the release folder and in the pushed website, SHA-256 ed91b1a8…; he Registers & Activates it. Phone side: [[project-latency-sweep-2026-12-23]].
 
 **App kit + tester recruiting for any app (built 2026-12-22, [[project-app-kit]]):**
 - Website part is LIVE (23dcf14, pushed by Claude on his yes, 2026-12-22): Railway deploy OK, `/api/tests` answers, `TestJoin` exists with row security on.
@@ -45,7 +46,7 @@ metadata:
 - Live version file (checked 2026-12-23): website APK 2.1.3 (76), PC server 2.3.0. PC server 2.4.0 must be activated in the portal WITH the 2.2.0 release, because the "What's new" text names it.
 - **GamepadOS 2.1.3 (76) is in Google Play review** (submitted 2026-12-08). When Play decides: update the RELEASES.md row, push HP with tags, attach the release folder files to a GitHub Release on tag gamepados-v2.1.3-code76. Send the tester notification (text in docs/release-2.1.3-draft-texts.md) only after Play approves.
 - Play Console listing (owner pastes): English en-IN + en-US only (he removes the other English variants), 19 translations, what's new, screenshots (English set only; per-language screenshots not offered in his console) — files in projects/gamepados/releases/2.1.3/ (FINAL-1-STORE-LISTING, FINAL-2-DESCRIPTIONS, FINAL-3-RELEASE-NOTES). English app name chosen: "GamepadOS: Wireless PC Gamepad". Translations and the 6 screenshot-language headlines are drafts for a native check. Remove the "Become a tester" block on 31 Dec.
-- **Website APK 2.1.3**: activate in the portal (Releases → Register & Activate, RELEASE_KEY) now that the website repo is pushed. **Uptodown**: upload the uptodown APK + new texts (releases/2.1.3/website-and-uptodown/); description still says "no account and no ads" (outdated); support ticket drafted about low downloads/impressions ("5 per day at the start").
+- **Uptodown** (website APK 2.1.3 is live, checked 2026-12-23): upload the uptodown APK + new texts (releases/2.1.3/website-and-uptodown/); description still says "no account and no ads" (outdated); support ticket drafted about low downloads/impressions ("5 per day at the start").
 - Data safety form in Play: email address collected (testers/guests), privacy link to the updated page.
 - Play warning seen: advertising-ID permission missing in "one of your active artifacts" — 2.1.3 has AD_ID, so an older active file is the cause; ignore, check if it persists after 2.1.3 is live.
 - **CamOS 1.1.4 test APK (2026-12-13)** is ready in `projects/camos/test-builds/` for the owner to install and try on his phones (R8 shrink + Android 15 edge-to-edge); then build the Play AAB + archive. See [[project-camos-status]].
@@ -94,13 +95,13 @@ metadata:
   the PC's Wi-Fi card (Realtek RTL8852BE, Leisure Power Save) sleeps through the phones' ARP broadcasts, so a phone
   that doesn't already know the PC's hardware address gets "No route to host". Proven: Wi-Fi off/on on the vivo →
   3/3 fail; one ResolveIpNetEntry2 from the PC → 3/3 OK (twice). Not a 2.4/5 GHz issue (failed on 5 GHz too).
-- **OSapp Server 2.3.0** (built, installed at D:\Gamepad Server, 2.2.9 kept as GamepadServer-2.2.9-backup.exe; NOT yet
-  committed/installer/website): `announce.rs` introduces the PC to every LAN address it doesn't know (every ~10 s idle,
+- **OSapp Server 2.3.0** (built, installed at D:\Gamepad Server, 2.2.9 kept as GamepadServer-2.2.9-backup.exe; LIVE
+  for everyone, checked 2026-12-23): `announce.rs` introduces the PC to every LAN address it doesn't know (every ~10 s idle,
   ~60 s while a phone is connected; never flushes a working entry). Measured: phone reaches the PC 7–11 s after
   rejoining Wi-Fi (was: never). `adb track-devices` = instant USB detection (was up to 30 s). `server.log` in
   %LOCALAPPDATA%\GamepadServer when started without a console (GamepadOS sessions, adb, Wi-Fi lines).
 - Tested OK with 2.3.0: CamOS Wi-Fi on Xiaomi + vivo; hand-off both ways (kill one phone mid-stream → other connects);
-  GamepadOS Wi-Fi (Xiaomi), USB debugging (tab, "+usb:1"), USB tethering (tab, 192.168.96.x). Not yet: CamOS over USB.
+  GamepadOS Wi-Fi (Xiaomi), USB debugging (tab, "+usb:1"), USB tethering (tab, 192.168.96.x). Not yet: CamOS over USB (last cable use 28 Nov, older server; still open 2026-12-23).
 - **App fixes in source, not yet built/released:** Play links open Google Play by package (vivo opened its own App
   Store → "app unpublished" = the "update says no app" report) in GamepadOS + CamOS; CamOS quiet re-check every 10 s
   while "PC not answering" + on return to front; CamOS USB-debugging probe accepts the PC's busy answer ("CAMA") — it
@@ -113,7 +114,6 @@ metadata:
 
 **Claude follow-ups:**
 - **GamepadOS 2.1.4** (after Play decides on 2.1.3): Play-link fix (e7e891d) + Home banners (6858de2) + simple-motor taps (motor profiles, slider-length taps, let-go tap; commit 2026-12-10, after the feel test). `npm run build:all`, copy both bundles, archive.
-- Check that OSapp Server 2.2.8/2.2.9 are registered in the portal's Releases panel.
 - After every piece of work: update memory + graph ([[feedback-memory-and-graphify]]).
 
 **Done recently (keep briefly, then drop):** website pushed 2026-12-08 (tester program, privacy, 2.1.3 APK, Uptodown

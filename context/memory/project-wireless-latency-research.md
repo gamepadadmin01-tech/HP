@@ -69,8 +69,8 @@ it did NOT stop the stalls. Router Wi-Fi 14:32-14:58: the PC got only ~45-50 of 
 on 102.4 ms beacon steps (max 1 s). Hotspot 5 GHz: first minute clean, then 245-315 ms bursts, 51 stall-seconds. USB tether:
 0 stalls in 35 min, ≤24 ms. Verdict (PC session + app session): the radio link and the PC's Realtek RTL8852BE, not our code.
 Phone log (connection-log.txt) was OFF for this run: it needs the file `files/connection-log.on`, created on his phone 2026-12-21.
-Open: PC saw two live sessions at once in hotspot/tether segments (rates 214-520/s); the engine sends on ONE socket, so check
-whether a stale hotspot session plus the tether session both stayed active. Test server didn't log its stdout lines (PC session).
+Closed 2026-12-23 (PC session): NOT two sessions. server.log and server.old.log never show more than one controller at a time; the
+high rates (214-520/s) fit one phone sending 3 copies of every change (steady8 alone measured 211/s), gone since code 80.
 
 **2026-12-21 evening — the automatic LINK TEST exists (no F1 needed):** phone test APK `-PlinkTest=1` (cpp/linktest.h; start by
 pushing `files/linktest.cmd` = "<slot s> <rounds> <variants>") + PC `GamepadServer-LINKTEST-DO-NOT-UPLOAD.exe` (linktest.rs,
