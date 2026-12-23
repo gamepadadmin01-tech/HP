@@ -3,7 +3,7 @@ name: reference-wire-protocol
 description: "The byte-for-byte phone<->PC contract: 20-byte input frame, button bitmap, GRX 41-byte encrypted frame (Aug 2026; verify in code)"
 metadata:
   type: reference
-  updated: 2026-12-08
+  updated: 2026-12-23
 ---
 
 > Kept from the older note `reference_wire_protocol.md` (archive: `context/memory-archive/2026-12-08/context-memory/reference_wire_protocol.md`). Its dates and version numbers are from when it was written - check the code before relying on them.
@@ -24,7 +24,7 @@ touch/gyro → React UI (App.tsx) → 20-byte ArrayBuffer via JSI
 
 | Offset | Size | Type | Field | Notes |
 |---|---|---|---|---|
-| 0 | 8 | uint64 LE | timestamp | ms since epoch; stale/out-of-order packets are dropped |
+| 0 | 8 | uint64 LE | timestamp | **UDP: ns since the phone booted** (CLOCK_MONOTONIC, same on Wi-Fi and cable; low 16 bits = fine stick bits when button bit 15 is set). USB debugging: ms since 1970. Out-of-order packets are dropped |
 | 8 | 2 | uint16 LE | buttons | bitmask, see below |
 | 10 | 1 | uint8 | leftTrigger | 0 released → 255 full |
 | 11 | 1 | uint8 | rightTrigger | 0 released → 255 full |

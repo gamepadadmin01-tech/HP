@@ -1,15 +1,15 @@
 ---
 name: project-pc-server
-description: "The Windows PC side: Rust OSapp Server (apps/pc-server-rs) — 2.4.0 built 2026-12-20, staged, awaiting Register & Activate (2.3.0 live); serves GamepadOS AND CamOS; installer unsigned so Smart App Control blocks it"
+description: "The Windows PC side: Rust OSapp Server (apps/pc-server-rs). 2.3.0 is live; 2.4.0 r2 is on his PC and goes live 2026-12-24 with phone app 2.2.0; next version (2.4.1 proposed) = PC side of the latency sweep + controller-number fix, checked 2026-12-23, NOT built, waiting for his yes. Serves GamepadOS AND CamOS; unsigned, so Smart App Control blocks it"
 metadata:
   type: project
-  updated: 2026-12-22
+  updated: 2026-12-23
 ---
 
-- **Code:** `projects/gamepados/apps/pc-server-rs` (Rust), version **2.3.0** (2026-12-09, e7e891d). Version lives in 4
+- **Code:** `projects/gamepados/apps/pc-server-rs` (Rust), source is at **2.4.0**, the website serves 2.3.0 until he activates 2.4.0. Version lives in 4
   places: Cargo.toml, build.rs (FileVersion/ProductVersion), src/http.rs `app_version!`, installer/GamepadServer.iss
   (AppVersion + VersionInfoVersion). Build: add `C:\Users\akhil\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin`
-  to PATH (no .cargo\bin); output is `target/release/pc-server-rs.exe`. 181 lib tests.
+  to PATH (no .cargo\bin); output is `target/release/pc-server-rs.exe`. 200 lib tests (2026-12-22).
 - **2.3.0** installed on his PC (`D:\Gamepad Server\GamepadServer.exe`, 2.2.9 kept as
   GamepadServer-2.2.9-backup.exe). Installer built 2026-12-09: `releases/2026-12-09_OSappServer-2.3.0/`, SHA-256
   b9bda211…8ad1, tag osapp-server-v2.3.0; staged in the website repo (49e14f0, owner pushes). Live only after the
@@ -55,3 +55,15 @@ Related: [[project-wireless-latency-research]], [[project-camos-status]].
 - OPEN: the LINKTEST run started from Explorer still logged no println lines (banner/qr) in server.log, only eprintln. The inherited-pipe fix (8eb6ef7) did not cover this case; investigate in the next server version.
 - Hotspot runs 2026-12-21. 5 GHz (19:02): no loss in any variant; 100-250 ms holds 9 / 4 / 0 for 3 / 2 / 1 copies; red1 worst tap 12 ms vs 190 ms. 2.4 GHz (20:03): ~1 hold/s for all variants on beacon steps (the radio's power-save rhythm; the PC's pings stall too); losses 0/6/0; tap p95 59/72/61 ms (equal). Verdict sent to the app session: red1 (no back-to-back copies) is safe to ship from the PC side; the 2.4 GHz holds need the band changed, not the send policy.
 - ACK-rate test build 2026-12-22 (asked for by the app session): labels "adaptive-ack30" / "adaptive-ack10" make the server ACK at most every 33 / 100 ms per phone, only during a link test; every other label ACKs each pile. The report has an "answers (ACKs)" line. Exe: `test-builds/osapp-server-2.4.0-linktest-ack-20261222/GamepadServer-LINKTEST-ACK-DO-NOT-UPLOAD.exe`. New path = NO hotspot firewall rule yet (the approved rule is for the 20261221 exe only; ask the owner). Shipping 2.4.0 r2 unchanged.
+
+## Next version (2.4.1 proposed): PC side of the latency sweep. Checked in the code 2026-12-23, NOT built, waiting for his yes
+Advice given to him: 2.4.0 goes out unchanged on 2026-12-24 (played for days); this needs its own play test. All spots are in the live 2.3.0 too, except the recorder (new in 2.4.0).
+1. **Adapter scan** (main.rs, every 5 s on the receive thread, 1.3-1.6 ms, max 13): own "tether-scan" thread, lock the server only when the list changed.
+2. **USB-debugging rumble** (ws.rs, polled every 50 ms): the driver callback wakes the pump through one shared counter + Condvar in net.rs. Keep the callback tiny: a rumble change that arrives while it runs may be lost (from memory, not verified). Send at once only when rumble starts, gets clearly stronger (+32) or stops; otherwise keep the 50 ms rhythm. App 2.1.x-code 81 start one vibration per message, so they get no more messages than today.
+3. **ws.rs**: `winperf::raise_receive_thread()` right after `handshake()`.
+4. **Recorder** `write_line` -> channel + "conn-rec-write" thread, time stamp taken before queueing. No harm seen in 2.4.0: the 35-min cable run never had a gap over 24 ms.
+5. **Controller number after a switch** (session.rs `try_migrate` guesses by silence): use the phone's clock instead. Every UDP app checked (Android since 2026-08-13, iOS) stamps CLOCK_MONOTONIC ns, the same clock on Wi-Fi and cable. New address whose clock fits a known phone (`ts - last_ts` = PC time since its last packet, within 1 s) = the SAME phone: newer packet and old address quiet for 100 ms -> move its pad at once and keep `last_ts`; else ignore the packet, no ACK (this also covers late packets from the old address, which today create a second pad). Safety: still ignored after 600 ms -> treat it as a new phone. No usable clock (ts under 10 s: tests, fake phones) -> today's rule. Works with several phones and with all 4 pads taken. `acquire` needs the timestamp; `migration_refuses_while_the_phone_is_still_playing` and similar tests change.
+6. **Found extra:** Wi-Fi or tether -> USB debugging, PLAY within ~3 s = Player 2 as well, because a new `usb:N` never takes over a pad (test `websocket_sessions_never_migrate`). The WebSocket clock is different (ms since 1970), so: exactly one UDP phone quiet for 0.5-3.5 s -> the new `usb:N` takes its pad (reset `last_ts`). A pad is still never taken FROM a WebSocket phone.
+- Not worth doing: the 5-second stats lines; creating a second player's pad on the receive thread (5-15 ms in the real logs, only when a phone joins).
+- Real logs: the slowest packet in each 5 s is typically 0.5 ms, 99% of the time under 2.6 ms.
+- Also goes into that version: link-test module, log-file fix, power-plan code.

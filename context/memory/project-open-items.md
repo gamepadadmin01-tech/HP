@@ -11,7 +11,7 @@ metadata:
 - Then he uploads `releases/2026-12-23_GamepadOS-2.2.0_code85/…-playstore.aab` to **Internal testing** and test-buys the Pack; tomorrow Production, Uptodown, website APK + PC server 2.4.0 activated in the portal. Never upload codes 77-84.
 - "What's new" text for Play in all 21 language entries is ready: `play-release-notes-2.2.0.txt` in that release folder (git copy: `projects/gamepados/marketing/store-listing-2.0/release-notes-2.2.0.txt`). Translations are Claude's, not checked by native speakers.
 - His answers needed: Pack price, website push (banner translations, `d289ed0`), touchpad smoothing + instant press highlight for 2.2.1.
-- PC side of the latency sweep is with the PC server chat (sent 2026-12-23). Details: [[project-latency-sweep-2026-12-23]].
+- **His yes needed:** next PC server (2.4.1 proposed, NOT part of the 24 Dec release): keeps the controller number when a phone changes network, instant rumble over USB debugging, four small speed fixes. Checked, not built: [[project-pc-server]]. Phone side: [[project-latency-sweep-2026-12-23]].
 
 **App kit + tester recruiting for any app (built 2026-12-22, [[project-app-kit]]):**
 - Website part is LIVE (23dcf14, pushed by Claude on his yes, 2026-12-22): Railway deploy OK, `/api/tests` answers, `TestJoin` exists with row security on.

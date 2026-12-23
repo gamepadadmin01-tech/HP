@@ -34,7 +34,7 @@ No extra processor use during play. Opening animation as smooth as before.
 **Only his play test can show:** real PC server + game, real Wi-Fi off/on, cable in/out, turning the phone round.
 
 **Tried, no gain, don't repeat:** thread priority -19 for touches; hint targets 0.6 / 1.0 ms; sending outside the lock (could put an old frame after a new one).
-**PC side (sent 2026-12-23 to the PC server chat):** adapter scan off the receive thread; USB-debugging rumble woken by the driver (now up to 50 ms late); receive priority in ws.rs; recorder file writes on their own thread; unplug within 0.5 s makes player 2; with two phones Wi-Fi -> cable changes the number.
+**PC side:** all six checked and confirmed by the PC server chat 2026-12-23, plus one more (Wi-Fi -> USB debugging also makes Player 2). Not built, waiting for his yes; design in [[project-pc-server]]. **Do not change the clock in the UDP packets** (CLOCK_MONOTONIC): the next server uses it to know a phone that changed networks. Keep the 0.7 s wait for older servers.
 **Ask him:** touchpad smoothing 30 -> ~10 ms when speeding up; instant press highlight (both feel changes, 2.2.1).
 **Later idea:** in USB-debugging mode the pad still uses the slower page touches (the native path is off there).
 
