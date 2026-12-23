@@ -10,7 +10,7 @@ import { PlaytimeToast } from "./components/PlaytimeToast";
 import { beginPlay, endPlay, getPlaytimeState, isBlocked, onPlaytimeChange } from "./store/playtime";
 import { onDashboardTabRequest, onSignInRequest, requestDashboardTab } from "./store/navIntent";
 import { KillScreen, NoticeBell } from "./components/AppControl";
-import type { NoticeAction } from "./store/appConfig";
+import { getAppConfig, type NoticeAction } from "./store/appConfig";
 import { CalmConnect } from "./components/CalmConnect";
 import { CalmSettings as TabSystem, type CalmSettingsProps } from "./components/CalmSettings";
 import { useOverlayFocus, closeTopOverlay } from "./components/useOverlayFocus";
@@ -21,7 +21,7 @@ import { ShellMotion } from "./components/ShellMotion";
 import { ShellScreenTransition } from "./components/ShellScreenTransition";
 import { SignInScreen } from "./components/SignInScreen";
 import { Ticket } from "lucide-react";
-import { playSellsNothing, sendPlayerName, pushHapticLevel } from "./platform/native";
+import { playSellsNothing, sendPlayerName, pushHapticLevel, pushRumbleLevel } from "./platform/native";
 import { motion, AnimatePresence, useIsPresent, useReducedMotion } from "framer-motion";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -42,7 +42,7 @@ import { scheduleSync, onSignedInSync } from "./store/sync";
 import { noteSettingsChanged, onSettingsRestored } from "./store/settingsSync";
 import {
   loadGyroPrefs, saveGyroPrefs, getWiredPref, loadRumbleOn, saveRumbleOn,
-  loadHapticLevel, saveHapticLevel, loadRumbleLevel, saveRumbleLevel, scaleRumble,
+  loadHapticLevel, saveHapticLevel, loadRumbleLevel, saveRumbleLevel,
   nativeInputEnabled, setNativeInputEnabled, clampWheelRange,
 } from "./store/prefs";
 import { TabAccount, AppSupport } from "./components/TabAccount";
@@ -584,6 +584,9 @@ const usbWS = {
     this._started = true;
     const code = `
       let ws=null, latest=null, enabled=false, stream=false;
+      // Never goes back when the phone sets its time: the PC ignores packets that look older than the last one.
+      var t0=Date.now()-performance.now();
+      function clock(){ return Math.round(t0+performance.now()); }
       function connect(){
         try{
           const socket = new WebSocket('ws://127.0.0.1:7777');
@@ -597,7 +600,7 @@ const usbWS = {
             if(b.length>=11 && b[0]===65 && b[1]===67 && b[2]===75){
               var dv=new DataView(b.buffer,b.byteOffset+3,8);
               var ts=Number(dv.getBigUint64(0,true));
-              postMessage({t:'lat',v:Math.max(0,Date.now()-ts)});
+              postMessage({t:'lat',v:Math.max(0,clock()-ts)});
             } else if(b.length>=5 && b[0]===82 && b[1]===77 && b[2]===66){
               // "RMB" + largeMotor + smallMotor — rumble from the PC
               postMessage({t:'rmb',l:b[3],r:b[4]});
@@ -608,6 +611,15 @@ const usbWS = {
       function disconnect(){ try{ if(ws) ws.close(); }catch(e){} ws=null; }
       var lastTry=0;
       var timer=null;
+      var sent=0n;   // buttons, triggers and sticks (bytes 8-15) of the packet that went out last
+      function sendLatest(){
+        // Stamp send-time into the packet so latency reflects TRUE wire transit,
+        // not how long the (unchanged) packet has been sitting here.
+        var v=new DataView(latest);
+        v.setBigUint64(0, BigInt(clock()), true);
+        sent=v.getBigUint64(8, true);
+        ws.send(latest);
+      }
       function tick(){
         if(!enabled){ if(ws){ disconnect(); postMessage({t:'open',v:false}); } schedule(); return; }
         if(ws && ws.readyState===1){
@@ -619,12 +631,7 @@ const usbWS = {
           // the dashboard, pad_writes=1. The connection itself stays open on
           // every screen (the server expects that standing link); only input
           // transmission is gated.
-          if(stream && latest){
-            // Stamp send-time into the packet so latency reflects TRUE wire transit,
-            // not how long the (unchanged) packet has been sitting here.
-            new DataView(latest).setBigUint64(0, BigInt(Date.now()), true);
-            ws.send(latest);
-          }
+          if(stream && latest) sendLatest();
         } else if((!ws || ws.readyState>1) && Date.now()-lastTry>1000){
           // Reconnect with a 1s cooldown — never storm new sockets every 3ms.
           lastTry=Date.now();
@@ -662,7 +669,11 @@ const usbWS = {
           // fresh input, never replay a snapshot from the previous session.
           stream=false; latest=null;
         }
-        else { latest=d; }
+        else {
+          latest=d;
+          // A press, a let-go or a stick move goes out now; the 3 ms tick only repeats it (2026-12-23).
+          if(enabled && stream && ws && ws.readyState===1 && new DataView(d).getBigUint64(8, true)!==sent) sendLatest();
+        }
       };
     `;
     try {
@@ -1076,60 +1087,17 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
     onBack();
   }, [isActive, outOfTime, hasSession, onBack]);
 
+  // Game rumble. The phone works out and plays the pulses (RumbleMath.kt); the page only says whether they are wanted.
+  // Over Wi-Fi and tethering they never pass through the page (2026-12-23; it used to fetch them every 33 ms). Over USB
+  // debugging the PC's packets arrive in the page's own connection, which calls onRumblePacket.
   useEffect(() => {
     if (!isActive) return;
-
-    // The bridge calls this when a rumble packet arrives from PC
-    (window as any).onRumblePacket = (leftMotor: number, rightMotor: number) => {
-      if (rumbleOn) {
-        // Rumble is on or off; the game decides how hard it shakes. There is no
-        // user intensity multiplier — a slider that scaled the game's own signal
-        // only made strong effects weaker, and phones without variable-amplitude
-        // motors ignored it anyway.
-        const raw = Math.max(leftMotor, rightMotor); // 0..255 from the game
-        if (raw >= 1) {
-          // The player's Rumble strength (2.1.2, 10 points; point 7 = 20% above 2.1.1). Past the motor's maximum the
-          // extra becomes a longer pulse.
-          const [strength, longer] = scaleRumble(raw);
-          // Pulse length still tracks strength, so a light bump and a crash feel
-          // different even on a motor with no amplitude control.
-          const dur = Math.round((20 + (strength / 255) * 80) * longer); // 20..100ms (up to 140 at the top points)
-          const bridge = (window as any).AndroidBridge;
-          if (bridge && bridge.triggerRumble) {
-            bridge.triggerRumble(strength, strength, dur);
-          } else if (navigator.vibrate) {
-            navigator.vibrate(dur);
-          }
-        }
-      }
-
-    };
-
-    // Wi-Fi rumble pump. Over USB the WebSocket worker calls onRumblePacket
-    // directly ("rmb" message); over Wi-Fi the UDP socket lives in native code,
-    // so we poll the native engine for the latest motor values and feed the SAME
-    // sink. getRumbleState() returns "seq:left:right" — we fire only when the
-    // sequence advances (a new RMB datagram arrived), so the motor isn't
-    // re-triggered on idle polls and USB (seq always 0) never double-fires.
     const bridge = (window as any).AndroidBridge;
-    let rumblePoll: ReturnType<typeof setInterval> | null = null;
-    if (bridge && bridge.getRumbleState) {
-      let lastSeq = -1;
-      rumblePoll = setInterval(() => {
-        try {
-          const parts = String(bridge.getRumbleState()).split(":");
-          const seq = +parts[0], left = +parts[1], right = +parts[2];
-          if (seq !== lastSeq) {
-            lastSeq = seq;
-            (window as any).onRumblePacket?.(left, right, 0, 0);
-          }
-        } catch (e) {}
-      }, 33);   // ~30Hz, matches the server's per-packet RMB cadence
-    }
-
+    try { bridge?.setGameRumble?.(rumbleOn); } catch {}
+    (window as any).onRumblePacket = (left: number, right: number) => { try { bridge?.gameRumble?.(left, right); } catch {} };
     return () => {
       delete (window as any).onRumblePacket;
-      if (rumblePoll) clearInterval(rumblePoll);
+      try { bridge?.setGameRumble?.(false); } catch {}
     };
   }, [isActive, rumbleOn]);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -1597,6 +1565,8 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
         rightGain: stickFeel.rightGain,
         antiDz: stickFeel.antiDz,
         hapticsEnabled: (window as any).hapticsEnabled !== false,
+        // Touches on their own thread (TouchWindow.kt). The server can switch it off if a phone model misbehaves.
+        touchWindow: getAppConfig().touchWindow,
       });
     };
     const tryActivate = () => {
@@ -3214,7 +3184,7 @@ export default function App() {
   const [rumbleLevel, setRumbleLevel] = useState(() => loadRumbleLevel());
   const vibeLevelsFirst = useRef(true);
   useEffect(() => {
-    saveHapticLevel(hapticLevel); saveRumbleLevel(rumbleLevel); pushHapticLevel(hapticLevel);
+    saveHapticLevel(hapticLevel); saveRumbleLevel(rumbleLevel); pushHapticLevel(hapticLevel); pushRumbleLevel(rumbleLevel);
     if (vibeLevelsFirst.current) { vibeLevelsFirst.current = false; return; }   // start-up is not a change
     noteSettingsChanged();
   }, [hapticLevel, rumbleLevel]);
@@ -3313,6 +3283,7 @@ export default function App() {
     const w = (window as any).__usbWS;
     if (!w) return;
     let toastTimer: ReturnType<typeof setTimeout> | undefined;
+    let wakeTimer: ReturnType<typeof setTimeout> | undefined;
     let usbShown = false, usbLastSeen = 0;
     const coordinator = createTransportCoordinator({
       now: Date.now,
@@ -3330,6 +3301,7 @@ export default function App() {
           hidden: document.hidden, canRestoreWifi: !!savedPc() };
       },
       stopNative: () => { try { bridge?.stopEngine?.(); } catch {} },
+      wake: (ms) => { clearTimeout(wakeTimer); wakeTimer = setTimeout(() => coordinator.reconcile(), ms); },
       // Wi-Fi self-heal (transportCoordinator.ts): the same thing a QR rescan
       // does, with the saved PC. Both calls queue on Android's UI thread in
       // order, so the stop finishes before the new session starts.
@@ -3377,7 +3349,7 @@ export default function App() {
       document.removeEventListener("visibilitychange", resumeTransport);
       clearInterval(id);
       window.removeEventListener(USB_CHOICE_EVENT, chooseUsb);
-      clearTimeout(toastTimer);
+      clearTimeout(toastTimer); clearTimeout(wakeTimer);
       window.removeEventListener(WIRELESS_CHOICE_EVENT, coordinator.chooseWireless);
       delete (window as any).onUsbTetherChanged;
     };

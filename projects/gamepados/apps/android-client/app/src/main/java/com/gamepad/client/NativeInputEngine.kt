@@ -19,7 +19,8 @@ import kotlin.math.roundToInt
  * Measured 2026-07-20 (GPM harness): touch→JS dispatch is ~6.8 ms avg / 15 ms p95
  * — 78% of the one-way input path and ~2.7× the entire network round-trip. This
  * engine takes input off the WebView entirely: an invisible full-screen overlay
- * View sits ABOVE the WebView, hit-tests touches against the pad geometry the JS
+ * View (since 2026-12-23 a window with a thread of its own, TouchWindow.kt, with
+ * that View as its stand-in) sits ABOVE the WebView, hit-tests touches against the pad geometry the JS
  * side publishes (design-space coords + the SVG's screen matrix), keeps
  * button/stick/trigger state natively, merges the gyro from the fused sensor
  * (MainActivity.fusedRollDeg/PitchDeg — same math as App.tsx's packet builder),
@@ -89,7 +90,7 @@ class NativeInputEngine(private val activity: MainActivity) {
         var padFull = false                  // touchpad only: stick is at its stop (one edge tick per arrival)
     }
 
-    private class Binding(val widget: Widget) {
+    private class Binding(val widget: Widget, val from: View) {   // from = the touch layer the finger came in through
         var dirUp = false; var dirDown = false; var dirLeft = false; var dirRight = false
         var atRim = false                    // stick edge-tick re-arm
         var padMoveT = 0L                    // when this finger last fed its touchpad (event time, ms)
@@ -168,9 +169,8 @@ class NativeInputEngine(private val activity: MainActivity) {
     // Android normally holds finger moves until the next screen refresh (~8 ms at 120 Hz). While a pad finger
     // is down we ask for them at once (requestUnbufferedDispatch) and cap the sending rate ourselves. A move
     // inside the gap is never dropped: its position is already stored, and moveFlush sends it when the gap ends.
-    private var lastBuildNs = 0L
+    private var lastMoveNs = 0L          // when a packet last carried a new finger position
     private var moveFlushPending = false
-    private val moveHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val moveFlush = Runnable {
         synchronized(lock) {
             if (moveFlushPending && active) buildAndInjectLocked()
@@ -189,11 +189,11 @@ class NativeInputEngine(private val activity: MainActivity) {
     private var gpmLastLog = 0L
 
     // ── Visual feedback → JS, coalesced to one evaluateJavascript per frame ──
-    private var visScheduled = false
+    private val visScheduled = java.util.concurrent.atomic.AtomicBoolean(false)
     private val visHeldCustom = LinkedHashSet<String>()
     private val visHeldStd = LinkedHashSet<String>()
     private val visCallback = Choreographer.FrameCallback {
-        visScheduled = false
+        visScheduled.set(false)
         pushVisuals()
     }
     // pushVisuals scratch + last-pushed state. Only ever touched from visCallback
@@ -217,14 +217,34 @@ class NativeInputEngine(private val activity: MainActivity) {
     private val lastPadVals = FloatArray(32)
     private var lastPadN = 0
 
-    /** Invisible full-screen touch layer. Sits above the WebView in gameContainer. */
+    // ── The pad's own thread (2026-12-23) ──
+    // Touches, Turbo presses, the touchpad's easing and delayed finger moves all run here, so none of them waits while
+    // the main thread draws the page. The window that brings the touches here is in TouchWindow.kt.
+    private val touchThread = android.os.HandlerThread("touch", android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY).apply { start() }
+    private val touchHandler = android.os.Handler(touchThread.looper)
+    private val touchWindow = TouchWindow(activity, touchHandler, ::handleTouch)
+    private var touchWindowAllowed = true      // the page can switch it off (app-config from the server)
+
+    /** UI thread. Only while the app is on screen. Without the window, touches reach `overlay` on the main thread. */
+    private fun openTouchWindow() {
+        if (hostPaused || !touchWindowAllowed) return
+        // Measuring only: "setprop log.tag.GPTouchMain DEBUG" keeps touches on the main thread, to compare.
+        if (android.util.Log.isLoggable("GPTouchMain", android.util.Log.DEBUG)) return
+        touchWindow.show()
+    }
+
+    /** UI thread. The activity is going away: the window first, then its thread. */
+    fun destroy() { touchWindow.removeNow(); touchThread.quitSafely() }
+
+    /** Invisible full-screen touch layer in the app's own window, above the WebView in gameContainer. Used whenever the
+     *  touch window is not there. */
     val overlay: View = @SuppressLint("ViewConstructor") object : View(activity) {
         init {
             setWillNotDraw(true)
             visibility = View.GONE
         }
         override fun performClick(): Boolean { super.performClick(); return true }
-        override fun onTouchEvent(ev: MotionEvent): Boolean = handleTouch(ev)
+        override fun onTouchEvent(ev: MotionEvent): Boolean = handleTouch(this, ev)
     }
 
     // ═══════════════════════════ Bridge entry points ═══════════════════════════
@@ -240,6 +260,7 @@ class NativeInputEngine(private val activity: MainActivity) {
      *  chip re-sent the geometry once a minute, and a held LT (an F1 accelerator) dropped each time. */
     fun setGeometry(json: String) {
         val o = JSONObject(json)
+        touchWindowAllowed = o.optBoolean("touchWindow", true)   // also for a pad that did not change
         val sig = buildString {
             append(o.optJSONArray("matrix")?.toString()); append('|')
             append(o.optJSONArray("widgets")?.toString()); append('|')
@@ -329,6 +350,7 @@ class NativeInputEngine(private val activity: MainActivity) {
             clearAllInputLocked()
         }
         lastGeometrySig = sig   // only once the new pad is fully in place
+        touchWindow.align()
         scheduleVisuals()
     }
 
@@ -341,6 +363,7 @@ class NativeInputEngine(private val activity: MainActivity) {
             buildAndInjectLocked()   // neutral frame so nothing can stay held across the switch
         }
         overlay.visibility = if (on) View.VISIBLE else View.GONE
+        if (on) openTouchWindow() else touchWindow.hide()
         if (on) android.util.Log.i("GPM", "native input path ACTIVE (widgets=${widgets.size})")
         else android.util.Log.i("GPM", "native input path inactive")
         scheduleVisuals()
@@ -408,9 +431,9 @@ class NativeInputEngine(private val activity: MainActivity) {
     /** App paused (shade, pop-up, lock screen): let go of every touch, drop gyro, send neutral. */
     fun onHostPaused() {
         hostPaused = true
+        touchWindow.removeNow()   // first, so no finger can press anything after the release below
         synchronized(lock) {
-            for (b in bindings.values) if (b.widget !== FWD_WIDGET && !b.inert) releaseLocked(b, cancelled = true)
-            bindings.clear()
+            releaseAllLocked()
             // A released touchpad eases home on frame callbacks, which stop while paused: centre it now.
             for (w in widgets) { w.padMath?.reset(); w.padFull = false }
             wheelLastDelta = Float.NaN
@@ -419,15 +442,18 @@ class NativeInputEngine(private val activity: MainActivity) {
         scheduleVisuals()
     }
 
-    fun onHostResumed() { hostPaused = false }
+    fun onHostResumed() {
+        hostPaused = false
+        if (active) openTouchWindow()
+    }
 
     /** Rebuild once samples have gone stale, so a gyro value is never left inside the keep-alive. */
     private fun ensureGyroWatchdog() {
         if (gyroWatchdogScheduled) return
         gyroWatchdogScheduled = true
-        turboHandler.postDelayed({
-            gyroWatchdogScheduled = false
+        touchHandler.postDelayed({
             synchronized(lock) {
+                gyroWatchdogScheduled = false
                 if (!active || !lastBuildHadGyro) return@synchronized
                 if (gyroFresh()) ensureGyroWatchdog() else buildAndInjectLocked()
             }
@@ -438,52 +464,55 @@ class NativeInputEngine(private val activity: MainActivity) {
 
     private var immediateMoves = false
 
-    /** Ask Android not to hold this gesture's moves for the next screen refresh. UI thread only. */
-    private fun requestImmediateMoves(ev: MotionEvent) {
+    /** Ask Android not to hold this gesture's moves for the next screen refresh. On the thread the touch came in on. */
+    private fun requestImmediateMoves(from: View, ev: MotionEvent) {
         if (ev.actionMasked == MotionEvent.ACTION_POINTER_DOWN) return
         immediateMoves = true
-        if (!android.util.Log.isLoggable("GPBuffered", android.util.Log.DEBUG)) overlay.requestUnbufferedDispatch(ev)
+        if (!android.util.Log.isLoggable("GPBuffered", android.util.Log.DEBUG)) from.requestUnbufferedDispatch(ev)
     }
 
-    /** Send the new finger position now, or when MOVE_MIN_GAP_NS has passed since the last packet was built. */
+    /** Send the new finger position now, or when MOVE_MIN_GAP_NS has passed since the last one went out. Gyro samples and
+     *  button presses do not count (2026-12-23): with the gyro on they pushed every stick move back by up to 4 ms. */
     private fun sendMoveLocked() {
-        val wait = MOVE_MIN_GAP_NS - (System.nanoTime() - lastBuildNs)
-        if (wait <= 0) buildAndInjectLocked()
+        val wait = MOVE_MIN_GAP_NS - (System.nanoTime() - lastMoveNs)
+        if (wait <= 0) buildAndInjectLocked(moved = true)
         else if (!moveFlushPending) {
             moveFlushPending = true
-            moveHandler.postDelayed(moveFlush, (wait + 999_999L) / 1_000_000L)
+            touchHandler.postDelayed(moveFlush, (wait + 999_999L) / 1_000_000L)
         }
     }
 
-    private fun handleTouch(ev: MotionEvent): Boolean {
+    /** A touch, from the touch window (touch thread) or from `overlay` (main thread). `active`, the pad's shape and every
+     *  finger are read again under the lock: the main thread may close or swap the pad at any moment. */
+    private fun handleTouch(from: View, ev: MotionEvent): Boolean {
         if (!active) return false
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) immediateMoves = false
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val idx = ev.actionIndex
                 val pid = ev.getPointerId(idx)
-                val vx = ev.getX(idx); val vy = ev.getY(idx)
-                val cssX = vx / dpr; val cssY = vy / dpr
                 val primary = ev.actionMasked == MotionEvent.ACTION_DOWN
                 if (primary) moveStats = android.util.Log.isLoggable("GPMMove", android.util.Log.DEBUG)
                 // GPM: hardware/OS event time → this handler (the native replacement
                 // for JS GPM's touch→dispatch segment).
                 if (moveStats) gpmSample((SystemClock.uptimeMillis() - ev.eventTime).toFloat())
-                // HUD exclusion rects (css px): decline the primary gesture so the
-                // WebView receives it natively.
-                if (primary && inExclusion(cssX, cssY)) return false
-                val hit = if (haveMatrix) hitTest(designX(cssX, cssY), designY(cssX, cssY)) else null
-                if (hit == null) {
-                    if (primary) return false        // whole gesture → WebView
-                    // Merged pointer we can't decline: remember it and replay as a
-                    // synthetic tap on release so HUD taps work mid-play.
-                    val b = Binding(FWD_WIDGET)
-                    b.fwdCssX = cssX; b.fwdCssY = cssY; b.fwdDownMs = SystemClock.uptimeMillis()
-                    synchronized(lock) { bindings[pid] = b }
-                    return true
-                }
                 synchronized(lock) {
-                    val b = Binding(hit)
+                    if (!active) return false
+                    val cssX = ev.getX(idx) / dpr; val cssY = ev.getY(idx) / dpr
+                    // HUD exclusion rects (css px): decline the primary gesture so the
+                    // WebView receives it natively.
+                    if (primary && inExclusion(cssX, cssY)) return false
+                    val hit = if (haveMatrix) hitTest(designX(cssX, cssY), designY(cssX, cssY)) else null
+                    if (hit == null) {
+                        if (primary) return false        // whole gesture → WebView
+                        // Merged pointer we can't decline: remember it and replay as a
+                        // synthetic tap on release so HUD taps work mid-play.
+                        val b = Binding(FWD_WIDGET, from)
+                        b.fwdCssX = cssX; b.fwdCssY = cssY; b.fwdDownMs = SystemClock.uptimeMillis()
+                        bindings[pid] = b
+                        return true
+                    }
+                    val b = Binding(hit, from)
                     // useStick/DpadBase own ONE pointer (pid guard) — a second finger
                     // on the same stick/d-pad is ignored, never a second driver.
                     if ((hit.kind == K_STICK || hit.kind == K_DPAD || hit.kind == K_PAD) &&
@@ -498,12 +527,12 @@ class NativeInputEngine(private val activity: MainActivity) {
                 }
                 // Lasts until the last finger lifts. Android ignores the request on a second finger's touch
                 // (ACTION_POINTER_DOWN), so ACTION_MOVE asks again below.
-                requestImmediateMoves(ev)
+                requestImmediateMoves(from, ev)
                 scheduleVisuals()
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                if (!immediateMoves) requestImmediateMoves(ev)
+                if (!immediateMoves) requestImmediateMoves(from, ev)
                 if (moveStats) moveSample(ev)
                 var changed = false
                 synchronized(lock) {
@@ -531,16 +560,13 @@ class NativeInputEngine(private val activity: MainActivity) {
                 val pid = ev.getPointerId(ev.actionIndex)
                 var fwd: Binding? = null
                 synchronized(lock) {
+                    if (!active) return true         // closed a moment ago: everything was let go then
                     val b = bindings.remove(pid)
                     if (b != null) {
                         if (b.widget === FWD_WIDGET) fwd = b
                         else if (!b.inert) releaseLocked(b, cancelled = false)
                     }
-                    if (ev.actionMasked == MotionEvent.ACTION_UP && bindings.isNotEmpty()) {
-                        // Last finger up — nothing may stay held.
-                        for (o in bindings.values) if (o.widget !== FWD_WIDGET && !o.inert) releaseLocked(o, cancelled = true)
-                        bindings.clear()
-                    }
+                    if (ev.actionMasked == MotionEvent.ACTION_UP) releaseAllLocked(from)   // last finger up: nothing may stay held
                     buildAndInjectLocked()
                 }
                 fwd?.let { forwardTap(it) }
@@ -549,8 +575,8 @@ class NativeInputEngine(private val activity: MainActivity) {
             }
             MotionEvent.ACTION_CANCEL -> {
                 synchronized(lock) {
-                    for (b in bindings.values) if (b.widget !== FWD_WIDGET && !b.inert) releaseLocked(b, cancelled = true)
-                    bindings.clear()
+                    if (!active) return true
+                    releaseAllLocked(from)
                     buildAndInjectLocked()
                 }
                 scheduleVisuals()
@@ -691,6 +717,19 @@ class NativeInputEngine(private val activity: MainActivity) {
         return false
     }
 
+    /** Android took the touches away (a call, a system swipe, the app paused): let go of every finger, or only of those
+     *  that came in through one touch layer. Each finger leaves the list BEFORE its release, because the button bits are
+     *  rebuilt from the list: the other way round left a held button pressed on the PC (fixed 2026-12-23). */
+    private fun releaseAllLocked(from: View? = null) {
+        val all = bindings.values.iterator()
+        while (all.hasNext()) {
+            val b = all.next()
+            if (from != null && b.from !== from) continue
+            all.remove()
+            if (b.widget !== FWD_WIDGET && !b.inert) releaseLocked(b, cancelled = true)
+        }
+    }
+
     private fun releaseLocked(b: Binding, cancelled: Boolean) {
         val w = b.widget
         when (w.kind) {
@@ -779,10 +818,11 @@ class NativeInputEngine(private val activity: MainActivity) {
     // each half-period edge. The first press goes out at once (phase 0 = down); nothing runs when idle.
     private var turboStartMs = 0L
     private var turboTickScheduled = false
-    private val turboHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val turboTick = Runnable {
-        turboTickScheduled = false
-        synchronized(lock) { if (active && turboStartMs != 0L) buildAndInjectLocked() }
+        synchronized(lock) {
+            turboTickScheduled = false
+            if (active && turboStartMs != 0L) buildAndInjectLocked()
+        }
     }
 
     /** Called with the lock held, from buildAndInjectLocked: arm the next half-period edge. */
@@ -790,7 +830,7 @@ class NativeInputEngine(private val activity: MainActivity) {
         if (turboTickScheduled) return
         turboTickScheduled = true
         val into = (SystemClock.uptimeMillis() - turboStartMs) % TURBO_HALF_MS
-        turboHandler.postDelayed(turboTick, TURBO_HALF_MS - into + 1)
+        touchHandler.postDelayed(turboTick, TURBO_HALF_MS - into + 1)
     }
 
     // ── Touchpad ticker ──
@@ -820,7 +860,7 @@ class NativeInputEngine(private val activity: MainActivity) {
 
     /** Start the ticker if it is not already running. Safe from any thread. */
     private fun ensurePadTicker() {
-        activity.runOnUiThread {
+        touchHandler.post {                       // the frame clock belongs to the thread that asks for it
             if (!padTickScheduled) {
                 padTickScheduled = true
                 Choreographer.getInstance().postFrameCallback(padTickCallback)
@@ -847,8 +887,8 @@ class NativeInputEngine(private val activity: MainActivity) {
 
     // ═══════════════════════════ Payload build ═══════════════════════════
 
-    private fun buildAndInjectLocked() {
-        lastBuildNs = System.nanoTime()
+    private fun buildAndInjectLocked(moved: Boolean = false) {
+        if (moved || moveFlushPending) lastMoveNs = System.nanoTime()
         moveFlushPending = false             // this packet already carries the newest finger position
         val p = payload
         // [0..7] timestamp + [16..19] authToken: the C++ TX thread stamps both on
@@ -980,12 +1020,8 @@ class NativeInputEngine(private val activity: MainActivity) {
     // ═══════════════════════════ Visual feedback → JS ═══════════════════════════
 
     private fun scheduleVisuals() {
-        activity.runOnUiThread {
-            if (!visScheduled) {
-                visScheduled = true
-                Choreographer.getInstance().postFrameCallback(visCallback)
-            }
-        }
+        if (!visScheduled.compareAndSet(false, true)) return      // one already waiting will show this change too
+        activity.runOnUiThread { Choreographer.getInstance().postFrameCallback(visCallback) }
     }
 
     private fun pushVisuals() {
@@ -1081,7 +1117,7 @@ class NativeInputEngine(private val activity: MainActivity) {
 
     // ═══════════════════════════ GPM metrics ═══════════════════════════
 
-    /** How old each finger position is when it reaches us, held-back (historical) ones included. UI thread only. */
+    /** How old each finger position is when it reaches us, held-back (historical) ones included. */
     private fun moveSample(ev: MotionEvent) {
         val now = SystemClock.uptimeMillis()
         for (h in 0 until ev.historySize) moveAges.add((now - ev.getHistoricalEventTime(h)).toFloat())

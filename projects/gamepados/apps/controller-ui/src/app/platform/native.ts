@@ -48,7 +48,10 @@ export interface AndroidBridge {
   getGyroscopeDataJson(): string;
   getNetworkTelemetryJson(): string;
   getNetworkDetailsJson(): string;
-  getRumbleState(): string;
+  /** Game rumble (2.2.0): wanted or not, how strong (1..10), and one packet from the USB-debugging connection. */
+  setGameRumble?(on: boolean): void;
+  setRumbleStrength?(level: number): void;
+  gameRumble?(left: number, right: number): void;
   isUsbTetherActive(): boolean;
   getUsbBroadcastAddress(): string;
   logMetric(line: string): void;
@@ -236,6 +239,11 @@ export function testRumble(): boolean {
 export function pushHapticLevel(level: number): void {
   const b = bridge();
   try { b?.setHapticStrength?.(level); } catch { /* an older app without the setting: keeps its fixed strength */ }
+}
+
+/** The same for game rumble: the phone plays it without asking the page (RumbleMath.kt). */
+export function pushRumbleLevel(level: number): void {
+  try { bridge()?.setRumbleStrength?.(level); } catch { /* an older app */ }
 }
 
 /** One button buzz at the current strength, so the player feels the point they just picked on the slider. */

@@ -38,9 +38,11 @@ export function AdRewardChip() {
   const words = ruleWords();
   const usable = adsSupported() && cfg.ads.available;
 
-  // Warm an ad so the tap is instant (the Plans tab does the same for its button).
+  // Warm an ad so the tap is instant (the Plans tab does the same for its button), but only for a player who gets the
+  // button: a Lifetime player's phone has no reason to load the ad network at all (2026-12-23).
+  const offered = usable && canShowAdButton();
   const idle = ad.phase === "idle";   // re-warm after each ad, so back-to-back ads are instant too
-  useEffect(() => { if (usable && idle) preloadRewardedAd(); }, [usable, idle]);
+  useEffect(() => { if (offered && idle) preloadRewardedAd(); }, [offered, idle]);
   // A signed-in player's plan is only known once /billing/me has been read; the Play tab never reads it
   // on its own, so ask once, or the button could never appear for them.
   useEffect(() => {
@@ -48,7 +50,7 @@ export function AdRewardChip() {
   }, [usable, session]);                                       // eslint-disable-line react-hooks/exhaustive-deps
 
   const wait = useAdCooldownSeconds();
-  if (!usable || !canShowAdButton()) return null;
+  if (!offered) return null;
   const busy = ad.phase === "loading" || ad.phase === "crediting";
   const waiting = !busy && wait > 0;
   return (

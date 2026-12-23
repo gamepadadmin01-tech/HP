@@ -67,7 +67,6 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     private external fun getNativeAckCount(): Long
     private external fun getNativeSendFailureCount(): Long
     private external fun getMsSinceLastAck(): Long
-    private external fun getNativeRumble(): Long
 
     // ── GRX encrypted input — LIVE (GRX_ENABLED=true). The C++ JNI bridge is applied
     //    (see apps/docs/GRX_ANDROID_WIRING.md). On each non-USB connect a GrxClient is
@@ -187,6 +186,8 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     private var lastSteeringRotation = -1
     @Volatile private var guestTrialGuard = false
     private val screenAwakePolicy = ScreenAwakePolicy()
+    /** UI thread. A controller is on screen: nothing heavy may start now. */
+    internal val controllerOpen: Boolean get() = screenAwakePolicy.controllerActive
     private val guestTrial by lazy {
         GuestTrial(this) {
             try { setInputStreamingNative(false) } catch (_: Throwable) {}
@@ -249,6 +250,8 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     // PHASE 3: native touch input engine (overlay above the WebView; see
     // NativeInputEngine.kt). Created in setupHybridLayout.
     internal lateinit var nativeInput: NativeInputEngine
+    /** The page, for the touch window: where it is on screen, and who gets the fingers the pad does not want. */
+    internal fun pageView(): View? = webView
     // Secure origin the bundled UI is served from (WebViewAssetLoader) — replaces
     // the old file:///android_asset/dist/index.html, whose file:// origin blocked
     // fetch() to the backend (feedback + update check).
@@ -375,8 +378,28 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     @Volatile internal var hapticFactor: Float = 1.2f
     // Vibration has its own thread (2026-12-23). Asking the phone to vibrate is a call into the system that can take
     // milliseconds; it used to run on the touch thread, inside the button press and BEFORE the press was sent to the PC.
-    private val tapThread = android.os.HandlerThread("haptics").apply { start() }
+    private val tapThread = android.os.HandlerThread("haptics", android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY).apply { start() }
     private val tapHandler = android.os.Handler(tapThread.looper)
+
+    // ── Game rumble (2026-12-23) ──
+    // The engine calls onGameRumble the moment the PC's rumble arrives. The page used to fetch it every 33 ms.
+    @Volatile private var rumbleOn = false       // the player's switch, and only while a controller is open
+    @Volatile private var onScreen = false       // between onStart and onStop
+    @Volatile private var rumbleLevel = 7        // Settings, Game rumble: 1..10
+    private val rumbleToken = Any()              // marks a waiting pulse: a newer one replaces it, so pulses never queue up
+
+    /** Called by C++ on its send thread, by name: keep it public. */
+    fun onGameRumble(left: Int, right: Int) {
+        if (!rumbleOn || !onScreen) return       // not in a pocket: Android 7 and 8 let a hidden app vibrate
+        val (strength, ms) = RumbleMath.pulse(maxOf(left, right), rumbleLevel) ?: return
+        playRumble(strength, ms)
+    }
+
+    private fun playRumble(strength: Int, ms: Int) {
+        tapHandler.removeCallbacksAndMessages(rumbleToken)
+        tapHandler.postAtTime({ doVibrate(ms, strength) }, rumbleToken, android.os.SystemClock.uptimeMillis())
+    }
+
     // Simple on/off motors (2.1.4): when the current tap ends, so the let-go tap can wait for it. Haptics thread only.
     private var simplePressEndsAt = 0L
     private val letGoToken = Any()   // marks a waiting let-go tap, so a new tap drops only that and never a queued press
@@ -604,15 +627,19 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     private val usbWatchHandler = Handler(usbWatchThread.looper)
     @Volatile private var usbWatchOn = false
     @Volatile private var lastUsbActive: Boolean? = null
+    // What the watcher saw last ("" = no cable), so the page's question never has to list the interfaces itself
+    // (2026-12-23). null = not looked yet since the app came back.
+    @Volatile private var usbBroadcastSeen: String? = null
     private val usbWatchRunnable = object : Runnable {
         override fun run() {
-            val active = isUsbTetherActiveInternal()
-            // Fire when USB is active AND either the state just changed (rising edge
-            // when cable is plugged in) OR the engine isn't running yet (keep nudging
-            // until the server appears). The JS handler no-ops if already connecting.
-            val changed = (active != lastUsbActive)
+            val address = usbBroadcastAddress()
+            usbBroadcastSeen = address ?: ""                 // before the page is told: it asks for this at once
+            val active = address != null
+            // Fire when the state just changed (cable plugged in or pulled out) OR, with a cable, while the engine isn't
+            // running yet (keep nudging until the server appears). The JS handler no-ops if already connecting.
+            val changed = active != (lastUsbActive ?: false)
             lastUsbActive = active
-            if (active && (changed || !isEngineRunning)) {
+            if (changed || (active && !isEngineRunning)) {
                 evalJs("if(window.onUsbTetherChanged)window.onUsbTetherChanged(true);")
             }
             usbWatchHandler.removeCallbacks(this)            // never two loops
@@ -1319,20 +1346,16 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                     return "{\"packetCount\":$count,\"hz\":$hz,\"latency\":$latency,\"lastRtt\":$lastRtt,\"jitter\":$jitter,\"ackCount\":$acks,\"sendFailures\":$sendFailures,\"connectionType\":\"$conn\",\"linkAlive\":$linkAlive,\"engineRunning\":$isEngineRunning,\"sinceAck\":$sinceAck}"
                 }
 
-                // Latest Wi-Fi rumble from the native UDP engine, polled by the web UI.
-                // Returns "seq:left:right" (packed long split out): the UI fires the
-                // motor only when seq changes, so the on/off + intensity controls in JS
-                // still apply. Over USB this stays at seq 0 (rumble comes via WebSocket),
-                // so the two transports never double-trigger.
+                // Game rumble. The page says whether it is wanted (a controller is open and the switch is on) and how
+                // strong. gameRumble is for USB debugging, where the PC's packets arrive in the page.
                 @android.webkit.JavascriptInterface
-                fun getRumbleState(): String {
-                    if (!isEngineRunning) return "0:0:0"
-                    val packed = getNativeRumble()
-                    val seq = packed ushr 16
-                    val left = (packed ushr 8) and 0xFF
-                    val right = packed and 0xFF
-                    return "$seq:$left:$right"
-                }
+                fun setGameRumble(on: Boolean) { rumbleOn = on }
+
+                @android.webkit.JavascriptInterface
+                fun setRumbleStrength(level: Int) { rumbleLevel = level.coerceIn(1, 10) }
+
+                @android.webkit.JavascriptInterface
+                fun gameRumble(left: Int, right: Int) = onGameRumble(left, right)
 
                 // ── In-app update check ──────────────────────────────────────
                 // The web UI compares these to the backend version manifest and,
@@ -1444,7 +1467,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                 // or "" if no USB link. The web layer sends USB discovery here so
                 // it actually egresses the USB interface, not the Wi-Fi default route.
                 @android.webkit.JavascriptInterface
-                fun getUsbBroadcastAddress(): String = usbBroadcastAddress() ?: ""
+                fun getUsbBroadcastAddress(): String = usbBroadcastSeen ?: usbBroadcastAddress() ?: ""
 
                 // Is a cable plugged in at all? (owner, 2026-12-20) "USB debugging" mode also works over Android's
                 // Wireless debugging, with no cable; the page then says "Wireless debugging" instead of "USB debugging".
@@ -1500,7 +1523,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                 // wrappers below delegate — JS behaviour is unchanged.
                 @android.webkit.JavascriptInterface
                 fun triggerHaptic(durationMs: Int) {
-                    runOnUiThread { doVibrate(durationMs, -1) }   // -1 => DEFAULT_AMPLITUDE
+                    tapHandler.post { doVibrate(durationMs, -1) }   // -1 => DEFAULT_AMPLITUDE
                 }
 
                 @android.webkit.JavascriptInterface
@@ -1510,11 +1533,8 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
 
                 @android.webkit.JavascriptInterface
                 fun triggerRumble(left: Double, right: Double, durationMs: Int) {
-                    runOnUiThread {
-                        val intensity = Math.max(left, right).toInt().coerceIn(0, 255)
-                        if (intensity < 1) return@runOnUiThread
-                        doVibrate(durationMs, intensity)
-                    }
+                    val intensity = Math.max(left, right).toInt().coerceIn(0, 255)
+                    if (intensity >= 1) playRumble(intensity, durationMs)
                 }
 
                 @android.webkit.JavascriptInterface
@@ -1554,12 +1574,12 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                 // device has amplitude control, else a plain on/off waveform.
                 @android.webkit.JavascriptInterface
                 fun playHapticWaveform(timingsCsv: String, ampsCsv: String) {
-                    runOnUiThread {
+                    tapHandler.post {
                         try {
                             val v = vib()
-                            if (!v.hasVibrator()) return@runOnUiThread
+                            if (!v.hasVibrator()) return@post
                             val timings = timingsCsv.split(",").mapNotNull { it.trim().toLongOrNull() }.toLongArray()
-                            if (timings.isEmpty()) return@runOnUiThread
+                            if (timings.isEmpty()) return@post
                             if (android.os.Build.VERSION.SDK_INT >= 26) {
                                 val amps = ampsCsv.split(",").mapNotNull { it.trim().toIntOrNull()?.coerceIn(0, 255) }.toIntArray()
                                 val effect = if (v.hasAmplitudeControl() && amps.size == timings.size)
@@ -2176,6 +2196,10 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         }
     }
 
+    override fun onStart() { super.onStart(); onScreen = true }
+
+    override fun onStop() { onScreen = false; super.onStop() }
+
     override fun onResume() {
         super.onResume()
         if (::nativeInput.isInitialized) nativeInput.onHostResumed()
@@ -2205,6 +2229,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         // backgrounded" and "returned to app after enabling USB tethering".
         usbWatchHandler.removeCallbacks(usbWatchRunnable)
         lastUsbActive = null
+        usbBroadcastSeen = null
         usbWatchOn = true
         usbWatchHandler.post(usbWatchRunnable)
         // Catch a cold-start launch via USB accessory attach (the launch Intent
@@ -2531,6 +2556,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (::nativeInput.isInitialized) nativeInput.destroy()
         tapThread.quit()   // also drops a let-go tap still waiting (2.1.4)
         // Before anything else: a payment SDK can call back on its own thread
         // well after this point, and the sink it would reach is about to die.

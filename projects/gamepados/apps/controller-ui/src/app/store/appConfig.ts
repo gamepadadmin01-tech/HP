@@ -47,6 +47,8 @@ export type AppConfig = {
   /** Home-screen banners (2.1.4, 2026-12-09): the slider at the bottom of Home, only the ones switched On. */
   banners: AppBanner[];
   kill: { message: string; storeUrl: string } | null;
+  /** Touches on their own thread (2.2.0, TouchWindow.kt). On unless the server sends false, for a phone model it misbehaves on. */
+  touchWindow: boolean;
 };
 
 const MIN = 60;
@@ -66,6 +68,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   notifications: [],
   banners: [],
   kill: null,
+  touchWindow: true,
 };
 
 const STORE_KEY = "gp_app_config_v1";
@@ -112,6 +115,7 @@ function sanitize(raw: any): AppConfig {
     kill: k && k.killed === true && typeof k.storeUrl === "string" && /^https:\/\//.test(k.storeUrl)
       ? { message: str(k.message, 600) || "This version is no longer supported. Please update to keep playing.", storeUrl: k.storeUrl }
       : null,
+    touchWindow: raw?.touchWindow !== false,
   };
 }
 

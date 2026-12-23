@@ -109,7 +109,6 @@ export const VIBE_LEVEL_DEFAULT = 7;
 export const clampVibeLevel = (n: number) => Math.min(10, Math.max(1, Math.round(Number.isFinite(n) ? n : VIBE_LEVEL_DEFAULT)));
 export const vibeFactor = (level: number) => 0.3 + (clampVibeLevel(level) - 1) * 0.15;
 
-// Cached: the rumble factor is read for every rumble packet during play, so it must not touch storage each time.
 let hapticLevelCache: number | null = null;
 let rumbleLevelCache: number | null = null;
 export function loadHapticLevel(): number {
@@ -127,12 +126,6 @@ export function loadRumbleLevel(): number {
 export function saveRumbleLevel(level: number): void {
   rumbleLevelCache = clampVibeLevel(level);
   writeNumber(KEYS.rumbleLevel, rumbleLevelCache);
-}
-/** The game's rumble (0..255) at the player's chosen strength: [strength to play 1..255, how much longer to play].
- *  Above 255 the motor cannot go harder, so the extra strength becomes a longer pulse (up to 1.4×). */
-export function scaleRumble(strength: number): [number, number] {
-  const want = strength * vibeFactor(loadRumbleLevel());
-  return [Math.max(1, Math.min(255, Math.round(want))), want > 255 ? Math.min(1.4, want / 255) : 1];
 }
 
 // ─── Transport ────────────────────────────────────────────────────────────────

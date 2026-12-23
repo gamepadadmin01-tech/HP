@@ -138,9 +138,11 @@ open class AdsBridge(activity: MainActivity) : UpdaterBridgeBase(activity) {
         // first seconds of use are smooth; an ad is still ready long before anyone taps "Watch an ad".
         activity.runAfterLaunch {
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                if (!consent.canRequestAds()) return@postDelayed
+                // Never during play (2026-12-23): an ad network starting on the main thread is a stutter. The page asks
+                // again when the ad button is next on screen.
+                if (activity.controllerOpen || !consent.canRequestAds()) return@postDelayed
                 if (useUnity) {
-                    unity.start(personalisedAds()) { problem -> if (problem == null) unity.loadThen { } }
+                    unity.start(personalisedAds()) { problem -> if (problem == null && !activity.controllerOpen) unity.loadThen { } }
                     return@postDelayed
                 }
                 startSdk()

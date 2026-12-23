@@ -131,6 +131,7 @@ static JavaVM*   g_vm = nullptr;
 static jobject   g_activity = nullptr;   // global ref to MainActivity (cached in initNetworkNative)
 static jmethodID g_mid_seal = nullptr;   // byte[] grxSeal(byte[])
 static jmethodID g_mid_ctrl = nullptr;   // void onGrxControl(byte[])
+static jmethodID g_mid_rumble = nullptr; // void onGameRumble(int, int)
 static std::atomic<bool> grxReady{false};
 // Encrypted-session watchdog (2026-12-20). The PC replies "ACK" only to input it ACCEPTS, so if the phone
 // starts sealing and hears nothing back, the PC is throwing the sealed frames away -- the handshake ended
@@ -157,6 +158,15 @@ static JNIEnv* grxEnv() {
     if (g_vm && g_vm->GetEnv((void**)&e, JNI_VERSION_1_6) == JNI_EDETACHED)
         g_vm->AttachCurrentThread(&e, nullptr);
     return e;
+}
+// The Kotlin methods the send thread calls. Looked up once per session, whichever way the phone is connected.
+static void cacheUpcalls(JNIEnv* env, jobject thiz) {
+    if (g_activity) return;
+    g_activity = env->NewGlobalRef(thiz);
+    jclass c = env->GetObjectClass(thiz);
+    g_mid_seal = env->GetMethodID(c, "grxSeal", "([B)[B");
+    g_mid_ctrl = env->GetMethodID(c, "onGrxControl", "([B)V");
+    g_mid_rumble = env->GetMethodID(c, "onGameRumble", "(II)V");
 }
 extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     g_vm = vm;
@@ -203,14 +213,31 @@ static void recordRttSample(float rttMs) {
     latencyMsAtomic.store(smoothedLatency, std::memory_order_relaxed);
 }
 
-// Rumble from the PC over Wi-Fi (UDP). The PC sends "RMB" + large + small for
-// THIS phone's virtual pad. We stash the latest motor values and bump a sequence
-// so the JS layer can poll, apply the user's on/off + intensity, and fire the
-// vibrator — mirroring the USB/WebSocket rumble path (which the Wi-Fi path was
-// missing entirely, so wireless phones never felt in-game rumble).
-std::atomic<int>      rumbleLeft(0);    // large / low-freq motor, 0..255
-std::atomic<int>      rumbleRight(0);   // small / high-freq motor, 0..255
-std::atomic<uint32_t> rumbleSeq(0);     // ++ on every RMB datagram received
+// Rumble from the PC (Wi-Fi, tethering and the USB accessory): "RMB" + large motor + small motor, 0..255 each.
+int rumbleLeft = 0, rumbleRight = 0;    // what the PC last asked for; send thread only (reset before it starts)
+
+// Buzz the phone at once (2026-12-23). The values used to wait here until the page asked for them, every 33 ms.
+// The PC repeats them in its answer to every packet while the motors run, up to a few hundred times a second. The first
+// buzz, and a clearly stronger one (a crash over a humming engine), is passed on straight away. Otherwise one every
+// ~30 ms, the pace it always had: each buzz is a short pulse, and a small motor restarted more often only feels weaker.
+// A value skipped here comes again with the next answer. Zero needs no call: the last pulse simply ends. The player's
+// rumble switch and strength are applied in Kotlin, which plays the stronger of the two motors.
+static void onRumbleFrame(int left, int right) {
+    static int sent = 0;
+    static uint64_t sentNs = 0;
+    rumbleLeft = left; rumbleRight = right;
+    int strong = left > right ? left : right;
+    if (strong == 0) { sent = 0; return; }
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    uint64_t now = (uint64_t)ts.tv_sec * 1000000000ULL + ts.tv_nsec;
+    if (now - sentNs < (strong > sent + 32 ? 10000000ULL : 28000000ULL)) return;
+    JNIEnv* e = grxEnv();
+    if (!e || !g_activity || !g_mid_rumble) return;
+    sent = strong; sentNs = now;
+    e->CallVoidMethod(g_activity, g_mid_rumble, (jint)left, (jint)right);
+    if (e->ExceptionCheck()) e->ExceptionClear();
+}
 
 // Mark a UDP socket as low-latency / interactive so routers and Wi-Fi QoS
 // prioritise it over bulk traffic. IPTOS_LOWDELAY (0x10) + DSCP EF (0xB8) both
@@ -586,8 +613,7 @@ void* txThreadLoop(void* arg) {
         // inbound frame, so when the pad is held steady during rumble a 30Hz uplink
         // caps rumble-state updates at ~33ms; 60Hz halves that. Reverts to 30Hz the
         // moment rumble clears (rumbleLeft/Right are the last values the PC sent us).
-        bool rumbleActive = (rumbleLeft.load(std::memory_order_relaxed) != 0) ||
-                            (rumbleRight.load(std::memory_order_relaxed) != 0);
+        bool rumbleActive = rumbleLeft != 0 || rumbleRight != 0;
         uint64_t heartbeatNs = rumbleActive ? 16000000ULL : 33000000ULL;
         // 8 ms while anything is held or input changed recently (ACTIVE_KEEPALIVE_NS).
         if (!inputIsNeutral(curInput) || (rawTimestamp - lastChangeNs) < ACTIVE_TAIL_NS) {
@@ -861,9 +887,7 @@ void* txThreadLoop(void* arg) {
                         if (dstBroadcast || fromAddr.sin_addr.s_addr != serverAddr.sin_addr.s_addr || fromAddr.sin_port != serverAddr.sin_port) {
                             continue; // rumble from an unexpected host — ignore it
                         }
-                        rumbleLeft.store((uint8_t)rxBuffer[3], std::memory_order_relaxed);
-                        rumbleRight.store((uint8_t)rxBuffer[4], std::memory_order_relaxed);
-                        rumbleSeq.fetch_add(1, std::memory_order_relaxed);
+                        onRumbleFrame((uint8_t)rxBuffer[3], (uint8_t)rxBuffer[4]);
                         continue; // keep draining the queue; rumble handled
                     }
 #ifdef GAMEPAD_TEST_PATTERN
@@ -999,9 +1023,7 @@ void* txThreadLoop(void* arg) {
                 if (rec <= 0) break; // EAGAIN (empty) or fd closed
                 // Rumble: "RMB" + largeMotor + smallMotor (5 bytes).
                 if (rec >= 5 && rxBuffer[0] == 'R' && rxBuffer[1] == 'M' && rxBuffer[2] == 'B') {
-                    rumbleLeft.store(rxBuffer[3], std::memory_order_relaxed);
-                    rumbleRight.store(rxBuffer[4], std::memory_order_relaxed);
-                    rumbleSeq.fetch_add(1, std::memory_order_relaxed);
+                    onRumbleFrame(rxBuffer[3], rxBuffer[4]);
                     continue;
                 }
                 // ACK: "ACK" + 8-byte echoed send-timestamp → true round-trip latency.
@@ -1184,13 +1206,7 @@ Java_com_gamepad_client_MainActivity_initNetworkNative(JNIEnv* env, jobject thiz
         LOGE("initNetworkNative called while engine already running — ignoring (stop first).");
         return;
     }
-    // GRX: cache the activity + seal/control method ids for the hot-path/RX up-calls (once).
-    if (!g_activity) {
-        g_activity = env->NewGlobalRef(thiz);
-        jclass c = env->GetObjectClass(thiz);
-        g_mid_seal = env->GetMethodID(c, "grxSeal", "([B)[B");
-        g_mid_ctrl = env->GetMethodID(c, "onGrxControl", "([B)V");
-    }
+    cacheUpcalls(env, thiz);
     const char* ip = env->GetStringUTFChars(ipStr, 0);
     const char* key = env->GetStringUTFChars(keyStr, 0);
     if (ip == nullptr || key == nullptr) {
@@ -1253,8 +1269,7 @@ Java_com_gamepad_client_MainActivity_initNetworkNative(JNIEnv* env, jobject thiz
     latencyMsAtomic.store(0.0f, std::memory_order_relaxed);
     lastRttMsAtomic.store(0.0f, std::memory_order_relaxed);
     rttJitterMsAtomic.store(0.0f, std::memory_order_relaxed);
-    rumbleLeft.store(0, std::memory_order_relaxed);       // clear stale motor state
-    rumbleRight.store(0, std::memory_order_relaxed);      // (seq stays monotonic)
+    rumbleLeft = rumbleRight = 0;       // clear stale motor state
     isRunning = true;
     registerSignalHandler(); // Register the fatal crash signal handler
     pthread_create(&txThread, nullptr, txThreadLoop, nullptr);
@@ -1285,7 +1300,7 @@ Java_com_gamepad_client_MainActivity_stopNetworkNative(JNIEnv* env, jobject thiz
     }
     accessoryMode = false;
     if (g_activity) { env->DeleteGlobalRef(g_activity); g_activity = nullptr; }
-    g_mid_seal = nullptr; g_mid_ctrl = nullptr;
+    g_mid_seal = nullptr; g_mid_ctrl = nullptr; g_mid_rumble = nullptr;
     // FIX 2: clear connected-socket state so the next init starts fresh.
     socketConnected = false;
     connectedPeer.s_addr = 0;
@@ -1305,7 +1320,6 @@ Java_com_gamepad_client_MainActivity_stopNetworkNative(JNIEnv* env, jobject thiz
 // from UsbManager.openAccessory(...).detachFd() — ownership transfers to native.
 extern "C" JNIEXPORT void JNICALL
 Java_com_gamepad_client_MainActivity_initAccessoryNative(JNIEnv* env, jobject thiz, jint fd) {
-    (void)env; (void)thiz;
     // Re-init guard (same contract as initNetworkNative): stop first.
     if (isRunning) {
         LOGE("initAccessoryNative called while engine already running — ignoring (stop first).");
@@ -1316,6 +1330,7 @@ Java_com_gamepad_client_MainActivity_initAccessoryNative(JNIEnv* env, jobject th
         return;
     }
     accessoryFd = (int)fd;
+    cacheUpcalls(env, thiz);
     // Belt-and-braces with the reset in stopNetworkNative: the AOA transport is never
     // GRX (the server's AOA path speaks raw 20-byte frames), and Kotlin drops its GrxClient
     // on USB attach, so the latch must not arrive here still set from a prior Wi-Fi session.
@@ -1347,8 +1362,7 @@ Java_com_gamepad_client_MainActivity_initAccessoryNative(JNIEnv* env, jobject th
     latencyMsAtomic.store(0.0f, std::memory_order_relaxed);
     lastRttMsAtomic.store(0.0f, std::memory_order_relaxed);
     rttJitterMsAtomic.store(0.0f, std::memory_order_relaxed);
-    rumbleLeft.store(0, std::memory_order_relaxed);
-    rumbleRight.store(0, std::memory_order_relaxed);
+    rumbleLeft = rumbleRight = 0;
     isRunning = true;
     registerSignalHandler();
     pthread_create(&txThread, nullptr, txThreadLoop, nullptr);
@@ -1420,16 +1434,3 @@ Java_com_gamepad_client_MainActivity_getMsSinceLastAck(JNIEnv* env, jobject thiz
     return (jlong)((nowNs - last) / 1000000ULL);
 }
 
-// Latest Wi-Fi rumble, packed for one cheap JNI poll from JS:
-//   bits 16+   = sequence (changes whenever a new RMB datagram arrived)
-//   bits 8..15 = left / large motor   (0..255)
-//   bits 0..7  = right / small motor  (0..255)
-// JS polls this and fires the vibrator only when the sequence changes, so the
-// user's on/off toggle and intensity slider still apply (same path as USB).
-extern "C" JNIEXPORT jlong JNICALL
-Java_com_gamepad_client_MainActivity_getNativeRumble(JNIEnv* env, jobject thiz) {
-    uint32_t seq = rumbleSeq.load(std::memory_order_relaxed);
-    int l = rumbleLeft.load(std::memory_order_relaxed) & 0xFF;
-    int r = rumbleRight.load(std::memory_order_relaxed) & 0xFF;
-    return ((jlong)seq << 16) | (jlong)(l << 8) | (jlong)r;
-}
