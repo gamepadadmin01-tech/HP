@@ -2,12 +2,16 @@
 param([int]$Total = 2328, [switch]$Once, [ValidateSet("w","v")][string]$Fmt = "w")
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path + "\renders\01-intro-v3"; $dir = "$root\take60\$Fmt"
 $size = if ($Fmt -eq "v") { "1080x1920" } else { "3840x2160" }; $cmd = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File $PSScriptRoot\render_night.ps1 -Fmt $Fmt -Size $size -Fps 60 -Samples 32 -Feed feed60 -Out take60"
-function Runner { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*render_night.ps1*-Out take60*' }).Count -gt 0 }
+if ($Fmt -eq "v") { $cmd = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File $PSScriptRoot\night_tall.ps1" }; $begin = [datetime]"2026-12-23 21:30"; $tall = "$root\night-tall.log"
+function Runner { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { ($Fmt -eq 'w' -and $_.CommandLine -like '*render_night.ps1*-Out take60*') -or ($Fmt -eq 'v' -and $_.CommandLine -like '*-File*night_tall.ps1*' -and $_.CommandLine -notlike '*-Test*') }).Count -gt 0 }
 $Host.UI.RawUI.WindowTitle = "Anekbit 4K render"
 while ($true) {
   $f = @(Get-ChildItem $dir -Filter *.png -ErrorAction SilentlyContinue | Sort-Object LastWriteTime); $n = $f.Count
   $note = "Rendering"
-  if ($n -ge $Total) { $note = "FINISHED. Open Claude and say: check the render" }
+  if ($Fmt -eq "v" -and (Test-Path $tall) -and (Select-String $tall -Pattern "  FINISHED" -Quiet)) { $note = "FINISHED. The tall video is in Anekbit Videos" }
+  elseif ($Fmt -eq "v" -and $n -ge $Total -and (Runner)) { $note = "All frames done, adding words and sound" }
+  elseif ($Fmt -eq "v" -and (Get-Date) -lt $begin) { $note = "Waiting, starts by itself at 9:30 PM" }
+  elseif ($Fmt -eq "w" -and $n -ge $Total) { $note = "FINISHED. Open Claude and say: check the render" }
   elseif (-not (Runner)) {
     if (-not (Test-Path "E:\Anekbit-Studio\blender")) { $note = "STOPPED: connect the E: disk" }
     else { [void](Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $cmd }); $note = "It was stopped. Started again, the first new frame takes about 2 minutes" }
