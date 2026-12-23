@@ -329,6 +329,8 @@ android {
         buildConfigField("String", "UNITY_GAME_ID", "\"800418226\"")
         // Test builds only: `-PwebDebug=true` lets Chrome DevTools inspect the WebView (frame timing on a real phone).
         // Never set for a store build: it lets anyone with adb drive the bridge.
+        // Tilt without delay (2.2.1): on only in `-PtiltTest=1` builds until the owner has felt it (GyroFilter.kt).
+        buildConfigField("Boolean", "TILT_TEST", if ((project.findProperty("tiltTest") ?: "").toString() == "1") "true" else "false")
         buildConfigField("Boolean", "WEB_DEBUG", if (project.findProperty("webDebug") == "true") "true" else "false")
         buildConfigField("String", "UNITY_REWARDED_PLACEMENT", "\"BP_Rewarded_Android\"")
         buildConfigField("boolean", "UNITY_TEST_MODE", "true")
@@ -507,6 +509,7 @@ android {
                 versionNameSuffix = "-linktest"
                 externalNativeBuild { cmake { cppFlags += listOf("-DGAMEPAD_LINK_TEST") } }
             }
+            if ((findProperty("tiltTest") ?: "").toString() == "1") versionNameSuffix = "-tilttest"
             val themeTest = (findProperty("themeTest") ?: "").toString()
             if (themeTest == "warm" || themeTest == "cool") {
                 applicationIdSuffix = ".$themeTest"
