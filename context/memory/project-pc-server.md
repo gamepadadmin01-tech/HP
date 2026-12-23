@@ -9,9 +9,9 @@ metadata:
 ## Now
 - **Live for players: 2.3.0.** **Next: 2.4.1**, to be activated WITH app 2.2.0 (24 Dec). It takes the place of 2.4.0, which was never activated and
   writes log files (owner's rule below). Older servers have no problem with either app version.
-- **2.4.1 STATE:** code finished, tested and pushed 2026-12-23 20:15. Left: final player build (`installer/build-installer.ps1`; the 20:02 one lacks the last
-  fix), archive `releases/2026-12-23_OSappServer-2.4.1/` + tag `osapp-server-v2.4.1`, commit in the website repo (push only on his yes), and the second
-  half of review 2 (encryption keys + player number; it had no result when the usage limit came).
+- **2.4.1 STATE (2026-12-23 evening):** built, checked and archived: `releases/2026-12-23_OSappServer-2.4.1/`, SHA-256 f11f31388a1750c7b43350ad8123482578bc6a8f9da6ea89826c23067f47ec71, tag `osapp-server-v2.4.1`.
+  Left: (1) second half of review 2 (encryption keys + player number in net.rs/session.rs; stopped by the usage limit, no result); (2) copy the installer to
+  `website/backend/downloads/`, commit, push only on his yes; (3) he activates 2.4.1 (not 2.4.0) with app 2.2.0; notes for the portal are in RELEASE.md.
 - **On his PC:** `D:\Gamepad Server\GamepadServer.exe` = 2.4.0 r2 (2.3.0 and 2.2.9 kept as `…-backup.exe`). 2.4.1 is NOT installed there: promised to
   wait until he says his phone test is finished.
 - Not tried with 2.3.0 or newer: **CamOS over the cable** (last cable use 28 Nov). Needs a short test from him.

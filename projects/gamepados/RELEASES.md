@@ -3,6 +3,18 @@
 Every real release (submitted to Google Play). Files: `releases/<folder>/` (on this PC, not in git).
 Code: the git tag (in git). Made by `tools/archive-release.py`.
 
+## PC server (OSapp Server)
+
+Made by `apps/pc-server-rs/installer/build-installer.ps1`, archived by hand. Live = activated in the portal.
+
+| Date | Version | Status | Folder | Tag |
+|---|---|---|---|---|
+| 2026-12-23 | 2.4.1 | Built; goes live with GamepadOS 2.2.0 in place of 2.4.0 | `2026-12-23_OSappServer-2.4.1` | `osapp-server-v2.4.1` |
+| 2026-12-20 | 2.4.0 | Never activated - replaced by 2.4.1 (2.4.0 writes log files on players' PCs) | `2026-12-20_OSappServer-2.4.0` | `osapp-server-v2.4.0-r2` |
+| 2026-12-09 | 2.3.0 | Live (checked 2026-12-23) | `2026-12-09_OSappServer-2.3.0` | `osapp-server-v2.3.0` |
+
+## GamepadOS app
+
 | Date | Version | Code | Status | Folder | App tag | Server tag |
 |---|---|---|---|---|---|---|
 | 2026-11-18 | 2.1.0 | 73 | Uploaded to Google Play 2026-11-19, replaced before review by 2.1.1 (74) | `2026-11-18_GamepadOS-2.1.0_code73` | `gamepados-v2.1.0-code73` | `app-v2.1.0-code73` |
