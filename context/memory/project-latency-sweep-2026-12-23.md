@@ -21,7 +21,7 @@ on close wait for the last finger to lift. All timers (move, turbo, gyro watchdo
 `getUsbBroadcastAddress` from a cached field; no ad preload while a controller is open; finger moves use their own `lastMoveNs`; visuals pushed at once on press / let-go; USB-debug worker sends button changes at once;
 transport switch waits ~600 ms so the PC keeps the same player number; test edge swipes (do they cancel held buttons?).
 **3. Ask him first:** touchpad smoothing 30 ms -> ~10 ms on the way up, instant press highlight. Gyro stays parked. Don't set appCategory game.
-**4. PC server session gets:** adapter scan off the receive thread (main.rs:1019, up to 13 ms every 5 s), raise receive priority in ws.rs, recorder file writes off-thread, two-phone tether switch keeps the slot (session.rs 326 / 336), USB-debug rumble woken by the driver.
+**4. PC server session gets (DON'T SEND YET: tell the owner first and wait for his go; he turns on Opus 5.6 max + ultracode in that chat first, 2026-12-23. Best after the phone tests, so no PC server runs while test touches are sent):** adapter scan off the receive thread (main.rs:1019, up to 13 ms every 5 s), raise receive priority in ws.rs, recorder file writes off-thread, two-phone tether switch keeps the slot (session.rs 326 / 336), USB-debug rumble woken by the driver.
 
 **Measure:** tools in `projects/gamepados/test-builds/latency-20261223/tools/` (fakepc runs ON the phone, presses nothing; run1.sh <label> <0|1|2 rumble> <taps|two> <n>). "Before" APK beside it. Never with a real PC server connected.
 **At the end:** versionCode 85, tests, scanner copy back on his phone, remove /data/local/tmp/lat_* and adb forward 9333, website push still needs his yes.
