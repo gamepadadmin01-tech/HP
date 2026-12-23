@@ -3,7 +3,7 @@ name: project-open-items
 description: "Everything waiting right now (as of 2026-12-11) — owner actions (uploads, replies, rotation) and Claude follow-ups (install vibration build). CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
 metadata:
   type: project
-  updated: 2026-12-22
+  updated: 2026-12-23
 ---
 
 **App kit + tester recruiting for any app (built 2026-12-22, [[project-app-kit]]):**
@@ -14,7 +14,7 @@ metadata:
   and CamOS no longer counts as a GamepadOS player (reaches CamOS only with its next bundle). The kit itself is NOT added to GamepadOS.
 - **CamOS takes no new testers (owner, 2026-12-22).** The 14 days end about 25 Dec with exactly 12 opted in: nobody may leave before then.
   The website testers page and `/api/testers/*` still accept requests: his call to close them.
-- Owner: check code 81 on his phone, then upload it. Claude: run the fewer-ACK link test, then [[project-gyro-and-latency-plan]].
+- Owner: check code 83 on his phone (his phone now has a TEST copy, put a normal build back), then Claude makes the release files and he uploads. Claude: run the fewer-ACK link test, then [[project-gyro-and-latency-plan]].
 
 **CamOS launch day checklist (15 Dec 2026 6 PM IST; website pages + backend are pushed, see [[project-website-and-backend]]):**
 - Owner: publish CamOS to production in Play (Play Console 2026-12-22: 12 testers, 11 of 14 days; about 25 Dec the Apply for production button opens).
@@ -63,7 +63,7 @@ metadata:
   Phase 1 fine 12-bit sticks (buttons bit 15 + timestamp low 16 bits; old servers ignore it; server wire.rs/session.rs,
   C++ engine keeps the bits, Kotlin axis12) + own dead zone 8%->3% + Anti-dead zone slider (Settings > More > Aim);
   Phase 2 Turbo switch in the layout editor (button/combo/trigger, 42 ms down/up ~12/s, native engine; page path buttons only);
-  Phase 3 Gyro aim -> right stick (Settings > More > Aim: switch + speed; rate from rotation-vector deltas in MainActivity,
+  Phase 3 Gyro aim (REMOVED 2026-12-23, code 83, owner) -> right stick (Settings > More > Aim: switch + speed; rate from rotation-vector deltas in MainActivity,
   native engine only). Phase 4 gyro -> mouse (ACK caps byte + aim frames + SendInput) NOT started. Next: test APK on his
   POCO + server test exe, check aim signs (left/up), then Phase 4, then version bump 2.2.0 / OSapp Server 2.4.0.
   **Gyro "locked to the right" (owner, 2026-12-12) — fixed in test APK `2.2.0-gyro-lock-fix-TEST` (not yet on his phone):**

@@ -60,10 +60,6 @@ class NativeInputEngine(private val activity: MainActivity) {
         // Turbo: 42 ms down, 42 ms up ≈ 12 presses a second (owner: one fixed speed). Both are longer than
         // the 30 ms minimum press (C++) and the server's 20 ms hold, so no pulse is merged or stretched.
         const val TURBO_HALF_MS = 42L
-        // Gyro aim: a turn this fast (deg/s) is a full right-stick push at speed 100%; under AIM_HOLD_DPS
-        // the push fades in so a steady hand holds still.
-        const val AIM_FULL_DPS = 180f
-        const val AIM_HOLD_DPS = 2f
         // Older than this (ms) a gyro sample no longer steers (the sensor runs at ~200 Hz = 5 ms).
         const val GYRO_STALE_MS = 250f
         /** Finger moves are sent at most this often (~250 a second), so a fast touch panel can't flood the Wi-Fi. */
@@ -94,7 +90,6 @@ class NativeInputEngine(private val activity: MainActivity) {
     }
 
     private class Binding(val widget: Widget) {
-        var rightSide = false                // touched down on the right half (gyro aim's "thumb on")
         var dirUp = false; var dirDown = false; var dirLeft = false; var dirRight = false
         var atRim = false                    // stick edge-tick re-arm
         var padMoveT = 0L                    // when this finger last fed its touchpad (event time, ms)
@@ -139,13 +134,10 @@ class NativeInputEngine(private val activity: MainActivity) {
     private var curveExp = 1f
     private var rightGain = 1f               // right-stick sensitivity (StickMath); 1 = unchanged
     private var antiDz = 0f                  // anti-dead-zone, both sticks (StickMath, 2.2.0); 0 = off
-    // Gyro aim (2.2.0): 0 = off, 1 = right stick. Turning the phone moves the right stick while a thumb
-    // is on the right half of the screen (owner: "thumb touching"). Rate-based: it stops when the phone does.
-    private var aimMode = 0
     // ── Never steer from an old sample (2026-12-12) ──
     // The C++ engine re-sends the last payload as its keep-alive, so any gyro value baked into it is HELD on
     // the PC until something rebuilds the payload. If the sensor stops (app paused, phone locked, a sensor
-    // that goes quiet), nothing did — the wheel stayed locked to one side. Now: gyro and gyro aim count only
+    // that goes quiet), nothing did — the wheel stayed locked to one side. Now: gyro counts only
     // while the newest sample is fresh, pause drops them at once, and a watchdog rebuilds the payload when
     // samples stop arriving.
     @Volatile private var hostPaused = false
@@ -156,9 +148,6 @@ class NativeInputEngine(private val activity: MainActivity) {
     // landscape flip, so a zero saved in an earlier session could sit a whole turn away = instant full lock.
     private var wheelNx = 0f
     private var wheelLastDelta = Float.NaN
-    private var aimSens = 1f
-    private var aimX = 0f; private var aimY = 0f          // smoothed turn rate, deg/s
-    private val aimBuf = FloatArray(3)
 
     // Gyro config (pushed from JS; zero captured natively on calibrate)
     @Volatile private var gyroOn = false
@@ -258,9 +247,7 @@ class NativeInputEngine(private val activity: MainActivity) {
             append(o.optBoolean("stickFollow", true)); append('|')
             append(o.optDouble("curveExp", 1.0)); append('|')
             append(o.optDouble("rightGain", 1.0)); append('|')
-            append(o.optDouble("antiDz", 0.0)); append('|')
-            append(o.optInt("aim", 0)); append('|')
-            append(o.optDouble("aimSens", 1.0))
+            append(o.optDouble("antiDz", 0.0))
         }
         if (sig == lastGeometrySig && haveMatrix) {
             val exArr = o.optJSONArray("exclusions") ?: JSONArray()
@@ -338,8 +325,6 @@ class NativeInputEngine(private val activity: MainActivity) {
             curveExp = o.optDouble("curveExp", curveExp.toDouble()).toFloat().coerceIn(1f, 3f)
             rightGain = StickMath.clampGain(o.optDouble("rightGain", rightGain.toDouble()).toFloat())
             antiDz = StickMath.clampAntiDz(o.optDouble("antiDz", antiDz.toDouble()).toFloat())
-            aimMode = o.optInt("aim", aimMode).coerceIn(0, 1)
-            aimSens = o.optDouble("aimSens", aimSens.toDouble()).toFloat().let { if (it.isNaN()) 1f else it.coerceIn(0.25f, 3f) }
             hapticsEnabled = o.optBoolean("hapticsEnabled", hapticsEnabled)
             clearAllInputLocked()
         }
@@ -411,17 +396,16 @@ class NativeInputEngine(private val activity: MainActivity) {
      * refresh. The C++ memcmp suppresses sends when the quantized bytes are equal.
      */
     fun onGyroSample() {
-        if (!active || (!gyroOn && aimMode == 0)) return
+        if (!active || !gyroOn) return
         synchronized(lock) {
             if (!active) return
-            if (aimMode != 0) updateAimLocked()
             buildAndInjectLocked()
         }
     }
 
     private fun gyroFresh(): Boolean = !hostPaused && activity.gyroSampleAgeMs() < GYRO_STALE_MS
 
-    /** App paused (shade, pop-up, lock screen): let go of every touch, drop gyro and aim, send neutral. */
+    /** App paused (shade, pop-up, lock screen): let go of every touch, drop gyro, send neutral. */
     fun onHostPaused() {
         hostPaused = true
         synchronized(lock) {
@@ -429,7 +413,6 @@ class NativeInputEngine(private val activity: MainActivity) {
             bindings.clear()
             // A released touchpad eases home on frame callbacks, which stop while paused: centre it now.
             for (w in widgets) { w.padMath?.reset(); w.padFull = false }
-            aimX = 0f; aimY = 0f
             wheelLastDelta = Float.NaN
             if (active) buildAndInjectLocked()
         }
@@ -449,34 +432,6 @@ class NativeInputEngine(private val activity: MainActivity) {
                 if (gyroFresh()) ensureGyroWatchdog() else buildAndInjectLocked()
             }
         }, GYRO_STALE_MS.toLong() + 50L)
-    }
-
-    /** Gyro aim: turn rate since the last sample, lightly smoothed, with a soft hold for hand tremor. */
-    private fun updateAimLocked() {
-        activity.drainAimTurn(aimBuf)
-        val dt = aimBuf[2]
-        if (dt <= 0f) return
-        if (!aimThumbOnLocked() || activity.gyroRestingFlat) { aimX = 0f; aimY = 0f; return }
-        // ~10 ms smoothing at 200 Hz: kills sample-to-sample noise without a felt lag.
-        aimX += (aimBuf[0] / dt - aimX) * 0.45f
-        aimY += (aimBuf[1] / dt - aimY) * 0.45f
-    }
-
-    private fun aimThumbOnLocked(): Boolean = bindings.values.any { it.rightSide }
-
-    /** The aim's right-stick push, -1..1 each. Below AIM_HOLD_DPS it fades in smoothly (a still hand
-     *  shakes a degree or two a second); full push at AIM_FULL_DPS / aimSens. */
-    private fun aimStickLocked(): Pair<Float, Float> {
-        if (!active || aimMode != 1 || !aimThumbOnLocked() || activity.gyroRestingFlat || !gyroFresh()) return 0f to 0f
-        fun soft(r: Float): Float { val a = kotlin.math.abs(r); return if (a >= AIM_HOLD_DPS) r else r * (a / AIM_HOLD_DPS) }
-        var x = -soft(aimX) * aimSens / AIM_FULL_DPS      // turning left -> stick left
-        var y = -soft(aimY) * aimSens / AIM_FULL_DPS      // top toward you (look up) -> stick up
-        val m = hypot(x.toDouble(), y.toDouble()).toFloat()
-        if (m <= 0f) return 0f to 0f
-        // Clamp to the circle, then lift past the game's dead zone like the sticks do.
-        val out = StickMath.applyAntiDeadzone(min(1f, m), antiDz)
-        x = x / m * out; y = y / m * out
-        return x to y
     }
 
     // ═══════════════════════════ Touch handling ═══════════════════════════
@@ -513,27 +468,22 @@ class NativeInputEngine(private val activity: MainActivity) {
                 if (primary) moveStats = android.util.Log.isLoggable("GPMMove", android.util.Log.DEBUG)
                 // GPM: hardware/OS event time → this handler (the native replacement
                 // for JS GPM's touch→dispatch segment).
-                gpmSample((SystemClock.uptimeMillis() - ev.eventTime).toFloat())
+                if (moveStats) gpmSample((SystemClock.uptimeMillis() - ev.eventTime).toFloat())
                 // HUD exclusion rects (css px): decline the primary gesture so the
                 // WebView receives it natively.
                 if (primary && inExclusion(cssX, cssY)) return false
                 val hit = if (haveMatrix) hitTest(designX(cssX, cssY), designY(cssX, cssY)) else null
-                val onRight = vx > overlay.width / 2f
                 if (hit == null) {
-                    // Gyro aim: a thumb resting on empty space on the right half still counts as
-                    // "thumb on", so keep it (replayed as a tap on release, like a merged pointer).
-                    if (primary && !(aimMode != 0 && onRight)) return false        // whole gesture → WebView
+                    if (primary) return false        // whole gesture → WebView
                     // Merged pointer we can't decline: remember it and replay as a
                     // synthetic tap on release so HUD taps work mid-play.
                     val b = Binding(FWD_WIDGET)
                     b.fwdCssX = cssX; b.fwdCssY = cssY; b.fwdDownMs = SystemClock.uptimeMillis()
-                    b.rightSide = onRight
                     synchronized(lock) { bindings[pid] = b }
                     return true
                 }
                 synchronized(lock) {
                     val b = Binding(hit)
-                    b.rightSide = onRight
                     // useStick/DpadBase own ONE pointer (pid guard) — a second finger
                     // on the same stick/d-pad is ignored, never a second driver.
                     if ((hit.kind == K_STICK || hit.kind == K_DPAD || hit.kind == K_PAD) &&
@@ -924,7 +874,6 @@ class NativeInputEngine(private val activity: MainActivity) {
 
         // Stick radial deadzone (App.tsx processStick), normalized -1..1.
         var lsXn: Float; var lsYn: Float; var rsXn: Float; var rsYn: Float
-        var rsAimOn = false
         run {
             val (x, y) = radialDeadzone(lsX, lsY); lsXn = x; lsYn = y
         }
@@ -942,10 +891,6 @@ class NativeInputEngine(private val activity: MainActivity) {
             // A touchpad keeps the 8% dead zone (resting-finger noise; StickMath.PAD_DEADZONE).
             val (x, y) = StickMath.response(rx, ry, rightGain, curveExp, antiDz, if (padOn) StickMath.PAD_DEADZONE else StickMath.DEADZONE)
             rsXn = x; rsYn = y
-            // Gyro aim adds on top of the right stick (same as a second thumb on it), kept in range.
-            val (ax, ay) = aimStickLocked()
-            rsAimOn = ax != 0f || ay != 0f
-            if (ax != 0f || ay != 0f) { rsXn = (rsXn + ax).coerceIn(-1f, 1f); rsYn = (rsYn + ay).coerceIn(-1f, 1f) }
         }
 
         // Gyro merged AFTER the deadzone — identical formula + signs to the JS
@@ -997,7 +942,7 @@ class NativeInputEngine(private val activity: MainActivity) {
         // Server ignores bit 15 and reads the byte alone, exactly as before.
         val lx = axis12(lsXn); val ly = axis12(lsYn); val rx = axis12(rsXn); val ry = axis12(rsYn)
         if (!hadGyro) wheelLastDelta = Float.NaN
-        lastBuildHadGyro = hadGyro || rsAimOn
+        lastBuildHadGyro = hadGyro
         if (lastBuildHadGyro) ensureGyroWatchdog()
         p[12] = (lx shr 4).toByte()
         p[13] = (ly shr 4).toByte()

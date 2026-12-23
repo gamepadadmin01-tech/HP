@@ -25,7 +25,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Video deliverables](feedback-video-deliverables.md) — 4K60 masters, readable one-action-at-a-time motion
 
 ## GamepadOS now
-- [Status + versions](project-gamepados-status.md) — 2.2.0 (81) built 2026-12-22, not uploaded yet; what each version has
+- [Status + versions](project-gamepados-status.md) — 2.2.0: code 83 in the code (check APK), release files still 81, not uploaded yet; what each version has
 - [Open items](project-open-items.md) — everything waiting on the owner or on Claude
 - [Tester program](project-tester-program-2026-12.md) — out of GamepadOS since code 81; CamOS takes no new testers (test ends about 25 Dec)
 - [App kit + testers for any app](project-app-kit.md) — portal "Apps & tests", `/api/tests`, shared kit in controller-ui/src/kit + kit-android; CamOS wired; GamepadOS dropped its own tester screens (code 81), kit not added there
@@ -39,7 +39,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Signing keys](project-signing-keys.md) — original keystore recovered; SHA-1s; Google sign-in clients done
 - [PC server](project-pc-server.md) — OSapp Server 2.3.0 (Rust) introduces the PC to phones (ARP fix), instant USB; unsigned → SAC blocks it
 - [Wireless latency](project-wireless-latency-research.md) — 1 copy per change + immediate stick moves ship in code 80; link test; spikes are the radio link
-- [Gyro + latency plan](project-gyro-and-latency-plan.md) — after 2.2.0: remove tilt lag, bridge hiccups, then gyro shooting (mouse aim); not started
+- [Gyro + latency plan](project-gyro-and-latency-plan.md) — after 2.2.0: tilt-lag fix in a test copy, code 83 lag clean-up (measured), then gyro shooting; gyro aim removed 2026-12-23
 - [Ideas parked](project-ideas-parked.md) — flag icon, wheel mode (promised), iOS, ad split, CamOS remote/Win10
 
 ## CamOS + company

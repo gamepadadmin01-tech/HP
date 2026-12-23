@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { WHEEL_RANGES, vibeFactor } from "../store/prefs";
 import { previewHaptic, previewRumble, pushHapticLevel } from "../platform/native";
 import { Gauge, Vibrate, Cpu, Crosshair, Globe, Check, Smartphone, Gamepad2 } from "lucide-react";
-import { stickFeel, setRightGain, RIGHT_GAIN_MIN, RIGHT_GAIN_MAX, setAntiDeadzone, ANTI_DZ_MAX, setGyroAim, setAimSens, AIM_SENS_MIN, AIM_SENS_MAX } from "../stickFeel";
+import { stickFeel, setRightGain, RIGHT_GAIN_MIN, RIGHT_GAIN_MAX, setAntiDeadzone, ANTI_DZ_MAX } from "../stickFeel";
 import { Fold, Chip } from "./Fold";
 import { EASE } from "../motion";
 import { LANGS, setLangChoice, t, useLang, type LangChoice } from "../i18n";
@@ -132,19 +132,6 @@ function AntiDeadzone() {
   return <Range label="Anti-dead zone" detail="Raise it if small stick pushes do nothing in a game." min={0} max={Math.round(ANTI_DZ_MAX * 100)} step={1} unit="%" value={pct} onChange={set} />;
 }
 
-/** Gyro aim (2.2.0): turning the phone moves the right stick while a thumb is on the right half of the screen. */
-function GyroAim({ onChanged }: { onChanged: () => void }) {
-  const [on, setOn] = useState(() => stickFeel.gyroAim === 1);
-  const [pct, setPct] = useState(() => Math.round(stickFeel.aimSens * 100));
-  const toggle = (v: boolean) => { setOn(v); setGyroAim(v); noteSettingsChanged(); onChanged(); };
-  const speed = (v: number) => { setPct(v); setAimSens(v / 100); noteSettingsChanged(); };
-  useEffect(() => onSettingsRestored(() => { setOn(stickFeel.gyroAim === 1); setPct(Math.round(stickFeel.aimSens * 100)); }), []);
-  return <>
-    <CalmSwitch label="Gyro aim" detail="Turn the phone to aim while your thumb is on the right half of the screen." on={on} onChange={toggle} />
-    {on && <Range label="Gyro aim speed" min={Math.round(AIM_SENS_MIN * 100)} max={Math.round(AIM_SENS_MAX * 100)} step={5} unit="%" value={pct} onChange={speed} />}
-  </>;
-}
-
 /** The language list shows four at a time and scrolls for the rest (owner, 2026-12-16: "there are many… show only
  *  4 languages at first, later they can scroll"). On opening, the chosen one is scrolled into view; a soft fade at the
  *  bottom edge says there is more, and goes away at the end of the list. */
@@ -226,13 +213,9 @@ export function CalmSettings(p:CalmSettingsProps) {
     </Fold>
 
     <Fold name="aim" icon={<Crosshair size={18} />} title={t("Aim")} open={open === "aim"} onToggle={toggle}
-      summary={<>
-        <Chip icon={<Gamepad2 size={13} />}>{aimPct === 100 ? t("Normal") : `${aimPct}%`}</Chip>
-        <Chip icon={<Smartphone size={13} />} off={stickFeel.gyroAim !== 1}>{stickFeel.gyroAim === 1 ? On : Off}</Chip>
-      </>}>
+      summary={<Chip icon={<Gamepad2 size={13} />}>{aimPct === 100 ? t("Normal") : `${aimPct}%`}</Chip>}>
       <RightStickSensitivity onChanged={bump} />
       <AntiDeadzone />
-      <GyroAim onChanged={bump} />
     </Fold>
 
     {/* Away from English the card also says "Language" in English, so someone who lands in a language they cannot

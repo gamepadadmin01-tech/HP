@@ -102,16 +102,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     private var rotationSensor: android.hardware.Sensor? = null
     private val fusionRotMatrix = FloatArray(9)
     private val fusionRemapped  = FloatArray(9)
-    // Gyro aim (2.2.0): how far the phone TURNED since the native engine last asked, in the
-    // landscape-view frame. Rate-based aim needs rotation speed, not the pose roll/pitch above.
-    // Guarded by sensorStateLock. aimYaw = turning left (about the screen's up axis) + steering
-    // left (about the screen normal); aimPitch = top of the phone coming toward you (looking up).
-    private val aimPrevR = FloatArray(9)
-    private var aimHavePrev = false
-    private var aimAccYawDeg = 0f
-    private var aimAccPitchDeg = 0f
-    private var aimAccNs = 0L
-    private var aimPrevNs = 0L
+    private var viewRotation = android.view.Surface.ROTATION_90; private var rotationReadNs = 0L   // sensor thread only
     // internal (not private): the PHASE 3 NativeInputEngine reads these directly on
     // its native gyro→payload path (same values the JS bridge poll exposes).
     @Volatile internal var fusedRollDeg = 0f   // roll = left/right steering (deg), 1€-filtered
@@ -382,9 +373,13 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     // App vibration strength (2.1.2, owner 2026-11-27): a 10-point slider; point 7 (the default) = factor 1.2 = 20%
     // stronger than 2.1.1. Kept here (and saved) because the native touch engine buzzes without asking the page.
     @Volatile internal var hapticFactor: Float = 1.2f
-    // Simple on/off motors (2.1.4): when the current tap ends, so the let-go tap can wait for it. Main thread only.
+    // Vibration has its own thread (2026-12-23). Asking the phone to vibrate is a call into the system that can take
+    // milliseconds; it used to run on the touch thread, inside the button press and BEFORE the press was sent to the PC.
+    private val tapThread = android.os.HandlerThread("haptics").apply { start() }
+    private val tapHandler = android.os.Handler(tapThread.looper)
+    // Simple on/off motors (2.1.4): when the current tap ends, so the let-go tap can wait for it. Haptics thread only.
     private var simplePressEndsAt = 0L
-    private val tapHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    private val letGoToken = Any()   // marks a waiting let-go tap, so a new tap drops only that and never a queued press
 
     /** What the phone's vibration motor can do, read ONCE (2.1.4). Asking on every tap is a call into the system
      *  each time, and the answer never changes while the app runs. Research behind the four kinds (2026-12-10):
@@ -417,10 +412,10 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     }
 
     internal fun playHapticEvent(event: String) {
-        runOnUiThread {
+        tapHandler.post {
             try {
                 val v = vib()
-                if (!v.hasVibrator()) return@runOnUiThread
+                if (!v.hasVibrator()) return@post
                 // Strength from the slider: amplitude 204 × factor (245 at the default point); past the motor's
                 // maximum (255) the extra becomes a slightly longer tick, up to 1.4×. On/off motors: longer pulses.
                 val f = hapticFactor
@@ -474,10 +469,10 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                     if (event == "buttonRelease") {
                         val wait = (simplePressEndsAt + 50L - now).coerceAtLeast(0L)
                         if (wait == 0L) buzz(smallMs)
-                        else tapHandler.postDelayed({ try { buzz(smallMs) } catch (_: Exception) {} }, wait)
+                        else tapHandler.postAtTime({ try { buzz(smallMs) } catch (_: Exception) {} }, letGoToken, now + wait)
                     } else {
                         val ms = if (release) smallMs else pressMs   // tick / uiToggle : press / trigger pull
-                        tapHandler.removeCallbacksAndMessages(null)
+                        tapHandler.removeCallbacksAndMessages(letGoToken)
                         simplePressEndsAt = now + ms
                         buzz(ms)
                     }
@@ -603,7 +598,12 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     //   • cable unplugged / replugged      → falling then rising edge
     // It only NOTIFIES; the web layer decides whether to auto-connect (it skips
     // if already connected), so we never double-start the engine.
-    private var lastUsbActive: Boolean? = null
+    // Runs on its own thread (2026-12-23): listing the phone's network interfaces takes milliseconds, and on the main
+    // thread it held up touches every 1.5 s during play.
+    private val usbWatchThread = android.os.HandlerThread("usb-watch").apply { start() }
+    private val usbWatchHandler = Handler(usbWatchThread.looper)
+    @Volatile private var usbWatchOn = false
+    @Volatile private var lastUsbActive: Boolean? = null
     private val usbWatchRunnable = object : Runnable {
         override fun run() {
             val active = isUsbTetherActiveInternal()
@@ -613,12 +613,10 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
             val changed = (active != lastUsbActive)
             lastUsbActive = active
             if (active && (changed || !isEngineRunning)) {
-                try {
-                    webView?.evaluateJavascript(
-                        "if(window.onUsbTetherChanged)window.onUsbTetherChanged(true);", null)
-                } catch (e: Exception) {}
+                evalJs("if(window.onUsbTetherChanged)window.onUsbTetherChanged(true);")
             }
-            mainHandler.postDelayed(this, 1500)
+            usbWatchHandler.removeCallbacks(this)            // never two loops
+            if (usbWatchOn) usbWatchHandler.postDelayed(this, 1500)   // a pause during this check ends it
         }
     }
 
@@ -2192,9 +2190,10 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         // (Re)start the USB-tether watcher. Reset lastUsbActive so the current
         // state is re-broadcast on resume — handles "plugged in while app was
         // backgrounded" and "returned to app after enabling USB tethering".
+        usbWatchHandler.removeCallbacks(usbWatchRunnable)
         lastUsbActive = null
-        mainHandler.removeCallbacks(usbWatchRunnable)
-        mainHandler.post(usbWatchRunnable)
+        usbWatchOn = true
+        usbWatchHandler.post(usbWatchRunnable)
         // Catch a cold-start launch via USB accessory attach (the launch Intent
         // persists across onCreate→onResume; handleAccessoryIntent no-ops if we're
         // already on an AOA session).
@@ -2233,7 +2232,8 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         // PC holding the wheel to one side ("gyro locked to the right", 2026-12-12). Tell
         // the native engine so it drops the gyro and every held touch, and sends neutral.
         if (::nativeInput.isInitialized) nativeInput.onHostPaused()
-        mainHandler.removeCallbacks(usbWatchRunnable)
+        usbWatchOn = false
+        usbWatchHandler.removeCallbacks(usbWatchRunnable)
 
         // ── Release everything that only makes sense while the user is here ──
         //
@@ -2314,35 +2314,21 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
 
         // Remap into a consistent LANDSCAPE-VIEW frame so the zero + axes are identical in
         // either landscape orientation (app is SENSOR_LANDSCAPE → ROTATION_90 or _270).
-        val rotation = currentDisplayRotation()
+        // Asked 20 times a second, not on all ~200 samples: it is a system lookup and only changes when the phone is flipped.
+        if (event.timestamp - rotationReadNs > 50_000_000L || event.timestamp < rotationReadNs) {
+            viewRotation = currentDisplayRotation(); rotationReadNs = event.timestamp
+        }
+        val rotation = viewRotation
         if (rotation != lastSteeringRotation) {
             resetRollUnwrap()
             pitchFilter.reset()
             lastSteeringRotation = rotation
-            aimHavePrev = false   // the view frame flipped: never difference across it
         }
         val (axisX, axisY) = if (rotation == android.view.Surface.ROTATION_270)
             android.hardware.SensorManager.AXIS_MINUS_Y to android.hardware.SensorManager.AXIS_X
         else
             android.hardware.SensorManager.AXIS_Y to android.hardware.SensorManager.AXIS_MINUS_X
         android.hardware.SensorManager.remapCoordinateSystem(fusionRotMatrix, axisX, axisY, fusionRemapped)
-
-        // Gyro aim: the small rotation from the previous sample to this one, D = Rprev^T * R
-        // (both map view -> world, row-major). For a small turn D ~ I + [w]x, so the turn
-        // about each view axis is read off D's skew part, in radians.
-        if (aimHavePrev) {
-            val r = fusionRemapped; val q = aimPrevR
-            fun d(a: Int, b: Int) = q[a] * r[b] + q[3 + a] * r[3 + b] + q[6 + a] * r[6 + b]
-            val wx = (d(2, 1) - d(1, 2)) * 0.5f      // about screen-right: top toward you
-            val wy = (d(0, 2) - d(2, 0)) * 0.5f      // about screen-up: turning left
-            val wz = (d(1, 0) - d(0, 1)) * 0.5f      // about the screen normal: steering left
-            aimAccYawDeg += Math.toDegrees((wy + wz).toDouble()).toFloat()
-            aimAccPitchDeg += Math.toDegrees(wx.toDouble()).toFloat()
-            aimAccNs += (event.timestamp - aimPrevNs).coerceIn(0L, 100_000_000L)
-        }
-        System.arraycopy(fusionRemapped, 0, aimPrevR, 0, 9)
-        aimPrevNs = event.timestamp
-        aimHavePrev = true
 
         // World-up in the remapped view frame (3rd row). Level phone (screen vertical,
         // facing you) → up ≈ (0, 1, 0).
@@ -2397,14 +2383,6 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         val last = lastSensorEventNs
         if (last == 0L) return Float.MAX_VALUE
         return (android.os.SystemClock.elapsedRealtimeNanos() - last) / 1e6f
-    }
-
-    /** Gyro aim: hand over the turn since the last call ([0] yaw deg, [1] pitch deg, [2] seconds) and reset. */
-    internal fun drainAimTurn(out: FloatArray) {
-        synchronized(sensorStateLock) {
-            out[0] = aimAccYawDeg; out[1] = aimAccPitchDeg; out[2] = aimAccNs / 1e9f
-            aimAccYawDeg = 0f; aimAccPitchDeg = 0f; aimAccNs = 0L
-        }
     }
 
     // Display rotation, version-safe (Activity.display on API 30+, else WindowManager).
@@ -2540,7 +2518,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
 
     override fun onDestroy() {
         super.onDestroy()
-        try { tapHandler.removeCallbacksAndMessages(null) } catch (_: Exception) {}   // a let-go tap still waiting (2.1.4)
+        tapThread.quit()   // also drops a let-go tap still waiting (2.1.4)
         // Before anything else: a payment SDK can call back on its own thread
         // well after this point, and the sink it would reach is about to die.
         PurchaseRelay.detach()
@@ -2548,6 +2526,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         cameraExecutor.shutdown()
         try { sensorManager.unregisterListener(this) } catch (e: Exception) {}
         sensorThread?.quitSafely(); sensorThread = null; sensorHandler = null
+        usbWatchThread.quit()
         try { usbPermissionReceiver?.let { unregisterReceiver(it) }; usbPermissionReceiver = null } catch (e: Exception) {}
         // BUG 5 FIX: always reset both flags in onDestroy so a recreated Activity
         // (rotation, memory pressure) starts fresh and isn't blocked by stale state.

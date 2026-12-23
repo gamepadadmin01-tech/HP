@@ -18,7 +18,14 @@ for gyro shooting and gyro games.
 - Nothing checks for old packets waiting inside the phone's Wi-Fi queue (code reading; benefit unknown).
 - Radio holds of ~100 ms (2.4 GHz) and rare ~500 ms: the link, not our code. USB tether had 0 stalls in 35 min.
 
-**Status 2026-12-23 (he said go):** step 1 is coded: `GyroFilter.kt` (filter + `TiltRate`), only active with gradle `-PtiltTest=1` (BuildConfig.TILT_TEST), so 2.2.0 is unchanged; make it the default for 2.2.1 after he feels it. Test APK `test-builds/tilt-20261223/`, 48/48 unit tests. In that build, files in the app's external files folder: `tilt.rec` = record samples to tilt-*.csv, `tilt.old` = old smoothing for comparing. Real lag/jitter on his phone NOT measured yet. Link test APK for code 82: `test-builds/linktest-20261223/` (the code-80 one cannot install over 82).
+**Status 2026-12-23 (he said go):** step 1 is coded: `GyroFilter.kt` (filter + `TiltRate`), only active with gradle `-PtiltTest=1` (BuildConfig.TILT_TEST), so 2.2.0 is unchanged; make it the default for 2.2.1 after he feels it. Newest test APK with tilt + link test together: `test-builds/code83-20261223/` (`*LINKTEST-TILTTEST*`; on his phone since 2026-12-23), older `test-builds/tilt-20261223/`, 48/48 unit tests. In that build, files in the app's external files folder: `tilt.rec` = record samples to tilt-*.csv, `tilt.old` = old smoothing for comparing. Real lag/jitter on his phone NOT measured yet. Link test APK for code 82: `test-builds/linktest-20261223/` (the code-80 one cannot install over 82).
+
+**App clean-up in code 83 (2026-12-23, he asked to remove gyro aim and anything that adds lag).** Timed on his POCO's touch thread
+(30 calls each): asking for a vibration 1.3 ms typical / 5 ms worst, and it ran inside the press BEFORE the packet was built (and under the
+input lock); the USB-tether check 2.5 / 4 ms every 1.5 s; display rotation 0.05 ms but on every ~200 Hz sample. Now: vibration on its own
+thread ("haptics"), USB check on its own ("usb-watch"), rotation read 20x a second, touch-age statistics only with GPMMove on. Checked and
+left alone: C++ send thread (wakes on input at once), encryption, page timers while playing, ConnectionLog (off unless a file exists).
+Candidate for 2.2.1: the C++ send thread wakes every 2 ms even when idle (battery/heat, not lag).
 
 **Steps, each measured with the link test before the next**
 1. Gyro lag: feed the real gyroscope turn rate into the filter (predict by rate x dt, then correct). Same simulation: lag ~0 at every
@@ -29,8 +36,8 @@ for gyro shooting and gyro games.
 4. Tell the player when they are on 2.4 GHz or a weak link, and suggest 5 GHz or USB tethering.
 5. Fewer ACKs from the PC, if the waiting link test shows it helps.
 
-**Gyro shooting / gyro games:** gyro aim (turn = right stick, thumb on the right half) is already in 2.2.0. The next step is
-turn = MOUSE movement, because a stick only sets a turning speed, while a mouse moves the aim by the angle turned. Needs a new packet and
+**Gyro shooting / gyro games:** gyro aim (turn = right stick) was REMOVED before release (owner, 2026-12-23; last code with it: HP af589f7). If the mode is
+built, start with turn = MOUSE movement, because a stick only sets a turning speed, while a mouse moves the aim by the angle turned. Needs a new packet and
 mouse output in OSapp Server; some games ignore or ban software mouse input, or drop the pad prompts when both are used: test per game.
 Claude's suggestion: a mode inside GamepadOS, not a separate app. Ask him: inside or separate, and which games first.
 (The mouse & keyboard remote app was cancelled 2026-11-21; this is gyro aim only.)
