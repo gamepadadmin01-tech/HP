@@ -8,6 +8,8 @@ metadata:
 
 **Asked:** find and fix every "slow work at the wrong moment" like the font freeze, on every path. Nothing of it is built yet; only the dark-mode clean-up is.
 
+**Release planned for Thu 2026-12-24 (owner), so everything is built and tested today.** Safe rule: if the new touch window is not proven by tonight, 2.2.0 ships with the old way switched on and the window waits for 2.2.1.
+
 **Before (code 84, his POCO, touch -> packet leaves the app, typical / 95 of 100 / worst ms):** single press 5.3 / 9.6 / 14.0, let-go 5.1 / 8.4 / 79;
 quick taps 4.7 / 9.5 / 17.7, let-go 3.9 / 10.8 / 20.8; press while a stick moves 2.5 / 7.4 / 11.1; first press after a 5 s pause 12.9 / - / 18.6, let-go 58.7 / - / 71.7.
 
