@@ -814,16 +814,19 @@
 .gp-shell .calm-account .calm-plan-line-left { font-size: 14px; font-weight: 600; color: var(--calm-ink) !important; }
 .gp-shell .calm-account .calm-plan-line-left[style*="rgb(255"] { color: inherit; }
 .gp-shell .calm-plan-rows { display: grid; gap: 8px; }
-.gp-shell .calm-plan-rows .console-plan-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 6px; align-items: center;
+/* A long price ("Rp 16.000,00", "COP 4.200,00") on a small phone: the text keeps room for its longest word and the button
+   goes to two lines, instead of covering the text (2026-12-24). With enough room nothing changes. */
+.gp-shell .calm-plan-rows .console-plan-card { display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content); column-gap: 12px; row-gap: 6px; align-items: center;
   padding: 12px 12px 12px 14px; border: 1px solid var(--calm-line); }
 .gp-shell .calm-plan-rows .console-plan-card[data-plan='LIFETIME'] { border-color: var(--calm-accent); background: rgba(255, 104, 38, .07); }
 .gp-shell .calm-plan-rows .console-plan-card > div:first-child { display: contents; }
 .gp-shell .calm-plan-rows .console-plan-card > div:first-child > div { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+.gp-shell .calm-plan-rows .console-plan-card p.text-sm { overflow-wrap: break-word; }
 .gp-shell .calm-plan-rows .console-plan-card li { align-items: flex-start; line-height: 1.35; }
 .gp-shell .calm-plan-rows .console-plan-card li > svg { margin-top: 2px; }
 .gp-shell .calm-plan-rows .console-plan-card .console-plan-price,
 .gp-shell .calm-plan-rows .console-plan-card .console-plan-price-note { grid-column: 2; grid-row: 1; justify-self: end; align-self: end; margin: 0; font-size: 18px !important; line-height: 1; }
-.gp-shell .calm-plan-rows .console-plan-card .console-plan-buy { grid-column: 2; grid-row: 2; align-self: start; width: auto; min-width: 0; margin: 0; min-height: 36px; padding: 0 14px; font-size: 13px; white-space: nowrap; }
+.gp-shell .calm-plan-rows .console-plan-card .console-plan-buy { grid-column: 2; grid-row: 2; align-self: start; width: auto; min-width: 0; margin: 0; min-height: 36px; padding: 0 14px; font-size: 13px; text-wrap: balance; }
 .gp-shell .calm-plan-rows .console-plan-card > p.text-xs { grid-column: 1 / -1; }
 .gp-shell .calm-account .calm-free-card { gap: 8px; padding: 12px; }
 .gp-shell .calm-account .calm-free-card :is(p, span) { font-size: 13px; }

@@ -195,12 +195,16 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     internal val controllerOpen: Boolean get() = screenAwakePolicy.controllerActive
     private val guestTrial by lazy {
         GuestTrial(this) {
-            try { setInputStreamingNative(false) } catch (_: Throwable) {}
-            screenAwakePolicy.controllerActive = false
-            updateScreenAwake()
-            if (::nativeInput.isInitialized) nativeInput.setActive(false)
+            padOff()
             evalJs("window.dispatchEvent(new Event('guest-trial-expired'))")
         }
+    }
+    /** UI thread. The controller off from this side, when the page cannot do it: every button let go, the PC gets neutral. */
+    private fun padOff() {
+        try { setInputStreamingNative(false) } catch (_: Throwable) {}
+        screenAwakePolicy.controllerActive = false
+        updateScreenAwake()
+        if (::nativeInput.isInitialized) nativeInput.setActive(false)
     }
     /** AdsBridge (ads flavours): a signed-out player finished a rewarded ad. Returns the new snapshot. */
     internal fun creditGuestAdReward(): String = guestTrial.creditAd()
@@ -2258,6 +2262,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
             wv.evaluateJavascript("(function(){var r=document.getElementById('root');return r?r.childElementCount:-1})()") { n ->
                 if (n == "0" || n == "-1") {
                     android.util.Log.w("GamepadOS", "page empty after resume ($n) - reloading")
+                    padOff()      // the page starts again on Home and knows of no controller: its touch window would stay on top
                     wv.loadUrl(APP_URL)
                 } else wv.invalidate()
             }
