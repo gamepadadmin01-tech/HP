@@ -3,13 +3,14 @@
 // On the Play build the price of a Play product belongs to Google Play: it is set in Play Console, per
 // country and currency, and Google charges exactly that. So the plan card shows the price Play itself
 // reports for the product (BillingBridge.queryPlayPrices -> window.onPlayPrices), in the player's own
-// currency. Asked once per product per app run; a product Play cannot find is simply left out and the
-// card falls back (see PlanPanel's PlanCard).
+// currency. Asked until Play has named a price, at most every 30 s (each time the plans are opened); a product Play
+// cannot find is simply left out and the card falls back (see PlanPanel's PlanCard).
 
 import { queryPlayPrices } from "../platform/native";
 
 const prices = new Map<string, string>();
-const asked = new Set<string>();
+const asked = new Map<string, number>();   // when Play was last asked for it
+const ASK_AGAIN_MS = 30_000;
 const listeners = new Set<() => void>();
 let version = 0;
 
@@ -41,10 +42,12 @@ export function onPlayPricesChange(fn: () => void): () => void {
   return () => listeners.delete(fn);
 }
 
-/** Ask Play for these products' prices (each one only once). Does nothing in a build without Play Billing. */
+/** Ask Play for these products' prices. Does nothing in a build without Play Billing. A question Play never answered
+ *  (no connection at that moment) is asked again the next time the plans are opened, not only after a restart. */
 export function requestPlayPrices(ids: (string | undefined)[]): void {
-  const fresh = ids.filter((id): id is string => !!id && !asked.has(id));
+  const now = performance.now();
+  const fresh = ids.filter((id): id is string => !!id && !prices.has(id) && now - (asked.get(id) ?? -Infinity) > ASK_AGAIN_MS);
   if (!fresh.length) return;
   install();
-  if (queryPlayPrices(fresh)) fresh.forEach((id) => asked.add(id));
+  if (queryPlayPrices(fresh)) fresh.forEach((id) => asked.set(id, now));
 }

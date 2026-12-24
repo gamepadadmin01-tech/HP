@@ -116,18 +116,33 @@ open class BillingBridge(activity: MainActivity) : UpdaterBridge(activity) {
             .build()
     }
 
+    private val connecting = ConnectQueue()
+
     /** Run [block] on a connected client, reconnecting if the service dropped (Play's client
-     *  disconnects freely: updates, low memory). Every entry point must be ready to reconnect. */
+     *  disconnects freely: updates, low memory). Every entry point must be ready to reconnect.
+     *  Calls that arrive while a connection is starting wait for that same one (see ConnectQueue). */
     private fun connected(block: () -> Unit) {
         if (client.isReady) { block(); return }
-        client.startConnection(object : BillingClientStateListener {
-            override fun onBillingSetupFinished(result: BillingResult) {
-                if (result.responseCode == BillingClient.BillingResponseCode.OK) block()
-                else PurchaseRelay.post(PurchaseRelay.error(readable(result), diag("setup", result)))
-            }
-            // Not retried in a loop: the next player action calls connected() again.
-            override fun onBillingServiceDisconnected() {}
-        })
+        val attempt = connecting.add(android.os.SystemClock.elapsedRealtime(), block)
+        if (attempt == 0) return
+        try {
+            client.startConnection(object : BillingClientStateListener {
+                override fun onBillingSetupFinished(result: BillingResult) {
+                    val blocks = connecting.end(attempt)
+                    if (result.responseCode == BillingClient.BillingResponseCode.OK) blocks.forEach { it() }
+                    else if (blocks.isNotEmpty()) PurchaseRelay.post(PurchaseRelay.error(readable(result), diag("setup", result)))
+                }
+                // Not retried in a loop: the next player action calls connected() again. Lost while still connecting:
+                // nobody else would answer the ones waiting.
+                override fun onBillingServiceDisconnected() {
+                    if (connecting.end(attempt).isNotEmpty())
+                        PurchaseRelay.post(PurchaseRelay.error("Couldn't reach Google Play. Check your connection and try again.", diag("setup", null)))
+                }
+            })
+        } catch (t: Throwable) {
+            connecting.end(attempt)      // or every later call would wait for a connection that never comes
+            throw t
+        }
     }
 
     // ── JS surface ───────────────────────────────────────────────────────────
