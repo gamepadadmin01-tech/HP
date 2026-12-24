@@ -146,11 +146,10 @@ class NativeInputEngine(private val activity: MainActivity) {
     @Volatile private var hostPaused = false
     private var lastBuildHadGyro = false
     private var gyroWatchdogScheduled = false
-    // Wheel mode: steering is tracked as continuous travel from the first sample (see buildAndInjectLocked),
-    // never as "fused roll minus a stored zero". The fused roll's turn counter restarts on every launch and
-    // landscape flip, so a zero saved in an earlier session could sit a whole turn away = instant full lock.
-    private var wheelNx = 0f
-    private var wheelLastDelta = Float.NaN
+    // Wheel mode: turns are counted here, never as "fused roll minus a stored zero". The fused roll's own turn counter
+    // restarts on every launch and landscape flip, so a zero saved in an earlier session could sit a whole turn away =
+    // instant full lock. Under `lock`.
+    private val wheel = WheelTravel()
 
     // Gyro config (pushed from JS; zero captured natively on calibrate)
     @Volatile private var gyroOn = false
@@ -366,6 +365,7 @@ class NativeInputEngine(private val activity: MainActivity) {
         synchronized(lock) {
             if (active == on) return
             active = on
+            wheel.restart()
             clearAllInputLocked()
             buildAndInjectLocked()   // neutral frame so nothing can stay held across the switch
         }
@@ -395,7 +395,12 @@ class NativeInputEngine(private val activity: MainActivity) {
             // the user touched anything. Guarded on has(): an older JS bundle that
             // doesn't send these must leave the current zero alone rather than
             // silently re-zeroing to flat.
-            if (o.has("zx")) { gyroZeroX = o.optDouble("zx", 0.0).toFloat(); wheelLastDelta = Float.NaN }
+            if (o.has("zx")) {
+                val z = o.optDouble("zx", 0.0).toFloat()
+                val moved = kotlin.math.abs(GyroAngle.shortest(z - gyroZeroX)) > 0.01f     // whole turns do not matter
+                gyroZeroX = z
+                if (moved || !gyroOn) synchronized(lock) { wheel.restart() }
+            }
             if (o.has("zy")) gyroZeroY = o.optDouble("zy", 0.0).toFloat()
             gyroThrottle = o.optBoolean("throttle", false)
             gyroHaptic = o.optBoolean("haptic", false)
@@ -415,7 +420,7 @@ class NativeInputEngine(private val activity: MainActivity) {
         val sample = activity.gyroCalibrationSnapshot()
         gyroZeroX = sample.first
         gyroZeroY = sample.second
-        wheelLastDelta = Float.NaN
+        wheel.restart()
         JSONObject().put("x", gyroZeroX.toDouble()).put("y", gyroZeroY.toDouble()).toString()
     }
 
@@ -443,7 +448,6 @@ class NativeInputEngine(private val activity: MainActivity) {
             releaseAllLocked()
             // A released touchpad eases home on frame callbacks, which stop while paused: centre it now.
             for (w in widgets) { w.padMath?.reset(); w.padFull = false }
-            wheelLastDelta = Float.NaN
             if (active) buildAndInjectLocked()
         }
         scheduleVisuals()
@@ -950,19 +954,12 @@ class NativeInputEngine(private val activity: MainActivity) {
         // `active`: the "release everything" frame sent when the overlay turns off must carry no tilt.
         if (active && gyroOn && !activity.gyroRestingFlat && gyroFresh()) {
             hadGyro = true
+            val frame = activity.rollFrame       // before the angle: it counts up after it
             val deltaX = activity.fusedRollDeg - gyroZeroX
             // Normal tilt represents a pose, not accumulated revolutions. Keeping
             // whole turns here pins the stick after rotating/putting down the phone.
-            // Wheel mode keeps continuous multi-turn travel, but counted from the
-            // first sample (within half a turn of centre) and then by the shortest
-            // step each sample, so a reset turn counter or an old zero can't add a
-            // whole turn and lock the wheel.
-            val nx = if (activity.wheelModeOn) {
-                if (wheelLastDelta.isNaN()) wheelNx = GyroAngle.shortest(deltaX)
-                else wheelNx += GyroAngle.shortest(deltaX - wheelLastDelta)
-                wheelLastDelta = deltaX
-                wheelNx
-            } else { wheelLastDelta = Float.NaN; GyroAngle.shortest(deltaX) }
+            // Wheel mode keeps its several turns, counted by WheelTravel.
+            val nx = if (activity.wheelModeOn) wheel.next(deltaX, frame, nowMs) else GyroAngle.shortest(deltaX)
             val ny = activity.fusedPitchDeg - gyroZeroY
             val gateX = if (kotlin.math.abs(nx) < gyroDzDeg) 0f else nx
             val gateY = if (kotlin.math.abs(ny) < gyroDzDeg) 0f else ny
@@ -988,7 +985,6 @@ class NativeInputEngine(private val activity: MainActivity) {
         // keeps them when it stamps the time) and buttons bit 15 says so. An older OSapp
         // Server ignores bit 15 and reads the byte alone, exactly as before.
         val lx = axis12(lsXn); val ly = axis12(lsYn); val rx = axis12(rsXn); val ry = axis12(rsYn)
-        if (!hadGyro) wheelLastDelta = Float.NaN
         lastBuildHadGyro = hadGyro
         if (lastBuildHadGyro) ensureGyroWatchdog()
         p[12] = (lx shr 4).toByte()

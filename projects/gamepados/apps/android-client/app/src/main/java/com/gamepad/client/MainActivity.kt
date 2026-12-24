@@ -109,6 +109,9 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     // its native gyro→payload path (same values the JS bridge poll exposes).
     @Volatile internal var fusedRollDeg = 0f   // roll = left/right steering (deg), 1€-filtered
     @Volatile internal var fusedPitchDeg = 0f  // pitch = forward/back lean (deg) — 3D-mode look Y
+    // Counts up, right after fusedRollDeg, whenever that angle started over (see onSensorChanged): WheelTravel's turns do too.
+    @Volatile internal var rollFrame = 0
+    private val putDown = PutDown()           // wheel mode: the phone was laid on a table, see the class
     // When the newest sample REACHED us, by our own clock. Not event.timestamp: Android's own test lets a phone stamp its
     // samples up to 1 s wrong, and on such a phone every sample would look older than 250 ms = no tilt at all.
     @Volatile private var lastSensorEventNs = 0L
@@ -1302,6 +1305,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                     // nx = roll (left/right STEERING, deg), ny = pitch (fwd/back, deg),
                     // both from the fused rotation-vector pipeline (onSensorChanged).
                     // age = ms since the newest sample reached the app; the page drops a tilt older than 250 ms.
+                    val frame = rollFrame   // before the angle, see the field
                     val nx = fusedRollDeg   // steering vs captured neutral (recenter baked into sensor math)
                     val ny = fusedPitchDeg
                     val age = if (lastSensorEventNs == 0L) -1.0
@@ -1310,7 +1314,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                     // it for the "Idle" indicator AND to gate its own gyro merge, so
                     // both transports share one detector (see gyroRestingFlat docs).
                     // Locale.US: a comma-decimal locale would emit "2,5" and break JSON.parse.
-                    return "{\"nx\":$nx,\"ny\":$ny,\"idle\":$gyroRestingFlat,\"age\":${String.format(java.util.Locale.US, "%.1f", age)}}"
+                    return "{\"nx\":$nx,\"ny\":$ny,\"frame\":$frame,\"idle\":$gyroRestingFlat,\"age\":${String.format(java.util.Locale.US, "%.1f", age)}}"
                 }
 
 
@@ -2225,6 +2229,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
             sensorThread = android.os.HandlerThread("gyro-sensor").apply { start() }
             sensorHandler = android.os.Handler(sensorThread!!.looper)
         }
+        synchronized(sensorStateLock) { lastSteeringRotation = -1 }     // the phone may have been turned any way meanwhile
         rotationSensor?.let {
             // 4-arg overload → events delivered on sensorHandler's thread, off the UI looper.
             sensorManager.registerListener(this, it, android.hardware.SensorManager.SENSOR_DELAY_FASTEST, sensorHandler)
@@ -2263,6 +2268,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                 if (n == "0" || n == "-1") {
                     android.util.Log.w("GamepadOS", "page empty after resume ($n) - reloading")
                     padOff()      // the page starts again on Home and knows of no controller: its touch window would stay on top
+                    guestTrial.setActive(false)     // and nobody would stop a signed-out player's clock
                     wv.loadUrl(APP_URL)
                 } else wv.invalidate()
             }
@@ -2366,11 +2372,6 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
             viewRotation = currentDisplayRotation(); rotationReadNs = event.timestamp
         }
         val rotation = viewRotation
-        if (rotation != lastSteeringRotation) {
-            resetRollUnwrap()
-            pitchFilter.reset()
-            lastSteeringRotation = rotation
-        }
         val (axisX, axisY) = if (rotation == android.view.Surface.ROTATION_270)
             android.hardware.SensorManager.AXIS_MINUS_Y to android.hardware.SensorManager.AXIS_X
         else
@@ -2382,6 +2383,18 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         val ux = fusionRemapped[6]
         val uy = fusionRemapped[7]
         val uz = fusionRemapped[8].coerceIn(-1f, 1f)
+        // "Not a number" from the sensor: it would stay in the filters for good, and the next packet could not be built (a
+        // crash). Skipped: with no good reading for 250 ms the tilt goes neutral, and the next good one steers again.
+        if ((ux + uy + uz).isNaN()) return
+        // The angle starts over when the screen was turned round or the sensor was off (onResume). In wheel mode also when the
+        // phone is picked up from a table: the wheel was often a whole turn out then.
+        val pickedUp = putDown.pickedUp(ux * ux + uy * uy, event.timestamp)
+        val startOver = rotation != lastSteeringRotation || (pickedUp && wheelModeOn)
+        if (startOver) {
+            resetRollUnwrap()
+            pitchFilter.reset()
+            lastSteeringRotation = rotation
+        }
         // ROLL = angle of up WITHIN the screen plane = left/right steering. Both legs
         // (ux,uy) stay large in play holds → stable; ratio is preserved as you lean
         // forward/back → decoupled from pitch; no gimbal-lock except screen-flat.
@@ -2401,6 +2414,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         fusedRollDeg  = rollFilter.filter(rollDeg, event.timestamp, if (useRate) rollRate else Double.NaN).toFloat()
         fusedPitchDeg = pitchFilter.filter(pitchDeg, event.timestamp, if (useRate) pitchRate else Double.NaN).toFloat()
         tiltRecorder?.add(event.timestamp, gyroRateNs, rollDeg, rollRate, fusedRollDeg, pitchDeg, pitchRate, fusedPitchDeg)
+        if (startOver) rollFrame++
         lastSensorEventNs = android.os.SystemClock.elapsedRealtimeNanos()   // arrival time, see the field
 
         // Resting-flat detection — see the field docs. Uses the raw up-vector

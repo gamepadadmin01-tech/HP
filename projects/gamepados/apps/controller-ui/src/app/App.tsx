@@ -32,6 +32,7 @@ import { FeatureIntroOverlay, recordSessionEnd, noteControllerOpened, suppressIn
 import { FEEDBACK_URL, initFeedbackSync, markFeedbackSent, withPhoneDetails } from "./feedback";
 import { preparePadSymbols } from "./padSymbols";
 import { stickFeel, stickResponse, installStickFeelToggle, STICK_DEADZONE, PAD_DEADZONE } from "./stickFeel";
+import { WheelTravel, shortestTurn } from "./wheelTravel";
 // Saved layouts are owned by the store, not by this component. mkUid lives
 // there too because pad migrations mint widget ids.
 import {
@@ -731,7 +732,9 @@ function readGyroZero(): { x: number; y: number } {
 }
 
 function writeGyroZero(z: { x: number; y: number }) {
-  try { localStorage.setItem(GYRO_ZERO_KEY, JSON.stringify(z)); } catch {}
+  // Without the whole turns the phone's counter may hold: readGyroZero refuses anything above 180, and the calibration
+  // was then lost the next time the controller opened.
+  try { localStorage.setItem(GYRO_ZERO_KEY, JSON.stringify({ x: shortestTurn(z.x), y: z.y })); } catch {}
 }
 
 function useGyro(maxAngle: number = 45, deadzone: number = 0, onGyroChange?: () => void, enabled: boolean = true, active: boolean = true, wheel: boolean = false) {
@@ -776,6 +779,7 @@ function useGyro(maxAngle: number = 45, deadzone: number = 0, onGyroChange?: () 
   // phone especially well, where the mount angle is stable across sessions and having
   // the app silently re-zero to the current pose would be actively wrong.
   const zeroRef = useRef(readGyroZero());
+  const wheelRef = useRef(new WheelTravel());
   const calibrate = useCallback(() => {
     let zero = { ...rawRef.current };
     try {
@@ -786,6 +790,7 @@ function useGyro(maxAngle: number = 45, deadzone: number = 0, onGyroChange?: () 
       }
     } catch {}
     zeroRef.current = zero;
+    wheelRef.current.restart();
     writeGyroZero(zeroRef.current);
   }, []);
 
@@ -833,12 +838,7 @@ function useGyro(maxAngle: number = 45, deadzone: number = 0, onGyroChange?: () 
       let targetBx = 0;   // indicator target (-1..1) from the data loop
       let dispBx = 0;     // displayed (glided) bar position
       let lastFrameTs = 0; // rAF timestamp of the previous frame (for dt)
-      let ageSum = 0, ageN = 0, lastAgeLog = Date.now(); // staleness telemetry
-      // Wheel mode: continuous travel counted from the first sample by the shortest step each read (mirror of
-      // NativeInputEngine). "Roll minus stored zero" could be a whole turn out after a restart or a landscape
-      // flip (the native turn counter restarts) = the wheel locked to one side.
-      let wheelLast = NaN, wheelAcc = 0;
-      const fold = (d: number) => ((d + 180) % 360 + 360) % 360 - 180;
+      wheelRef.current.restart();
 
       // ── WHY THIS IS A FUNCTION CALLED FROM rAF, NOT A setInterval ──────────
       // MEASURED 2026-07-20 (CDP probe, 762 taps): Chromium's renderer scheduler
@@ -859,6 +859,7 @@ function useGyro(maxAngle: number = 45, deadzone: number = 0, onGyroChange?: () 
             tiltRef.current = { left: 0, right: 0, x: 0, y: 0 };
             targetBx = 0;
             if (idleRef.current) { idleRef.current = false; setIdle(false); }
+            wheelRef.current.restart();
             return;
           }
           const data = JSON.parse(bridge.getGyroscopeDataJson());
@@ -867,7 +868,6 @@ function useGyro(maxAngle: number = 45, deadzone: number = 0, onGyroChange?: () 
           if (typeof data.age !== "number" || data.age < 0 || data.age > 250) {
             tiltRef.current = { left: 0, right: 0, x: 0, y: 0 };
             targetBx = 0;
-            wheelLast = NaN;
             return;
           }
           // Resting-flat idle from the native detector. Update the render mirror
@@ -889,15 +889,8 @@ function useGyro(maxAngle: number = 45, deadzone: number = 0, onGyroChange?: () 
           // so "wherever the phone is held when you tap CALIBRATE" becomes centre.
           rawRef.current = { x: data.nx || 0, y: data.ny || 0 };
           const deltaX = (data.nx || 0) - zeroRef.current.x;
-          let nx: number;
-          if (wheel) {
-            wheelAcc = Number.isNaN(wheelLast) ? fold(deltaX) : wheelAcc + fold(deltaX - wheelLast);
-            wheelLast = deltaX;
-            nx = wheelAcc;
-          } else {
-            wheelLast = NaN;
-            nx = fold(deltaX);
-          }
+          // Resting on a table the phone sends no tilt and counts no turns (NativeInputEngine), so none are counted here.
+          const nx = wheel && !nowIdle ? wheelRef.current.next(deltaX, data.frame, performance.now()) : shortestTurn(deltaX);
           const ny = (data.ny || 0) - zeroRef.current.y;
           const gateX = Math.abs(nx) < dzDeg ? 0 : nx;
           const gateY = Math.abs(ny) < dzDeg ? 0 : ny;
@@ -917,16 +910,6 @@ function useGyro(maxAngle: number = 45, deadzone: number = 0, onGyroChange?: () 
           indMag = Math.min(1, indMag);
           targetBx = -(indDir * indMag);
           // 3D mode's look-dot needs the PITCH axis too (the tilt bar is X-only).
-
-          // Staleness verification: data.age = ms between the sensor event and this
-          // read (native-stamped). Logged every 5 s — readable via logcat/CDP.
-          if (typeof data.age === "number" && data.age >= 0) {
-            ageSum += data.age; ageN++;
-            if (Date.now() - lastAgeLog > 5000 && ageN > 0) {
-              console.log(`[gyro] sensor→read staleness avg ${(ageSum / ageN).toFixed(1)}ms (${ageN} reads)`);
-              ageSum = 0; ageN = 0; lastAgeLog = Date.now();
-            }
-          }
 
           if (onGyroChangeRef.current) onGyroChangeRef.current();
         } catch (e) {
