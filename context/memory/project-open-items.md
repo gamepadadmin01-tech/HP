@@ -101,7 +101,7 @@ metadata:
 - Applyra brief ready for him: projects/gamepados/docs/aso/applyra-brief-2026-12-12.md ([[reference-applyra-connector]]).
 - Confirm the Railway start command is `node start.js`.
 - **Secret rotation** after the Railway incident — no record it was done ([[project-website-and-backend]]).
-- Code-signing certificate decision ([[project-pc-server]]).
+- Code-signing certificate: his decision, first which NAME players should see (his own = can buy now, "Anekbit Labs" = needs a registered business): [[reference-code-signing-options]].
 
 **Connection fixes 2026-12-09 (tested on his 3 devices; server installed on his PC, apps not yet released):**
 - **Root cause of "PC not answering" / "father's phone never found it" / "GamepadOS connects after 2–3 tries":**

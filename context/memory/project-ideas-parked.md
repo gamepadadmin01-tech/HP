@@ -17,7 +17,7 @@ metadata:
 - **CamOS remote viewing** (watch from a second phone over the internet; WebRTC + paid TURN fallback, Premium): parked
   2026-12-03.
 - **CamOS on Windows 10:** deferred 2026-12-02 (DirectShow filter + one smart installer).
-- **Code-signing certificate** for the PC server: a purchase decision ([[project-pc-server]]).
+- **Code-signing certificate** for the PC server: a purchase decision ([[reference-code-signing-options]]).
 
 **Already in the app — do not suggest as new (owner corrected Claude 2026-12-12):** Wheel mode (Settings switch +
 lock-to-lock range; customer ticket #1959ade3 asked for it), macros/combo buttons, layout share/import codes, touchpad,

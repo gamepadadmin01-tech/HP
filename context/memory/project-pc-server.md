@@ -57,9 +57,9 @@ His words: "we should not let players have the issues with the logging , don't k
 - PATH needs `C:\Users\akhil\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin` (no .cargo\bin). Installer: `installer/build-installer.ps1`.
 - The version is written in 5 places: Cargo.toml, build.rs, src/http.rs `app_version!`, installer/GamepadServer.iss (2x); WHATS_NEW in ui.rs is
   rewritten at every version. Layout picture: `GAMEPAD_UI_DEMO=1 GAMEPAD_UI_DEMO_NOTES=1` plus a window capture.
-- **Smart App Control (measured 2026-09-03):** exe and installer are unsigned, so Windows 11 SAC (on by default on clean installs) refuses to run them; no
-  ZIP or rename trick helps. Fixes: Azure Trusted Signing (~$10/month), an EV/OV certificate, or the Microsoft Store. The script signs when `GPOS_SIGN_PFX` /
-  `GPOS_SIGN_THUMBPRINT` are set. His decision. Never advise users to turn SAC off (one-way).
+- **Smart App Control (measured 2026-09-03):** our exe, camera DLL, installer and uninstaller are unsigned, so Windows 11 PCs with SAC on refuse to run them; no
+  ZIP or rename trick helps. What to buy, prices and what the build still lacks: [[reference-code-signing-options]]. His decision (first: which name players
+  see). SAC can be switched off and on again since 2026, but never advise users to turn it off.
 - **Playtime tickets are NOT enforced on the PC in any released version** (checked 2026-12-23 in 2.2.9, 2.3.0, 2.4.0, 2.4.1): the public key comes from the
   build variable `SESSION_TICKET_PUBLIC_KEY`, which was never set. A modified app is therefore not stopped by the PC. Turning it on = his decision.
 
