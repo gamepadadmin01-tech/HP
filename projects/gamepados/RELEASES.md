@@ -15,17 +15,18 @@ Made by `apps/pc-server-rs/installer/build-installer.ps1`, archived by hand. Liv
 
 ## GamepadOS app
 
+CamOS releases are listed in `projects/camos/RELEASES.md` (CamOS has its own folder since 2026-12-06).
+
 | Date | Version | Code | Status | Folder | App tag | Server tag |
 |---|---|---|---|---|---|---|
 | 2026-11-18 | 2.1.0 | 73 | Uploaded to Google Play 2026-11-19, replaced before review by 2.1.1 (74) | `2026-11-18_GamepadOS-2.1.0_code73` | `gamepados-v2.1.0-code73` | `app-v2.1.0-code73` |
 | 2026-11-19 | 2.1.1 | 74 | Built; to be sent to Google Play (Production), replacing 2.1.0 (73) before review | `2026-11-19_GamepadOS-2.1.1_code74` | `gamepados-v2.1.1-code74` | `app-v2.1.1-code74` |
-
-CamOS releases are listed in `projects/camos/RELEASES.md` (CamOS has its own folder since 2026-12-06).
-| 2026-12-07 | 2.1.2 | 75 | Built 2026-12-07, not yet uploaded to Google Play | `2026-12-07_GamepadOS-2.1.2_code75` | `gamepados-v2.1.2-code75` | `app-v2.1.2-code75` |
-| 2026-12-08 | 2.1.3 | 76 | Built 2026-12-08, not yet uploaded to Google Play | `2026-12-08_GamepadOS-2.1.3_code76` | `gamepados-v2.1.3-code76` | `app-v2.1.3-code76` |
+| 2026-12-07 | 2.1.2 | 75 | Built 2026-12-07, replaced by 2.1.3 | `2026-12-07_GamepadOS-2.1.2_code75` | `gamepados-v2.1.2-code75` | `app-v2.1.2-code75` |
+| 2026-12-08 | 2.1.3 | 76 | Live (the version players have, checked 2026-12-24) | `2026-12-08_GamepadOS-2.1.3_code76` | `gamepados-v2.1.3-code76` | `app-v2.1.3-code76` |
 | 2026-12-20 | 2.2.0 | 77 | Built 2026-12-20, never uploaded - replaced by code 78 | `2026-12-20_GamepadOS-2.2.0_code77` | `gamepados-v2.2.0-code77` | `app-v2.2.0-code77` |
 | 2026-12-21 | 2.2.0 | 78 | Built 2026-12-21, never uploaded - replaced by code 79 | `2026-12-21_GamepadOS-2.2.0_code78` | `gamepados-v2.2.0-code78` | `app-v2.2.0-code78` |
 | 2026-12-21 | 2.2.0 | 79 | Built 2026-12-21, never uploaded - replaced by code 80 | `2026-12-21_GamepadOS-2.2.0_code79` | `gamepados-v2.2.0-code79` | `app-v2.2.0-code79` |
 | 2026-12-22 | 2.2.0 | 80 | Built 2026-12-22, never uploaded - replaced by code 81 | `2026-12-22_GamepadOS-2.2.0_code80` | `gamepados-v2.2.0-code80` | `app-v2.2.0-code80` |
 | 2026-12-22 | 2.2.0 | 81 | Built 2026-12-22, never uploaded - replaced by code 85 | `2026-12-22_GamepadOS-2.2.0_code81` | `gamepados-v2.2.0-code81` | `app-v2.2.0-code81` |
-| 2026-12-23 | 2.2.0 | 85 | Built 2026-12-23, waiting for the owner's play test; not yet uploaded to Google Play | `2026-12-23_GamepadOS-2.2.0_code85` | `gamepados-v2.2.0-code85` | `app-v2.2.0-code85` |
+| 2026-12-23 | 2.2.0 | 85 | Built 2026-12-23, never uploaded - replaced by code 86 | `2026-12-23_GamepadOS-2.2.0_code85` | `gamepados-v2.2.0-code85` | `app-v2.2.0-code85` |
+| 2026-12-24 | 2.2.0 | 86 | Built 2026-12-24, waiting for the owner's play test; not yet uploaded to Google Play | `2026-12-24_GamepadOS-2.2.0_code86` | `gamepados-v2.2.0-code86` | `app-v2.2.0-code86` |
