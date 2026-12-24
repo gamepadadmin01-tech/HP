@@ -12,8 +12,8 @@ metadata:
 - **2.4.1 is FINAL (2026-12-24):** built, checked, reviewed, archived in `releases/2026-12-23_OSappServer-2.4.1/`, SHA-256
   f11f31388a1750c7b43350ad8123482578bc6a8f9da6ea89826c23067f47ec71, tag `osapp-server-v2.4.1`. The installer is committed in the website repo (755a52e),
   NOT pushed: waits for his yes. Then he activates 2.4.1 (not 2.4.0) in the portal together with app 2.2.0; the notes to paste are in RELEASE.md.
-- **On his PC:** `D:\Gamepad Server\GamepadServer.exe` = 2.4.0 r2 (2.3.0 and 2.2.9 kept as `…-backup.exe`). 2.4.1 is NOT installed there: promised to
-  wait until he says his phone test is finished.
+- **On his PC:** `D:\Gamepad Server\GamepadServer.exe` = 2.4.1, put there with the release installer on 24 Dec 10:30 and running since (2.3.0 and 2.2.9 kept
+  as `…-backup.exe`). It writes no log, so for a play test he starts the test server ([[feedback-start-pc-server-for-tests]]).
 - Not tried with 2.3.0 or newer: **CamOS over the cable** (last cable use 28 Nov). Needs a short test from him.
 
 ## RULE: log files only in test builds (owner, 2026-12-23)

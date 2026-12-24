@@ -9,6 +9,7 @@ metadata:
 **GamepadOS 2.2.0 release, planned for Thu 2026-12-24: code 86, built, checked, archived, tagged and pushed (HP) on 2026-12-24:**
 - **Owner, first:** ~30 min play test with `test-builds/code86-20261224/…PLAYTEST-DO-NOT-UPLOAD.apk` (the release code with test ads): QR scan, buttons, sticks,
   triggers, rumble, turn the phone, Wi-Fi off/on, cable in/out, tilt: pull the shade down and back, CALIBRATE; wheel mode: ROTATE, phone on the table and up again.
+- Checked again 24 Dec 15:40: files intact, `check-release.py` ALL GOOD, live server sells both plans to the new Play build, the Play page shows ₹29 - ₹39 (both products active).
 - **Then he uploads** `releases/2026-12-24_GamepadOS-2.2.0_code86/…-playstore.aab` to **Internal testing**: fresh start, signed out, open Plans: BOTH prices must show;
   test-buy the Pack. Then Production and Uptodown. Never upload codes 77-85. Notes for Play in 21 languages are in that folder.
 - **His yes needed: push the website** (6 commits, clean): corrected play-time server, banner translations box in the portal, PC server 2.4.1 installer, app file 2.2.0
@@ -21,8 +22,8 @@ metadata:
   wait for the plan just tapped; retry pause of the sender when the network is down; wheel turns when USB debugging switches to Wi-Fi in the middle of play;
   the "rests flat" limit ([[feedback-gyro-user-mandates]]); a Buy tap released by a second one is listed in the portal as "cancelled" (`purchase.ts`, only the list).
 - Reviewed 24 Dec by five read-only reviewers in two rounds (the last changes in a round of their own: nothing players would notice). Do not run that review again.
-- **PC server 2.4.1 is final (2026-12-24)** and takes the place of 2.4.0, which writes log files on players' PCs: [[project-pc-server]]. Nothing left for Claude
-  except installing it on his PC, once he says his phone test is finished. He: yes to the website push, then activate 2.4.1 in the portal with app 2.2.0.
+- **PC server 2.4.1 is final (2026-12-24)** and takes the place of 2.4.0, which writes log files on players' PCs: [[project-pc-server]]. Nothing left for Claude;
+  it runs on his PC since 24 Dec 10:30. He: yes to the website push, then activate 2.4.1 in the portal with app 2.2.0.
 - To try when he next plays on the phone's hotspot: phone's Wi-Fi switch off while the hotspot is on, 5 minutes. Expected: the ~0.2 s pauses every 2 minutes are
   gone ([[project-wireless-latency-research]], point 2).
 - **His yes needed:** delete 8 fake rows in the live `PcInstall` table (version 2.4.1, firstSeen 2026-12-23 14:01-14:03 UTC, made by Claude's window tests; can't be undone).
