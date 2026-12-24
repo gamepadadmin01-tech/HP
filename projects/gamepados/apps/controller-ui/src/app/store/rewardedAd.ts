@@ -19,7 +19,7 @@
 // renders there (canShowAdButton).
 
 import { getSession } from "./account";
-import { addOfflineAdSeconds, dropOfflineAd, getBillingState, offlineAdSeconds, refresh as refreshBilling } from "./billing";
+import { addOfflineAdSeconds, dropOfflineAd, getBillingState, knownBank, offlineAdSeconds, refresh as refreshBilling } from "./billing";
 import { claimUnityAd, reportAdOutcome, type AdOutcomeResult } from "../api/billing";
 import { guestTrial } from "./guestTrial";
 import { adsSupported, getAppInfo, nativeCreditGuestFreeTime, showRewardedAd } from "../platform/native";
@@ -64,10 +64,6 @@ export function getAdState(): AdState {
 export function onAdCredited(fn: () => void): () => void {
   credited.add(fn);
   return () => credited.delete(fn);
-}
-
-function bankNow(): number {
-  return getBillingState().entitlement?.adTime?.bankSeconds ?? 0;
 }
 
 /** Whether the button belongs on screen at all. */
@@ -165,21 +161,23 @@ export function watchAd(): boolean {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** What the server said just before (or while) the ad played. ok=false: it could not be reached. */
+/** What the server said just before (or while) the ad played. ok=false: it could not be reached; bank is then the last
+ *  one known at the tap. */
 type BankRead = { ok: boolean; bank: number; canEarn: boolean };
 let before: Promise<BankRead> | null = null;
 
 function readBankFresh(): Promise<BankRead> {
+  const known = knownBank();
   return refreshBilling().catch(() => { /* fails soft */ }).then(() => {
-    const s = getBillingState();
-    return { ok: s.status === "ready", bank: bankNow(), canEarn: s.entitlement?.adTime?.canEarn !== false };
+    const s = getBillingState(), ok = s.status === "ready", ad = s.entitlement?.adTime;
+    return { ok, bank: ok ? ad?.bankSeconds ?? 0 : known, canEarn: ad?.canEarn !== false };
   });
 }
 
 /** The ad was watched but our server cannot be reached: give the time on the phone now (owner,
  *  2026-12-15). Google keeps retrying its reward call, so the server banks it once it is back. */
-function creditOnPhone() {
-  addOfflineAdSeconds(getAppConfig().guest.adRewardSeconds);   // same 30 minutes the server gives
+function creditOnPhone(bankBefore?: number) {
+  addOfflineAdSeconds(getAppConfig().guest.adRewardSeconds, bankBefore);   // same 30 minutes the server gives
   settle("done", `+${ruleWords().reward} added. They never expire.`);
   credited.forEach((fn) => fn());
 }
@@ -244,7 +242,7 @@ async function handle(r: NativeResult) {
     }
     // Lightning fast (owner, 2026-12-16): the 30 minutes appear the instant the ad ends, held on the
     // phone; the server banks them in the background and the phone's copy is dropped as soon as a
-    // fresh read shows it (billing.ts settleOfflineAd), so the time is never counted twice. The one
+    // server answer shows it (billing.ts noteBank), so the time is never counted twice. The one
     // case with no time: the read taken while the ad played already said the player is at the cap.
     const pending = before;
     before = null;
@@ -253,16 +251,24 @@ async function handle(r: NativeResult) {
       settle("error", `You already had ${ruleWords().cap} or more saved, so this ad didn't add time.`);
       return;
     }
-    creditOnPhone();
+    creditOnPhone(b?.bank);
     const session = getSession();
     if (r.claim && session) {
       // Unity builds (direct, uptodown): no signed callback, so the phone hands over a one-time claim
-      // id and the server credits it (it applies the cap rule). Server down: the phone keeps the time
-      // (3 h at most, billing.ts).
-      void claimUnityAd(session.token, r.claim).then(async (out) => {
-        if (!out.credited) dropOfflineAd();
-        await refreshBilling().catch(() => { /* refresh fails soft */ });
-      }, () => { /* unreachable: the phone holds it */ });
+      // id and the server credits it (it applies the cap rule). No answer: the phone keeps the time (3 h at
+      // most, billing.ts) and asks again, 8 times in 7 minutes. Only the first claim of an id counts.
+      const claim = r.claim;
+      void (async () => {
+        for (let i = 0; i < 8; i++) {
+          if (i) await sleep(i * 15_000);
+          try {
+            const out = await claimUnityAd(session.token, claim);
+            if (!out.credited) dropOfflineAd();
+            await refreshBilling().catch(() => { /* refresh fails soft */ });
+            return;
+          } catch { /* unreachable: the phone holds it */ }
+        }
+      })();
       return;
     }
     // AdMob: Google calls our server a moment after the ad ends. Re-read a few times so the phone's

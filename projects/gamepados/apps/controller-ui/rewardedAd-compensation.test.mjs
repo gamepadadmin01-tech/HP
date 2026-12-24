@@ -11,11 +11,17 @@ const stubs = {
   "./billing": `
     export const getBillingState = () => ({ entitlement: null });
     export const refresh = async () => { globalThis.__calls.refresh++; };
-    export const addOfflineAdSeconds = (n) => { globalThis.__phoneHeld += n; };
+    export const knownBank = () => globalThis.__bank ?? 0;
+    export const addOfflineAdSeconds = (n, before) => { globalThis.__phoneHeld += n; globalThis.__bankBefore = before; };
     export const offlineAdSeconds = () => globalThis.__phoneHeld;
     export const dropOfflineAd = () => { globalThis.__phoneHeld = 0; globalThis.__calls.dropped++; };`,
   "../api/billing": `
-    export const claimUnityAd = async () => { await new Promise((r) => setTimeout(r, 50)); return { credited: globalThis.__claimCredits }; };
+    export const claimUnityAd = async (t, id) => {
+      globalThis.__calls.claims.push(id);
+      await new Promise((r) => setTimeout(r, 50));
+      if (globalThis.__claimFails-- > 0) throw new Error("no answer");
+      return { credited: globalThis.__claimCredits };
+    };
     export const reportAdOutcome = async (body, token) => {
       globalThis.__calls.reports.push({ ...body, token });
       if (globalThis.__serverDown) throw new Error("offline");
@@ -51,11 +57,11 @@ const out = await build({
 
 globalThis.window = globalThis;
 globalThis.__store = {};
-globalThis.__calls = { refresh: 0, guestTrial: 0, credits: [], reports: [], dropped: 0 };
+globalThis.__calls = { refresh: 0, guestTrial: 0, credits: [], reports: [], dropped: 0, claims: [] };
 globalThis.__phoneHeld = 0;
 const mod = await import("data:text/javascript;base64," + Buffer.from(out.outputFiles[0].text).toString("base64"));
 
-const reset = () => { globalThis.__calls = { refresh: 0, guestTrial: 0, credits: [], reports: [], dropped: 0 }; globalThis.__serverDown = false; globalThis.__phoneTakes = true; globalThis.__phoneHeld = 0; globalThis.__claimCredits = true; };
+const reset = () => { globalThis.__calls = { refresh: 0, guestTrial: 0, credits: [], reports: [], dropped: 0, claims: [] }; globalThis.__serverDown = false; globalThis.__phoneTakes = true; globalThis.__phoneHeld = 0; globalThis.__claimCredits = true; globalThis.__claimFails = 0; };
 const result = (extra) => JSON.stringify({ status: "failed", network: "unity", message: "No ad is available right now.", ...extra });
 async function tap(json) {
   let creditedCalls = 0;
@@ -159,6 +165,22 @@ await new Promise((r) => setTimeout(r, 120));
 assert.equal(globalThis.__calls.dropped, 1, "not credited by the server -> phone copy dropped");
 assert.equal(globalThis.__phoneHeld, 0);
 
+// ── Our server did not answer the claim: the same claim is sent again (2026-12-24; before, those 30 minutes were lost
+//    when the phone's copy ran out after 3 hours) ──
+const realTimeout = globalThis.setTimeout;
+globalThis.setTimeout = (fn, ms, ...a) => realTimeout(fn, ms > 0 && ms % 15_000 === 0 ? 1 : ms, ...a);      // its waits: 15 s, 30 s, 45 s...
+reset(); globalThis.__session = { token: "t", user: { email: "a@b.c" } }; globalThis.__claimFails = 2;
+s = await tap(JSON.stringify({ status: "rewarded", network: "unity", claim: "c3" }));
+assert.equal(s.phase, "done", "the player sees the 30 minutes at once");
+await new Promise((r) => realTimeout(r, 400));
+assert.deepEqual(globalThis.__calls.claims, ["c3", "c3", "c3"], "asked until it answered, then no more");
+assert.equal(globalThis.__calls.dropped, 0); assert.ok(globalThis.__calls.refresh >= 1, "and the plan is read again");
+reset(); globalThis.__session = { token: "t", user: { email: "a@b.c" } }; globalThis.__claimFails = 99;
+s = await tap(JSON.stringify({ status: "rewarded", network: "unity", claim: "c4" }));
+await new Promise((r) => realTimeout(r, 900));
+assert.equal(globalThis.__calls.claims.length, 8, "no answer at all: 8 tries, then the phone's own copy is what is left");
+assert.equal(globalThis.__calls.dropped, 0); globalThis.setTimeout = realTimeout;
+
 // ── The wait between ad requests (2026-12-20) ──────────────────────────────────────────
 reset(); globalThis.__session = null; globalThis.__store = {};
 const realNow = Date.now; let clock = realNow(); Date.now = () => clock;
@@ -180,6 +202,12 @@ clock += 30_000;                                   // the ad itself took 30 s: t
 assert.equal(mod.adCooldownLeft(), 0, "after a watched ad the button is ready at once");
 mod.watchAd();
 assert.ok(Math.abs(mod.adCooldownLeft() - 20_000) < 5, "and a watched ad resets the wait to 20 s");
+// ── What the server's bank held before the ad is handed over with it (billing.ts compares with it later) ──
+reset(); globalThis.__session = { token: "t", user: { email: "a@b.c" } }; globalThis.__bank = 240; await tap(JSON.stringify({ status: "closed" })); clock += 120_000;
+assert.equal(mod.watchAd(), true); globalThis.__bank = 2040;                 // the server heard of the ad before it ended here
+s = await tap(JSON.stringify({ status: "rewarded", network: "admob" }));
+assert.equal(globalThis.__bankBefore, 240, "the number from the tap, not the one that has the ad already"); globalThis.__bank = 0;
+
 globalThis.__store.gp_ad_cooldown = { next: clock + 10 * 60_000, fails: 2 };
 Date.now = realNow;
 

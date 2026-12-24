@@ -50,6 +50,13 @@ let loadedCache = false;
  *  answer; 0 until we have heard from the server at all. */
 let clockSkewMs = 0;
 
+/** The ad time in the server's bank, from its latest answer of any kind (this plan, a session start, a heartbeat). The
+ *  plan's own number can be a whole sitting old. */
+let lastBank: number | undefined;
+export function knownBank(): number {
+  return lastBank ?? state.entitlement?.adTime?.bankSeconds ?? 0;
+}
+
 function emit() {
   listeners.forEach((fn) => fn());
 }
@@ -102,6 +109,7 @@ export function getBillingState(): BillingState {
 
 // Signing in or out invalidates everything here.
 onSessionChange(() => {
+  lastBank = undefined;
   const session = getSession();
   if (!session) {
     state = EMPTY;
@@ -182,7 +190,7 @@ export function refresh(): Promise<void> {
       ]);                                          // the cards, not the plan
       noteServerTime(me.serverTime);
       lastFetchedAt = Date.now();
-      settleOfflineAd(me);
+      if (me.unlimited) remove(KEYS.offlineAd); else noteBank(me.adTime?.bankSeconds);
       state = {
         status: "ready",
         entitlement: me,
@@ -222,7 +230,7 @@ export async function redeemPromo(code: string): Promise<api.PlanCode> {
 // Owner, 2026-12-15: a player who watches an ad while our server cannot be reached still gets the
 // time, on the phone, at once. Google keeps retrying its reward call to our server, so the server
 // banks the same 30 minutes once it is back; this phone-side copy only bridges the gap and is
-// dropped when a fresh read shows the server's bank has grown, or after OFFLINE_AD_TTL_MS at most
+// dropped when an answer shows the server's bank has grown, or after OFFLINE_AD_TTL_MS at most
 // (so it can never turn into free time for good). Honest-player mechanism, like the playtime clock.
 
 type OfflineAd = { email: string; seconds: number; bankAt: number; at: number };
@@ -240,17 +248,19 @@ export function offlineAdSeconds(): number {
   return readOfflineAd()?.seconds ?? 0;
 }
 
-/** An ad was watched but our server could not be reached: hold its time on the phone. */
-export function addOfflineAdSeconds(seconds: number) {
+/** An ad was watched: hold its time on the phone until our server has it. `bankBefore` = the server's bank when the ad
+ *  began: Google can be quicker than the end of the ad, and then the latest answer has it already. */
+export function addOfflineAdSeconds(seconds: number, bankBefore = knownBank()) {
   const s = getSession();
   if (!s) return;
   const prev = readOfflineAd();
   writeJson(KEYS.offlineAd, {
     email: s.user.email,
     seconds: (prev?.seconds ?? 0) + seconds,
-    bankAt: prev?.bankAt ?? (state.entitlement?.adTime?.bankSeconds ?? 0),
+    bankAt: prev?.bankAt ?? bankBefore,
     at: prev?.at ?? Date.now(),
   });
+  noteBank(lastBank);
   emit();
 }
 
@@ -259,11 +269,17 @@ export function dropOfflineAd() {
   if (readJson<OfflineAd | null>(KEYS.offlineAd, null)) { remove(KEYS.offlineAd); emit(); }
 }
 
-/** A fresh answer arrived: once the server's bank has grown, it holds the time itself. */
-function settleOfflineAd(me: api.Entitlement) {
+/** Every server answer that carries the bank goes through here: once it has grown, the server holds the ad's time itself
+ *  and the phone's copy goes. Playing shrinks the bank, so the mark to compare with follows it down. An ad is 30 minutes;
+ *  the 90 seconds only keep an older answer that arrives late from passing for one. True = the server has it now. */
+export function noteBank(bank: number | undefined): boolean {
+  if (typeof bank !== "number") return false;
+  lastBank = bank;
   const v = readJson<OfflineAd | null>(KEYS.offlineAd, null);
-  if (!v) return;
-  if (!readOfflineAd() || (me.adTime?.bankSeconds ?? 0) > v.bankAt || me.unlimited) remove(KEYS.offlineAd);
+  if (!v) return false;
+  if (!readOfflineAd() || bank > v.bankAt + 90) { remove(KEYS.offlineAd); return true; }
+  if (bank < v.bankAt) writeJson(KEYS.offlineAd, { ...v, bankAt: bank });
+  return false;
 }
 
 // ─── Derived helpers ──────────────────────────────────────────────────────────

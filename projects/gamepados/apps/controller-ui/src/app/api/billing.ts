@@ -98,6 +98,8 @@ export type SessionStart = {
   plan: PlanCode;
   unlimited: boolean;
   remainingSeconds: number | null;
+  /** Ad time in the server's bank after this answer. */
+  bankSeconds?: number;
   resetsAt: string;
   nextHeartbeatMs: number;
   serverTime: string;
@@ -109,6 +111,7 @@ export type SessionStart = {
 export type Heartbeat = {
   quotaExhausted?: boolean;
   remainingSeconds: number | null;
+  bankSeconds?: number;
   unlimited: boolean;
   plan: PlanCode;
   usedSeconds: number;
@@ -267,10 +270,12 @@ export function startSession(
 }
 
 /** `clientSeconds` is the app's running TOTAL for the period, never a duration:
- *  the server takes max(local, server) so clearing app data restores nothing. */
+ *  the server takes max(local, server) so clearing app data restores nothing.
+ *  `day` (2.2.0+): which period that total belongs to (its `resetsAt`), so a server that checks it can never charge one
+ *  day's play to the next. Servers that do not know it ignore it. */
 export function heartbeatSession(
   token: string,
-  args: { sessionId: string; fence: number; seq: number; clientSeconds?: number },
+  args: { sessionId: string; fence: number; seq: number; clientSeconds?: number; day?: string },
 ) {
   return request<{ success: true } & Heartbeat>("/api/play/session/heartbeat", {
     body: args,

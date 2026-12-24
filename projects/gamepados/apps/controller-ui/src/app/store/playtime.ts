@@ -42,7 +42,7 @@
 import * as api from "../api/billing";
 import { ApiError } from "../api/account";
 import { getSession } from "./account";
-import { getBillingState, offlineAdSeconds, refresh as refreshBilling } from "./billing";
+import { getBillingState, noteBank, offlineAdSeconds, refresh as refreshBilling, serverNow } from "./billing";
 import { playSellsNothing, sendPlaytimeTicket } from "../platform/native";
 import { readJson, writeJson, KEYS } from "./storage";
 import { guestTrial } from "./guestTrial";
@@ -175,12 +175,17 @@ type LocalUsage = {
    *  means a new day and the count starts again. */
   periodKey: string;
   usedSeconds: number;
+  /** Whose play it is (the account's email). Until 2026-12-24 a second account on the same phone was locked out, or
+   *  charged, for the first one's play. A count without it is from an older version and may still hold yesterday's
+   *  play: it is dropped once, and the server's own number stands. */
+  who: string;
 };
 
 function loadLocal(): LocalUsage {
+  const who = getSession()?.user.email ?? "";
   const v = readJson<LocalUsage | null>(KEYS.playtime, null);
-  if (v && typeof v.periodKey === "string" && typeof v.usedSeconds === "number") return v;
-  return { periodKey: "", usedSeconds: 0 };
+  if (v && v.who === who && typeof v.periodKey === "string" && typeof v.usedSeconds === "number") return v;
+  return { periodKey: "", usedSeconds: 0, who };
 }
 
 function saveLocal(u: LocalUsage) {
@@ -222,12 +227,14 @@ let fence = 0;
 let seq = 0;
 let heartbeatTimer: ReturnType<typeof setTimeout> | null = null;
 let tickTimer: ReturnType<typeof setInterval> | null = null;
-let local: LocalUsage = { periodKey: "", usedSeconds: 0 };
+let local: LocalUsage = { periodKey: "", usedSeconds: 0, who: "" };
 let limitSeconds: number | null = null;
 let unlimited = false;
 let guestMode = false;
 /** Guards against beginPlay/endPlay racing on a fast open-close. */
 let generation = 0;
+/** A lock was already checked with the server once since the player came in (see flushAndRefresh). */
+let lockChecked = false;
 
 function clearTimers() {
   if (heartbeatTimer) { clearTimeout(heartbeatTimer); heartbeatTimer = null; }
@@ -244,11 +251,23 @@ function reconcile(usedSeconds: number, resetsAt: string) {
     // New period: the server's number is the truth to start from, and the
     // warnings the user already saw belong to a day that is over.
     warned = new Set();
-    local = { periodKey: resetsAt, usedSeconds };
+    local = { ...local, periodKey: resetsAt, usedSeconds };
   } else {
-    local = { periodKey: resetsAt, usedSeconds: Math.max(local.usedSeconds, usedSeconds) };
+    local = { ...local, usedSeconds: Math.max(local.usedSeconds, usedSeconds) };
   }
   saveLocal(local);
+}
+
+/**
+ * The count to report. After the daily reset (04:00) the count on this phone still belongs to the day that ended:
+ * reporting it would charge yesterday's play a second time, out of ad time that never expires (until 2026-12-24 it
+ * did). Then we claim nothing, and the server's own number starts the new day. The last 15 seconds count as over
+ * already: the report could arrive after the reset. `day` names the day the count belongs to, for the server to check.
+ */
+function countToReport(): { clientSeconds: number; day: string } {
+  const dayEnds = Date.parse(local.periodKey);
+  const over = Number.isFinite(dayEnds) && serverNow() >= dayEnds - 15_000;
+  return { clientSeconds: over ? 0 : local.usedSeconds, day: local.periodKey };
 }
 
 function remaining(): number | null {
@@ -269,7 +288,8 @@ function remaining(): number | null {
 function noteRemaining(used: number, remainingSeconds: number | null | undefined) {
   if (unlimited) { limitSeconds = null; return; }
   if (typeof remainingSeconds === "number") {
-    limitSeconds = used + remainingSeconds;
+    // Plus ad time the phone is holding until the server banks it (given the instant the ad ends, 2026-12-16).
+    limitSeconds = used + remainingSeconds + offlineAdSeconds();
   }
 }
 
@@ -299,15 +319,15 @@ function block(message: string) {
   // found no id, skipped its stop call, and the Account tab went on showing
   // "4s left" underneath a lockout saying the day was over. The heartbeat bills
   // the real total; the stop closes cleanly rather than waiting for the reaper.
-  void flushAndRefresh(id, f, sq);
+  void flushAndRefresh(id, f, sq, generation);
 }
 
-async function flushAndRefresh(id: string | null, f: number, sq: number) {
+async function flushAndRefresh(id: string | null, f: number, sq: number, myGeneration: number) {
   const session = getSession();
   if (id && session) {
     try {
       await api.heartbeatSession(session.token, {
-        sessionId: id, fence: f, seq: sq, clientSeconds: local.usedSeconds,
+        sessionId: id, fence: f, seq: sq, ...countToReport(),
       });
     } catch {
       // A 402 here is the expected answer, not a failure: the server agrees the
@@ -318,7 +338,19 @@ async function flushAndRefresh(id: string | null, f: number, sq: number) {
     } catch { /* already closed by the 402 above */ }
   }
   // Only now is the panel in Account guaranteed to agree with the overlay.
-  void refreshBilling();
+  await refreshBilling();
+  // Locked, but the server still has time for this player: the limit on this phone was old (offline while an ad was
+  // banked), or its report never arrived (a second phone had taken over). One more session settles it: play goes on, or
+  // the count arrives and the lock stays, now with the ad button.
+  const { status, entitlement } = getBillingState();
+  if (lockChecked || myGeneration !== generation || status !== "ready" || !entitlement?.today.remainingSeconds) return;
+  lockChecked = true;
+  void beginPlay(true);
+}
+
+/** Take the server's word on an ad the phone still holds; when it has it, bring the Account page up to date too. */
+function settleAd(bankSeconds: number | undefined) {
+  if (noteBank(bankSeconds)) void refreshBilling();
 }
 
 /** One second of play. Counts even while the app is backgrounded with the
@@ -338,22 +370,30 @@ function tick() {
 }
 
 async function beat(myGeneration: number) {
-  if (myGeneration !== generation || !sessionId) return;
+  if (myGeneration !== generation) return;
+  if (!sessionId) {
+    // No session yet: no network when play began, or an ad our server had not heard of. Until 2026-12-24 a phone that
+    // began without network never tried again, and the whole sitting went unreported.
+    void beginPlay(true);
+    return;
+  }
   const session = getSession();
   if (!session) return;
 
   seq += 1;
+  const held = offlineAdSeconds() > 0;   // before asking: another answer can settle the ad while this one is on its way
   try {
     const r = await api.heartbeatSession(session.token, {
       sessionId,
       fence,
       seq,
-      clientSeconds: local.usedSeconds,
+      ...countToReport(),
     });
     if (myGeneration !== generation) return;
 
     unlimited = r.unlimited;
     reconcile(r.usedSeconds, r.resetsAt);
+    settleAd(r.bankSeconds);
     noteRemaining(r.usedSeconds, r.remainingSeconds);
     forward(r.ticket);
     publish(unlimited ? "unlimited" : "playing");
@@ -365,18 +405,24 @@ async function beat(myGeneration: number) {
     if (err && err.code === "QUOTA_EXHAUSTED") {
       // The server closed the session and billed what was owed before saying
       // so, which is why this is terminal rather than retried.
-      const payload = (err as ApiError & { payload?: { usedSeconds?: number; resetsAt?: string } }).payload;
-      if (payload?.resetsAt) reconcile(payload.usedSeconds ?? local.usedSeconds, payload.resetsAt);
+      const payload = (err as ApiError & { payload?: { usedSeconds?: number; bankSeconds?: number; resetsAt?: string } }).payload;
+      if (payload?.resetsAt) reconcile(payload.usedSeconds ?? 0, payload.resetsAt);
+      settleAd(payload?.bankSeconds);
+      if (held) {
+        // Only what the server knew of is used up. It had not heard of the ad just watched: beginPlay plays on it.
+        sessionId = null;
+        void beginPlay(true);
+        return;
+      }
       block(err.message || outOfTime());
       return;
     }
 
-    if (err && (err.code === "SESSION_GONE" || err.code === "410")) {
-      // Reaped, or taken over on another device. Try to reopen once; if the
-      // quota is genuinely gone, start() will say so.
+    if (err && (err.code === "SESSION_GONE" || err.code === "LEASE_EXPIRED" || err.code === "410")) {
+      // Expired (no answer from this phone for a few minutes). Open a new one, which also reports what was played
+      // meanwhile; if the quota is genuinely gone, start() will say so.
       sessionId = null;
-      clearTimers();
-      void beginPlay();
+      void beginPlay(true);
       return;
     }
 
@@ -398,10 +444,14 @@ function schedule(myGeneration: number, ms: number) {
  *
  * Never throws and never blocks the UI: a failure here leaves play running and
  * untracked rather than locking someone out because a request timed out.
+ *
+ * `again` = in the middle of play, to get a (new) session. The numbers of this play are newer than the saved plan then,
+ * so only a fresh answer replaces them.
  */
-export async function beginPlay(): Promise<void> {
+export async function beginPlay(again = false): Promise<void> {
   const myGeneration = ++generation;
   clearTimers();
+  if (!again) lockChecked = false;
 
   const session = getSession();
   if (!session) {
@@ -437,20 +487,24 @@ export async function beginPlay(): Promise<void> {
   // server trouble) goes on to startSession, where the server decides -- or,
   // if it is unreachable, the local count enforces as before.
   const fresh = billing.status === "ready";
-  unlimited = ent?.unlimited ?? false;
-  limitSeconds = ent?.today.limitSeconds ?? null;
+  const usePlan = fresh || !again;
+  if (usePlan) {
+    unlimited = ent?.unlimited ?? false;
+    limitSeconds = ent?.today.limitSeconds ?? null;
+  }
   // The cap is used + remaining, NOT today.limitSeconds: remaining includes the
   // ad bank and the one-time 30 minutes, and since 2026-09-30 limitSeconds is 0
   // for every free player -- reading it alone locked them all out before play.
-  if (ent && !ent.unlimited && typeof ent.today.remainingSeconds === "number") {
-    limitSeconds = ent.today.usedSeconds + ent.today.remainingSeconds;
-    // Ad time the phone is holding until the server banks it (given the instant the ad ends, 2026-12-16).
-    limitSeconds += offlineAdSeconds();
-  }
-  if (ent) {
-    reconcile(Math.max(local.usedSeconds, ent.today.usedSeconds), ent.resetsAt);
+  if (ent && usePlan) {
+    noteRemaining(ent.today.usedSeconds, ent.today.remainingSeconds);
+    // Only the server's number goes in: reconcile() keeps the phone's higher count of the SAME day by itself. Passing
+    // the phone's count too carried yesterday's play into every new day: "out of play time" with 40 minutes saved.
+    reconcile(ent.today.usedSeconds, ent.resetsAt);
     const left = remaining();
-    if (fresh && left !== null && left <= 0) {
+    // Locked right here only when the server has nothing left either. If it still sees time, this phone counted more
+    // (play without internet): the session below hands that count over before the lock. Without that the server kept its
+    // old number, and with an hour or more on it the lock had no ad button until the next day.
+    if (fresh && left !== null && left <= 0 && !ent.today.remainingSeconds) {
       publish("blocked", outOfTime());
       return;
     }
@@ -458,6 +512,7 @@ export async function beginPlay(): Promise<void> {
 
   publish(unlimited ? "unlimited" : "starting");
 
+  const held = offlineAdSeconds() > 0;   // before asking, see beat()
   let started: api.SessionStart;
   try {
     started = await api.startSession(session.token, {
@@ -469,6 +524,12 @@ export async function beginPlay(): Promise<void> {
     const err = e instanceof ApiError ? e : null;
 
     if (err && err.code === "QUOTA_EXHAUSTED") {
+      // An ad just ended on this phone and Google has not told our server yet (about 1 ad in 50; seconds, once 4
+      // minutes). The player has those 30 minutes: play on the phone's count and ask again in a minute.
+      if (held) {
+        startLocalOnly(myGeneration);
+        return;
+      }
       publish("blocked", err.message || outOfTime());
       return;
     }
@@ -494,14 +555,25 @@ export async function beginPlay(): Promise<void> {
     }
   }
 
-  if (myGeneration !== generation) return;
+  if (myGeneration !== generation) {
+    // The controller was closed while the server was opening this session. Nobody else would end it, and the player was
+    // charged up to 90 seconds for it.
+    void api.stopSession(session.token, { sessionId: started.sessionId, fence: started.fence }).catch(() => {});
+    return;
+  }
 
   sessionId = started.sessionId;
   fence = started.fence;
   seq = 0;
   unlimited = started.unlimited;
-  reconcile(local.usedSeconds, started.resetsAt);
-  noteRemaining(local.usedSeconds, started.remainingSeconds);
+  const sameDay = local.periodKey === started.resetsAt;
+  reconcile(0, started.resetsAt);   // same day: keeps the count; a new day starts from nothing, not from yesterday
+  settleAd(started.bankSeconds);
+  // A limit of the same day stands (from the fresh plan above, or from this play). This answer would add the server's
+  // remaining time to the phone's higher count, and so give away what the phone has not reported yet.
+  if (unlimited || limitSeconds === null || !sameDay || (!fresh && !again)) {
+    noteRemaining(local.usedSeconds, started.remainingSeconds);
+  }
   forward(started.ticket);
 
   // The server may already consider the quota spent even though it opened a
@@ -518,18 +590,17 @@ export async function beginPlay(): Promise<void> {
   schedule(myGeneration, started.nextHeartbeatMs || 60_000);
 }
 
-/** No session, but a known limit: count and enforce on this device alone. */
+/** No session: count and enforce on this device alone, and ask for one again in a minute. */
 function startLocalOnly(myGeneration: number) {
   if (myGeneration !== generation) return;
   sessionId = null;
+  schedule(myGeneration, 60_000);
   if (unlimited || limitSeconds === null) {
     publish(unlimited ? "unlimited" : "untracked");
     return;
   }
   tickTimer = setInterval(tick, 1000);
   publish("playing");
-  // Keep trying to re-establish: the moment the network returns, usage syncs.
-  schedule(myGeneration, 60_000);
 }
 
 /** The controller closed. Bill the remainder and stop. */
