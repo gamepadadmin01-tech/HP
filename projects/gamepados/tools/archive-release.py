@@ -96,11 +96,14 @@ def main():
 
     # the website serves its download from backend/downloads (force-added: downloads/*.apk is git-ignored there).
     # Committing it does not publish it: the portal's Releases panel decides which version the site offers.
+    # An earlier build of the same version is replaced (it stays in git and in its own releases/ folder): on 2026-12-24
+    # code 77 of 2.2.0 was still there while code 86 was the one to release.
     site_apk = os.path.join(WEB, 'backend', 'downloads', f'GamepadOS-{v}.apk')
-    if not os.path.exists(site_apk):
-        shutil.copy2(os.path.join(dest, f'{base}-website.apk'), site_apk)
+    ours = os.path.join(dest, f'{base}-website.apk')
+    if not os.path.exists(site_apk) or sha256(site_apk) != sha256(ours):
+        shutil.copy2(ours, site_apk)
         run(['git', 'add', '-f', os.path.relpath(site_apk, WEB)], cwd=WEB)
-        run(['git', 'commit', '-q', '-m', f'Builds for release: GamepadOS {v} ({c}, website APK)'], cwd=WEB)
+        run(['git', 'commit', '-q', '-m', f'Builds for release: GamepadOS {v} ({c}, website APK)', '--', os.path.relpath(site_apk, WEB)], cwd=WEB)
         print(f'  website: backend/downloads/GamepadOS-{v}.apk committed (the owner pushes the website repo)')
 
     hp_commit = run(['git', 'rev-parse', 'HEAD'], cwd=HP)
