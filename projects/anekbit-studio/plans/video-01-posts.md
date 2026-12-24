@@ -4,22 +4,20 @@ Nothing here is posted without the owner's OK. Website changes belong to the web
 Before Sunday: confirm whether CamOS is public on Google Play. If yes, export with `--end play` and change the CamOS line below.
 
 ## YouTube video (wide, 4K)
-**Title (pick one, or test the first three in YouTube Studio > Test & compare)**
-1. Your Phone Is a Webcam and a Game Controller
-2. I Built Two Apps That Turn Your Phone Into PC Gear
-3. The Easiest Way to Use Your Phone as a PC Webcam
+**Title (owner approved 2026-12-24):** Your Phone Is a Webcam and a Game Controller
 
-**Description**
-> Your Android phone can be a webcam and a game controller for your Windows PC.
+**Description (waiting for his OK)**
+> Your Android phone can be a webcam and a game controller for your PC.
 >
-> CamOS: use your phone's camera as a PC webcam or a security camera. Up to 1080p at 60 fps on phones that support it. Background blur is part of CamOS Premium.
-> GamepadOS: play PC games with your phone. Buttons, tilt steering, and a new look in 20 languages.
+> 📷 CamOS turns your phone's camera into a PC webcam or a security camera. Up to 1080p at 60 fps on phones that support it.
+> 🎮 GamepadOS turns your phone into a game controller, with buttons, sticks and tilt steering. In 20 languages.
 >
-> Get both: https://gamepad.space
-> GamepadOS on Google Play: search "GamepadOS"
+> Get both, free to start: https://gamepad.space
+> GamepadOS is also on Google Play: search "GamepadOS"
 >
-> You need an Android phone, a Windows PC, and our free PC program (OSapp Server).
-> Made by Anekbit Labs. Questions? Ask in the comments, we answer.
+> What you need: an Android phone, a Windows PC (Windows 11 for CamOS) and our free PC program, OSapp Server.
+>
+> Made by Anekbit Labs. More apps are on the way. Questions? Ask in the comments.
 >
 > Music: "Cat Walk" by Arulo (Mixkit). People: licensed stock footage. The racing game shown is our own artwork.
 
@@ -29,7 +27,7 @@ Before Sunday: confirm whether CamOS is public on Google Play. If yes, export wi
 **Pinned comment:** "What would you use first, the webcam or the controller? Setup help: gamepad.space"
 
 ## YouTube Short (tall)
-**Title:** Your phone is a webcam AND a controller
+**Title:** Your phone is a webcam AND a controller (waiting for his OK)
 **Description:** CamOS + GamepadOS for Android and Windows. gamepad.space #android #pcgaming #webcam
 **Related video:** the wide video (upload that one first).
 
