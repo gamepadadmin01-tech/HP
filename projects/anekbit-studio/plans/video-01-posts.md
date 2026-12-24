@@ -23,6 +23,7 @@ Before Sunday: confirm whether CamOS is public on Google Play. If yes, export wi
 >
 > Music: "Cat Walk" by Arulo (Mixkit). People: licensed stock footage. The racing game shown is our own artwork.
 
+**Thumbnails:** three in the Covers folder next to the videos (A webcam, B controller, C gamer). Upload all three with Test & compare. The Short cover must be added in YouTube Studio on the computer.
 **Tags:** phone as webcam, phone as controller, android webcam pc, gamepad app, camos, gamepados
 **Settings:** not made for kids; category Science & Technology; end screen: subscribe.
 **Pinned comment:** "What would you use first, the webcam or the controller? Setup help: gamepad.space"
@@ -38,7 +39,7 @@ Before Sunday: confirm whether CamOS is public on Google Play. If yes, export wi
 > Free to start. Link in bio: gamepad.space
 > #android #pcgaming #webcam #indiedev #streamingsetup
 
-Cover: the phone's cameras with "This is a webcam." Trending songs are not used: a business may only use music it has a licence for.
+Cover: `Reels and Shorts cover A - webcam.jpg` (or B - controller). Trending songs are not used: a business may only use music it has a licence for.
 
 ## 7 days
 | Day | What | Where |
