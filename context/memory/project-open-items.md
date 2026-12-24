@@ -25,6 +25,10 @@ metadata:
 - To try when he next plays on the phone's hotspot: phone's Wi-Fi switch off while the hotspot is on, 5 minutes. Expected: the ~0.2 s pauses every 2 minutes are
   gone ([[project-wireless-latency-research]], point 2).
 - **His yes needed:** delete 8 fake rows in the live `PcInstall` table (version 2.4.1, firstSeen 2026-12-23 14:01-14:03 UTC, made by Claude's window tests; can't be undone).
+- **His yes needed, before PC server 2.4.1 is activated: the privacy page (`website/frontend/privacy.html`) is out of date.** It says the update check carries "no account, device, or usage
+  information", but from 2.4.0 the PC server sends a random ID per PC (kept scrambled, only to count PCs; older servers are counted by a scrambled address). It also says every install gets
+  30 free minutes; it is 20 since 2026-11-09.
+- **His answer needed:** exact count of who really plays, in the next PC server version ([[project-website-and-backend]], Player check).
 - Phone-app items went to the app chat 2026-12-23 19:49 for 2.2.1. Phone side of the lag work: [[project-latency-sweep-2026-12-23]].
 
 **App kit + tester recruiting for any app (built 2026-12-22, [[project-app-kit]]):**

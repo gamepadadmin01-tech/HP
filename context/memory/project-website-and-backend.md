@@ -3,7 +3,7 @@ name: project-website-and-backend
 description: "How the GamepadOS/CamOS website + backend is hosted and wired (Vercel site, Railway Express+Prisma backend, Supabase Postgres, Brevo mail, Namecheap DNS), the gotchas, the Railway bill, and the still-pending secret rotation"
 metadata:
   type: project
-  updated: 2026-12-14
+  updated: 2026-12-24
 ---
 
 **Repo:** `D:\AKHIL\HP\projects\gamepados\website` = GitHub gamepadadmin01-tech/gamepad (its own repo, see
@@ -99,6 +99,11 @@ baked into the PC server and app, so rotating it needs new releases. **No record
 (The Oct 2026 HP deletion also exposed nothing new but lost `keys/` copies; see [[project-incident-hp-deleted-2026-10-28]].)
 
 Related: [[project-website-2026-12-08-navbar-and-speed]], [[project-payments-and-plans]].
+
+## Player check: installs against real play (2026-12-24)
+- `projects/gamepados/tools/player-check.sql`: last 7 full days, read-only, 0.03 s on the live database (owner: must not disturb the server). Run it by hand, never from a page or a timer; the file explains each number.
+- Traps: `PlaySession.lastBilledAt` does not move on a normal stop, so play time comes from `UsageLedger`. A guest leaves no trace before the first ad. Play Store clicks and "installed but never opened" exist only in Play Console.
+- **Nothing records whether a phone was really connected to a PC** (the app counts time whenever the controller is open), so "really played" is an estimate. Exact count, only offered so far: one yes/no "a phone was connected for 5+ minutes since the last start" on the update check the PC server already makes; no extra request, but it needs a line on the privacy page.
 
 ## Download counter (fixed 2026-12-15, website commit 8b2a6bf)
 - Before: `req.ip` behind Railway was Railway's relay address, so the portal's "unique" downloads merged strangers (PC showed 77 all-time; Railway's http log showed ~408 real people in one week, Dec 8-15; Android APK ~70 that week). Rate limits keyed on req.ip were lumped the same way.
