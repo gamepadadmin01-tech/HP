@@ -1,0 +1,64 @@
+<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const W = 1920, H = 1080, c = document.getElementById('c'), g = c.getContext('2d');
+window.DURATION = 8;
+// Where the wheel is, -1..1. Two sines whose periods divide 8 s, so the loop has no seam.
+const steer = window.steer = (t) => 0.78 * Math.sin((t / 8) * Math.PI * 2) + 0.22 * Math.sin((t / 8) * Math.PI * 6 + 0.6) - 0.22 * Math.sin(0.6) * Math.cos((t / 8) * Math.PI * 2);
+const grad = (x0, y0, x1, y1, s) => { const q = g.createLinearGradient(x0, y0, x1, y1); s.forEach(([o, k]) => q.addColorStop(o, k)); return q; };
+const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const stars = Array.from({ length: 90 }, () => [rnd() * W, rnd() * 300, rnd() * 1.6 + 0.4]);
+const ridge = (n, a, s) => { seed = s; const p = []; for (let i = 0; i <= n; i++) p.push(a * (0.35 + 0.65 * rnd()) * (0.55 + 0.45 * Math.abs(i / n - 0.5) * 2)); return p; };
+const far = ridge(16, 150, 11), near = ridge(11, 105, 29);
+function render(t) {
+  const st = steer(t), hz = 500, cx = W / 2 - st * 46;          // the camera slides a little with the car
+  g.fillStyle = grad(0, 0, 0, hz, [[0, '#1b1147'], [0.35, '#5b2483'], [0.62, '#c43a78'], [0.84, '#ff7a45'], [1, '#ffc07a']]); g.fillRect(0, 0, W, hz + 2);
+  g.fillStyle = '#fff'; for (const [x, y, r] of stars) { g.globalAlpha = 0.75 * (1 - y / 300); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } g.globalAlpha = 1;
+  // sun
+  const sx = cx, sy = hz - 60, sr = 170;
+  const glow = g.createRadialGradient(sx, sy, 20, sx, sy, 620); glow.addColorStop(0, 'rgba(255,214,140,.75)'); glow.addColorStop(0.35, 'rgba(255,140,80,.32)'); glow.addColorStop(1, 'rgba(255,120,80,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, W, hz);
+  g.fillStyle = grad(0, sy - sr, 0, sy + sr * 0.6, [[0, '#fff3c4'], [0.55, '#ffb35c'], [1, '#ff6a3d']]); g.beginPath(); g.arc(sx, sy, sr, 0, 7); g.fill();
+  // two ridges, the far one lighter: distance haze
+  const land = (p, base, k, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(-100, hz + 2); p.forEach((h, i) => { const x = -100 + (i / (p.length - 1)) * (W + 200) + (cx - W / 2) * k, y = hz - base - h; const px = -100 + ((i - 1) / (p.length - 1)) * (W + 200) + (cx - W / 2) * k; i ? g.quadraticCurveTo((x + px) / 2, y - 14, x, y) : g.lineTo(x, y); }); g.lineTo(W + 100, hz + 2); g.fill(); };
+  land(far, 6, 0.6, grad(0, hz - 170, 0, hz, [[0, '#8a3b86'], [1, '#d85f73']])); land(near, 0, 0.8, grad(0, hz - 110, 0, hz, [[0, '#4a2168'], [1, '#7d2f6b']]));
+  // ground
+  g.fillStyle = grad(0, hz, 0, H, [[0, '#7a3566'], [0.12, '#45204f'], [0.5, '#271338'], [1, '#160b24']]); g.fillRect(0, hz, W, H - hz);
+  const top = 30, bot = W * 0.46, at = (y) => (y - hz) / (H - hz), half = (y) => top + (bot - top) * at(y), mid = (y) => cx - st * 190 * at(y);
+  const quad = (y0, y1, a, b, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(mid(y0) + a * half(y0), y0); g.lineTo(mid(y0) + b * half(y0), y0); g.lineTo(mid(y1) + b * half(y1), y1); g.lineTo(mid(y1) + a * half(y1), y1); g.fill(); };
+  quad(hz, H, -1, 1, grad(0, hz, 0, H, [[0, '#6a3a5e'], [0.1, '#3a2440'], [1, '#1c1424']]));
+  // road markings: dist moves a whole number of dashes in 8 s
+  const dist = (t / 8) * 24, z2y = (z) => hz + (H - hz) * (1 / z);
+  for (let i = 0; i < 46; i++) {
+    const z0 = 1 + i * 1 - (dist % 1), zz = Math.max(z0, 0.94), y1 = Math.min(z2y(zz), H), y0 = z2y(z0 + 0.5); if (y1 - y0 < 0.3) continue;
+    const f = Math.min(1, 7 / z0);
+    for (const l of [-0.333, 0.333]) quad(y0, y1, l - 0.011, l + 0.011, `rgba(255,236,224,${0.82 * f})`);
+    const s = i % 2 === Math.floor(dist) % 2;
+    for (const e of [-1, 1]) quad(z2y(z0 + 1), y1, e < 0 ? -1.05 : 0.985, e < 0 ? -0.985 : 1.05, s ? '#ff6a2b' : '#ffe4d2');
+  }
+  g.fillStyle = grad(0, hz - 6, 0, hz + 90, [[0, 'rgba(255,170,110,.55)'], [1, 'rgba(255,140,110,0)']]); g.fillRect(0, hz - 6, W, 96);   // haze on the horizon
+  // light posts
+  for (let i = 0; i < 12; i++) { const z = 1.05 + i * 1.5 - (dist * 0.5 % 1) * 1.5; if (z < 1.02) continue; const y = z2y(z), h = 430 / z;
+    for (const e of [-1, 1]) { const x = mid(y) + e * half(y) * 1.22; g.globalAlpha = Math.min(1, 5 / z); g.fillStyle = '#1a0f26'; g.fillRect(x - 5 / z, y - h, 10 / z, h); g.fillStyle = '#ffd9a0'; g.beginPath(); g.ellipse(x - e * 26 / z, y - h, 34 / z, 7 / z, 0, 0, 7); g.fill(); } g.globalAlpha = 1; }
+  car(t, st, mid, half);
+  // soft vignette
+  const v = g.createRadialGradient(W / 2, H * 0.5, 500, W / 2, H * 0.5, 1250); v.addColorStop(0, 'rgba(10,4,20,0)'); v.addColorStop(1, 'rgba(10,4,20,.55)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+}
+function car(t, st, mid, half) {
+  const y = 905 + Math.sin((t / 8) * Math.PI * 2 * 12) * 1.6, x = mid(y) + st * half(y) * 0.42, s = 0.98;
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = 'rgba(8,2,16,.55)'; g.beginPath(); g.ellipse(0, 40, 262, 26, 0, 0, 7); g.fill();
+  g.rotate(st * 0.035); g.transform(1, 0, st * -0.10, 1, 0, 0);
+  g.fillStyle = '#0c0812'; rr(-212, -44, 76, 88, 16); rr(136, -44, 76, 88, 16);
+  g.fillStyle = grad(0, -200, 0, -100, [[0, '#ffb27a'], [0.1, '#e2541c'], [1, '#a5330d']]); g.beginPath(); g.moveTo(-124, -112); g.bezierCurveTo(-112, -186, -92, -200, -60, -203); g.lineTo(60, -203); g.bezierCurveTo(92, -200, 112, -186, 124, -112); g.fill();
+  g.fillStyle = grad(0, -190, 0, -112, [[0, '#ffd1a6'], [0.4, '#8f4b7c'], [1, '#2a1640']]); g.beginPath(); g.moveTo(-104, -114); g.bezierCurveTo(-94, -174, -80, -186, -54, -188); g.lineTo(54, -188); g.bezierCurveTo(80, -186, 94, -174, 104, -114); g.fill();
+  g.fillStyle = grad(0, -125, 0, 25, [[0, '#ff9a5c'], [0.09, '#ff6420'], [0.55, '#cf4410'], [1, '#6d2107']]); g.beginPath(); g.moveTo(-196, 6); g.bezierCurveTo(-214, -70, -196, -112, -150, -118); g.lineTo(150, -118); g.bezierCurveTo(196, -112, 214, -70, 196, 6); g.quadraticCurveTo(192, 24, 170, 24); g.lineTo(-170, 24); g.quadraticCurveTo(-192, 24, -196, 6); g.fill();
+  g.fillStyle = '#1c0a10'; rr(-178, -86, 356, 40, 20);
+  g.save(); g.shadowColor = '#ff2d1f'; g.shadowBlur = 46; g.fillStyle = '#ff4b36'; rr(-172, -78, 120, 24, 12); rr(52, -78, 120, 24, 12); g.fillStyle = '#ffd2c4'; rr(-160, -71, 96, 7, 4); rr(64, -71, 96, 7, 4); g.restore();
+  g.fillStyle = '#2b1017'; rr(-92, -26, 184, 38, 10); g.fillStyle = '#f6e9e0'; rr(-46, -20, 92, 26, 6);
+  g.fillStyle = 'rgba(255,232,210,.8)'; rr(-150, -121, 300, 3, 2);
+  g.restore();
+}
+window.render = render; render(0);
+</script>

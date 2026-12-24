@@ -12,7 +12,7 @@ metadata:
 - Checked again 24 Dec 15:40: files intact, `check-release.py` ALL GOOD, live server sells both plans to the new Play build, the Play page shows ₹29 - ₹39 (both products active).
 - **Then he uploads** `releases/2026-12-24_GamepadOS-2.2.0_code86/…-playstore.aab` to **Internal testing**: fresh start, signed out, open Plans: BOTH prices must show;
   test-buy the Pack. Then Production and Uptodown. Never upload codes 77-85. Notes for Play in 21 languages are in that folder.
-- **His yes needed: push the website** (6 commits, clean): corrected play-time server, banner translations box in the portal, PC server 2.4.1 installer, app file 2.2.0
+- **His yes needed: push the website** (7 commits: the redesign 5b60d9d he must look at first, plus 6 older ones): corrected play-time server, banner translations box in the portal, PC server 2.4.1 installer, app file 2.2.0
   code 86 (code 77 was there before). After the push: Releases > Register & Activate 2.2.0 only if the row says build **86**, and 2.4.1 for the PC. App and server
   may go live in either order. The R2 bucket has no `GamepadOS-2.2.0.apk`: Railway serves it until he puts it there (works, costs traffic).
 - **His answers needed:** quicker touchpad (told him 24 Dec: ~15 min for Claude, 5 min for him) + instant press highlight as a try-out for 2.2.1; the tilt copy; router
@@ -27,9 +27,9 @@ metadata:
 - To try when he next plays on the phone's hotspot: phone's Wi-Fi switch off while the hotspot is on, 5 minutes. Expected: the ~0.2 s pauses every 2 minutes are
   gone ([[project-wireless-latency-research]], point 2).
 - **His yes needed:** delete 8 fake rows in the live `PcInstall` table (version 2.4.1, firstSeen 2026-12-23 14:01-14:03 UTC, made by Claude's window tests; can't be undone).
-- **His yes needed, before PC server 2.4.1 is activated: the privacy page (`website/frontend/privacy.html`) is out of date.** It says the update check carries "no account, device, or usage
-  information", but from 2.4.0 the PC server sends a random ID per PC (kept scrambled, only to count PCs; older servers are counted by a scrambled address). Same push: 9 pages still say
-  "30 free minutes", the live server gives 20 since 2026-11-09 (privacy, refunds, support, guides list, 5 guides; edit `frontend/` and `guides-src/`).
+- Privacy page and "20 free minutes" are corrected in the redesign commit 5b60d9d; the push must come before PC server 2.4.1 is activated.
+- **His decisions on the redesign:** ads only on guide articles or also on other pages; delete the 9 old files ([[project-anekbit-site-and-portal-redesign]]).
+- Idea, not built: account deletion should also clear that person's failed-purchase notes and tester line; Google refunds do not remove a plan by themselves.
 - **His answer needed:** exact count of who really plays, in the next PC server version ([[project-website-and-backend]], Player check).
 - Phone-app items went to the app chat 2026-12-23 19:49 for 2.2.1. Phone side of the lag work: [[project-latency-sweep-2026-12-23]].
 
@@ -129,7 +129,6 @@ metadata:
   matched manual stops (same log lines).
 - Devices: Xiaomi 2311DRK48I (his; GamepadOS 2.1.2 sideloaded, not 2.1.3), vivo I2219 (mother; dropped off adb after an
   adb restart — needs a replug/"Allow"; was left streaming CamOS), tab Phh-Treble A12. Wi-Fi "SAINIVAS BSNL", PC .40.
-- Website index.html links CamOS on Play, but CamOS is closed-test only → "not found" for the public (website repo).
 
 **Claude follow-ups:**
 - After every piece of work: update memory + graph ([[feedback-memory-and-graphify]]).
