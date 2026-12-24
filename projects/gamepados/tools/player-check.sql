@@ -10,6 +10,9 @@
 --                     for this: a normal stop does not move it, so it undercounts.
 --                     Unlimited plans are not in the ledger once website 54961c3 is live: their time comes from the session itself
 --                     (before that, the server cut every session of theirs after 90 seconds, so their numbers were far too low)
+--   length_unknown    unlimited players under 5 minutes with a session the server closed as expired: the controller was still open.
+--                     The real 5-minute number lies between signed_in_5_min and signed_in_5_min + length_unknown. About 0 once
+--                     that fix has been live for 7 days
 --   guests_ad         guests who watched an ad to the end for more time. Guests leave no other trace of playing, so a guest who
 --                     stops inside the first free minutes is invisible
 --   pcs_started       PCs whose PC server started. Up to 2.3.0 a PC is known by its internet address, so one PC can count twice;
@@ -39,6 +42,8 @@ select json_build_object(
   'signed_in_opened_controller', (select count(*) from ply),
   'signed_in_5_min', (select count(*) from ply where longest >= 300),
   'signed_in_30_min', (select count(*) from ply where longest >= 1800),
+  'length_unknown', (select count(*) from ply where longest < 300 and u in (select "userId" from "PlaySession", w
+                     where unlimited and app = 'gamepados' and "closeReason" = 'lease expired' and "startedAt" >= w.a and "startedAt" < w.b)),
   'guests_ad', (select count(distinct "deviceHash") from "AdOutcome", w where app = 'gamepados' and result = 'rewarded' and "userId" is null and "createdAt" >= w.a and "createdAt" < w.b),
   'pcs_started', (select count(*) from "PcInstall", w where "lastSeen" >= w.a and not (version = '2.4.1' and "firstSeen" between '2026-12-23 14:01' and '2026-12-23 14:04'))
 ) as player_check;

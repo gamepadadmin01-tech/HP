@@ -106,7 +106,7 @@ Related: [[project-website-2026-12-08-navbar-and-speed]], [[project-payments-and
 
 ## Player check: installs against real play (2026-12-24)
 - `projects/gamepados/tools/player-check.sql`: last 7 full days, read-only, 0.03 s on the live database (owner: must not disturb the server). Run it by hand, never from a page or a timer; the file explains each number.
-- Traps: `PlaySession.lastBilledAt` does not move on a normal stop, so play time comes from `UsageLedger`. A guest leaves no trace before the first ad. Play Store clicks and "installed but never opened" exist only in Play Console.
+- Traps: `PlaySession.lastBilledAt` does not move on a normal stop, so play time comes from `UsageLedger`; unlimited plans come from `PlaySession` instead. Until website 54961c3 is live the server cuts every unlimited session after 90 s: `length_unknown` in the result says how many players' play time is missing (add it to the 5-minute number for the upper end). A guest leaves no trace before the first ad. Play Store clicks and "installed but never opened" exist only in Play Console.
 - **Nothing records whether a phone was really connected to a PC** (the app counts time whenever the controller is open), so "really played" is an estimate. Exact count, only offered so far: one yes/no "a phone was connected for 5+ minutes since the last start" on the update check the PC server already makes; no extra request, but it needs a line on the privacy page.
 
 ## Download counter (fixed 2026-12-15, website commit 8b2a6bf)
