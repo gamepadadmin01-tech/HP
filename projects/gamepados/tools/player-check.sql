@@ -7,7 +7,9 @@
 --                     never opened is only in Play Console). A reinstall counts as a new phone
 --   came_back         of the phones that were new in the 7 days BEFORE, how many opened the app again on another day within 7 days
 --   signed_in_*       longest single stretch with the controller open, from the time ledger. PlaySession.lastBilledAt is NOT usable
---                     for this: a normal stop does not move it, so it undercounts
+--                     for this: a normal stop does not move it, so it undercounts.
+--                     Unlimited plans are not in the ledger once website 54961c3 is live: their time comes from the session itself
+--                     (before that, the server cut every session of theirs after 90 seconds, so their numbers were far too low)
 --   guests_ad         guests who watched an ad to the end for more time. Guests leave no other trace of playing, so a guest who
 --                     stops inside the first free minutes is invisible
 --   pcs_started       PCs whose PC server started. Up to 2.3.0 a PC is known by its internet address, so one PC can count twice;
@@ -20,7 +22,9 @@ seen as (select "deviceHash" h, day::date d from "AppSeen", w where app = 'gamep
 active as (select h, count(*) days from seen, w where d >= w.a group by h),
 back as (select distinct gp.h from gp join seen on seen.h = gp.h and seen.d > gp.f and seen.d <= gp.f + 7, w where gp.f < w.a),
 stretch as (select "userId" u, "sessionId" sid, sum("secondsDelta") s from "UsageLedger", w
-            where "createdAt" >= w.a and "createdAt" < w.b and reason in ('heartbeat', 'close', 'reap') and "secondsDelta" > 0 group by 1, 2),
+            where "createdAt" >= w.a and "createdAt" < w.b and reason in ('heartbeat', 'close', 'reap') and "secondsDelta" > 0 group by 1, 2
+            union all select "userId", id, extract(epoch from (case when state = 'CLOSED' then "closedAt" else "lastBilledAt" end) - "startedAt")::int from "PlaySession", w
+            where unlimited and app = 'gamepados' and "startedAt" >= w.a and "startedAt" < w.b),
 ply as (select u, max(s) longest from stretch group by u)
 select json_build_object(
   'days', (select a || ' to ' || (b - 1) from w),

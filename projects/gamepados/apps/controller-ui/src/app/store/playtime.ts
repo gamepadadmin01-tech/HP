@@ -382,6 +382,9 @@ async function beat(myGeneration: number) {
 
   seq += 1;
   const held = offlineAdSeconds() > 0;   // before asking: another answer can settle the ad while this one is on its way
+  // The controller was closed, or the time ran out, while the answer was on its way: a late answer used to lift the lock
+  // again for a minute.
+  const over = () => myGeneration !== generation || !sessionId;
   try {
     const r = await api.heartbeatSession(session.token, {
       sessionId,
@@ -389,17 +392,19 @@ async function beat(myGeneration: number) {
       seq,
       ...countToReport(),
     });
-    if (myGeneration !== generation) return;
+    if (over()) return;
 
     unlimited = r.unlimited;
     reconcile(r.usedSeconds, r.resetsAt);
     settleAd(r.bankSeconds);
     noteRemaining(r.usedSeconds, r.remainingSeconds);
     forward(r.ticket);
+    // A pass that ran out in the middle of play: from here on the time counts, so the 15, 10 and 5 minute warnings come.
+    if (!unlimited && !tickTimer) tickTimer = setInterval(tick, 1000);
     publish(unlimited ? "unlimited" : "playing");
     schedule(myGeneration, r.nextHeartbeatMs || 60_000);
   } catch (e) {
-    if (myGeneration !== generation) return;
+    if (over()) return;
     const err = e instanceof ApiError ? e : null;
 
     if (err && err.code === "QUOTA_EXHAUSTED") {

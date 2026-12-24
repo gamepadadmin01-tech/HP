@@ -64,38 +64,40 @@ async function pass(seconds) {
 const DAY = 86400e3, resetAfter = (t) => { const d = new Date(t); d.setUTCHours(22, 30, 0, 0); let r = d.getTime(); if (r <= t) r += DAY; return r; };   // 04:00 India
 const fail = (code, extra) => { const e = new ApiError(code, code); e.payload = extra; throw e; };
 const ME = "p@x.invalid";
-function world({ saved, usedToday = 0, phone = null }) {
+function world({ saved, usedToday = 0, phone = null, passEnds = 0 }) {
   timers.clear();
   globalThis.T = { session: null, store: {} }; globalThis.sessionChanged?.();      // signed out: nothing left from the test before
-  // goneAnswer: what a heartbeat for an expired session gets. checksDay: the server compares the day sent with the count.
+  // passEnds: until then a pass runs, and nothing is counted. goneAnswer: what a heartbeat for an expired session gets. checksDay: the server compares the day sent with the count.
   const srv = { saved, used: usedToday, dayEnds: resetAfter(now), session: null, lastBill: now, log: [], online: true, meOnline: true, slow: 0, slowBack: 0, goneAnswer: "SESSION_GONE", checksDay: false };
   const roll = () => { if (now >= srv.dayEnds) { srv.saved = Math.max(0, srv.saved - srv.used); srv.used = 0; srv.dayEnds = resetAfter(now); } };
   const left = () => Math.max(0, srv.saved - srv.used);          // saved = what the bank held when the day began (plus today's ads)
   const bill = (most) => { srv.used += Math.min(most, Math.floor((now - srv.lastBill) / 1000)); srv.lastBill = now; };
   const expire = () => { if (srv.session && now > srv.session.lease) { bill(srv.session.lease - srv.lastBill > 90e3 ? 30 : 90); srv.session = null; } };
-  const iso = () => new Date(srv.dayEnds).toISOString();
+  const iso = () => new Date(srv.dayEnds).toISOString(), onPass = () => now < passEnds;
   globalThis.T = {
     session: { token: "t", user: { email: ME } }, store: phone ? { gp_playtime: phone } : {},
     async me() {
       if (!srv.online || !srv.meOnline) fail("network");
       roll(); srv.log.push(["me", now]);
-      return { unlimited: false, resetsAt: iso(), serverTime: new Date(now).toISOString(), today: { limitSeconds: 0, usedSeconds: srv.used, remainingSeconds: left() }, adTime: { bankSeconds: left(), canEarn: left() < 3600 } };
+      return { unlimited: onPass(), resetsAt: iso(), serverTime: new Date(now).toISOString(), today: { limitSeconds: onPass() ? null : 0, usedSeconds: srv.used, remainingSeconds: onPass() ? null : left() }, adTime: { bankSeconds: left(), canEarn: left() < 3600 } };
     },
     async start(a) {
       if (srv.slow) await new Promise((r) => setTimeout(r, srv.slow * 1000));
       if (!srv.online) fail("network");
       roll(); expire(); srv.log.push(["start", now, left() > 0]);
-      if (left() <= 0) { if (srv.slowBack) await new Promise((r) => setTimeout(r, srv.slowBack * 1000)); fail("QUOTA_EXHAUSTED"); }
+      if (left() <= 0 && !onPass()) { if (srv.slowBack) await new Promise((r) => setTimeout(r, srv.slowBack * 1000)); fail("QUOTA_EXHAUSTED"); }
       if (srv.session && !a.takeover) fail("SESSION_EXISTS");
       if (srv.session) bill(30);
-      srv.session = { id: "s" + srv.starts(), lease: now + 90e3 }; srv.lastBill = now;
-      return { sessionId: srv.session.id, fence: 1, unlimited: false, remainingSeconds: left(), bankSeconds: left(), resetsAt: iso(), nextHeartbeatMs: 60_000, ticket: "" };
+      srv.session = { id: "s" + srv.starts(), lease: now + (onPass() ? 330e3 : 90e3), onPass: onPass() }; srv.lastBill = now;
+      return { sessionId: srv.session.id, fence: 1, unlimited: onPass(), remainingSeconds: onPass() ? null : left(), bankSeconds: left(), resetsAt: iso(), nextHeartbeatMs: onPass() ? 300_000 : 60_000, ticket: "" };
     },
     async heartbeat(a) {
       if (!srv.online) fail("network");
       roll(); expire(); const before = srv.used;
       if (a.sessionId !== srv.session?.id) { srv.log.push(["dead", now]); fail(srv.session ? "SESSION_CLOSED" : srv.goneAnswer); }
-      bill(Infinity); srv.session.lease = now + 180e3;
+      if (srv.session.onPass) srv.lastBill = now; else bill(Infinity);       // as the plan was until now
+      srv.session.onPass = onPass(); srv.session.lease = now + (onPass() ? 900e3 : 180e3);
+      if (onPass()) return { unlimited: true, usedSeconds: srv.used, remainingSeconds: null, bankSeconds: left(), resetsAt: iso(), nextHeartbeatMs: 300_000, ticket: "" };
       if (a.day === iso() || !srv.checksDay) srv.used = Math.max(srv.used, Math.floor(a.clientSeconds || 0));
       srv.log.push(["beat", now, a.clientSeconds, srv.used - before]);
       if (left() <= 0) { srv.session = null; fail("QUOTA_EXHAUSTED", { usedSeconds: srv.used, bankSeconds: 0, resetsAt: iso() }); }
@@ -340,5 +342,25 @@ ok("ad watched with 30 s or 5 min left, reward up to 6 min late: no lock, nothin
   await pass(4800); assert.equal(status(), "blocked"); assert.equal(srv.left(), 0, "the count arrived, so the ad button (under 1 hour left) is there");
   assert.equal(srv.starts(), 2, "one more session, not one after another"); await close();
   ok("reports refused: told at the lock, so the ad button shows");
+}
+// 23. A 3-day pass runs out in the middle of play: from there on the phone counts too, and warns before the lock.
+{
+  const srv = world({ saved: 3000, passEnds: now + 2350e3 }), heard = [];
+  mod.onPlaytimeChange(() => { const a = mod.getPlaytimeAlert(); if (a !== "none" && heard.at(-1) !== a) heard.push(a); });
+  await mod.beginPlay(); await settle(); assert.equal(status(), "unlimited");
+  await pass(2399); assert.equal(status(), "unlimited");
+  await pass(2); assert.equal(status(), "playing", "the report of minute 40 says that the pass is over"); near(phoneLeft(), 3000, 3, "nothing was counted during the pass");
+  const left = phoneLeft(); await pass(20); near(phoneLeft(), left - 20, 1, "now every second counts");
+  srv.online = false; await pass(1500); srv.online = true; near(phoneLeft(), left - 1520, 2, "also without internet");
+  await pass(1470); assert.equal(status(), "playing"); assert.deepEqual(heard, ["warn-15", "warn-10", "warn-5"], "warned three times"); await pass(20); assert.equal(status(), "blocked");
+  await close(); ok("a pass that ends in the middle of play: the countdown and its warnings start");
+}
+// 24. The time runs out while a report is on its way: the late answer must not lift the lock.
+for (const lost of [false, true]) {
+  const srv = world({ saved: 565 }), send = T.heartbeat;
+  T.heartbeat = async (a) => { const out = await send(a).then((r) => () => r, (e) => () => { throw e; }); await new Promise((r) => setTimeout(r, 3000)); if (lost && srv.used > 560) fail("network"); return out(); };
+  await mod.beginPlay(); await settle(); await pass(567); assert.equal(status(), "blocked", "565 seconds are played");
+  for (let i = 0; i < 90; i++) { await pass(1); assert.equal(status(), "blocked", "still locked " + (i + 3) + " s later"); }
+  await close(); if (lost) ok("a late answer (or none) does not lift the lock");
 }
 console.log(`\nplaytime-clock: ${done} checks passed`);
