@@ -3,15 +3,15 @@ name: project-pc-server
 description: "The Windows PC side: Rust OSapp Server (apps/pc-server-rs). 2.3.0 is live; 2.4.1 (built 2026-12-23) takes the place of 2.4.0 in the release with app 2.2.0: player number kept on a new network, faster rumble over USB debugging, and NO log files for players (only test builds write them). Serves GamepadOS AND CamOS; unsigned, so Smart App Control blocks it"
 metadata:
   type: project
-  updated: 2026-12-23
+  updated: 2026-12-24
 ---
 
 ## Now
 - **Live for players: 2.3.0.** **Next: 2.4.1**, to be activated WITH app 2.2.0 (24 Dec). It takes the place of 2.4.0, which was never activated and
   writes log files (owner's rule below). Older servers have no problem with either app version.
-- **2.4.1 STATE (2026-12-23 evening):** built, checked and archived: `releases/2026-12-23_OSappServer-2.4.1/`, SHA-256 f11f31388a1750c7b43350ad8123482578bc6a8f9da6ea89826c23067f47ec71, tag `osapp-server-v2.4.1`.
-  Left: (1) second half of review 2 (encryption keys + player number in net.rs/session.rs; stopped by the usage limit, no result); (2) copy the installer to
-  `website/backend/downloads/`, commit, push only on his yes; (3) he activates 2.4.1 (not 2.4.0) with app 2.2.0; notes for the portal are in RELEASE.md.
+- **2.4.1 is FINAL (2026-12-24):** built, checked, reviewed, archived in `releases/2026-12-23_OSappServer-2.4.1/`, SHA-256
+  f11f31388a1750c7b43350ad8123482578bc6a8f9da6ea89826c23067f47ec71, tag `osapp-server-v2.4.1`. The installer is committed in the website repo (755a52e),
+  NOT pushed: waits for his yes. Then he activates 2.4.1 (not 2.4.0) in the portal together with app 2.2.0; the notes to paste are in RELEASE.md.
 - **On his PC:** `D:\Gamepad Server\GamepadServer.exe` = 2.4.0 r2 (2.3.0 and 2.2.9 kept as `…-backup.exe`). 2.4.1 is NOT installed there: promised to
   wait until he says his phone test is finished.
 - Not tried with 2.3.0 or newer: **CamOS over the cable** (last cable use 28 Nov). Needs a short test from him.
@@ -45,7 +45,13 @@ His words: "we should not let players have the issues with the logging , don't k
 4. Adapter scan on its own thread, recorder writes on its own thread, raised receive thread for USB debugging.
 5. All `println!` -> `eprintln!`: a program started from the taskbar (start flag 0x400) has no usable normal output, `println!` text vanishes.
 - Checks: 222 unit tests in BOTH builds (run them one after the other: they share a PC-wide lock name), `tools/loopback_test.py`, `ws_test.py`,
-  `grx_interop_test.py`, and new `tools/move_test.py` (real sockets against `--dry-run`: 2.4.0 fails 6 of its checks). Two reviews.
+  `grx_interop_test.py`, and new `tools/move_test.py` (real sockets against `--dry-run`: 2.4.0 fails 6 of its checks). Two reviews, the second one
+  finished 2026-12-24 against the phone's code as well (gamepad-engine.cpp): nothing left to change.
+- **Known and left alone** (practically never happen, and the phone then plays on unencrypted or is right again after 3 s; don't review again): a late frame
+  with old keys that overtakes a new HELLO; two phones that swap addresses; late old-path frames spread over more than 0.6 s.
+- **Ideas for the next version, no proof they are needed:** (1) while a phone is connected, look every 10 s whether Windows still has our two Wi-Fi settings
+  and set them again (today: set once when the phone connects, so a network change of under 3 s may lose them); (2) when a phone's frames come only by
+  broadcast for 10 s, say in the window "your phone can't hear this PC, switch its Wi-Fi off and on" ([[project-wireless-latency-research]], point 3).
 
 ## Building
 - PATH needs `C:\Users\akhil\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin` (no .cargo\bin). Installer: `installer/build-installer.ps1`.

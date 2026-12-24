@@ -1,13 +1,17 @@
 ---
 name: feedback-start-pc-server-for-tests
-description: Never start GamepadServer.exe from Claude's shell for a play test - its log silently goes nowhere; owner starts it from the shortcut
+description: For a play test he starts the TEST server himself, from Explorer; only the test server writes logs (test-logs folder); check that server.log has a fresh line before he plays
 metadata:
   type: feedback
-updated: 2026-12-15
+  updated: 2026-12-24
 ---
 
-On 2026-12-15 I started `D:\Gamepad Server\GamepadServer.exe` from Claude's PowerShell (via `Start-Process explorer.exe ...`) so it would survive Claude closing. The owner then played a whole session and **nothing was recorded**: `%LOCALAPPDATA%\GamepadServer\server.log` and `connection-record.log` stayed at the previous run. Cause: `log_to_file_without_console()` in `apps/pc-server-rs/src/main.rs` skips the file when a stdout/stderr handle already exists, and a launch from Claude's shell hands it one (a pipe that dies). He was very frustrated: the test was wasted.
+For any play or lag test: he starts the **test** server himself from Explorer
+(`test-builds/osapp-server-2.4.0-linktest-20261221/GamepadServer-LINKTEST-DO-NOT-UPLOAD.exe`), after closing the normal one. Before he plays, look for a fresh
+"=== OSapp Server ... started" line in `%LOCALAPPDATA%\GamepadServer\test-logs\server.log`. No fresh line = stop and tell him.
 
-**Why:** a play test is only useful if the server writes its log; the launch method decides that, and the failure is silent.
+**Why:** on 2026-12-15 he played a whole session and nothing was recorded, because Claude had started the server from its own shell. A wasted test, and he was
+very frustrated. The cause is fixed since 2.4.1 (the server no longer keeps a pipe it was handed), but a server started by Claude can still end with Claude.
 
-**How to apply:** for any play/latency test, ask him to start the server himself from its desktop shortcut or Start menu (no console → logs to file). If I must start it, first confirm `server.log` gets a fresh "=== OSapp Server … started" line within a few seconds; if it doesn't, stop and tell him before he plays. Possible fix in the server: also log to the file when the inherited handle is a pipe. Related: [[project-pc-server]], [[project-wireless-latency-research]].
+**How to apply:** the normal server never writes a log since 2.4.1 (owner's rule), so a test with the normal server records nothing by design.
+Related: [[project-pc-server]], [[project-wireless-latency-research]].

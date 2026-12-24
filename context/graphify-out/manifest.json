@@ -150,10 +150,10 @@
     "semantic_hash": "e2a49b0566a2b40ba185dade4e2de98d"
   },
   "memory/project-pc-server.md": {
-    "mtime": 1796818917.6049352,
-    "seen": 1796921289.2388532,
-    "ast_hash": "846693d9c6770646895a606475df3319",
-    "semantic_hash": "846693d9c6770646895a606475df3319"
+    "mtime": 1798079594.937236,
+    "seen": 1798079690.6715963,
+    "ast_hash": "f2db2ff8ce7d2bce9ba5ae2226179942",
+    "semantic_hash": "f2db2ff8ce7d2bce9ba5ae2226179942"
   },
   "memory/project-playcarys.md": {
     "mtime": 1796738923.5724654,
@@ -198,10 +198,10 @@
     "semantic_hash": "7e0d21f1aae2124485afbc575d62f293"
   },
   "memory/project-wireless-latency-research.md": {
-    "mtime": 1796738923.6058922,
-    "seen": 1796739355.1699486,
-    "ast_hash": "8773478a5174c07805a19d8aed1edbaf",
-    "semantic_hash": "8773478a5174c07805a19d8aed1edbaf"
+    "mtime": 1798079594.9362333,
+    "seen": 1798079690.6715963,
+    "ast_hash": "8b5527c4baefb43e20a90989df95871e",
+    "semantic_hash": "8b5527c4baefb43e20a90989df95871e"
   },
   "memory/reference-applyra-connector.md": {
     "mtime": 1796920938.015383,
@@ -286,5 +286,11 @@
     "seen": 1796739355.1699486,
     "ast_hash": "85f73b124c173cb7c359c5fd45a3c686",
     "semantic_hash": "85f73b124c173cb7c359c5fd45a3c686"
+  },
+  "memory/feedback-start-pc-server-for-tests.md": {
+    "mtime": 1798079594.937236,
+    "seen": 1798079690.6715963,
+    "ast_hash": "73309b08ca5592856bca2bdca3a794b7",
+    "semantic_hash": "73309b08ca5592856bca2bdca3a794b7"
   }
 }

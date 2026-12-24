@@ -1,9 +1,9 @@
 ---
 name: project-open-items
-description: "Everything waiting right now (as of 2026-12-23): the 2.2.0 release steps first, — owner actions (uploads, replies, rotation) and Claude follow-ups (install vibration build). CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
+description: "Everything waiting right now (as of 2026-12-24): the 2.2.0 release steps first, — owner actions (uploads, replies, rotation) and Claude follow-ups (install vibration build). CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
 metadata:
   type: project
-  updated: 2026-12-23
+  updated: 2026-12-24
 ---
 
 **GamepadOS 2.2.0 release, planned for Thu 2026-12-24 (code 85, built and archived 2026-12-23):**
@@ -18,9 +18,12 @@ metadata:
 - Owner, today: play ~30 min with the copy on his phone (`2.2.0-scantest`, code 85 + Google scanner): buttons, sticks, rumble, cable in/out, Wi-Fi off/on once, turn the phone round once, one QR scan. Found something -> Claude fixes it as code 86.
 - Then he uploads `releases/2026-12-23_GamepadOS-2.2.0_code85/…-playstore.aab` to **Internal testing** and test-buys the Pack; tomorrow Production, Uptodown, website APK + PC server **2.4.1** (not 2.4.0) activated in the portal. Never upload codes 77-84.
 - "What's new" text for Play in all 21 language entries is ready: `play-release-notes-2.2.0.txt` in that release folder (git copy: `projects/gamepados/marketing/store-listing-2.0/release-notes-2.2.0.txt`). Translations are Claude's, not checked by native speakers.
-- His answers needed: Pack price, website push (banner translations, `d289ed0`), touchpad smoothing + instant press highlight for 2.2.1.
-- **PC server 2.4.1** (his yes 2026-12-23) takes the place of 2.4.0 on the 24th: 2.4.0 writes log files on players' PCs. State and what is left: [[project-pc-server]].
-  He must still: say his phone test is finished (then Claude installs 2.4.1 on his PC for one play test), say yes to the website push, activate 2.4.1.
+- His answers needed: Pack price; website push (2 commits wait: banner translations `d289ed0` and the PC server 2.4.1 installer `755a52e`); touchpad smoothing +
+  instant press highlight for 2.2.1.
+- **PC server 2.4.1 is final (2026-12-24)** and takes the place of 2.4.0, which writes log files on players' PCs: [[project-pc-server]]. Nothing left for Claude
+  except installing it on his PC, once he says his phone test is finished. He: yes to the website push, then activate 2.4.1 in the portal with app 2.2.0.
+- To try when he next plays on the phone's hotspot: phone's Wi-Fi switch off while the hotspot is on, 5 minutes. Expected: the ~0.2 s pauses every 2 minutes are
+  gone ([[project-wireless-latency-research]], point 2).
 - **His yes needed:** delete 8 fake rows in the live `PcInstall` table (version 2.4.1, firstSeen 2026-12-23 14:01-14:03 UTC, made by Claude's window tests; can't be undone).
 - Phone-app items went to the app chat 2026-12-23 19:49 for 2.2.1. Phone side of the lag work: [[project-latency-sweep-2026-12-23]].
 

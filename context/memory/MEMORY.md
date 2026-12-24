@@ -14,7 +14,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Effort vs credits](feedback-effort-vs-credits.md) — don't hold back on finding/fixing bugs, but never pay twice for the same search
 - [Challenge own code](feedback-challenge-own-code.md) — measure; remove what adds nothing
 - [Check query cost](feedback-check-query-cost.md) — every backend change: count round trips, batch reads, compare page speed before/after (analytics slowdown 2026-12-13)
-- [Start PC server for tests](feedback-start-pc-server-for-tests.md) — never launch GamepadServer from Claude's shell for a play test: its log silently goes nowhere; he starts it from the shortcut (wasted test 2026-12-15)
+- [Start PC server for tests](feedback-start-pc-server-for-tests.md) — play tests: he starts the TEST server from Explorer (only that one writes logs, in `test-logs`); check for a fresh log line before he plays
 - [Tooling current](feedback-tooling-current.md) — keep versions current, majors deliberately; exact versions in CLAUDE.md
 
 ## Product rules
@@ -38,8 +38,8 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Pack in GamepadOS 2.2.0](project-gpos-pack-plan-2026-12-14.md) — sell Pack in-app: one-time Play product gpos_pack (not subscription), UI + logic + test matrix, he tests 2026-12-14
 - [Server switches](project-server-switches.md) — app-config, kill switch, OPEN_PLAY_UNTIL, 3-button notices, Home banners slider
 - [Signing keys](project-signing-keys.md) — original keystore recovered; SHA-1s; Google sign-in clients done
-- [PC server](project-pc-server.md) — OSapp Server (Rust): 2.3.0 live; 2.4.1 goes live 2026-12-24 with app 2.2.0 instead of 2.4.0 (player number kept on a new network, faster USB-debugging rumble); RULE: players get no log files, only test builds; unsigned → SAC blocks it
-- [Wireless latency](project-wireless-latency-research.md) — pauses left are the link: his home router goes silent 60-95 ms every 14.34 s (proven 2026-12-23, `tools/wifi-beat.py`); no app change helps
+- [PC server](project-pc-server.md) — OSapp Server (Rust): 2.3.0 live; 2.4.1 FINAL, waits for his website push + activation with app 2.2.0, instead of 2.4.0 (player number kept on a new network, faster USB-debugging rumble); RULE: players get no log files, only test builds; unsigned → SAC blocks it
+- [Wireless latency](project-wireless-latency-research.md) — pauses left are the link: home router silent 60-95 ms every 14.34 s (proven), the phone's own Wi-Fi search every 122 s while it is the hotspot (likely); no app change helps
 - [Latency sweep 2026-12-23](project-latency-sweep-2026-12-23.md) — phone side DONE in code 85 with before/after numbers (let-go after a pause 59 -> 4 ms, rumble 27 -> 9); off switch; PC side checked, in the PC server note
 - [Gyro + latency plan](project-gyro-and-latency-plan.md) — after 2.2.0: tilt-lag fix in a test copy, code 83 lag clean-up (measured), then gyro shooting; gyro aim removed 2026-12-23
 - [Google QR scanner](project-google-scanner-2026-12-23.md) — test copy for 2.2.1 (`-PgScan=1`), our camera as fallback; real scan not tried yet; Play bitmap notice is AdMob's

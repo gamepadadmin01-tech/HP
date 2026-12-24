@@ -1,9 +1,9 @@
 ---
 name: project-wireless-latency-research
-description: "GamepadOS over Wi-Fi: where the remaining pauses come from (home router goes silent 60-95 ms every 14.34 s, PC Wi-Fi card asleep after the laptop wakes, 2.4 GHz holds), what was fixed in our code, what never to research again, and the tools to measure it"
+description: "GamepadOS over Wi-Fi: where the remaining pauses come from (home router silent 60-95 ms every 14.34 s; the phone's own Wi-Fi search every 122 s while it is the hotspot; 2.4 GHz holds), the 5 minutes stuck on broadcast of 22 Dec, what was fixed in our code, what never to research again, and the tools to measure it"
 metadata:
   type: project
-  updated: 2026-12-23
+  updated: 2026-12-24
 ---
 
 **In short:** the app's own delay is a few ms ([[project-latency-sweep-2026-12-23]]). The pauses that are left come from the radio link, not our code.
@@ -16,11 +16,16 @@ Nothing more to change in the app for them.
    mode on the PC do not remove it. This is the old item "pauses of ~0.1 s over Wi-Fi while nothing is pressed". Router: BSNL fibre box with Realtek
    software (login page /admin/login.asp), 5 GHz channel 36, one access point. To try, only he can log in: fixed channel instead of Auto, and any
    "auto channel" / "band steering" / "neighbour scan" switch off; then run the tool below again.
-2. **PC Wi-Fi card in power saving after the laptop wakes from sleep.** 22 Dec 20:27-20:32: updates arrived only in 102.4 ms steps and about 2 of 3 never
-   arrived, while the PC's own pings were perfect. Cured by the reconnect at 20:32:34. The server's Wi-Fi tuning was on and did not help. PC-side idea:
-   notice this pattern (arrivals on 102.4 ms steps + missing frames) and say "switch the PC's Wi-Fi off and on".
-3. **22 Dec 20:38-22:00: 2-3 pauses of ~0.2 s, one second apart, every ~122 s**, also without a phone. PC or router; cause unknown; not seen on 23 Dec.
-   Not the server's "introduce" rounds (measured: one round = 246 lookups in 12.7 s, slowest router answer 52 ms).
+2. **Every 122 s, 2-3 pauses of ~0.2 s one second apart: very likely the PHONE searching for known Wi-Fi networks while it is the hotspot.** In the
+   records only on his phone's hotspot and only while he used the phone (21 Dec 18:41-20:02, 22 Dec 20:38-20:58 and 21:25-22:00); gone while the phone
+   lay unused (21:01-21:23); never on home Wi-Fi. The server's Wi-Fi tuning went off and on in between without any difference, so not the PC, and not
+   the server's "introduce" rounds. To test on purpose: phone's Wi-Fi switch OFF while its hotspot is on. If that cures it, it is a tip for players.
+3. **22 Dec 20:27-20:32 at home: the phone was stuck on broadcast** (not a pause, a failed connection; this was his "unable to connect"). Windows had
+   just RESTARTED (20:23:43-20:24:34, no wake from sleep); same PC address, network Private, no firewall change. For 5 minutes only the phone's
+   broadcast copies reached the PC (arrivals on 102.4 ms steps, 2 of 3 lost) while the router answered 598 of 598 pings within 39 ms. The phone leaves
+   broadcast at the first answer it hears, so direct traffic between phone and PC failed in BOTH directions, and the PC window still counted the phone
+   as connected. It ended when the PC changed networks. Cause can't be proven any more, probably the router's forwarding after the PC's restart. Our PC
+   code answers broadcast packets correctly (checked). Cure: Wi-Fi off and on. The phone's own `connection-log.txt` of that evening was never read.
 4. **2.4 GHz:** holds of ~100 ms about once a second for every way of sending. Use 5 GHz or USB tethering (0 pauses in 35 min).
 5. ~0.5 s freezes (13 Dec, about 1 per 10 min, only while the phone sends slowly): frames held after the phone sent them, router answers normal.
 
@@ -33,7 +38,7 @@ Deliberate: 8 ms keep-alive while something is held, 33 ms idle, 30 ms minimum p
 
 **Tools**
 - `projects/gamepados/tools/wifi-beat.py <seconds> <router>`: finds a regular silence in the link itself; no admin, changes nothing. 240 s is enough.
-- PC recorder (test server only): `%LOCALAPPDATA%\GamepadServer\connection-record.log`. Its label "PHONE stopped sending" also shows when frames were
+- PC recorder (test server only): `%LOCALAPPDATA%\GamepadServer\test-logs\connection-record.log`. Its label "PHONE stopped sending" also shows when frames were
   LOST on the way: look at arrivals on 102.4 ms steps before blaming the phone.
 - Link test: phone APK `-PlinkTest=1` + PC `GamepadServer-LINKTEST` (needs link_test.on); start by pushing `files/linktest.cmd`; reports
   `link-test-*.txt`. Its taps are almost all during driving, so tap numbers say nothing about "after idle". Never start it without a LINKTEST server.
