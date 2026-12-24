@@ -59,9 +59,8 @@ function failed(message: string): PurchaseOutcome {
 // ─── The callback ─────────────────────────────────────────────────────────────
 //
 // A single pending waiter, deliberately. Two purchase sheets cannot be open at
-// once, so a second attempt while one is in flight is a bug in the caller, not
-// a case to support — and queueing them would let a stale result settle the
-// wrong purchase.
+// once, and queueing them would let a stale result settle the wrong purchase:
+// a second tap releases the first (awaitResult).
 
 let pending: ((r: NativeResult) => void) | null = null;
 
@@ -100,6 +99,11 @@ function installCallback() {
  *  is re-read afterwards regardless. */
 function awaitResult(timeoutMs = 10 * 60 * 1000): Promise<NativeResult> {
   installCallback();
+  // Buy tapped on the other plan before Google's sheet covered the screen: the answer belongs to this tap now. The first
+  // card stayed on "Opening..." until the player left the screen.
+  const before = pending;
+  pending = null;
+  before?.({ status: "cancelled" });
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
       if (pending) {
@@ -197,7 +201,13 @@ async function buyWithPlay(plan: api.CataloguePlan): Promise<PurchaseOutcome> {
   if (!startPlayPurchase(plan.playProductId, session.user.id)) {
     return failed("This version of the app cannot take payments. Update from Google Play.");
   }
-  const r = await awaitResult();
+  let r = await awaitResult();
+  // The other plan, bought earlier and handed back just now (the plan screen asks for it when it opens): credit it as
+  // always and keep waiting. It is not the answer to this tap, which would show a plan as bought that was not.
+  while (r.status === "ok" && r.provider === "play" && r.productId && r.productId !== plan.playProductId) {
+    void creditPlayPurchase(r.purchaseToken);
+    r = await awaitResult();
+  }
   if (r.status === "cancelled" || r.status === "error") reportPlayAttempt(r, plan.playProductId);
   if (r.status === "cancelled") return CANCELLED;
   if (r.status === "error") {

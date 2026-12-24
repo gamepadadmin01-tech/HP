@@ -216,5 +216,26 @@ answer({ status: "ok", provider: "play", purchaseToken: "PT-PACK2" });
 r = await mod.purchase({ ...PACK, playProductId: undefined });
 assert.equal(r.ok, false, "a plan with no Play product id is refused");
 
+await new Promise((x) => setTimeout(x, 20));     // the answer of the case above, which nobody waited for
+// A Lifetime owner opens the plans and taps Buy on the Pack at once: Lifetime, handed back by the restore, arrives first.
+// It is credited, but it is not the Pack (2026-12-24: the Pack was shown as bought, unpaid).
+reset(); globalThis.__verifyAnswer = { success: true, plan: "LIFETIME", acknowledged: true };
+setTimeout(() => globalThis.onPurchaseResult(JSON.stringify({ status: "ok", provider: "play", purchaseToken: "PT-OLD", productId: "gpos_lifetime" })), 5);
+setTimeout(() => globalThis.onPurchaseResult(JSON.stringify({ status: "cancelled" })), 30);
+r = await mod.purchase(PACK);
+assert.deepEqual([r.ok, r.cancelled], [false, true], "the tap on the Pack is answered by the Pack's own sheet");
+assert.deepEqual(globalThis.__t.verified, [["tok", "PT-OLD"]], "and the earlier purchase still reaches the server");
+
+// Buy on Lifetime, then Buy on the Pack before Google's sheet covered the screen: the first card is released at once (it
+// stayed on "Opening..." until the player left the screen), and the Pack gets the answer.
+reset(); globalThis.__verifyAnswer = { success: true, plan: "PACK_LIFETIME", acknowledged: true };
+const first = mod.purchase(LIFETIME), second = mod.purchase(PACK);
+r = await Promise.race([first, new Promise((x) => setTimeout(() => x("still waiting"), 50))]);
+assert.deepEqual([r.ok, r.cancelled], [false, true], "the card tapped first goes back to Buy");
+globalThis.onPurchaseResult(JSON.stringify({ status: "ok", provider: "play", purchaseToken: "PT-TWO", productId: "gpos_pack" }));
+r = await second;
+assert.deepEqual([r.ok, r.plan], [true, "PACK_LIFETIME"]);
+assert.deepEqual(globalThis.__t.verified, [["tok", "PT-TWO"]], "credited once");
+
 console.log("purchase-play.test.mjs — all assertions passed");
 process.exit(0);
