@@ -1,9 +1,9 @@
 {
   "memory/MEMORY.md": {
-    "mtime": 1796921063.875108,
-    "seen": 1796921289.2388532,
-    "ast_hash": "39ff9698d355def70c27fffcaa943904",
-    "semantic_hash": "39ff9698d355def70c27fffcaa943904"
+    "mtime": 1798100031.4703891,
+    "seen": 1798100287.8599901,
+    "ast_hash": "4826433c3863a0d3de220eb40a9ecb4b",
+    "semantic_hash": "4826433c3863a0d3de220eb40a9ecb4b"
   },
   "memory/feedback-app-motion-rules.md": {
     "mtime": 1796738923.4422805,
@@ -30,10 +30,10 @@
     "semantic_hash": "fe0ed88deca306cee850a9db012b5b4a"
   },
   "memory/feedback-gyro-user-mandates.md": {
-    "mtime": 1796738923.45138,
-    "seen": 1796739355.1699486,
-    "ast_hash": "a85475626c64800d16e58a0707df0739",
-    "semantic_hash": "a85475626c64800d16e58a0707df0739"
+    "mtime": 1798099394.197391,
+    "seen": 1798100287.8599901,
+    "ast_hash": "65c95114d064deac4bcd7c95c8553c40",
+    "semantic_hash": "65c95114d064deac4bcd7c95c8553c40"
   },
   "memory/feedback-laptop-care.md": {
     "mtime": 1796738923.453378,
@@ -72,10 +72,10 @@
     "semantic_hash": "8f4dfad174c661dcc124f075adbaa87d"
   },
   "memory/project-ads-setup.md": {
-    "mtime": 1796738923.4683743,
-    "seen": 1796739355.1699486,
-    "ast_hash": "9eb7c72e0c0e37aedb1ad75c9a715cd0",
-    "semantic_hash": "9eb7c72e0c0e37aedb1ad75c9a715cd0"
+    "mtime": 1798100031.4677396,
+    "seen": 1798100287.8599901,
+    "ast_hash": "23dc37b7c5cd8428d2d8cfaba9083de3",
+    "semantic_hash": "23dc37b7c5cd8428d2d8cfaba9083de3"
   },
   "memory/project-app-languages.md": {
     "mtime": 1796738923.4703734,
@@ -120,10 +120,10 @@
     "semantic_hash": "245b8014a9b5d3f491c2d46e0479315e"
   },
   "memory/project-gamepados-status.md": {
-    "mtime": 1796815510.81577,
-    "seen": 1796921289.2388532,
-    "ast_hash": "476087f2d26aebfb02cc92d3ef12cb80",
-    "semantic_hash": "476087f2d26aebfb02cc92d3ef12cb80"
+    "mtime": 1798099975.5998447,
+    "seen": 1798100287.8599901,
+    "ast_hash": "49f08f82f44b40fce0e7d70dd639e1f0",
+    "semantic_hash": "49f08f82f44b40fce0e7d70dd639e1f0"
   },
   "memory/project-ideas-parked.md": {
     "mtime": 1796738923.5400753,
@@ -138,16 +138,16 @@
     "semantic_hash": "22ecb799856ace30cfece1184a92ff0a"
   },
   "memory/project-open-items.md": {
-    "mtime": 1796921058.7312136,
-    "seen": 1796921289.2388532,
-    "ast_hash": "20431a2d46e68649dffc23a1ba40d68b",
-    "semantic_hash": "20431a2d46e68649dffc23a1ba40d68b"
+    "mtime": 1798100279.0851028,
+    "seen": 1798100287.8599901,
+    "ast_hash": "afcf79cd66b44c0cc0a5cb2fe92449b2",
+    "semantic_hash": "afcf79cd66b44c0cc0a5cb2fe92449b2"
   },
   "memory/project-payments-and-plans.md": {
-    "mtime": 1796738923.5469942,
-    "seen": 1796739355.1699486,
-    "ast_hash": "e2a49b0566a2b40ba185dade4e2de98d",
-    "semantic_hash": "e2a49b0566a2b40ba185dade4e2de98d"
+    "mtime": 1798100031.4677396,
+    "seen": 1798100287.8599901,
+    "ast_hash": "fdd3f61eff32c638a254c13527eef421",
+    "semantic_hash": "fdd3f61eff32c638a254c13527eef421"
   },
   "memory/project-pc-server.md": {
     "mtime": 1798079594.937236,
@@ -192,16 +192,16 @@
     "semantic_hash": "3df84d6d6de13e3c2938fe5b20e224b0"
   },
   "memory/project-website-and-backend.md": {
-    "mtime": 1796738923.60388,
-    "seen": 1796739355.1699486,
-    "ast_hash": "7e0d21f1aae2124485afbc575d62f293",
-    "semantic_hash": "7e0d21f1aae2124485afbc575d62f293"
+    "mtime": 1798100031.4691815,
+    "seen": 1798100287.8599901,
+    "ast_hash": "f47edc68a33b3d94ddc2a0fceb1d2490",
+    "semantic_hash": "f47edc68a33b3d94ddc2a0fceb1d2490"
   },
   "memory/project-wireless-latency-research.md": {
-    "mtime": 1798079594.9362333,
-    "seen": 1798079690.6715963,
-    "ast_hash": "8b5527c4baefb43e20a90989df95871e",
-    "semantic_hash": "8b5527c4baefb43e20a90989df95871e"
+    "mtime": 1798100031.4667397,
+    "seen": 1798100287.8599901,
+    "ast_hash": "f181e2ad187a2b1a1626523118b65c77",
+    "semantic_hash": "f181e2ad187a2b1a1626523118b65c77"
   },
   "memory/reference-applyra-connector.md": {
     "mtime": 1796920938.015383,
@@ -292,5 +292,23 @@
     "seen": 1798079690.6715963,
     "ast_hash": "73309b08ca5592856bca2bdca3a794b7",
     "semantic_hash": "73309b08ca5592856bca2bdca3a794b7"
+  },
+  "memory/project-gyro-and-latency-plan.md": {
+    "mtime": 1798100031.4677396,
+    "seen": 1798100287.8599901,
+    "ast_hash": "435e4926d4c4647ecab4cda571769502",
+    "semantic_hash": "435e4926d4c4647ecab4cda571769502"
+  },
+  "memory/reference-playtime-clock.md": {
+    "mtime": 1798099547.2993915,
+    "seen": 1798100287.8599901,
+    "ast_hash": "2f35d4aa0c730cf9b205f590b40b4567",
+    "semantic_hash": "2f35d4aa0c730cf9b205f590b40b4567"
+  },
+  "memory/reference-wheel-mode.md": {
+    "mtime": 1798099547.2993915,
+    "seen": 1798100287.8599901,
+    "ast_hash": "496fca122bd7597abef79be4f41da16d",
+    "semantic_hash": "496fca122bd7597abef79be4f41da16d"
   }
 }

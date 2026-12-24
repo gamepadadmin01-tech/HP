@@ -21,6 +21,10 @@ metadata:
 - The admin portal is the single-file `admin.html` (roles owner/admin/agent; Inbox, App control, Releases, Testers,
   notifications editor). Server-driven app settings: [[project-server-switches]].
 
+**Waiting in the repo since 2026-12-24, not pushed (his yes needed; a push goes live at once):** banner translations box `d289ed0`, PC server 2.4.1 `755a52e`,
+play-time server `326254b` + `54961c3` + tests `f96ee83` ([[reference-playtime-clock]]), app file 2.2.0 code 86 (tag `app-v2.2.0-code86`). Until 24 Dec
+`GamepadOS-2.2.0.apk` in `backend/downloads/` was code 77: activate 2.2.0 only when the portal row says build 86.
+
 **Known weak spots (from the June/July audit; not re-checked):** `/downloads` is public and admin uploads land there;
 no login rate limit/CSRF; `prisma db push` in prestart (no migrations); in-memory state assumes one instance.
 

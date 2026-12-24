@@ -25,7 +25,8 @@ Nothing more to change in the app for them.
    broadcast copies reached the PC (arrivals on 102.4 ms steps, 2 of 3 lost) while the router answered 598 of 598 pings within 39 ms. The phone leaves
    broadcast at the first answer it hears, so direct traffic between phone and PC failed in BOTH directions, and the PC window still counted the phone
    as connected. It ended when the PC changed networks. Cause can't be proven any more, probably the router's forwarding after the PC's restart. Our PC
-   code answers broadcast packets correctly (checked). Cure: Wi-Fi off and on. The phone's own `connection-log.txt` of that evening was never read.
+   code answers broadcast packets correctly (checked). Cure: Wi-Fi off and on. The phone's own `connection-log.txt` (read 24 Dec) agrees: 20:27:34-20:32:14 it sent
+   113-215 packets a second with a perfect Wi-Fi signal and got not one answer; on the hotspot it worked at once.
 4. **2.4 GHz:** holds of ~100 ms about once a second for every way of sending. Use 5 GHz or USB tethering (0 pauses in 35 min).
 5. ~0.5 s freezes (13 Dec, about 1 per 10 min, only while the phone sends slowly): frames held after the phone sent them, router answers normal.
 

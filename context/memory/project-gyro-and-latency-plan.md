@@ -3,7 +3,7 @@ name: project-gyro-and-latency-plan
 description: "Plan for the versions after 2.2.0 (owner asked 2026-12-22): one timing algorithm for lag (gyro lag removal first, then hiccup bridging, band advice) and then a gyro shooting / gyro games mode with mouse aim. Tilt fix coded as a test build 2026-12-23, not yet measured or felt; fewer-ACK link test waiting for him to open the test server"
 metadata:
   type: project
-  updated: 2026-12-23
+  updated: 2026-12-24
 ---
 
 **His request (2026-12-22):** find what in the app causes lag, plan a specialised algorithm for coming versions, then an "app extension"
@@ -17,6 +17,8 @@ for gyro shooting and gyro games.
 - Gyro and finger sends are not paced together: gyro sends on each changed 200 Hz sample, moves are capped at 4 ms (code reading).
 - Nothing checks for old packets waiting inside the phone's Wi-Fi queue (code reading; benefit unknown).
 - Radio holds of ~100 ms (2.4 GHz) and rare ~500 ms: the link, not our code. USB tether had 0 stalls in 35 min.
+
+**Stuck to one side / a whole turn out:** solved in code 86, see [[reference-wheel-mode]] (bug fix, not a change of feel; "keep the gyro aside for now" still holds for the feel).
 
 **Status 2026-12-23 (he said go):** step 1 is coded: `GyroFilter.kt` (filter + `TiltRate`), only active with gradle `-PtiltTest=1` (BuildConfig.TILT_TEST), so 2.2.0 is unchanged; make it the default for 2.2.1 after he feels it. Newest test APK with tilt + link test together: `test-builds/code83-20261223/` (`*LINKTEST-TILTTEST*`; on his phone since 2026-12-23), older `test-builds/tilt-20261223/`, 48/48 unit tests. In that build, files in the app's external files folder: `tilt.rec` = record samples to tilt-*.csv, `tilt.old` = old smoothing for comparing. Real lag/jitter on his phone NOT measured yet. Link test APK for code 82: `test-builds/linktest-20261223/` (the code-80 one cannot install over 82).
 

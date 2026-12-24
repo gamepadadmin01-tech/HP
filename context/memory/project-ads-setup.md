@@ -3,7 +3,7 @@ name: project-ads-setup
 description: "Ads in GamepadOS/CamOS: Play build = AdMob with a portal switch to Unity (1.4.17+), website + Uptodown = Unity; 30-minute ad cap; strict rules after AdMob's Oct 2026 invalid-traffic limit (never tap own ads, test ads on own phone)"
 metadata:
   type: project
-  updated: 2026-12-20
+  updated: 2026-12-24
 ---
 
 **Networks per build (`BuildConfig.AD_NETWORK`, `AdsBridge.kt`):**
@@ -28,5 +28,8 @@ permission — if the Next-Gen SDK or any location permission is ever added, dis
 privacy policy + Data safety.
 
 **Parked idea:** AdMob for a small reward + Unity for a big one in the same Play build ([[project-ideas-parked]]).
+
+How the 30 minutes reach the player (phone holds them until the server confirms): [[reference-playtime-clock]].
+Numbers (read 2026-12-24): in 6 of 323 ads Google's call came later than the phone's question (worst 248 s), 3 of 326 were never confirmed.
 
 Related: [[project-server-switches]], [[feedback-pricing-users-dont-pay]].

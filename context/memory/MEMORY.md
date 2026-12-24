@@ -19,15 +19,15 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 
 ## Product rules
 - [App motion rules](feedback-app-motion-rules.md) — controller open/close = 1.4.16 curtain; simplest motion; motion.ts pop-ups; no blur
-- [Gyro mandates](feedback-gyro-user-mandates.md) — 1 s idle gate; indicator top edge, no glow; don't change
+- [Gyro mandates](feedback-gyro-user-mandates.md) — tilt rests when the phone lies flat and still for 1 s; indicator top edge, no glow; don't change
 - [No reference-app names](feedback-no-reference-app-in-product.md) — never name the design reference in the product
 - [Prices stay tiny](feedback-pricing-users-dont-pay.md) — GamepadOS App only ₹29/$0.59, Pack ₹39/$0.99 (live 2026-12-23); never push higher
 - [CamOS raw camera](feedback-camos-raw-camera-default.md) — no picture-changing feature on by default
 - [Video deliverables](feedback-video-deliverables.md) — 4K60 masters, readable one-action-at-a-time motion
 
 ## GamepadOS now
-- [Status + versions](project-gamepados-status.md) — 2.2.0 code 85 built + archived 2026-12-23, his play test next, release planned 2026-12-24; what each version has
-- [Open items](project-open-items.md) — everything waiting on the owner or on Claude
+- [Status + versions](project-gamepados-status.md) — 2.1.3 is live; 2.2.0 code 86 built, checked, archived 2026-12-24 (never upload 77-85), his play test and upload next
+- [Open items](project-open-items.md) — everything waiting on the owner or on Claude; release steps of 2.2.0 first
 - [Tester program](project-tester-program-2026-12.md) — out of GamepadOS since code 81; CamOS takes no new testers (test ends about 25 Dec)
 - [App kit + testers for any app](project-app-kit.md) — portal "Apps & tests", `/api/tests`, shared kit in controller-ui/src/kit + kit-android; CamOS wired; GamepadOS dropped its own tester screens (code 81), kit not added there
 - [Vibration check](project-vibration-check-2026-12-08.md) — phone blocks vibration; Settings note; motor kinds (amplitude / primitives / on-off) and the 2.1.4 simple-motor taps
@@ -42,6 +42,8 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Wireless latency](project-wireless-latency-research.md) — pauses left are the link: home router silent 60-95 ms every 14.34 s (proven), the phone's own Wi-Fi search every 122 s while it is the hotspot (likely); no app change helps
 - [Latency sweep 2026-12-23](project-latency-sweep-2026-12-23.md) — phone side DONE in code 85 with before/after numbers (let-go after a pause 59 -> 4 ms, rumble 27 -> 9); off switch; PC side checked, in the PC server note
 - [Gyro + latency plan](project-gyro-and-latency-plan.md) — after 2.2.0: tilt-lag fix in a test copy, code 83 lag clean-up (measured), then gyro shooting; gyro aim removed 2026-12-23
+- [Stuck gyro + wheel mode](reference-wheel-mode.md) — the two causes, the rule that counts turns, simulator; fixed in code 86, still in the live 2.1.3
+- [Play-time clock](reference-playtime-clock.md) — how free time is counted on phone + server, faults fixed 24 Dec, old versions keep the old answers, run the simulator before any change
 - [Google QR scanner](project-google-scanner-2026-12-23.md) — test copy for 2.2.1 (`-PgScan=1`), our camera as fallback; real scan not tried yet; Play bitmap notice is AdMob's
 - [Ideas parked](project-ideas-parked.md) — flag icon, wheel mode (promised), iOS, ad split, CamOS remote/Win10
 

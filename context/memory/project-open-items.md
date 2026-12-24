@@ -1,25 +1,26 @@
 ---
 name: project-open-items
-description: "Everything waiting right now (as of 2026-12-24): the 2.2.0 release steps first, — owner actions (uploads, replies, rotation) and Claude follow-ups (install vibration build). CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
+description: "Everything waiting right now (as of 2026-12-24): first the 2.2.0 release steps (code 86 is ready, his play test and upload next), then owner actions and Claude follow-ups. CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
 metadata:
   type: project
   updated: 2026-12-24
 ---
 
-**GamepadOS 2.2.0 release, planned for Thu 2026-12-24 (code 85, built and archived 2026-12-23):**
-- **DO FIRST: build code 86, upload that and not 85 (found 2026-12-23 evening).** The guard that drops old tilt (12 Dec) compared the sensor's own time
-  stamp with the phone clock; Android's own test allows stamps up to 1 s late, so on such a phone tilt would not work at all in code 85 (his POCO is fine).
-  Fixed in `MainActivity.kt` (`lastSensorEventNs` = arrival time), committed on `redesign-flat` only, **NOT compiled, tested or built**. Next: versionCode
-  85 -> 86, 51 unit tests, `bundlePlaystoreRelease assembleDirectRelease assembleUptodownRelease`, same file checks as 85, archive, copy the release notes,
-  tag, RELEASES.md row 85 "never uploaded - replaced by code 86". His play test of 85 still covers everything except tilt.
-- The review "what in 2.2.0 fails on phones other than his" was stopped unfinished at the usage limit (script other-phones-review-wf_201ff3ed-11c.js).
-- 2.2.1 try-outs, not started: touchpad follows quick swipes ~12 ms sooner (simulated: smoothing 30 -> 8 ms only when the finger lands 1-2.5 units away from
-  where the old speed puts it; no extra shake), press highlight at once instead of a 0.16 s fade, tilt copy. All need his yes and a test copy first.
-- Owner, today: play ~30 min with the copy on his phone (`2.2.0-scantest`, code 85 + Google scanner): buttons, sticks, rumble, cable in/out, Wi-Fi off/on once, turn the phone round once, one QR scan. Found something -> Claude fixes it as code 86.
-- Then he uploads `releases/2026-12-23_GamepadOS-2.2.0_code85/…-playstore.aab` to **Internal testing** and test-buys the Pack; tomorrow Production, Uptodown, website APK + PC server **2.4.1** (not 2.4.0) activated in the portal. Never upload codes 77-84.
-- "What's new" text for Play in all 21 language entries is ready: `play-release-notes-2.2.0.txt` in that release folder (git copy: `projects/gamepados/marketing/store-listing-2.0/release-notes-2.2.0.txt`). Translations are Claude's, not checked by native speakers.
-- His answers needed: Pack price; website push (2 commits wait: banner translations `d289ed0` and the PC server 2.4.1 installer `755a52e`); touchpad smoothing +
-  instant press highlight for 2.2.1.
+**GamepadOS 2.2.0 release, planned for Thu 2026-12-24: code 86, built, checked, archived, tagged and pushed (HP) on 2026-12-24:**
+- **Owner, first:** ~30 min play test with `test-builds/code86-20261224/…PLAYTEST-DO-NOT-UPLOAD.apk` (the release code with test ads): QR scan, buttons, sticks,
+  triggers, rumble, turn the phone, Wi-Fi off/on, cable in/out, tilt: pull the shade down and back, CALIBRATE; wheel mode: ROTATE, phone on the table and up again.
+- **Then he uploads** `releases/2026-12-24_GamepadOS-2.2.0_code86/…-playstore.aab` to **Internal testing**: fresh start, signed out, open Plans: BOTH prices must show;
+  test-buy the Pack. Then Production and Uptodown. Never upload codes 77-85. Notes for Play in 21 languages are in that folder.
+- **His yes needed: push the website** (6 commits, clean): corrected play-time server, banner translations box in the portal, PC server 2.4.1 installer, app file 2.2.0
+  code 86 (code 77 was there before). After the push: Releases > Register & Activate 2.2.0 only if the row says build **86**, and 2.4.1 for the PC. App and server
+  may go live in either order. The R2 bucket has no `GamepadOS-2.2.0.apk`: Railway serves it until he puts it there (works, costs traffic).
+- **His answers needed:** quicker touchpad (told him 24 Dec: ~15 min for Claude, 5 min for him) + instant press highlight as a try-out for 2.2.1; the tilt copy; router
+  on a fixed 5 GHz channel; whether the 45 players get the wrongly charged minutes back; opening Chrome so Claude can read Play's crash report.
+- Decided 24 Dec: the Pack price outside India is set by him (website and Google Play); Claude does not touch prices.
+- **After 2.2.0 is out (2.2.1):** an ad that arrives late must not open over a running game (`AdsBridge.onAdLoaded`); the plan bought earlier but still pending ends the
+  wait for the plan just tapped; retry pause of the sender when the network is down; wheel turns when USB debugging switches to Wi-Fi in the middle of play;
+  the "rests flat" limit ([[feedback-gyro-user-mandates]]); a Buy tap released by a second one is listed in the portal as "cancelled" (`purchase.ts`, only the list).
+- Reviewed 24 Dec by five read-only reviewers in two rounds (the last changes in a round of their own: nothing players would notice). Do not run that review again.
 - **PC server 2.4.1 is final (2026-12-24)** and takes the place of 2.4.0, which writes log files on players' PCs: [[project-pc-server]]. Nothing left for Claude
   except installing it on his PC, once he says his phone test is finished. He: yes to the website push, then activate 2.4.1 in the portal with app 2.2.0.
 - To try when he next plays on the phone's hotspot: phone's Wi-Fi switch off while the hotspot is on, 5 minutes. Expected: the ~0.2 s pauses every 2 minutes are
@@ -61,7 +62,7 @@ metadata:
   (19 languages, fit checked in the app at 360 px). After the push he makes the banners with them. Banners show in GamepadOS 2.1.4+.
 - **Automatic translation is off**: `GOOGLE_TRANSLATE_API_KEY` is not set on Railway, so banners and notifications are English only (portal says so). Owner decision: get a Google Cloud Translation key and add it on Railway.
 - Live version file (checked 2026-12-23): website APK 2.1.3 (76), PC server 2.3.0. PC server 2.4.1 must be activated in the portal WITH the 2.2.0 release (the "What's new" text says "OSapp Server 2.4").
-- **GamepadOS 2.1.3 (76) is in Google Play review** (submitted 2026-12-08). When Play decides: update the RELEASES.md row, push HP with tags, attach the release folder files to a GitHub Release on tag gamepados-v2.1.3-code76. Send the tester notification (text in docs/release-2.1.3-draft-texts.md) only after Play approves.
+- GamepadOS 2.1.3 (76) is live. Left: attach its release folder files to a GitHub Release on tag gamepados-v2.1.3-code76 (the folders have no other backup).
 - Play Console listing (owner pastes): English en-IN + en-US only (he removes the other English variants), 19 translations, what's new, screenshots (English set only; per-language screenshots not offered in his console) — files in projects/gamepados/releases/2.1.3/ (FINAL-1-STORE-LISTING, FINAL-2-DESCRIPTIONS, FINAL-3-RELEASE-NOTES). English app name chosen: "GamepadOS: Wireless PC Gamepad". Translations and the 6 screenshot-language headlines are drafts for a native check. Remove the "Become a tester" block on 31 Dec.
 - **Uptodown** (website APK 2.1.3 is live, checked 2026-12-23): upload the uptodown APK + new texts (releases/2.1.3/website-and-uptodown/); description still says "no account and no ads" (outdated); support ticket drafted about low downloads/impressions ("5 per day at the start").
 - Data safety form in Play: email address collected (testers/guests), privacy link to the updated page.
@@ -73,7 +74,7 @@ metadata:
 - Feel-test the **simple-motor taps** test copy: on his mother's vivo (plug in again: it does not have the final copy
   yet), and press face buttons / D-pad / Menu on his POCO so Claude can confirm its taps are unchanged in the log
   ([[project-vibration-check-2026-12-08]]). His POCO: use a cable (wireless `adb pair` fails on Windows).
-- **Crash / stuck-gyro report (2026-12-11), not reproduced yet.** His POCO: Android exit records show NO crash or ANR since
+- **Stuck gyro: both known causes are fixed in 2.2.0 code 86 ([[reference-wheel-mode]]); the live 2.1.3 still has them.** Crash / stuck-gyro report (2026-12-11), not reproduced yet. His POCO: Android exit records show NO crash or ANR since
   the 2.1.3 test copy (2026-12-10 22:13); every exit was a swipe-away, plus one background memory kill at 07:24 on 12-11 (a cold
   start afterwards looks like a crash from the lock screen). Gyro sensor re-registered fine after the lock screen (19:42) and
   delivered 200 Hz to the end; during his 2-min button test the phone lay flat, so the 1 s idle gate locked the gyro by design.
@@ -130,7 +131,6 @@ metadata:
 - Website index.html links CamOS on Play, but CamOS is closed-test only → "not found" for the public (website repo).
 
 **Claude follow-ups:**
-- **GamepadOS 2.1.4** (after Play decides on 2.1.3): Play-link fix (e7e891d) + Home banners (6858de2) + simple-motor taps (motor profiles, slider-length taps, let-go tap; commit 2026-12-10, after the feel test). `npm run build:all`, copy both bundles, archive.
 - After every piece of work: update memory + graph ([[feedback-memory-and-graphify]]).
 
 **Done recently (keep briefly, then drop):** website pushed 2026-12-08 (tester program, privacy, 2.1.3 APK, Uptodown
