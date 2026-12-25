@@ -14,7 +14,8 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Effort vs credits](feedback-effort-vs-credits.md) — don't hold back on finding/fixing bugs, but never pay twice for the same search
 - [Challenge own code](feedback-challenge-own-code.md) — measure; remove what adds nothing
 - [Check query cost](feedback-check-query-cost.md) — every backend change: count round trips, batch reads, compare page speed before/after (analytics slowdown 2026-12-13)
-- [Start PC server for tests](feedback-start-pc-server-for-tests.md) — play tests: he starts the TEST server from Explorer (only that one writes logs, in `test-logs`); check for a fresh log line before he plays
+- [Start PC server for tests](feedback-start-pc-server-for-tests.md) — play tests: the TEST server, from Explorer (only that one writes logs, in `test-logs`); Claude may start it only through `explorer.exe`; check for a fresh log line before he plays
+- [Send a file to his WhatsApp](reference-send-file-to-his-whatsapp.md) — own chat "(You)"; Allow for WhatsApp + msedgewebview2.exe, full control, attach by path
 - [Tooling current](feedback-tooling-current.md) — keep versions current, majors deliberately; exact versions in CLAUDE.md
 
 ## Product rules

@@ -15,7 +15,7 @@ metadata:
 - **Still open for 2.4.2:** before/after lag test with a real phone (GamepadOS chat measures, he starts the test exe); CamOS camera test on the final file
   (needs port 7780, so his server window closed); installing it on his PC. The second reading of the last Wi-Fi changes (announce, wlan, pktinfo,
   refused writes) was stopped on 25 Dec to save credits: unit tests and real runs passed, nobody else has read them.
-- **On his PC:** `D:\Gamepad Server\GamepadServer.exe` = 2.4.1, put there with the release installer on 24 Dec 10:30 and running since (2.3.0 and 2.2.9 kept
+- **On his PC:** `D:\Gamepad Server\GamepadServer.exe` = 2.4.1, put there with the release installer on 24 Dec 10:30, closed on 25 Dec 21:42 for the play test with the 2.4.2 test server (2.3.0 and 2.2.9 kept
   as `…-backup.exe`). It writes no log, so for a play test he starts the test server ([[feedback-start-pc-server-for-tests]]).
 - Not tried with 2.3.0 or newer: **CamOS over the cable** (last cable use 28 Nov). Needs a short test from him.
 

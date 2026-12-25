@@ -16,7 +16,9 @@ metadata:
 - **Then he uploads** `releases/2026-12-25_GamepadOS-2.2.0_code87/…-playstore.aab` to **Internal testing**: fresh start, signed out, open Plans: BOTH prices must show; test-buy
   the Pack. Then Production and Uptodown. Never upload codes 77-86. Notes for Play in 21 languages are in that folder.
 - **Wi-Fi lag he reported 25 Dec** (bad at the start, good, bad again): main cause was our PC server's bursts of calls, repaired in 2.4.2 by the PC server chat
-  ([[project-wireless-latency-research]], point 0). Open: a before/after test with him (2.4.2 test server + code 87, page open 30 s first, ~4 minutes of play).
+  ([[project-wireless-latency-research]], point 0). Open: a before/after test with him (2.4.2 test server + code 87, page open 30 s first, ~4 minutes of play). **Set up 25 Dec 21:42:** the play-test APK of
+  code 87 is in his own WhatsApp chat, the 2.4.2 test server runs and writes `test-logs\server.log`; then Claude was closed on his word. Next session: ask how
+  it felt and read that log first.
 - He said 25 Dec: low on credits, no reviews. The last independent review of code 87 was stopped on his word; all automatic tests passed.
 - **His answers needed:** quicker touchpad (~15 min for Claude, 5 min for him) + instant press highlight as a try-out for 2.2.1; the tilt copy; router on a fixed 5 GHz
   channel; whether the 45 players get the wrongly charged minutes back; opening Chrome so Claude can read Play's crash report.
