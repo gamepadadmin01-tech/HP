@@ -1,5 +1,6 @@
 import React, { useState, useRef } from "react";
 import { CONTROLLER } from "../themeVariant";
+import { currentLang } from "../i18n";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Plus, ArrowLeft, Settings, Trash2, Pencil, TriangleAlert, GripHorizontal } from "lucide-react";
 import { ShellMotion } from "./ShellMotion";
@@ -855,7 +856,9 @@ export function CustomPadEditor({
             <div data-testid="widget-settings-handle" className="flex items-center justify-between gap-2 mb-4 cursor-grab active:cursor-grabbing"
               style={{ touchAction: "none" }}
               onPointerDown={onPanelDown} onPointerMove={onPanelMove} onPointerUp={onPanelUp} onPointerCancel={onPanelUp}>
-              <span className="text-white font-bold text-sm capitalize">{selectedBtn.type} settings</span>
+              {/* English names the widget ("trigger settings"); the other languages have one text for all of them. */}
+              {currentLang() === "en" ? <span className="text-white font-bold text-sm capitalize">{`${selectedBtn.type} settings`}</span>
+                : <span className="text-white font-bold text-sm">Widget settings</span>}
               <GripHorizontal size={18} className="text-zinc-500 flex-1" aria-hidden="true" />
               <button onPointerDown={(e) => e.stopPropagation()} onClick={handleDelete} aria-label="Delete button" className="w-8 h-8 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center hover:bg-red-500/30 active:scale-90 transition-all">
                 <Trash2 size={16} />
@@ -870,7 +873,7 @@ export function CustomPadEditor({
               <div className="mb-4 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-start gap-2">
                 <TriangleAlert size={16} className="text-amber-400 flex-shrink-0 mt-0.5" />
                 <span className="text-[11px] text-amber-200 leading-snug">
-                  “{selectedBtn.label}” isn’t a gamepad input. Use A, B, X, Y, LB, RB, LT or RT.
+                  {`“${selectedBtn.label}” isn’t a gamepad input. Use A, B, X, Y, LB, RB, LT or RT.`}
                 </span>
               </div>
             )}

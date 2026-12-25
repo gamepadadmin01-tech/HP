@@ -24,7 +24,7 @@ function bridge({ remaining, link, signedIn }) {
       adsAvailable: () => true, adNetwork: () => 'admob', preloadRewardedAd() {}, adPrivacyOptionsRequired: () => true,
       startPlayPurchase() {}, requestPlayReview() {},
     };
-    ${signedIn ? `localStorage.setItem('gp_account_session', JSON.stringify({ token: 't', user: { id: 'u', email: 'player@example.com', displayName: 'Player' } }));` : ""}
+    ${signedIn ? `localStorage.setItem('gp_account', JSON.stringify({ token: 't', user: { id: 'u', email: 'player@example.com', displayName: 'Player' } }));` : ""}
   })();`;
 }
 
@@ -95,27 +95,29 @@ for (const link of ["off", "connected", "no-reply"]) {
 }
 // ── Settings, More settings, Language list ──
 {
-  const p = await page({ link: "connected" }); await clickText(p, /^Settings$/); await tid(p, "settings-motion"); await tid(p, "language-row"); await harvest(p, "settings");
+  const p = await page({ link: "connected" }); await tid(p, "nav-system-button"); await harvest(p, "settings");
+  for (let i = 0; i < 9; i++) { const there = await p.evaluate((i) => { const b = document.querySelectorAll(".calm-fold-head")[i]; b?.click(); return !!b; }, i); if (!there) break; await wait(500); await harvest(p, "settings-fold"); }
+  await tid(p, "language-row"); await harvest(p, "settings-language");
   await p.close();
 }
 // ── Plans: guest with time, out of time, ads down; signed in ──
 for (const o of [{ remaining: 1500 }, { remaining: 0 }, { remaining: 0, adsDown: true }, { remaining: 1500, signedIn: true }]) {
   const p = await page(o); await harvest(p, "home-plans");
-  await clickText(p, /^Plans$/); await harvest(p, `plans-${JSON.stringify(o)}`);
+  await tid(p, "nav-account-button"); await harvest(p, `plans-${JSON.stringify(o)}`);
   await clickText(p, /Have a code\?/); await harvest(p, "plans-code");
   await p.close();
 }
 // ── Account / sign in flows ──
 {
-  const p = await page({}); await p.evaluate(() => document.querySelector('[aria-label="Open your profile"], [aria-label="Sign in to GamepadOS"]')?.click()); await wait(1200);
+  const p = await page({}); await tid(p, "nav-account-button"); await clickText(p, /^Sign in/); await wait(300);
   await harvest(p, "signin");
   await clickText(p, /Create an account/); await harvest(p, "signup");
   await clickText(p, /Already have an account/); await clickText(p, /Forgot your password/); await harvest(p, "forgot");
   await p.close();
 }
 {
-  const p = await page({ signedIn: true }); await p.evaluate(() => document.querySelector('[aria-label="Open your profile"]')?.click()); await wait(1500); await harvest(p, "account");
-  await clickText(p, /Delete account/); await harvest(p, "account-delete");
+  const p = await page({ signedIn: true }); await tid(p, "nav-account-button"); await wait(600); await harvest(p, "account");
+  await tid(p, "settings-backup"); await harvest(p, "account-backup"); await tid(p, "settings-session"); await tid(p, "delete-account-button"); await harvest(p, "account-delete");
   await p.close();
 }
 // ── Notifications bell, Create a layout, feedback ──

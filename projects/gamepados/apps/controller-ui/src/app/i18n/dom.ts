@@ -18,6 +18,12 @@ import { currentLang, onLangChange, dictFor } from "./index";
 const ATTRS = ["placeholder", "aria-label", "title", "alt"] as const;
 const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE", "NOSCRIPT"]);
 
+/** The app's own layout names. Every other layout name was typed by a player and stays as typed: "New" was shown as
+ *  "Neu", "Until Dawn" as "Bis Dawn" (until 2026-12-25). */
+const OWN_LAYOUT_NAMES = new Set(["Standard Controller", "Standard Racing Controller", "Custom Pad"]);
+/** For the element that shows a layout's name. */
+export const layoutNameProps = (name: string) => (OWN_LAYOUT_NAMES.has(name) ? {} : { "data-no-translate": "" });
+
 type Pattern = { re: RegExp; keys: string[]; to: string };
 let exact = new Map<string, string>();
 let patterns: Pattern[] = [];
@@ -53,8 +59,13 @@ export function translateText(en: string): string | null {
     for (const p of patterns) {
       const m = p.re.exec(core);
       if (!m) continue;
-      // a filled-in part that is itself a known phrase (a built-in layout name) is translated too
-      out = p.to.replace(/\{(\w+)\}/g, (all, k) => { const i = p.keys.indexOf(k); return i >= 0 ? (exact.get(m[i + 1]) ?? m[i + 1]) : all; });
+      // a filled-in part that is itself a known phrase (a built-in layout name, a plan) is translated too; {name} is
+      // always a layout's name, so there only the app's own
+      out = p.to.replace(/\{(\w+)\}/g, (all, k) => {
+        const i = p.keys.indexOf(k); if (i < 0) return all;
+        const part = m[i + 1];
+        return k === "name" && !OWN_LAYOUT_NAMES.has(part) ? part : (exact.get(part) ?? part);
+      });
       break;
     }
   }

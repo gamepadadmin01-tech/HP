@@ -218,7 +218,7 @@ export function PlanPanel() {
               style={{ color: !ent.unlimited && exhausted ? DANGER : MUTED }}>
               {ent.unlimited
                 ? (ent.endsAt ? `Until ${formatDate(ent.endsAt)}` : "Unlimited")
-                : limitSeconds === null ? "" : `${formatDuration(totalLeft)} left`}
+                : limitSeconds === null ? "" : <>{formatDuration(totalLeft)} left</> /* two texts: the word "left" is translated */}
             </span>
             <button onClick={() => void refresh()} aria-label="Refresh plan" className="calm-plan-line-refresh">
               <RefreshCw size={14} className={state.status === "loading" ? "animate-spin" : ""} />
@@ -240,8 +240,8 @@ export function PlanPanel() {
         />
       )}
       {onPlay && (
-        <InCardSection title="Play without the limit">
-          <GooglePlayCard url={catalogue?.playStoreUrl} />
+        <InCardSection title={ent.unlimited ? "Every app, once" : "Play without the limit"}>
+          <GooglePlayCard url={catalogue?.playStoreUrl} packOnly={ent.unlimited} />
           {offers.length === 0 && !ent.unlimited && freePlayAvailable() && <div className="mt-2.5"><FreeCard /></div>}
         </InCardSection>
       )}
@@ -281,20 +281,22 @@ function PlansHero({ title, offers, extra }: { title: string; offers: CatalogueP
  *  instead of a dollar price that would fail, this sends the player to GamepadOS on Google Play. A Play purchase
  *  belongs to the account, so it works on every phone they sign in on. This build and the Play one share the app
  *  id but not the signature, so Google Play may ask to remove this copy first. */
-export function GooglePlayCard({ url, guest = false }: { url?: string; guest?: boolean }) {
+export function GooglePlayCard({ url, guest = false, packOnly = false }: { url?: string; guest?: boolean; /** already has Lifetime */ packOnly?: boolean }) {
   return (
     <motion.div className="console-plan-card" data-plan="LIFETIME" data-testid="plan-google-play-card"
       initial={{ opacity: 0, transform: still("translateY(12px)") }} animate={{ opacity: 1, transform: still("translateY(0px)"), transitionEnd: { transform: "none" } }} transition={{ type: 'spring', stiffness: 320, damping: 28 }}>
-      <p className="text-sm font-bold calm-ink">Lifetime</p>
+      <p className="text-sm font-bold calm-ink">{packOnly ? "The Pack" : "Lifetime"}</p>
       <ul className="mt-1.5 space-y-0.5">
-        {["Unlimited playtime", "Yours forever"].map((b) => (
+        {["Yours forever", ...(packOnly ? ["Every app: GamepadOS, CamOS and every future app"] : [])].map((b) => (
           <li key={b} className="text-xs" style={{ color: MUTED }}><Check size={12} aria-hidden="true" />{b}</li>
         ))}
       </ul>
       <p className="text-xs mt-2.5 leading-relaxed" style={{ color: MUTED }}>
-        Payments from outside India are made on Google Play for now. Get GamepadOS from Google Play,
-        {guest ? " sign in" : " sign in with this same account"} and buy Lifetime or the Pack there. It then works on every
-        phone you sign in on. If Google Play can't install it, remove this copy first.
+        Payments from outside India are made on Google Play for now.{" "}
+        {guest ? "Get GamepadOS there, sign in and buy Lifetime or the Pack in the app."
+          : packOnly ? "Get GamepadOS there, sign in with this same account and buy the Pack in the app."
+          : "Get GamepadOS there, sign in with this same account and buy Lifetime or the Pack in the app."}{" "}
+        It then works on every phone you sign in on. If Google Play can't install it, remove this copy first.
       </p>
       <button
         data-testid="google-play-button"
@@ -404,6 +406,8 @@ export function PlanCard({ plan, onChoose }: { plan: CataloguePlan; onChoose?: (
           </motion.p>
         )}
       </AnimatePresence>
+      {/* Real text, not CSS content, so it is translated. Last, because the card's grid counts on the row above being first. */}
+      {plan.code === "PACK_LIFETIME" && <span className="calm-plan-tag">Recommended</span>}
     </motion.div>
   );
 }

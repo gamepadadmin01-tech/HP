@@ -196,7 +196,9 @@ object GrxCrypto {
             if (frame.size < 65 || (frame[0].toInt() and 0xFF) != T_SHELLO) return null
             val serverPub = frame.copyOfRange(1, 33)
             val serverConfirm = frame.copyOfRange(33, 65)
-            val shared = X25519.computeSharedSecret(ephPriv, serverPub)
+            // Another device can send a useless key (all zeros, for example), and X25519 then throws. Native code makes
+            // this call, so the exception would end the app: a bad key is a failed handshake, nothing more (2026-12-25).
+            val shared = try { X25519.computeSharedSecret(ephPriv, serverPub) } catch (_: Exception) { return null }
             val th = transcriptHash(ephPub, serverPub, longTermId)
             val k = deriveKeys(shared, psk, th)
             if (!MessageDigest.isEqual(serverConfirm, confirmTag(k.confirm, th, 'S'.code.toByte()))) return null

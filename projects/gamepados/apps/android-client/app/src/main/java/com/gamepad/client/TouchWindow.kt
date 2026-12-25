@@ -36,7 +36,9 @@ import java.util.concurrent.TimeUnit
  */
 internal class TouchWindow(
     private val activity: MainActivity,
-    private val handler: Handler,                              // the touch thread
+    // Not named "handler": a View has a `handler` of its own, which is null once it is off the screen. Inside Root that one
+    // won, and the app crashed when it was left with a controller open (his phone, 2026-12-24, code 85).
+    private val touchHandler: Handler,
     private val onTouch: (View, MotionEvent) -> Boolean        // the pad; false = not mine
 ) {
     private var root: Root? = null                             // touch thread only
@@ -46,26 +48,26 @@ internal class TouchWindow(
         val app = activity.window
         val token = app.decorView.windowToken ?: return        // the app itself is not on screen yet
         val like = WindowManager.LayoutParams().apply { copyFrom(app.attributes) }
-        handler.post {
+        touchHandler.post {
             val up = root
             if (up != null) up.reopen() else add(token, like)
         }
     }
 
     /** Any thread. The controller closed. A finger still down keeps the window until it lifts, so its touch ends properly. */
-    fun hide() { handler.post { root?.close() } }
+    fun hide() { touchHandler.post { root?.close() } }
 
     /** UI thread. The window is gone when this returns. */
     fun removeNow() {
         val done = CountDownLatch(1)
-        if (!handler.post { remove(); done.countDown() }) return
+        if (!touchHandler.post { remove(); done.countDown() }) return
         try {
             if (!done.await(1, TimeUnit.SECONDS)) Log.w("GPM", "touch window: still there after 1 s")
         } catch (e: InterruptedException) { Thread.currentThread().interrupt() }
     }
 
     /** Any thread. The page may have moved: lay the two touch layers over it again. */
-    fun align() { handler.post { root?.align() } }
+    fun align() { touchHandler.post { root?.align() } }
 
     private fun add(appToken: IBinder, like: WindowManager.LayoutParams) {
         val up = Root()
@@ -144,7 +146,7 @@ internal class TouchWindow(
             if (Build.VERSION.SDK_INT >= 31) hint?.took(System.nanoTime() - began)
             if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
                 fingersDown = false
-                if (closing) handler.post { if (closing && !fingersDown) remove() }
+                if (closing) touchHandler.post { if (closing && !fingersDown) remove() }
             }
             return handled
         }
@@ -163,7 +165,7 @@ internal class TouchWindow(
                 if (page.width == 0 || page.height == 0) return@runOnUiThread
                 val there = IntArray(2); page.getLocationOnScreen(there)
                 val x = there[0] - here[0]; val y = there[1] - here[1]; val w = page.width; val h = page.height
-                handler.post { place(x, y, w, h) }
+                touchHandler.post { place(x, y, w, h) }
             }
         }
 

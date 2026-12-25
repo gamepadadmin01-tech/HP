@@ -302,7 +302,8 @@ export async function revalidate(): Promise<void> {
       adopt(s.token, r.user);   // profile changed elsewhere
     }
   } catch (e) {
-    if (e instanceof api.ApiError && e.code === "network") return;  // offline: keep session
-    clear();
+    // Only the server saying "this sign-in is not valid" ends it. No internet, or a server that is restarting
+    // (500, 502, 503), keeps it: until 2026-12-25 opening the app in such a minute signed the player out.
+    if (e instanceof api.ApiError && (e.code === "unauthenticated" || e.code === "401")) clear();
   }
 }

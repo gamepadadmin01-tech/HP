@@ -132,6 +132,14 @@ function request<T>(path: string, req: Req = {}): Promise<T> {
   return apiFetch<T>(`${API_ORIGIN}${path}`, req);
 }
 
+/** An answer that says "success" but lacks the part every screen reads counts as a failed call. Without this the Account
+ *  page crashed on it (found by random-taps.mjs, 2026-12-25; our server never sent one). */
+async function whole<T>(answer: Promise<T>, ok: (r: T) => boolean): Promise<T> {
+  const r = await answer;
+  if (!ok(r)) throw new ApiError("Something went wrong. Try again.", "bad-answer");
+  return r;
+}
+
 // ─── Catalogue and entitlement ────────────────────────────────────────────────
 
 /** Public — the plan list is shown before sign-in too. `channel` must be the
@@ -155,13 +163,13 @@ export function getPlans(channel: string, currency: string = __PLAY__ ? "INR" : 
   // `pack=1`: this build knows the Pack plan, so the server may list it (older builds are never sent it).
   const q = `?channel=${encodeURIComponent(channel || "direct")}&currency=${encodeURIComponent(currency)}&pack=1`
     + (channel === "playstore" && canBuyWithPlay() ? "&playBilling=1" : "");
-  return request<{ success: true } & Catalogue>(`/api/billing/plans${q}`);
+  return whole(request<{ success: true } & Catalogue>(`/api/billing/plans${q}`), (r) => Array.isArray(r.plans));
 }
 
 /** `app: "camos"` (CamOS 1.1.3+, 2026-12-09) tells the server this account is signed in inside CamOS: that unlocks
  *  the tester Activate when the portal's "Activate only after signing in to CamOS" switch is On. */
 export function getMe(token: string, app?: "camos") {
-  return request<{ success: true } & Entitlement>(app ? `/api/billing/me?app=${app}` : "/api/billing/me", { token });
+  return whole(request<{ success: true } & Entitlement>(app ? `/api/billing/me?app=${app}` : "/api/billing/me", { token }), (r) => !!r.today);
 }
 
 export function redeemPromo(token: string, code: string) {

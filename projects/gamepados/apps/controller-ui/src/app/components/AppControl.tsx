@@ -155,7 +155,7 @@ export function FreeTimeButton({ onSignIn }: { onSignIn?: () => void }) {
       }}>
         {phase === "loading" && "Adding your free time…"}
         {phase === "done" && <>
-          <b>+{minutesText(ft.seconds)} added.</b>
+          <b>{`+${minutesText(ft.seconds)} added.`}</b>
           {tapsLeft !== null && <> {tapsLeft === 0 ? "That was today's last free-time tap." : `${tapsLeft} free-time tap${tapsLeft === 1 ? "" : "s"} left today.`}</>}
         </>}
         {phase === "error" && message}
@@ -216,7 +216,7 @@ export function KillScreen() {
       <div style={{ marginTop: 20 }}>
         <PrimaryButton onClick={() => openUrl(kill.storeUrl)}>{store ? `Update on ${store}` : "Download the update"}</PrimaryButton>
       </div>
-      {info.version && <p style={{ fontSize: 11.5, color: SOFT, opacity: 0.75, marginTop: 12 }}>You have version {info.version}.</p>}
+      {info.version && <p style={{ fontSize: 11.5, color: SOFT, opacity: 0.75, marginTop: 12 }}>{`You have version ${info.version}.`}</p>}
     </div>
   </Sheet>;
 }

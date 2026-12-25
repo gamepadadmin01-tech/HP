@@ -47,6 +47,7 @@ export const KEYS = {
   hapticLevel: "gp_haptic_level",     // App vibration strength, 1..10 (2.1.2; 7 = default = 20% above 2.1.1)
   rumbleLevel: "gp_rumble_level",     // Game rumble strength, 1..10 (2.1.2; 7 = default = 20% above 2.1.1)
   rightGain: "gp_right_gain",         // right stick sensitivity; written by stickFeel.ts under this same name
+  antiDz: "gp_anti_dz",               // anti-dead zone (2.2.0), 0..0.3; written by stickFeel.ts under this same name
 
   // Settings backup (2.1, settingsSync.ts)
   settingsUpdatedAt: "gp_settings_updated_at",   // ISO time the player last changed a setting on this phone

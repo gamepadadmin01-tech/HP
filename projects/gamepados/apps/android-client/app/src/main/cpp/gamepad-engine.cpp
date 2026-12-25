@@ -16,7 +16,6 @@
 #include <cstring>
 #include <cstdlib>
 #include <algorithm>
-#include <signal.h>
 #include <fcntl.h>
 #include <cmath>
 #include <sys/resource.h>
@@ -111,6 +110,12 @@ std::atomic<uint64_t> discoveryEpochNs(0);
 // teardown, so the fallback fires AND has time to re-lock before the app gives up.
 // If either of those numbers moves, this one has to be re-checked against them.
 static const uint64_t PEER_SILENT_NS = 3500000000ULL; // 3.5s
+// A connection that has not had ONE answer yet has no lock to protect, so it searches much sooner. Two cases need it:
+// the PC got another address since the QR code was read, and a router that does not pass the phone's own "who has this
+// address?" on to the PC (then nothing at all arrives by the direct way). A PC that can be reached directly answers
+// within some hundredths of a second. The encryption greeting is repeated only during the first 2.9 s (GrxClient.kt):
+// with 3.5 s the search began after the last greeting, so such a session stayed unencrypted to its end (2026-12-25).
+static const uint64_t PEER_NEVER_SEEN_NS = 700000000ULL; // 0.7s
 uint32_t expectedHash = 0;
 pthread_t txThread;
 std::atomic<uint64_t> packetCount(0);
@@ -366,33 +371,8 @@ float screenHeightFloat = 1080.0f;
 // is implemented in Kotlin — onSensorChanged → rotation vector + 1€ filter —
 // and reaches this engine inside the regular 20-byte payload from JS.)
 
-// ==========================================
-// FATAL NATIVE CRASH SIGNAL HANDLER
-// ==========================================
-void crashSignalHandler(int sig, siginfo_t* info, void* context) {
-    // Reset to default action and re-raise to allow Android OS crash logging.
-    // (The old crash-marker file write was removed: its consumer, the Shizuku
-    // watchdog, no longer exists in v1.0.)
-    struct sigaction sa;
-    sa.sa_handler = SIG_DFL;
-    sigemptyset(&sa.sa_mask);
-    sa.sa_flags = 0;
-    sigaction(sig, &sa, NULL);
-    raise(sig);
-}
-
-void registerSignalHandler() {
-    struct sigaction sa;
-    sa.sa_sigaction = crashSignalHandler;
-    sigemptyset(&sa.sa_mask);
-    sa.sa_flags = SA_SIGINFO;
-    
-    sigaction(SIGSEGV, &sa, NULL);
-    sigaction(SIGABRT, &sa, NULL);
-    sigaction(SIGBUS,  &sa, NULL);
-    sigaction(SIGFPE,  &sa, NULL);
-    sigaction(SIGILL,  &sa, NULL);
-}
+// No crash signal handler here (removed 2026-12-25): ours took the place of Android's own crash reporter, so a crash in
+// this file ended the app without any report in Google Play.
 
 // Cheap loss-recovery redundancy: when the input CHANGES, send the SAME packet
 // this many times back-to-back over consecutive polls. The PC server dedups by
@@ -649,6 +629,7 @@ static uint64_t sendFrameLocked(bool onSendThread) {
             if (in) {
                 e->SetByteArrayRegion(in, 0, (jsize)sizeof(GamepadPayload), (const jbyte*)&networkPayload);
                 jbyteArray wire = (jbyteArray)e->CallObjectMethod(g_activity, g_mid_seal, in);
+                if (e->ExceptionCheck()) { e->ExceptionClear(); wire = nullptr; }   // a pending Java exception ends the app at the next JNI call
                 if (wire) {
                     jsize wn = e->GetArrayLength(wire);
                     if (wn > 0 && wn <= (jsize)sizeof(grxBuf)) {
@@ -701,7 +682,10 @@ static uint64_t sendFrameLocked(bool onSendThread) {
             if (discoveringPeer && homePeer != 0 && homePeer != serverAddr.sin_addr.s_addr) {
                 struct sockaddr_in home = serverAddr;
                 home.sin_addr.s_addr = homePeer;
-                sendto(udpSocket, outBuf, outLen, MSG_DONTWAIT, (struct sockaddr*)&home, sizeof(home));
+                // This one arriving is enough. The phone being the hotspot with mobile data off has no route for the
+                // broadcast: counting that as a dead network closed the socket although the PC was reachable.
+                ssize_t direct = sendto(udpSocket, outBuf, outLen, MSG_DONTWAIT, (struct sockaddr*)&home, sizeof(home));
+                if (direct > 0) sent = direct;
             }
         }
         if (sent > 0) {
@@ -830,7 +814,7 @@ void* txThreadLoop(void* arg) {
         // re-pairing, which is what an ordinary home router produces every time it
         // hands out a different lease.
         //
-        // After PEER_SILENT_NS of transmitting into silence, fall back to broadcast
+        // After PEER_SILENT_NS (PEER_NEVER_SEEN_NS before the first answer) of transmitting into silence, fall back to broadcast
         // so the existing lock-on path above (the curIsBroadcast branch) can find
         // the server again at whatever address it now has.
         //
@@ -844,8 +828,9 @@ void* txThreadLoop(void* arg) {
             uint64_t lastAck = lastAckMonoNs.load(std::memory_order_relaxed);
             uint64_t epoch   = discoveryEpochNs.load(std::memory_order_relaxed);
             uint64_t since   = (lastAck > epoch) ? lastAck : epoch;
+            uint64_t patience = lastAck == 0 ? PEER_NEVER_SEEN_NS : PEER_SILENT_NS;
             if (!destIsBroadcast && since != 0 && rawTimestamp > since &&
-                (rawTimestamp - since) > PEER_SILENT_NS) {
+                (rawTimestamp - since) > patience) {
                 char oldIp[INET_ADDRSTRLEN];
                 inet_ntop(AF_INET, &serverAddr.sin_addr, oldIp, sizeof(oldIp));
                 // The socket is connect()ed to the dead peer, so sendto() to a new
@@ -866,7 +851,7 @@ void* txThreadLoop(void* arg) {
                 // steady 6s cadence instead of this firing on every 2ms tick.
                 discoveryEpochNs.store(rawTimestamp, std::memory_order_relaxed);
                 LOGI("No reply from %s for %llums — falling back to broadcast discovery.",
-                     oldIp, (unsigned long long)(PEER_SILENT_NS / 1000000ULL));
+                     oldIp, (unsigned long long)(patience / 1000000ULL));
             }
         }
 
@@ -907,6 +892,7 @@ void* txThreadLoop(void* arg) {
                                 if (a) {
                                     e->SetByteArrayRegion(a, 0, (jsize)rec, (const jbyte*)rxBuffer);
                                     e->CallVoidMethod(g_activity, g_mid_ctrl, a);
+                                    if (e->ExceptionCheck()) e->ExceptionClear();
                                     e->DeleteLocalRef(a);
                                 }
                             }
@@ -1350,7 +1336,6 @@ Java_com_gamepad_client_MainActivity_initNetworkNative(JNIEnv* env, jobject thiz
     rumbleLeft = rumbleRight = 0;       // clear stale motor state
     resetSendState();
     isRunning = true;
-    registerSignalHandler(); // Register the fatal crash signal handler
     pthread_create(&txThread, nullptr, txThreadLoop, nullptr);
     LOGI("Native UDP Engine Initialized and Tx Thread started.");
 }
@@ -1446,7 +1431,6 @@ Java_com_gamepad_client_MainActivity_initAccessoryNative(JNIEnv* env, jobject th
     rumbleLeft = rumbleRight = 0;
     resetSendState();
     isRunning = true;
-    registerSignalHandler();
     pthread_create(&txThread, nullptr, txThreadLoop, nullptr);
     LOGI("Native AOA Accessory Engine initialized (fd=%d) and Tx Thread started.", accessoryFd);
 }

@@ -79,8 +79,8 @@ function loadCache() {
   // Bound to the email it was written for: a different account must never
   // inherit the previous one's plan, even for the half-second before the
   // network answers.
-  if (c && c.entitlement && c.email === session.user.email) {
-    state = { status: "stale", entitlement: c.entitlement, catalogue: c.catalogue, message: "" };
+  if (c && c.entitlement?.today && c.email === session.user.email) {
+    state = { status: "stale", entitlement: c.entitlement, catalogue: Array.isArray(c.catalogue?.plans) ? c.catalogue : null, message: "" };
   }
 }
 

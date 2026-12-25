@@ -127,7 +127,7 @@ function Inner({ onCreate, onImport }: Props) {
                   <button type="button" className="calm-lay-primary" disabled={busy} onClick={() => void doImport()}>{busy ? "Adding…" : "Import"}</button>
                 </div>
                 {error && <p role="alert" className="calm-lay-error">{error}</p>}
-                {added && <p role="status" className="calm-lay-added"><Check size={16} strokeWidth={3} aria-hidden="true" />Added “{added}” to your layouts</p>}
+                {added && <p role="status" className="calm-lay-added"><Check size={16} strokeWidth={3} aria-hidden="true" />{`Added “${added}” to your layouts`}</p>}
               </div>
             </Collapse>
           </div>

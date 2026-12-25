@@ -4,12 +4,13 @@
 // Settings page never was. This backs up the Settings page the same way:
 //
 //   • What: tilt steering, steering sensitivity, ignore small tilts, wheel mode + range, motion mode, pause when laid
-//     flat, app vibration, game rumble, right stick sensitivity, language.
+//     flat, app vibration, game rumble, right stick sensitivity, anti-dead zone, language.
 //   • Rule: the newest change wins, by the time the player last changed a setting ON THAT PHONE. A phone where
 //     nothing was changed sends no time, so signing in on a new phone brings the saved settings down instead of
 //     overwriting them with that phone's defaults. The server keeps one row per account (backend/settingsSync.js).
 //   • When: a few seconds after a change (only with Auto backup on, like layouts), and on every sign-in (always,
-//     like layouts: restoring what the account has is not uploading).
+//     like layouts: restoring what the account has is not uploading). With Auto backup off, the account's settings
+//     come down only when they are newer than the player's own last change on this phone.
 //
 // Settings are compared by their real values (defaults filled in), never by which keys happen to be stored, so the
 // app writing its defaults at start-up is not mistaken for the player changing something.
@@ -19,7 +20,7 @@ import { loadGyroPrefs, saveGyroPrefs, loadRumbleOn, saveRumbleOn, autoSyncEnabl
   loadHapticLevel, saveHapticLevel, loadRumbleLevel, saveRumbleLevel, VIBE_LEVEL_DEFAULT } from "./prefs";
 import { getSession } from "./account";
 import { apiFetch, API_ORIGIN } from "../api/account";
-import { stickFeel, setRightGain, RIGHT_GAIN_DEFAULT } from "../stickFeel";
+import { stickFeel, setRightGain, setAntiDeadzone, RIGHT_GAIN_DEFAULT } from "../stickFeel";
 import { langChoice, setLangChoice, LANGS, type LangChoice } from "../i18n";
 
 type Settings = Record<string, string | number | boolean>;
@@ -32,9 +33,14 @@ export function currentSettings(): Settings {
     [KEYS.gyroHaptic]: g.haptic, [KEYS.gyroIdleDetect]: g.idleDetect, [KEYS.gyroWheel]: g.wheel,
     [KEYS.gyroWheelRange]: g.wheelRange, [KEYS.rumbleOn]: loadRumbleOn(),
     [KEYS.hapticLevel]: loadHapticLevel(), [KEYS.rumbleLevel]: loadRumbleLevel(),
-    [KEYS.rightGain]: Math.round(stickFeel.rightGain * 100) / 100, [KEYS.language]: langChoice(),
+    [KEYS.rightGain]: Math.round(stickFeel.rightGain * 100) / 100,
+    // Only once it was set on this phone. A phone coming from 2.1.3 would otherwise send 0 for a setting it never had.
+    ...(hasAntiDz() ? { [KEYS.antiDz]: Math.round(stickFeel.antiDz * 100) / 100 } : {}),
+    [KEYS.language]: langChoice(),
   };
 }
+
+const hasAntiDz = () => readString(KEYS.antiDz, "") !== "";
 
 function defaults(): Settings {
   const g = GYRO_DEFAULTS;
@@ -46,7 +52,9 @@ function defaults(): Settings {
   };
 }
 
-const fingerprint = (s: Settings) => JSON.stringify(Object.keys(s).sort().map((k) => [k, s[k]]));
+/** An anti-dead zone of 0 is left out: a phone coming from 2.1.3 remembers a fingerprint without it, and the update
+ *  itself must not look like the player changing a setting (it would overwrite newer settings of the account). */
+const fingerprint = (s: Settings) => JSON.stringify(Object.keys(s).sort().filter((k) => k !== KEYS.antiDz || !!s[k]).map((k) => [k, s[k]]));
 
 /** First run of 2.1 on this phone: remember the settings as they are. Settings a player chose BEFORE updating count
  *  as a real change (so they get backed up); untouched defaults do not (so they never overwrite an account's). */
@@ -96,6 +104,7 @@ function apply(s: Settings) {
   saveHapticLevel(num(KEYS.hapticLevel, loadHapticLevel()));
   saveRumbleLevel(num(KEYS.rumbleLevel, loadRumbleLevel()));
   if (typeof s[KEYS.rightGain] === "number") setRightGain(s[KEYS.rightGain] as number);
+  if (typeof s[KEYS.antiDz] === "number") setAntiDeadzone(s[KEYS.antiDz] as number);
   const lang = s[KEYS.language];
   if (typeof lang === "string" && (lang === "auto" || LANGS.some((l) => l.code === lang)) && lang !== langChoice()) setLangChoice(lang as LangChoice);
   restoredListeners.forEach((fn) => fn());
@@ -116,6 +125,9 @@ export async function syncSettings(): Promise<boolean> {
     // Another account's settings on this phone, or Auto backup off: do not upload, only receive.
     const mayUpload = autoSyncEnabled() && (!owner || owner === email);
     const localAt = mayUpload ? readString(KEYS.settingsUpdatedAt, "") || null : null;
+    // The player's own last change on this phone. With Auto backup off it is not sent, but it still counts here:
+    // otherwise every start would put the account's older settings back.
+    const mine = owner === email ? readString(KEYS.settingsUpdatedAt, "") || null : localAt;
     const res = await apiFetch<{ success: true; settings: Settings | null; updatedAt: string | null }>(
       `${API_ORIGIN}/api/account/settings/sync`,
       { body: { settings: currentSettings(), updatedAt: localAt }, token: session.token },
@@ -123,10 +135,17 @@ export async function syncSettings(): Promise<boolean> {
     writeString(KEYS.settingsOwner, email);
     if (res.settings && res.updatedAt) {
       const theirs = { ...currentSettings(), ...res.settings };
-      const newer = !localAt || new Date(res.updatedAt) > new Date(localAt);
+      const newer = !mine || new Date(res.updatedAt) > new Date(mine);
+      const saved = res.settings[KEYS.antiDz];
       if (newer && fingerprint(theirs) !== fingerprint(currentSettings())) apply(res.settings);
+      else if (!hasAntiDz() && typeof saved === "number") {
+        // Synced under 2.1.3, which did not know this setting: the times are equal, yet it is still missing here.
+        setAntiDeadzone(saved);
+        restoredListeners.forEach((fn) => fn());
+      }
       writeString(KEYS.settingsSeen, fingerprint(currentSettings()));
-      writeString(KEYS.settingsUpdatedAt, res.updatedAt);
+      // A newer change that was not sent (Auto backup off) keeps its time, so it goes up once Auto backup is on.
+      if (localAt || newer) writeString(KEYS.settingsUpdatedAt, res.updatedAt);
     }
     return true;
   } catch {

@@ -22,7 +22,7 @@ import { ApiError, forgotPassword, resetPassword, resendCode } from "../api/acco
 
 type Mode = "signin" | "create" | "verify" | "forgot" | "reset";
 
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const MIN_PASSWORD = 8;
 
 /** `copy`: another app (CamOS) shows the same form with its own heading words; GamepadOS passes nothing. */

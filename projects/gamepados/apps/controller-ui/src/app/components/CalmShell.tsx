@@ -12,6 +12,7 @@ import { requestDashboardTab } from "../store/navIntent";
 import { AdRewardChip, AdRewardStatus } from "./AdRewardChip";
 import { RateFeedbackRow } from "./RateFeedbackRow";
 import { BannerSlider } from "./BannerSlider";
+import { useBackClose } from "./useOverlayFocus";
 
 export function connectionName(telemetry?: LinkTelemetry | null) {
   // No cable plugged in means the debugging link runs over Android's Wireless debugging (owner, 2026-12-20).
@@ -26,6 +27,7 @@ export function connectionName(telemetry?: LinkTelemetry | null) {
  *  the reason in a pop-up. It exists only while there is a problem. */
 export function SeeWhy({ title, reason }: { title: string; reason: { summary: string; causes: string[] } }) {
   const [open, setOpen] = useState(false);
+  useBackClose(open, () => setOpen(false));   // Android's Back closes it
   return <>
     <button type="button" className="calm-why-link" data-testid="connection-see-why" onClick={() => setOpen(true)}>See why?</button>
     {createPortal(<AnimatePresence>

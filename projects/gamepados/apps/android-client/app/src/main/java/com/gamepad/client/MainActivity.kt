@@ -1731,6 +1731,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                 // recreating the activity. If it keeps dying (3 times within a minute) we stop retrying and close
                 // quietly instead of looping. Only phones on Android 8+ can hit this (before that the WebView runs
                 // inside the app's own process, and this method is never called). (2.1.2, low-end review 2026-12-01)
+                @androidx.annotation.RequiresApi(26)
                 override fun onRenderProcessGone(
                     view: android.webkit.WebView?,
                     detail: android.webkit.RenderProcessGoneDetail?
@@ -2029,8 +2030,11 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     private fun deliverQr(text: String) = evalJs("if (window.onQRScanned) window.onQRScanned(${org.json.JSONObject.quote(text)});")
 
     private fun startCameraXScanner() {
+        val turn = scanTurn
         val cameraProviderFuture = ProcessCameraProvider.getInstance(this)
         cameraProviderFuture.addListener({
+            // The scanner was closed (or opened again) while the camera was getting ready: do not switch it on behind the page.
+            if (turn != scanTurn || isFinishing || isDestroyed) return@addListener
             try {
                 val cameraProvider = cameraProviderFuture.get()
                 activeCameraProvider = cameraProvider
@@ -2156,6 +2160,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         }
         
         runOnUiThread {
+            scanTurn++
             cameraBehindPage(false)
             stopCameraXScanner()
             showSystemUI()

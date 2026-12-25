@@ -15,6 +15,7 @@ import { CalmConnect } from "./components/CalmConnect";
 import { CalmSettings as TabSystem, type CalmSettingsProps } from "./components/CalmSettings";
 import { useOverlayFocus, closeTopOverlay } from "./components/useOverlayFocus";
 import { LayoutDialog, openLayoutDialog, closeLayoutDialog, isLayoutDialogOpen, PAD_COLORS } from "./components/LayoutDialog";
+import { layoutNameProps } from "./i18n/dom";
 import { ConnectionSummary, DashboardAllowance } from "./components/CalmShell";
 
 import { ShellMotion } from "./components/ShellMotion";
@@ -47,6 +48,7 @@ import {
   nativeInputEnabled, setNativeInputEnabled, clampWheelRange,
 } from "./store/prefs";
 import { TabAccount, AppSupport } from "./components/TabAccount";
+import { EMAIL_RE } from "./components/AccountAuth";
 import { getSession, onSessionChange, revalidate } from "./store/account";
 import { SPRING, SPRING_SNAP, FADE, EASE, cardIn, backdropIn, sheetIn, toastIn, menuIn, still } from "./motion";
 
@@ -1807,7 +1809,7 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
           {/* Center: active pad name (tuning/timer/credits removed for v1.0) */}
           <div className="flex flex-col items-center flex-shrink-0">
             {isCustom && customPad && (
-              <span className="text-[8px] font-semibold tracking-widest uppercase"
+              <span className="text-[8px] font-semibold tracking-widest uppercase" {...layoutNameProps(customPad.name)}
                 style={{ color: customPad.color }}>
                 {customPad.name}
               </span>
@@ -2365,7 +2367,7 @@ function CustomPadSlot({ pad, active, onPlay, onEdit, onDelete, onDuplicate, onS
           {pad.buttons.map(b => <PadThumbWidget key={b.uid} b={b} accent={pad.color} />)}
         </svg>
       </button>
-      <div className="calm-card-select"><strong className="calm-card-name">{pad.name}</strong>
+      <div className="calm-card-select"><strong className="calm-card-name" {...layoutNameProps(pad.name)}>{pad.name}</strong>
       <div className="calm-card-actions">
         <button className="calm-icon-button" onClick={() => { setConfirmDel(false); setMenuOpen(v => !v); }} aria-label={`More options for ${pad.name}`} aria-expanded={menuOpen}>
           <MoreHorizontal size={22} aria-hidden="true" />
@@ -2391,7 +2393,7 @@ function CustomPadSlot({ pad, active, onPlay, onEdit, onDelete, onDuplicate, onS
                   </>
                 ) : (
                   <>
-                    <p className="calm-card-menu-ask">Delete &ldquo;{pad.name}&rdquo;?</p>
+                    <p className="calm-card-menu-ask">{`Delete “${pad.name}”?`}</p>
                     <button role="menuitem" className="calm-card-menu-danger" onClick={() => { setMenuOpen(false); setConfirmDel(false); onDelete(); }}>Delete</button>
                     <button role="menuitem" onClick={() => setConfirmDel(false)}>Cancel</button>
                   </>
@@ -2507,7 +2509,7 @@ function TabHome({ realTelemetry, onLaunch, onConnect, onLaunchEditor, selectedP
         <motion.div key="share" {...backdropIn} transition={FADE} className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 px-6" onClick={() => setShareState(null)}>
           <motion.div ref={shareRef} {...cardIn} transition={SPRING} role="dialog" aria-modal="true" aria-label="Share controller layout" className="gp-shell border border-white/10 rounded-3xl p-6 w-full max-w-[320px] shadow-2xl" style={{ background: "var(--calm-surface)" }} onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="calm-ink font-bold text-base truncate pr-2">Share "{shareState.padName}"</h3>
+              <h3 className="calm-ink font-bold text-base truncate pr-2">{`Share "${shareState.padName}"`}</h3>
               <button onClick={() => setShareState(null)} className="w-8 h-8 rounded-full bg-white/5 calm-muted flex items-center justify-center active:scale-90 flex-shrink-0">
                 <X size={15} />
               </button>
@@ -2591,7 +2593,7 @@ function FeedbackSheet() {
     on(); vv.addEventListener("resize", on); vv.addEventListener("scroll", on);
     return () => { vv.removeEventListener("resize", on); vv.removeEventListener("scroll", on); };
   }, [open]);
-  const emailOk = /[^@s]+@[^@s]+.[^@s]+/.test(email.trim());
+  const emailOk = EMAIL_RE.test(email.trim());
   const msgLen = message.trim().length;
   const valid = emailOk && msgLen >= 10;
 
@@ -3095,7 +3097,7 @@ function DashboardScreen({
         <span aria-hidden="true" />{/* nothing in the middle: no title, no logo */}
         <div className="calm-header-actions">
           <button ref={profileButtonRef} data-testid="profile-shortcut-button" className="calm-account-shortcut" onClick={openProfile} aria-label={session ? 'Open your profile' : 'Sign in to GamepadOS'}>
-            <User size={18} aria-hidden="true" />{session && <span>{session.user.displayName}</span>}
+            <User size={18} aria-hidden="true" />{session && <span data-no-translate="">{session.user.displayName}</span>}
           </button>
         </div>
       </header>

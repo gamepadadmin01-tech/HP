@@ -70,7 +70,7 @@ export function PlaytimeToast() {
               className="text-xs font-semibold tabular-nums"
               style={{ color: "#FFFFFF", fontFamily: "'Space Grotesk',sans-serif" }}
             >
-              {minutes} min left
+              {`${minutes} min left`}
             </span>
             <span className="text-[11px]" style={{ color: "#9AA4B4" }}>
               {urgent ? "wrapping up soon" : "of play time"}

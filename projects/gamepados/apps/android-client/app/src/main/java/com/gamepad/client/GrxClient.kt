@@ -79,9 +79,9 @@ class GrxClient(
         if (frame.isEmpty()) return false
         val t = frame[0].toInt() and 0xFF
         if (t == GrxCrypto.T_SHELLO && !session.established) {
-            gotServerHello = true
             val confirm = session.handleServerHello(frame)
             if (confirm != null) {
+                gotServerHello = true             // only a good answer ends the re-sends, not somebody else's packet
                 // handshake complete; input may now flow. CLIENT_CONFIRM is sent 3 times (2026-12-20): if the
                 // only copy was lost, the phone sealed input the server could not open yet -> "connected but no
                 // buttons" until a reconnect. A server ignores the repeats once it is established.

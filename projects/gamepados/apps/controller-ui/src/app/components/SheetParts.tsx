@@ -1,10 +1,11 @@
 // The shared pop-up and its buttons, used by AppControl.tsx (free time, kill switch) and the notifications bell
 // (NotificationsBell.tsx, GamepadOS and CamOS). Moved out of AppControl.tsx on 2026-12-01 so CamOS can use them
 // without loading GamepadOS's ad and guest-time code.
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { SPRING, FADE, cardIn, backdropIn } from "../motion";
+import { useBackClose } from "./useOverlayFocus";
 
 const ACCENT = "var(--calm-accent)";
 const CARD_BG = "var(--calm-surface)";
@@ -18,16 +19,12 @@ export function Sheet({ open, onClose, children, label, z = 2000, fit, ghost }: 
   /** The visible part of the screen (visualViewport), for a pop-up with a text box: it stays above the keyboard. */
   fit?: { top: number; height: number };
 }) {
-  useEffect(() => {
-    if (!open || !onClose) return;
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [open, onClose]);
   // The card opens centred and then STAYS there (owner, 2026-12-20): when something inside it opens, it grows downward
   // only. Centred by flexbox it jumped up by half of every change while the inside slid, which read as two motions.
   const boxRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  // Back (and Escape) closes it, like every other pop-up. Until 2026-12-25 Back left the app with the pop-up still open.
+  useBackClose(open && !ghost && !!onClose, () => onClose?.());
   const [top, setTop] = useState<number | null>(null);
   useLayoutEffect(() => {
     if (!open) { setTop(null); return; }

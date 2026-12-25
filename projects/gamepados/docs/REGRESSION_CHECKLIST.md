@@ -435,6 +435,21 @@ Test builds set `setWebContentsDebuggingEnabled(true)` unconditionally for CDP.
 Release source must be back to `if (BuildConfig.DEBUG)`.
 **Check:** `grep -n "BuildConfig.DEBUG" MainActivity.kt` near the WebView setup.
 
+### D5. 🚨 Before a build is called ready (added 2026-12-25)
+2.2.0 codes 85 and 86 passed every test here and still crashed about every eighth time the app was left with a
+controller open (a View's own `handler` instead of ours, TouchWindow.kt). No test left the app, and nobody had read
+the phone's crash records, where it stood since the day before.
+- [ ] 📱 Leave and return: phone unlocked, a controller open, `python tools/phone-leave-return.py` (about 30 rounds in a
+      minute: Home, notification shade, recent apps). It must say 0 deaths.
+- [ ] 📱 Read the phone's crash records after EVERY play test, also when nobody noticed anything:
+      `adb shell dumpsys activity exit-info com.gamepad.client` (CRASH, CRASH_NATIVE, ANR).
+- [ ] 🤖 In `apps/controller-ui`, on the built pages: `node random-taps.mjs` with seeds 1 to 3, once more with
+      `--from=<pages of the live version>` (an update that keeps the player's data) and once with `--torn`.
+- [ ] 🤖 `node i18n-source-scan.test.mjs`: every English text of the source has its 19 translations (79 were missing in
+      2.1.3). Then `node lang-layout.mjs`: no text cut off or squeezed on a small phone, in any language.
+- [ ] 🤖 `node back-and-bad-answers.test.mjs`: Back closes every pop-up, and a server hiccup neither signs the player out
+      nor crashes a page.
+
 ---
 
 # E. Environment gotchas that waste time

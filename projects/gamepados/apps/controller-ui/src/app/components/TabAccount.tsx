@@ -70,7 +70,7 @@ function SignedIn({ user, customPadsCount, support }: {
         <div className="calm-acc-head">
           <div className="calm-acc-avatar" aria-hidden="true">{user.displayName.trim().charAt(0).toUpperCase()}</div>
           <div className="min-w-0 flex-1">
-            <h2 className="calm-acc-name">{user.displayName}</h2>
+            <h2 className="calm-acc-name" data-no-translate="">{user.displayName}</h2>
             <p className="calm-acc-mail"><Mail size={11} aria-hidden="true" /> <span>{user.email}</span></p>
           </div>
         </div>
@@ -90,7 +90,7 @@ function SignedIn({ user, customPadsCount, support }: {
         </section>
 
         <Fold name="backup" icon={backupFailed ? <CloudOff size={18} /> : <Cloud size={18} />} title="Backup" open={open === "backup"} onToggle={toggle}
-          summary={<Chip off={!autoSyncEnabled()}>{backupFailed ? <span style={{ color: "var(--calm-error, #ffaba6)" }}>Backup failed</span> : <>Auto backup · {autoSyncEnabled() ? "On" : "Off"}</>}</Chip>}>
+          summary={<Chip off={!autoSyncEnabled()}>{backupFailed ? <span style={{ color: "var(--calm-error, #ffaba6)" }}>Backup failed</span> : <><span>Auto backup</span> · <span>{autoSyncEnabled() ? "On" : "Off"}</span></>}</Chip>}>
           <SyncPanel />
         </Fold>
 
@@ -309,7 +309,7 @@ function ConfirmBody({ email, note, password, setPassword, busy, error, confirm,
       <p className="text-sm font-bold" style={{ color: "var(--calm-error, #ffaba6)" }}>Delete this account permanently?</p>
       <p className="text-xs leading-relaxed" style={{ color: "var(--calm-muted, #a6b0b3)" }}>
         {note ?? <>
-        {email} and every layout backed up to it will be erased. This cannot be undone.
+        {`${email} and every layout backed up to it will be erased. This cannot be undone.`}
         <br /><br />
         <span style={{ color: "var(--calm-muted, #a6b0b3)" }}>Layouts saved on this phone are kept</span> — the app
         keeps working without an account.

@@ -7,6 +7,23 @@ export function closeTopOverlay() {
   close(); return true;
 }
 
+/** Only Back and Escape: Android's Back closes this pop-up before it does anything else. Nothing gets the focus, so a
+ *  pop-up with a text box does not bring the keyboard up by itself (the shared Sheet, also used by CamOS). */
+export function useBackClose(open: boolean, close: () => void) {
+  const latestClose = useRef(close); latestClose.current = close;
+  useEffect(() => {
+    if (!open) return;
+    const backClose = () => latestClose.current();
+    backClosers.push(backClose);
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") latestClose.current(); };
+    window.addEventListener("keydown", key);
+    return () => {
+      const i = backClosers.indexOf(backClose); if (i >= 0) backClosers.splice(i, 1);
+      window.removeEventListener("keydown", key);
+    };
+  }, [open]);
+}
+
 /** Focus only the active overlay; return to the control that opened it. */
 export function useOverlayFocus(open: boolean, root: RefObject<HTMLElement | null>, close: () => void) {
   const latestClose=useRef(close);latestClose.current=close;

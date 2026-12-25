@@ -316,10 +316,17 @@ android {
         // 85 = 2.2.0 (2026-12-23), never uploaded (like 81 to 84). Since 84: touches on their own thread
         //      (TouchWindow.kt), which send their packet themselves; game rumble straight to the motor; held buttons are let
         //      go when the app is left; faster Wi-Fi/cable switching.
-        // 86 = 2.2.0 (2026-12-24), the one to upload. Since 85: tilt works on phones whose sensor clock counts sleep; no
+        // 86 = 2.2.0 (2026-12-24), never uploaded: like 85 it could crash when the app was left with a controller open (the
+        //      new touch window; see TouchWindow.kt). Since 85: tilt works on phones whose sensor clock counts sleep; no
         //      lock after an ad when Google's reward call comes late; yesterday's play is not charged again on a new day; a
         //      play session that ran out opens again; the second plan's Google Play price and "restore" (ConnectQueue.kt).
-        versionCode = 86
+        // 87 = 2.2.0 (2026-12-25), the one to upload. Since 86: that crash fixed; a server restart no longer signs a player
+        //      out; Back closes notifications, "See why?" and free time instead of leaving the app; a broken handshake packet
+        //      or half an answer from the server no longer crashes it; native crashes reach Google Play's reports; about 80
+        //      texts that stayed English translated into all 19 languages; the anti-dead zone is backed up.
+        // Also: own newer settings are kept with Auto backup off, the feedback form takes every valid address, names a player
+        // typed are never translated, and a PC with a new address is found after 0.7 s instead of 3.5 s (engine).
+        versionCode = 87
         versionName = "2.2.0"
 
         // AdMob test IDs by default; the release build type swaps in the live ones (see top of file).

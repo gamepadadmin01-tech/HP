@@ -87,7 +87,7 @@ export function NotificationsBell({ notes, brand, prefix, lang = "en", onAction,
       <div style={{ fontSize: 14, fontWeight: 600, color: ACCENT, marginBottom: 10 }}>Notifications</div>
 
       {shown.list.length === 0 && <motion.p key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={FADE}
-        style={{ fontSize: 15, lineHeight: 1.6, color: MUTED }}>Nothing new right now. News from {brand} will show up here.</motion.p>}
+        style={{ fontSize: 15, lineHeight: 1.6, color: MUTED }}>{`Nothing new right now. News from ${brand} will show up here.`}</motion.p>}
 
       <div data-testid="notice-list" style={{ display: "flex", flexDirection: "column" }}>
         <AnimatePresence initial={false}>

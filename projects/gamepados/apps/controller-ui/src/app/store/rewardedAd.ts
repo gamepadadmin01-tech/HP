@@ -116,11 +116,11 @@ function saveCooldown(c: Cooldown) {
   listeners.forEach((fn) => fn());
 }
 
-/** Milliseconds until the next ad may be requested (0 = now). Never more than the longest wait, so a phone
- *  clock moved backwards cannot lock the button. */
+/** Milliseconds until the next ad may be requested (0 = now). More than the longest wait means the phone's clock was
+ *  set back: no wait then, or the button would stay locked until the clock has caught up (hours). */
 export function adCooldownLeft(): number {
   const left = cooldown.next - Date.now();
-  return left > 0 ? Math.min(left, COOLDOWN_MS[COOLDOWN_MS.length - 1]) : 0;
+  return left > 0 && left <= COOLDOWN_MS[COOLDOWN_MS.length - 1] ? left : 0;
 }
 
 /** How this request ended: a watched ad resets the wait; a failure makes the next one longer. */
