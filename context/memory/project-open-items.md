@@ -1,29 +1,32 @@
 ---
 name: project-open-items
-description: "Everything waiting right now (as of 2026-12-24): first the 2.2.0 release steps (code 86 is ready, his play test and upload next), then owner actions and Claude follow-ups. CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
+description: "Everything waiting right now (as of 2026-12-25): first the 2.2.0 release steps (code 87 is ready, his play test, website push and upload next), then owner actions and Claude follow-ups. CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
 metadata:
   type: project
-  updated: 2026-12-24
+  updated: 2026-12-25
 ---
 
-**GamepadOS 2.2.0 release, planned for Thu 2026-12-24: code 86, built, checked, archived, tagged and pushed (HP) on 2026-12-24:**
-- **Owner, first:** ~30 min play test with `test-builds/code86-20261224/…PLAYTEST-DO-NOT-UPLOAD.apk` (the release code with test ads): QR scan, buttons, sticks,
-  triggers, rumble, turn the phone, Wi-Fi off/on, cable in/out, tilt: pull the shade down and back, CALIBRATE; wheel mode: ROTATE, phone on the table and up again.
-- Checked again 24 Dec 15:40: files intact, `check-release.py` ALL GOOD, live server sells both plans to the new Play build, the Play page shows ₹29 - ₹39 (both products active).
-- **Then he uploads** `releases/2026-12-24_GamepadOS-2.2.0_code86/…-playstore.aab` to **Internal testing**: fresh start, signed out, open Plans: BOTH prices must show;
-  test-buy the Pack. Then Production and Uptodown. Never upload codes 77-85. Notes for Play in 21 languages are in that folder.
-- **His yes needed: push the website** (6 commits, clean): corrected play-time server, banner translations box in the portal, PC server 2.4.1 installer, app file 2.2.0
-  code 86 (code 77 was there before). After the push: Releases > Register & Activate 2.2.0 only if the row says build **86**, and 2.4.1 for the PC. App and server
-  may go live in either order. The R2 bucket has no `GamepadOS-2.2.0.apk`: Railway serves it until he puts it there (works, costs traffic).
-- **His answers needed:** quicker touchpad (told him 24 Dec: ~15 min for Claude, 5 min for him) + instant press highlight as a try-out for 2.2.1; the tilt copy; router
-  on a fixed 5 GHz channel; whether the 45 players get the wrongly charged minutes back; opening Chrome so Claude can read Play's crash report.
+**GamepadOS 2.2.0 release: code 87 (2026-12-25), built, checked and archived. Code 86 has a crash of mine: never upload or install it.**
+- **Owner, first:** install `test-builds/code87-20261225/GamepadOS-2.2.0-code87-PLAYTEST-DO-NOT-UPLOAD.apk` (release code, test ads). Open a controller, press Home, come back,
+  about 10 times (codes 85/86 crashed about 1 in 8 times here); then QR scan, buttons, sticks, triggers, rumble, Wi-Fi off/on, cable in/out, tilt + CALIBRATE, wheel
+  mode + ROTATE. The crash fix is proven by a unit test, not yet on a phone (`tools/phone-leave-return.py` does it over wireless debugging in ~2 minutes).
+- **His yes needed: push the website, BEFORE app 2.2.0 goes out** (the live server drops the Turbo setting from shared layouts). It also brings the corrected play-time server,
+  the banner translations box, and `GamepadOS-2.2.0.apk` = code 87. After the push: Releases > Register & Activate 2.2.0 only if the row says build **87**, and PC server
+  **2.4.2** (not 2.4.0/2.4.1). The R2 bucket has no `GamepadOS-2.2.0.apk`: Railway serves it until he puts it there.
+- **Then he uploads** `releases/2026-12-25_GamepadOS-2.2.0_code87/…-playstore.aab` to **Internal testing**: fresh start, signed out, open Plans: BOTH prices must show; test-buy
+  the Pack. Then Production and Uptodown. Never upload codes 77-86. Notes for Play in 21 languages are in that folder.
+- **Wi-Fi lag he reported 25 Dec** (bad at the start, good, bad again): main cause was our PC server's bursts of calls, repaired in 2.4.2 by the PC server chat
+  ([[project-wireless-latency-research]], point 0). Open: a before/after test with him (2.4.2 test server + code 87, page open 30 s first, ~4 minutes of play).
+- He said 25 Dec: low on credits, no reviews. The last independent review of code 87 was stopped on his word; all automatic tests passed.
+- **His answers needed:** quicker touchpad (~15 min for Claude, 5 min for him) + instant press highlight as a try-out for 2.2.1; the tilt copy; router on a fixed 5 GHz
+  channel; whether the 45 players get the wrongly charged minutes back; opening Chrome so Claude can read Play's crash report.
 - Decided 24 Dec: the Pack price outside India is set by him (website and Google Play); Claude does not touch prices.
-- **After 2.2.0 is out (2.2.1):** an ad that arrives late must not open over a running game (`AdsBridge.onAdLoaded`); the plan bought earlier but still pending ends the
-  wait for the plan just tapped; retry pause of the sender when the network is down; wheel turns when USB debugging switches to Wi-Fi in the middle of play;
-  the "rests flat" limit ([[feedback-gyro-user-mandates]]); a Buy tap released by a second one is listed in the portal as "cancelled" (`purchase.ts`, only the list).
-- Reviewed 24 Dec by five read-only reviewers in two rounds (the last changes in a round of their own: nothing players would notice). Do not run that review again.
-- **PC server 2.4.1 is final (2026-12-24)** and takes the place of 2.4.0, which writes log files on players' PCs: [[project-pc-server]]. Nothing left for Claude;
-  it runs on his PC since 24 Dec 10:30. He: yes to the website push, then activate 2.4.1 in the portal with app 2.2.0.
+- **After 2.2.0 is out (2.2.1):** an ad that arrives late must not open over a running game (`AdsBridge.onAdLoaded`); the plan bought earlier but still pending ends the wait for
+  the plan just tapped; retry pause of the sender when the network is down; the greeting (HELLO) is not repeated when the first answer comes later than 2.9 s; QR attempts 2-3 do
+  nothing while a pairing is running (`Dialogs.tsx`, `isTransitioning`), pairing can wait 18 s; wheel turns when USB debugging switches to Wi-Fi in the middle of play; the "rests flat"
+  limit ([[feedback-gyro-user-mandates]]); a Buy tap released by a second one is listed in the portal as "cancelled" (`purchase.ts`, only the list).
+- **CamOS chat:** `src/camos/CamOSApp.tsx` `camosBack` never calls `closeTopOverlay()`: Back leaves CamOS with a pop-up open. Fix: `if (closeTopOverlay()) return true;` right after
+  the adPlaying line (import from `../app/components/useOverlayFocus`).
 - To try when he next plays on the phone's hotspot: phone's Wi-Fi switch off while the hotspot is on, 5 minutes. Expected: the ~0.2 s pauses every 2 minutes are
   gone ([[project-wireless-latency-research]], point 2).
 - **His yes needed:** delete 8 fake rows in the live `PcInstall` table (version 2.4.1, firstSeen 2026-12-23 14:01-14:03 UTC, made by Claude's window tests; can't be undone).

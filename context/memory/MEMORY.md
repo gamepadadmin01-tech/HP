@@ -26,7 +26,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Video deliverables](feedback-video-deliverables.md) — 4K60 masters, readable one-action-at-a-time motion
 
 ## GamepadOS now
-- [Status + versions](project-gamepados-status.md) — 2.1.3 is live; 2.2.0 code 86 built, checked, archived 2026-12-24 (never upload 77-85), his play test and upload next
+- [Status + versions](project-gamepados-status.md) — 2.1.3 is live; 2.2.0 code 87 built, checked, archived 2026-12-25 (never upload 77-86; 86 crashes), his play test, website push and upload next
 - [Open items](project-open-items.md) — everything waiting on the owner or on Claude; release steps of 2.2.0 first
 - [Tester program](project-tester-program-2026-12.md) — out of GamepadOS since code 81; CamOS takes no new testers (test ends about 25 Dec)
 - [App kit + testers for any app](project-app-kit.md) — portal "Apps & tests", `/api/tests`, shared kit in controller-ui/src/kit + kit-android; CamOS wired; GamepadOS dropped its own tester screens (code 81), kit not added there
@@ -39,7 +39,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Server switches](project-server-switches.md) — app-config, kill switch, OPEN_PLAY_UNTIL, 3-button notices, Home banners slider
 - [Signing keys](project-signing-keys.md) — original keystore recovered; SHA-1s; Google sign-in clients done
 - [PC server](project-pc-server.md) — OSapp Server (Rust): 2.3.0 live; 2.4.2 built 25 Dec (less lag on Wi-Fi, pairing key on every network), takes the place of 2.4.1/2.4.0, waits for his website push + activation; RULE: players get no log files, only test builds; unsigned → SAC blocks it ([what to buy](reference-code-signing-options.md): SSL.com or Certum in his own name; SignPath, Azure and the Store do not work for us)
-- [Wireless latency](project-wireless-latency-research.md) — pauses left are the link: home router silent 60-95 ms every 14.34 s (proven), the phone's own Wi-Fi search every 122 s while it is the hotspot (likely); no app change helps
+- [Wireless latency](project-wireless-latency-research.md) — main cause of the lag was our PC server's bursts of 61 calls (repaired in server 2.4.2, 2026-12-25); left over: home router silent 60-95 ms every 14.34 s (proven), the phone's own Wi-Fi search every 122 s while it is the hotspot (likely)
 - [Latency sweep 2026-12-23](project-latency-sweep-2026-12-23.md) — phone side DONE in code 85 with before/after numbers (let-go after a pause 59 -> 4 ms, rumble 27 -> 9); off switch; PC side checked, in the PC server note
 - [Gyro + latency plan](project-gyro-and-latency-plan.md) — after 2.2.0: tilt-lag fix in a test copy, code 83 lag clean-up (measured), then gyro shooting; gyro aim removed 2026-12-23
 - [Stuck gyro + wheel mode](reference-wheel-mode.md) — the two causes, the rule that counts turns, simulator; fixed in code 86, still in the live 2.1.3

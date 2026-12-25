@@ -1,15 +1,22 @@
 ---
 name: project-wireless-latency-research
-description: "GamepadOS over Wi-Fi: where the remaining pauses come from (home router silent 60-95 ms every 14.34 s; the phone's own Wi-Fi search every 122 s while it is the hotspot; 2.4 GHz holds), the 5 minutes stuck on broadcast of 22 Dec, what was fixed in our code, what never to research again, and the tools to measure it"
+description: "GamepadOS over Wi-Fi: main cause of \"laggy at the start, good, laggy again\" was our own PC server calling 61 addresses at once (2.3.0-2.4.1, repaired in 2.4.2); where the remaining pauses come from (home router silent 60-95 ms every 14.34 s; the phone's own Wi-Fi search every 122 s while it is the hotspot; 2.4 GHz holds), the 5 minutes stuck on broadcast of 22 Dec, what was fixed in our code, what never to research again, and the tools to measure it"
 metadata:
   type: project
-  updated: 2026-12-24
+  updated: 2026-12-25
 ---
 
-**In short:** the app's own delay is a few ms ([[project-latency-sweep-2026-12-23]]). The pauses that are left come from the radio link, not our code.
-Nothing more to change in the app for them.
+**In short:** the app's own delay is a few ms ([[project-latency-sweep-2026-12-23]]). Our PC server disturbed the Wi-Fi until 2.4.1 (point 0, repaired in 2.4.2). The pauses that are
+left after that come from the radio link, not our code.
 
 **Where the pauses come from (each one measured)**
+0. **Our PC server, 2.3.0 to 2.4.1 (found 2026-12-25):** `announce.rs` asked 61 addresses "who is there?" at the same instant, once a second for 12 s, then paused 10 s (60 s with a
+   phone connected). The router repeats every call to all devices and holds everything else meanwhile: right after a burst 5.6 % of its answers took over 20 ms, without 0.2-0.4 %. Fits
+   his words "laggy at the start, then very good, then laggy again". Repaired in 2.4.2: one call at a time, silent for 15 s when a phone connects, one a second during play (measured:
+   no more slow answers). All players with 2.3.0 have the bursts until 2.4.2 is live. Not yet proven with his phone: December recordings show no ~70 s beat in long pauses, so
+   it may not be the whole story. Phone side in code 87: a PC that never answered is searched by broadcast after 0.7 s instead of 3.5 s.
+   Excluded the same day: battery saving, the PC card sleeping between packets, Windows' network search once a minute, refused gamepad writes. The test pages stutter by themselves
+   (hardwaretester.com blocks itself for up to 0.2 s in its first 8 s; webcammictest.com fades its numbers 150 ms). The PC card searches for networks about every 30 min (cause unknown).
 1. **His home router goes silent for 60-95 ms every 14.34 s** (= 140 beacons of 102.4 ms). Proven 2026-12-23 20:06 with no phone connected and no
    server running: 9 of 9 slow router answers on the beat (strength 0.99). The same beat is in his recordings: 13 Dec (0.70-0.80), 21 Dec link test at
    home (0.78). On the phone's hotspot (5 GHz, same PC and phone) it is absent: 7 pauses in 17 min instead of ~70. Background scan off + streaming
@@ -38,6 +45,7 @@ stalls in a real game), more copies, L4S/ECN (keep TOS 0xB8, ECN bits 00), MPTCP
 Deliberate: 8 ms keep-alive while something is held, 33 ms idle, 30 ms minimum press, 20 ms hold on the PC.
 
 **Tools**
+- `projects/gamepados/tools/wifi-calls.py [seconds] [router]`: counts the PC's "who is there?" calls at once and the router's answer times; reads only.
 - `projects/gamepados/tools/wifi-beat.py <seconds> <router>`: finds a regular silence in the link itself; no admin, changes nothing. 240 s is enough.
 - PC recorder (test server only): `%LOCALAPPDATA%\GamepadServer\test-logs\connection-record.log`. Its label "PHONE stopped sending" also shows when frames were
   LOST on the way: look at arrivals on 102.4 ms steps before blaming the phone.
