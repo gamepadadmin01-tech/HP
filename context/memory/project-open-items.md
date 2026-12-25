@@ -27,7 +27,7 @@ metadata:
 - To try when he next plays on the phone's hotspot: phone's Wi-Fi switch off while the hotspot is on, 5 minutes. Expected: the ~0.2 s pauses every 2 minutes are
   gone ([[project-wireless-latency-research]], point 2).
 - **His yes needed:** delete 8 fake rows in the live `PcInstall` table (version 2.4.1, firstSeen 2026-12-23 14:01-14:03 UTC, made by Claude's window tests; can't be undone).
-- **His yes needed, before PC server 2.4.1 is activated: the privacy page (`website/frontend/privacy.html`) is out of date.** It says the update check carries "no account, device, or usage
+- **His yes needed, before PC server 2.4.2 is activated: the privacy page (`website/frontend/privacy.html`) is out of date.** It says the update check carries "no account, device, or usage
   information", but from 2.4.0 the PC server sends a random ID per PC (kept scrambled, only to count PCs; older servers are counted by a scrambled address). Same push: 9 pages still say
   "30 free minutes", the live server gives 20 since 2026-11-09 (privacy, refunds, support, guides list, 5 guides; edit `frontend/` and `guides-src/`).
   Checked wording for these fixes exists on the website branch `saved/apple-redesign-2026-12-24` (privacy.html, guides-src). Also wrong on the live site:
@@ -65,7 +65,7 @@ metadata:
   translations file for banners (website commit, NOT pushed until his yes); files `marketing/notifications/banner-{pack,camos,rate}-2026-12-translations.txt`
   (19 languages, fit checked in the app at 360 px). After the push he makes the banners with them. Banners show in GamepadOS 2.1.4+.
 - **Automatic translation is off**: `GOOGLE_TRANSLATE_API_KEY` is not set on Railway, so banners and notifications are English only (portal says so). Owner decision: get a Google Cloud Translation key and add it on Railway.
-- Live version file (checked 2026-12-23): website APK 2.1.3 (76), PC server 2.3.0. PC server 2.4.1 must be activated in the portal WITH the 2.2.0 release (the "What's new" text says "OSapp Server 2.4").
+- Live version file (checked 2026-12-23): website APK 2.1.3 (76), PC server 2.3.0. PC server 2.4.2 (not 2.4.0/2.4.1) must be activated in the portal, at the latest with the 2.2.0 release (the "What's new" text says "OSapp Server 2.4").
 - GamepadOS 2.1.3 (76) is live. Left: attach its release folder files to a GitHub Release on tag gamepados-v2.1.3-code76 (the folders have no other backup).
 - Play Console listing (owner pastes): English en-IN + en-US only (he removes the other English variants), 19 translations, what's new, screenshots (English set only; per-language screenshots not offered in his console) — files in projects/gamepados/releases/2.1.3/ (FINAL-1-STORE-LISTING, FINAL-2-DESCRIPTIONS, FINAL-3-RELEASE-NOTES). English app name chosen: "GamepadOS: Wireless PC Gamepad". Translations and the 6 screenshot-language headlines are drafts for a native check. Remove the "Become a tester" block on 31 Dec.
 - **Uptodown** (website APK 2.1.3 is live, checked 2026-12-23): upload the uptodown APK + new texts (releases/2.1.3/website-and-uptodown/); description still says "no account and no ads" (outdated); support ticket drafted about low downloads/impressions ("5 per day at the start").

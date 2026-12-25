@@ -1,17 +1,20 @@
 ---
 name: project-pc-server
-description: "The Windows PC side: Rust OSapp Server (apps/pc-server-rs). 2.3.0 is live; 2.4.1 (built 2026-12-23) takes the place of 2.4.0 in the release with app 2.2.0: player number kept on a new network, faster rumble over USB debugging, and NO log files for players (only test builds write them). Serves GamepadOS AND CamOS; unsigned, so Smart App Control blocks it"
+description: "The Windows PC side: Rust OSapp Server (apps/pc-server-rs). 2.3.0 is live; 2.4.2 (built 2026-12-25) takes the place of 2.4.1/2.4.0: less lag on Wi-Fi, pairing key on every network, player number kept, and NO log files for players (only test builds write them). Serves GamepadOS AND CamOS; unsigned, so Smart App Control blocks it"
 metadata:
   type: project
-  updated: 2026-12-24
+  updated: 2026-12-25
 ---
 
 ## Now
-- **Live for players: 2.3.0.** **Next: 2.4.1**, to be activated WITH app 2.2.0 (24 Dec). It takes the place of 2.4.0, which was never activated and
-  writes log files (owner's rule below). Older servers have no problem with either app version.
-- **2.4.1 is FINAL (2026-12-24):** built, checked, reviewed, archived in `releases/2026-12-23_OSappServer-2.4.1/`, SHA-256
-  f11f31388a1750c7b43350ad8123482578bc6a8f9da6ea89826c23067f47ec71, tag `osapp-server-v2.4.1`. The installer is committed in the website repo (755a52e),
-  NOT pushed: waits for his yes. Then he activates 2.4.1 (not 2.4.0) in the portal together with app 2.2.0; the notes to paste are in RELEASE.md.
+- **Live for players: 2.3.0.** **Next: 2.4.2** (built 2026-12-25). It takes the place of 2.4.1 and 2.4.0, which were never activated. No wire
+  change, so it need not wait for app 2.2.0.
+- **2.4.2 is built, tested, archived** in `releases/2026-12-25_OSappServer-2.4.2/`, SHA-256
+  37bb5e7509a62001b8a90a84000c3cb276b4ad38a98afd32c1140597825cb634, tag `osapp-server-v2.4.2`. The installer is committed in the website repo (1f20aa4),
+  NOT pushed: waits for his yes. Then he activates 2.4.2 (not 2.4.0/2.4.1) in the portal; the notes to paste are in RELEASE.md.
+- **Still open for 2.4.2:** before/after lag test with a real phone (GamepadOS chat measures, he starts the test exe); CamOS camera test on the final file
+  (needs port 7780, so his server window closed); installing it on his PC. The second reading of the last Wi-Fi changes (announce, wlan, pktinfo,
+  refused writes) was stopped on 25 Dec to save credits: unit tests and real runs passed, nobody else has read them.
 - **On his PC:** `D:\Gamepad Server\GamepadServer.exe` = 2.4.1, put there with the release installer on 24 Dec 10:30 and running since (2.3.0 and 2.2.9 kept
   as `…-backup.exe`). It writes no log, so for a play test he starts the test server ([[feedback-start-pc-server-for-tests]]).
 - Not tried with 2.3.0 or newer: **CamOS over the cable** (last cable use 28 Nov). Needs a short test from him.
@@ -21,16 +24,30 @@ His words: "we should not let players have the issues with the logging , don't k
 - **Player build** (`cargo build --release`): writes no log file at all, also not the camera DLL and not the bundled adb. At start it deletes the old
   ones of earlier versions in `%LOCALAPPDATA%\GamepadServer` (server/camos/connection-record + `.old`); its installer deletes
   `C:\ProgramData\CamOS\vcam*.log` and `update_check.log`.
-- **Test build** (`--features test-build`, `pub const TEST_BUILD`): footer says `v2.4.1 TEST`; everything goes to
+- **Test build** (`--features test-build`, `pub const TEST_BUILD`): footer says `v2.4.2 TEST`; everything goes to
   `%LOCALAPPDATA%\GamepadServer\test-logs` through the one function `crate::test_log_dir()`. New logging code must use that function.
 - `installer/build-installer.ps1` refuses to pack a test build. README section "Player builds and test builds".
 - Without a log, two silent failures now show a message box: the port is taken (program ends), the window can't open (server goes on).
 - His logs from before 2.4.1 are kept in `test-builds/server-logs-kept-20261223/` (git-ignored).
-- **Test exe:** `test-builds/osapp-server-2.4.0-linktest-20261221/GamepadServer-LINKTEST-DO-NOT-UPLOAD.exe` is now the 2.4.1 test build. The path and the
+- **Test exe:** `test-builds/osapp-server-2.4.0-linktest-20261221/GamepadServer-LINKTEST-DO-NOT-UPLOAD.exe` is now the 2.4.2 test build (25 Dec 19:15). The path and the
   name must stay: Windows' firewall lets exactly this file in on every network (rules "OSapp Server LINKTEST (UDP)/(TCP)", he approved them).
   He starts it from Explorer after closing the normal server.
 - **Test runs must not count as installs:** start them with `GAMEPAD_UPDATE_URL` pointing at a dead or local address. On 2026-12-23 eight window
   tests made 8 rows in `PcInstall` (version 2.4.1, firstSeen 14:01-14:03 UTC); deleting them waits for his yes.
+
+## 2.4.2: what changed and why
+- **Wi-Fi lag he reported on 25 Dec** ("laggy at the start, then very good, then laggy again"): `announce.rs` called 61 addresses at the same instant, once a
+  second for 12 s, then again after a pause, also during play (since 2.3.0). Now one at a time, none in the first 15 s of a connection, at most one a
+  second during play, phones of the house remembered for a day. Numbers and tool: [[project-wireless-latency-research]], `tools/wifi-calls.py`.
+- Windows drops our two Wi-Fi settings (no background scan, streaming mode) when the PC's own Wi-Fi reconnects: `wlan.rs` listens for that and sets them
+  again. Switching them causes no hiccup (measured: 3 ms before and after).
+- First replies to a phone no longer wait for the list of network cards (`pktinfo.rs`); a report the gamepad driver refuses is written again.
+- **Pairing key:** on a network the PC joined after the server started, anybody could press buttons without the key (also in live 2.3.0). Now only this PC
+  itself and a phone's own USB cable need none (`net::needs_no_key`). A web page without an origin is refused too.
+- QR follows a change of network at once and never shows an address no phone can reach; CamOS: a device without the key cannot hold the camera, lost
+  pictures are asked for again; no red "Update failed" without internet; Setup starts the server without administrator rights; adb ends with the server.
+- **Power plan ("Wi-Fi power saving"): OFF in every build.** The id in `wlan.rs` was wrong until 2.4.2, so it never did anything. Only laptops on battery can
+  gain (Windows' default there is Medium). To measure: test exe + empty file `wifi_power.on` next to it. For players only with his yes.
 
 ## 2.4.1: what changed and why
 1. **Player number kept** (session.rs `who_is`): a new address is recognised by the phone's own clock in every UDP frame (nanoseconds since the phone
