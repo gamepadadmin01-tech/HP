@@ -317,10 +317,12 @@ fn parse_header<'a>(req: &'a str, name: &str) -> Option<&'a str> {
 ///
 /// ## Deliberately still allowed
 ///
-/// Absent / `null` / `file://` origins pass. Non-browser clients send no Origin,
-/// and older app builds loaded their UI from `file://` (the pre-1.3.1 layout).
-/// Allowing these costs nothing against the threat being addressed: a web page's
-/// Origin is *always* its real http(s) URL, so it can never land in this bucket.
+/// No Origin at all: a program that is not a browser sends none.
+///
+/// `null` and `file://` are refused since 2.4.2. They were let in for app builds
+/// before 1.3.1 (July 2026), which loaded their page from `file://`, in the belief
+/// that a web page's Origin is always its real http(s) URL. It is not: any site can
+/// put its script in a sandboxed iframe, and that one says `Origin: null`.
 ///
 /// ## What this does NOT fix
 ///
@@ -329,18 +331,12 @@ fn parse_header<'a>(req: &'a str, name: &str) -> Option<&'a str> {
 /// leaves the local-malware case, which already implies an attacker with far more
 /// capability than a virtual gamepad. Real auth needs the token work above.
 pub fn origin_allowed(origin: Option<&str>) -> bool {
-    match origin {
-        None => true,
-        Some(o) => {
-            let o = o.trim();
-            if o.is_empty() || o.eq_ignore_ascii_case("null") || o.starts_with("file://") {
-                return true;
-            }
-            // Any real web origin is refused unless it is exactly the Android
-            // asset loader. Compared case-insensitively on the whole value:
-            // scheme and host are case-insensitive, and there is no path here.
-            o.eq_ignore_ascii_case(ANDROID_ASSET_ORIGIN)
-        }
+    match origin.map(str::trim) {
+        None | Some("") => true,
+        // Any page's origin is refused unless it is exactly the Android asset
+        // loader. Compared case-insensitively on the whole value: scheme and host
+        // are case-insensitive, and there is no path here.
+        Some(o) => o.eq_ignore_ascii_case(ANDROID_ASSET_ORIGIN),
     }
 }
 
@@ -754,13 +750,13 @@ mod tests {
     }
 
     #[test]
-    fn non_browser_and_legacy_clients_still_connect() {
-        // Native clients send no Origin at all.
+    fn a_page_without_an_address_is_still_a_page() {
+        // A sandboxed iframe on any site, or a saved page opened from the disk.
+        assert!(!origin_allowed(Some("null")));
+        assert!(!origin_allowed(Some("file://")));
+        // Programs that are not browsers send no Origin at all.
         assert!(origin_allowed(None));
         assert!(origin_allowed(Some("")));
-        // Older app builds served their UI from file:// (pre-1.3.1 layout).
-        assert!(origin_allowed(Some("null")));
-        assert!(origin_allowed(Some("file://")));
     }
 
     #[test]

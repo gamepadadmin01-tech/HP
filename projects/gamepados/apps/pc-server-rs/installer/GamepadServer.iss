@@ -23,7 +23,7 @@
 #define AppName        "OSapp Server"
 ; ⚠️ Must equal http.rs APP_VERSION and the backend's pc.version at release —
 ; a skew makes the in-app updater loop forever (install → "update available").
-#define AppVersion      "2.4.1"
+#define AppVersion      "2.4.2"
 #define AppPublisher    "GamepadOS"
 #define AppURL          "https://gamepad.space"
 #define ExeName         "GamepadServer.exe"
@@ -68,7 +68,7 @@ AppMutex=RemoteGamepadServerSingleton
 ; the normal user) — RM-restart + [Run] would launch it twice.
 CloseApplications=force
 RestartApplications=no
-VersionInfoVersion=2.4.1.0
+VersionInfoVersion=2.4.2.0
 VersionInfoCompany={#AppPublisher}
 VersionInfoProductName={#AppName}
 VersionInfoDescription={#AppName} Setup
@@ -139,9 +139,13 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""O
   StatusMsg: "Adding firewall rule..."; Flags: runhidden
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""OSapp Server (TCP)"" dir=in action=allow program=""{app}\{#ExeName}"" protocol=TCP profile=any enable=yes"; \
   StatusMsg: "Adding firewall rule..."; Flags: runhidden
-; 3) Launch after install. runasoriginaluser → starts NON-elevated. No
+; 3) Launch after install, as a normal program (NOT as administrator). No
 ; skipifsilent → also relaunches after the in-app silent update.
-Filename: "{app}\{#ExeName}"; Description: "Launch {#AppName} now"; Flags: nowait postinstall runasoriginaluser
+; Through Explorer, which always runs as the normal user, because
+; runasoriginaluser alone only works when Setup asked for administrator rights
+; itself. The in-app update starts Setup with those rights already, and until
+; 2.4.2 the server then ran as administrator until it was closed.
+Filename: "{win}\explorer.exe"; Parameters: """{app}\{#ExeName}"""; Description: "Launch {#AppName} now"; Flags: nowait postinstall runasoriginaluser
 
 [UninstallRun]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""OSapp Server (UDP)"""; Flags: runhidden; RunOnceId: "DelFwUDP"
@@ -171,6 +175,43 @@ function InitializeUninstall(): Boolean;
 begin
   StopFrameServer();
   Result := True;
+end;
+
+// ── Uninstall: adb.exe is still running ─────────────────────────────────────
+// adb leaves a copy of itself running in the background, and Windows can't remove a program that runs: adb.exe stayed
+// behind in the folder (until 2.4.2). Only the copy in OUR folder is ended: another one belongs to another program
+// (Android Studio, say).
+procedure StopOurAdb(OurAdb: String);
+var
+  wmi, found, one: Variant;
+  i: Integer;
+  path: String;
+begin
+  try
+    wmi := CreateOleObject('WbemScripting.SWbemLocator');
+    // Without this right Windows says nothing about an adb.exe that another Windows account started (a child's account,
+    // say, where a parent types the administrator password to uninstall).
+    wmi.Security_.Privileges.AddAsString('SeDebugPrivilege', True);
+    wmi := wmi.ConnectServer('.', 'root\CIMV2');
+    found := wmi.ExecQuery('SELECT * FROM Win32_Process WHERE Name = "adb.exe"');
+    for i := 0 to found.Count - 1 do begin
+      one := found.ItemIndex(i);
+      if not VarIsNull(one.ExecutablePath) then begin
+        path := one.ExecutablePath;
+        if CompareText(path, OurAdb) = 0 then
+          one.Terminate(1);
+      end;
+    end;
+    Sleep(500);
+  except
+    Log('adb: ' + GetExceptionMessage);
+  end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    StopOurAdb(ExpandConstant('{app}\adb.exe'));
 end;
 
 // ── ViGEmBus: install it, then PROVE it is there ────────────────────────────

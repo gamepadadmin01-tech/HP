@@ -78,6 +78,8 @@ struct Pad {
     /// Latest force-feedback from the game, packed `large << 8 | small`.
     /// Written by the notification thread, read on the packet path.
     rumble: Arc<AtomicU32>,
+    /// The driver refused the last report. Only so that a row of refusals is one line in the log.
+    refused: bool,
 }
 
 pub struct ViGEmSink {
@@ -225,17 +227,24 @@ impl PadSink for ViGEmSink {
             }
         }
 
-        self.pads[slot] = Some(Pad { target, rumble });
+        self.pads[slot] = Some(Pad { target, rumble, refused: false });
         true
     }
 
-    fn write(&mut self, slot: usize, pkt: &Packet, allow_guide: bool) {
-        if let Some(Some(pad)) = self.pads.get_mut(slot) {
-            let report = to_xgamepad(pkt, allow_guide);
-            if let Err(e) = pad.target.update(&report) {
-                eprintln!("ViGEm: update() failed on slot {slot}: {e:?}");
+    fn write(&mut self, slot: usize, pkt: &Packet, allow_guide: bool) -> bool {
+        let Some(Some(pad)) = self.pads.get_mut(slot) else {
+            return true; // no pad there: nothing to write again
+        };
+        match pad.target.update(&to_xgamepad(pkt, allow_guide)) {
+            Ok(()) => pad.refused = false,
+            Err(e) => {
+                if !pad.refused {
+                    eprintln!("ViGEm: update() failed on slot {slot}: {e:?}");
+                }
+                pad.refused = true;
             }
         }
+        !pad.refused
     }
 
     fn neutralize(&mut self, slot: usize) {

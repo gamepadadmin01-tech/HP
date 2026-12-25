@@ -130,12 +130,10 @@ if [ "$MODE" = "--full" ] || [ "$MODE" = "--device" ]; then
 
   # Protocol tests against a live server on a spare port (never disturbs 7777).
   if [ -x "$RS/target/release/pc-server-rs.exe" ]; then
-    # --key and --lan-ip are REQUIRED, not optional polish. loopback_test.py
-    # signs frames with token ABCD1234, so without --key the server compares
-    # against the persisted pairing key and rejects every valid frame. And
-    # --lan-ip must be LAN-shaped: a 127.x client counts as OFF-LAN, which is a
-    # different auth branch. Omitting either makes the whole check fail while
-    # looking like a protocol regression.
+    # --key is REQUIRED, not optional polish. loopback_test.py signs frames with
+    # token ABCD1234, so without --key the server compares against the persisted
+    # pairing key and rejects every valid frame. Omitting it makes the whole
+    # check fail while looking like a protocol regression.
     "$RS/target/release/pc-server-rs.exe" --dry-run --port 7788 --no-ws \
       --key ABCD1234 --lan-ip 192.168.1.34 >/tmp/srv.log 2>&1 &
     SRV=$!

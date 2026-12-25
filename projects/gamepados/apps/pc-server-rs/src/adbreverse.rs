@@ -14,8 +14,9 @@
 //!
 //! NOT ported on purpose: Python's `adb kill-server` at exit. That exists only
 //! to release the adb binary it unpacks into a PyInstaller temp dir so the temp
-//! dir can be deleted — we bundle nothing, and killing the adb server would
-//! disrupt any other adb session the user has open (including a debugger).
+//! dir can be deleted — and killing the adb server would disrupt any other adb
+//! session the user has open (including a debugger). Uninstalling ends our own
+//! copy of it (installer/GamepadServer.iss, StopOurAdb).
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -103,6 +104,32 @@ fn reverse_ports(adb: &PathBuf, serial: &str, port: u16) {
     }
 }
 
+/// Make Windows end `child` when this program ends, however that happens (window closed, update started, crash, closed
+/// by Setup): both are put in a "job", and Windows ends what is in it when its owner is gone. Until 2.4.2 every closed
+/// server left its `adb track-devices` running for good.
+#[cfg(windows)]
+fn end_with_us(child: &std::process::Child) -> bool {
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::System::JobObjects::*;
+    // One job for the whole run. Never closed by us: that is what ends the child.
+    static JOB: std::sync::OnceLock<Option<isize>> = std::sync::OnceLock::new();
+    let job = JOB.get_or_init(|| {
+        let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+        // The second flag keeps out what the child starts itself: adb's background server, which other programs
+        // (Android Studio) may be using too.
+        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK;
+        // SAFETY: a new job of our own, and a limits structure of the type and size that this class takes.
+        unsafe {
+            let job = CreateJobObjectW(None, None).ok()?;
+            SetInformationJobObject(job, JobObjectExtendedLimitInformation, (&raw const limits).cast(), size_of_val(&limits) as u32).ok()?;
+            Some(job.0 as isize)
+        }
+    });
+    // SAFETY: both handles are open: the job for as long as we run, the child for as long as it is borrowed.
+    job.is_some_and(|job| unsafe { AssignProcessToJobObject(HANDLE(job as *mut _), HANDLE(child.as_raw_handle())) }.is_ok())
+}
+
 /// Run `adb track-devices` until it ends, mapping the ports for every device the moment it becomes
 /// usable. The stream is a 4-hex-digit length followed by that many bytes of `serial<TAB>state` lines.
 fn track_devices(adb: &PathBuf, port: u16) {
@@ -115,6 +142,8 @@ fn track_devices(adb: &PathBuf, port: u16) {
     else {
         return;
     };
+    #[cfg(windows)]
+    end_with_us(&child);
     let Some(mut out) = child.stdout.take() else {
         let _ = child.kill();
         return;
@@ -227,6 +256,16 @@ pub fn start_adb_reverse_watcher(port: u16) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn a_long_running_child_is_tied_to_this_program() {
+        let mut child = new_command(&PathBuf::from("ping")).args(["-n", "30", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
+        let tied = end_with_us(&child);
+        let _ = child.kill();
+        let _ = child.wait();
+        assert!(tied);
+    }
 
     #[test]
     fn track_messages_have_no_header_and_skip_unauthorised() {

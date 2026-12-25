@@ -77,6 +77,45 @@ pub struct LocalAddr {
     pub ifindex: u32,
 }
 
+/// The PC's own address per (interface, phone), remembered for a moment (2.4.2).
+///
+/// A phone that is still looking for the PC sends to everybody, so its frames do not say which of our addresses to
+/// answer from. Looking that up makes Windows list all network adapters (1-13 ms), and it happens on the receive
+/// thread, for every reply until the phone has found us: exactly the first moments of a connection.
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Default)]
+struct OwnAddresses(std::cell::RefCell<Vec<OwnAddress>>);
+
+/// Interface, phone, our address there, looked up at.
+type OwnAddress = (u32, std::net::Ipv4Addr, std::net::Ipv4Addr, std::time::Instant);
+
+#[cfg_attr(not(windows), allow(dead_code))]
+impl OwnAddresses {
+    const KEEP: std::time::Duration = std::time::Duration::from_secs(5);
+
+    /// `refused`: Windows has just refused this address as the source of a reply, so it does not count as known.
+    fn get(
+        &self,
+        ifindex: u32,
+        peer: std::net::Ipv4Addr,
+        refused: Option<std::net::Ipv4Addr>,
+        now: std::time::Instant,
+        look_up: impl FnOnce() -> Option<std::net::Ipv4Addr>,
+    ) -> Option<std::net::Ipv4Addr> {
+        let mut known = self.0.borrow_mut();
+        known.retain(|(i, p, own, at)| {
+            let wrong = (*i, *p) == (ifindex, peer) && Some(*own) == refused;
+            !wrong && now.saturating_duration_since(*at) < Self::KEEP
+        });
+        if let Some((_, _, own, _)) = known.iter().find(|(i, p, ..)| (*i, *p) == (ifindex, peer)) {
+            return Some(*own);
+        }
+        let own = look_up()?;
+        known.push((ifindex, peer, own, now));
+        Some(own)
+    }
+}
+
 #[cfg(windows)]
 mod imp {
     use super::LocalAddr;
@@ -321,6 +360,7 @@ mod imp {
     /// path.
     pub struct Replier {
         recvmsg: Option<WsaRecvMsgFn>,
+        own: super::OwnAddresses,
     }
 
     impl Replier {
@@ -345,7 +385,7 @@ mod imp {
                      source address, which a VPN or second adapter can get wrong",
                     last_wsa_error()
                 );
-                return Self { recvmsg: None };
+                return Self { recvmsg: None, own: Default::default() };
             }
 
             // WSARecvMsg is not an exported symbol; ask the provider for it.
@@ -370,11 +410,18 @@ mod imp {
                      source address",
                     last_wsa_error()
                 );
-                return Self { recvmsg: None };
+                return Self { recvmsg: None, own: Default::default() };
             }
             Self {
                 recvmsg: Some(unsafe { std::mem::transmute::<usize, WsaRecvMsgFn>(func) }),
+                own: Default::default(),
             }
+        }
+
+        fn own_address(&self, ifindex: u32, peer: Ipv4Addr, refused: Option<Ipv4Addr>) -> Option<Ipv4Addr> {
+            self.own.get(ifindex, peer, refused, std::time::Instant::now(), || {
+                crate::netdetect::reply_address(ifindex, peer)
+            })
         }
 
         /// True when arrival addresses are being captured and replies pinned.
@@ -464,7 +511,8 @@ mod imp {
             }
 
             if local.addr.is_unspecified() {
-                local.addr = crate::netdetect::reply_address(local.ifindex, *dst4.ip())
+                local.addr = self
+                    .own_address(local.ifindex, *dst4.ip(), None)
                     .ok_or_else(|| io::Error::new(io::ErrorKind::AddrNotAvailable, "receiving interface has no IPv4 address"))?;
             }
             let mut name = to_sockaddr_in(dst4);
@@ -518,7 +566,7 @@ mod imp {
                 if !local.addr.is_unspecified()
                     && matches!(error.raw_os_error(), Some(10049) | Some(10022))
                 {
-                    if let Some(addr) = crate::netdetect::reply_address(local.ifindex, *dst4.ip()) {
+                    if let Some(addr) = self.own_address(local.ifindex, *dst4.ip(), Some(local.addr)) {
                         if addr != local.addr {
                             return self.send_to(sock, buf, SocketAddr::V4(dst4), Some(LocalAddr { addr, ifindex: local.ifindex }));
                         }
@@ -591,6 +639,32 @@ mod tests {
             SocketAddr::V4(a) => a,
             other => panic!("expected IPv4, got {other}"),
         }
+    }
+
+    /// Listing the adapters for every reply held up the receive thread while a phone was connecting.
+    #[test]
+    fn the_own_address_is_looked_up_once_and_not_for_every_reply() {
+        let (a, b) = (Ipv4Addr::new(192, 168, 1, 40), Ipv4Addr::new(192, 168, 1, 41));
+        let (phone, other) = (Ipv4Addr::new(192, 168, 1, 7), Ipv4Addr::new(192, 168, 1, 8));
+        let (own, t0) = (OwnAddresses::default(), std::time::Instant::now());
+        let looked = std::cell::Cell::new(0);
+        let get = |ifindex, peer, refused, after_s, answer| {
+            own.get(ifindex, peer, refused, t0 + Duration::from_secs(after_s), || {
+                looked.set(looked.get() + 1);
+                answer
+            })
+        };
+        assert_eq!(get(3, phone, None, 0, Some(a)), Some(a));
+        assert_eq!(get(3, phone, None, 4, Some(b)), Some(a), "from memory");
+        assert_eq!(looked.get(), 1);
+        assert_eq!(get(3, other, None, 4, Some(a)), Some(a));
+        assert_eq!(get(5, phone, None, 4, Some(b)), Some(b), "another interface is another address");
+        assert_eq!(looked.get(), 3);
+        assert_eq!(get(3, phone, None, 5, Some(b)), Some(b), "the PC may have a new address by now");
+        assert_eq!(get(3, phone, Some(b), 6, Some(a)), Some(a), "refused by Windows: looked up at once");
+        assert_eq!(get(3, phone, Some(b), 6, None), Some(a), "and the new one is remembered");
+        assert_eq!(looked.get(), 5);
+        assert_eq!(get(9, phone, None, 6, None), None);
     }
 
     #[cfg(windows)]

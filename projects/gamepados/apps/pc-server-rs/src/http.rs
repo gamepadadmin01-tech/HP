@@ -51,6 +51,19 @@ use std::time::Duration;
 /// never meant to be. Patch-level because nothing about the wire protocol,
 /// pairing format or UI changed.
 ///
+/// **2.4.2** — the faults a full check of 2.4.1 found (2.4.1 was never activated). (1) Every device on a real network
+/// needs the pairing key (`net::needs_no_key`). Before, the PC's own network was the one it had when the server
+/// started: after a change of network anybody on the new one could play without the key. (2) The QR follows a change
+/// of network at once, and never shows an unplugged card's address, or a phone's cable while a real network is there.
+/// (3) The CamOS camera goes to a phone that said hello, not to whoever connects first, and a lost full picture is
+/// asked for until it comes; the phone hears at the start which program uses the camera. (4) A failed check for updates
+/// is told only to who asked for it, and repeated until it gets through. (5) The long-running adb ends with the server,
+/// and Setup starts the server without administrator rights. (6) Less lag on Wi-Fi: the PC introduces itself to one
+/// device at a time, not to 61 at once, and not at all in the first 15 s of a connection (`announce.rs`); its Wi-Fi
+/// settings for play are set again when the PC's own Wi-Fi reconnects (`wlan.rs`); the first replies to a phone no
+/// longer wait for the list of network cards (`pktinfo.rs`). (7) A report the gamepad driver refuses is written again
+/// (`net::PadSink::write`). Patch-level: no wire-protocol, pairing-format or message change.
+///
 /// **2.4.1** — (1) player releases write no log files any more; only builds with the `test-build` feature do
 /// (`TEST_BUILD`), and only those run the connection recorder and its router pings. (2) A phone that changes its
 /// network or goes to USB debugging keeps its player number, recognised by its own clock (`session.rs`, `who_is`).
@@ -126,7 +139,7 @@ use std::time::Duration;
 /// the same number. One definition now feeds both; they cannot drift.
 macro_rules! app_version {
     () => {
-        "2.4.1"
+        "2.4.2"
     };
 }
 

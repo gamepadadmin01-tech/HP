@@ -52,6 +52,14 @@ pub fn publish(w: u32, h: u32, nv12: Vec<u8>) {
     NEW_FRAME.notify_all();
 }
 
+/// The phone stopped: forget its last picture. An app that opened "CamOS Camera" later was shown it for a moment
+/// (until 2.4.2).
+pub fn clear() {
+    if let Ok(mut g) = LATEST.lock() {
+        g.nv12 = None;
+    }
+}
+
 /// Start the virtual camera and the frame pipe on their own threads.
 ///
 /// Returns once Windows has accepted (or refused) the camera, so the caller can
@@ -288,7 +296,11 @@ fn serve(h: HANDLE) {
                     Err(_) => return,
                 }
             }
-            match &g.nv12 { Some(d) => (g.seq, g.w, g.h, Arc::clone(d)), None => continue }
+            match &g.nv12 {
+                Some(d) => (g.seq, g.w, g.h, Arc::clone(d)),
+                // Nothing to show: wait for the next picture, which has a new number.
+                None => { sent = g.seq; continue }
+            }
         };
         sent = seq;
         let mut hdr = [0u8; 16];
@@ -321,6 +333,28 @@ fn write_all(h: HANDLE, mut buf: &[u8]) -> bool {
 #[cfg(test)]
 mod app_tests {
     use super::*;
+
+    /// An app opens the camera after the phone has stopped: the first picture it gets is the next one.
+    #[test]
+    fn the_last_picture_of_a_stopped_phone_is_not_shown_later() {
+        use std::io::Read;
+        use std::os::windows::io::IntoRawHandle;
+        publish(2, 2, vec![1; 6]);
+        clear();
+        let (mut app, pc) = std::io::pipe().unwrap();
+        let pc = pc.into_raw_handle() as isize;
+        let feeder = std::thread::spawn(move || serve(HANDLE(pc as *mut _)));
+        std::thread::sleep(Duration::from_millis(100));
+        publish(2, 2, vec![2; 6]);
+        let mut got = [0u8; 16 + 6];
+        app.read_exact(&mut got).unwrap();
+        assert_eq!(&got[16..], [2; 6]);
+        drop(app); // the app is gone: the next picture ends its feeder
+        publish(2, 2, vec![3; 6]);
+        feeder.join().unwrap();
+        clear();
+    }
+
     fn msg(active: u8, w: u32, h: u32, fps: u32) -> Vec<u8> {
         let mut m = b"CAMA".to_vec();
         m.push(active);

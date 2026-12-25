@@ -3,9 +3,11 @@
 //!
 //! Exists to VALIDATE THE FFI OFFSET. That field sits behind six declared-only
 //! filler fields; if any offset is wrong the read silently returns a plausible
-//! garbage number rather than failing, and the off-LAN auth test would then be
-//! decided by noise. Cross-check this output against
+//! garbage number rather than failing, and a reply could then leave from the wrong
+//! address (`reply_address`). Cross-check this output against
 //! `Get-NetIPAddress -AddressFamily IPv4 | Select IPAddress, PrefixLength`.
+//!
+//! Adapters that are down are not listed (`oper_status`): compare with `Get-NetAdapter`.
 //!
 //! Run: cargo run --example check_prefix
 
@@ -17,17 +19,6 @@ fn main() {
         println!("{ip:<18} {shown:>6}  {desc}");
     }
 
-    let lan = pc_server_rs::netdetect::lan_ip();
-    let p = pc_server_rs::netdetect::prefix_len_for(&lan);
-    println!("\nchosen LAN ip : {lan}");
-    println!("prefix length : {p:?}   (None => falls back to /24)");
-    if let Some(p) = p {
-        // The practical consequence: is a same-wire peer that differs in the
-        // third octet still judged on-LAN? Under the old /24 logic it was not,
-        // and that is the branch which accepts auth token 0.
-        println!(
-            "on-LAN test   : 10.0.9.5 vs {lan} -> same subnet? {}",
-            pc_server_rs::netdetect::same_subnet("10.0.9.5", &lan, p)
-        );
-    }
+    println!("\nchosen LAN ip : {}", pc_server_rs::netdetect::lan_ip());
+    println!("phone cables  : {:?}", pc_server_rs::netdetect::tether_subnets());
 }

@@ -236,9 +236,9 @@ pub fn accept_ordering(last_ts: u64, ts: u64) -> bool {
 
 /// Cleartext auth policy (GRX frames skip this — GCM already authenticates).
 /// A matching token is always accepted (QR pairing). Token 0 is accepted ONLY
-/// from an off-LAN or USB-tether client, which is how keyless USB pairing works.
-pub fn accept_auth(token: u32, expected: u32, offlan_or_tether: bool) -> bool {
-    token == expected || (token == 0 && offlan_or_tether)
+/// where no key is needed (`net::needs_no_key`), which is how keyless USB pairing works.
+pub fn accept_auth(token: u32, expected: u32, needs_no_key: bool) -> bool {
+    token == expected || (token == 0 && needs_no_key)
 }
 
 /// Button bit → XInput button name, in the same order `apply_inputs` presses

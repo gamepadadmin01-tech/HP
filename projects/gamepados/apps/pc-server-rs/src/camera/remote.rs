@@ -146,6 +146,9 @@ struct Live {
 }
 
 static LIVE: Mutex<Live> = Mutex::new(Live { writer: None, state: None });
+/// There is only one: tests that attach a phone take turns.
+#[cfg(test)]
+pub(super) static ONE_PHONE: Mutex<()> = Mutex::new(());
 
 /// A phone started streaming: keep a second handle on its socket for requests (and key-frame asks).
 pub fn attach(stream: &TcpStream) {
@@ -238,6 +241,7 @@ mod tests {
     #[test]
     fn a_window_request_reaches_the_phone_only_after_it_announced_itself() {
         use std::io::Read;
+        let _turn = ONE_PHONE.lock().unwrap_or_else(|e| e.into_inner());
         let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let mut phone = TcpStream::connect(l.local_addr().unwrap()).unwrap();
         let (server_side, _) = l.accept().unwrap();

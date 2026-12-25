@@ -1,9 +1,8 @@
 //! Pairing QR, rendered to the terminal.
 //!
-//! **Not cosmetic.** A phone on Wi-Fi can only pair by scanning: manual connect
-//! sends auth token 0, and the server accepts token 0 only from an off-LAN or
-//! USB-tether source. Without a scannable code, the Rust server is unusable over
-//! Wi-Fi — tether would be the only option.
+//! **Not cosmetic.** On Wi-Fi a phone needs the pairing key, and the code is what
+//! hands it over (typing the address and the 8 characters is the slow way). Only
+//! USB needs no key — see `net::needs_no_key`.
 //!
 //! Python renders a PNG into a tkinter window; we draw directly in the console
 //! with half-block characters, which phone cameras scan perfectly well and which

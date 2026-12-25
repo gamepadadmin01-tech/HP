@@ -6,6 +6,10 @@
 //!   (key defaults to this PC's pairing key; `udp` = smooth Wi-Fi mode, `loss%` throws that share of UDP packets
 //!   away on purpose, resends included, to test the asks-to-resend and skipping)
 //!
+//! For tests of the connection: CAMOS_NAME = another phone's name, CAMOS_LOSE_KEYS=n = the first n full pictures never
+//! arrive, CAMOS_BIG=1 = a stranger's oversized packet hits the video port. A server without a window, a controller or a
+//! camera device: `GAMEPAD_CAMERA=1 pc-server-rs --dry-run`.
+//!
 //! It also plays the phone's side of the PC-window remote: sends its state, applies the window's requests with
 //! the same plan rules as the real app (free: no looks/smoothing/low light/1080p), and logs every request.
 use pc_server_rs::camera::{proto, udp};
@@ -73,7 +77,7 @@ fn main() {
     s.read_exact(&mut hello).expect("server hello");
     assert_eq!(&hello[0..4], b"CAMS");
     let nonce: [u8; 16] = hello[5..21].try_into().unwrap();
-    let h = proto::ClientHello { width, height, fps: fps as u8, name: "Fake phone (test)".into(), check: false, udp: want_udp, rotate: std::env::var("CAMOS_ROTATE").ok().and_then(|v| v.parse().ok()).unwrap_or(0), mirror: false,
+    let h = proto::ClientHello { width, height, fps: fps as u8, name: std::env::var("CAMOS_NAME").unwrap_or_else(|_| "Fake phone (test)".into()), check: false, udp: want_udp, rotate: std::env::var("CAMOS_ROTATE").ok().and_then(|v| v.parse().ok()).unwrap_or(0), mirror: false,
         mark: std::env::var("CAMOS_MARK").is_ok(), fit: std::env::var("CAMOS_FIT").ok().and_then(|v| v.parse().ok()).unwrap_or(0) };
     s.write_all(&proto::build_client_hello(&key, &nonce, &h)).unwrap();
     let mut ack = [0u8; 5];
@@ -101,12 +105,15 @@ fn main() {
         "torch": false, "premium": premium, "hd": premium, "flash": true, "otherLens": true
     })));
     let dirty = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let asks = Arc::new(Mutex::new(Vec::<f32>::new())); // when the PC asked for a full picture
+    let start = Instant::now();
     {
         let mut r = s.try_clone().unwrap();
-        let (state, dirty) = (state.clone(), dirty.clone());
+        let (state, dirty, asks) = (state.clone(), dirty.clone(), asks.clone());
         std::thread::spawn(move || loop {
             let mut b = [0u8; 1];
             if r.read_exact(&mut b).is_err() { return; }
+            if b[0] == proto::REQUEST_KEYFRAME { asks.lock().unwrap().push(start.elapsed().as_secs_f32()); }
             if b[0] != b'C' { continue; }
             let mut l = [0u8; 2];
             if r.read_exact(&mut l).is_err() { return; }
@@ -143,11 +150,19 @@ fn main() {
         let _ = s.write_all(&hdr).and_then(|_| s.write_all(body.as_bytes()));
     };
 
-    let start = Instant::now();
+    let mut lose: u32 = std::env::var("CAMOS_LOSE_KEYS").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+    let big = std::env::var("CAMOS_BIG").is_ok();
     let mut n = 0u64;
     while start.elapsed().as_secs() < secs {
         let (au, key) = &aus[(n as usize) % aus.len()];
+        if *key && lose > 0 {
+            lose -= 1;
+            println!("full picture {n} lost at {:.1} s", start.elapsed().as_secs_f32());
+            n += 1;
+            continue;
+        }
         if let Some(u) = &udp_tx {
+            if big && n % fps == fps / 2 { let _ = u.sock.send(&[0u8; 3000]); }
             u.send_frame(n as u32, *key, n * frame_us, au);
             if n % fps == 0 {
                 // "Still here" on TCP once a second.
@@ -175,6 +190,7 @@ fn main() {
         if let Some(w) = due.checked_duration_since(Instant::now()) { std::thread::sleep(w); }
     }
     println!("sent {n} frames in {:.1}s", start.elapsed().as_secs_f32());
+    println!("the PC asked for a full picture at {:.1?} s", asks.lock().unwrap());
     if let Some(u) = &udp_tx {
         let st = u.stats.lock().unwrap();
         println!("UDP: {} packets sent, {} thrown away on purpose, {} resent after asks, PC reported {} received / {} lost / {} skipped",

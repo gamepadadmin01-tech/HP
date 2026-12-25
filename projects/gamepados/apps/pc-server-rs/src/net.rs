@@ -17,6 +17,7 @@
 use std::net::{IpAddr, SocketAddr};
 use std::time::Instant;
 
+use crate::netdetect::slash24;
 use crate::session::{Composed, Report, Sender, SessionManager};
 use crate::wire::{accept_auth, ack_frame, rmb_frame, Packet, PAYLOAD_SIZE};
 
@@ -41,8 +42,9 @@ pub trait PadSink {
     /// has to look unconnected rather than silently dead. This mirrors
     /// `server.py`, where the pad is created inside `padmgr.acquire()`.
     fn acquire_pad(&mut self, slot: usize) -> bool;
-    /// Write a decoded report to the pad in `slot`. `allow_guide` gates bit 14.
-    fn write(&mut self, slot: usize, pkt: &Packet, allow_guide: bool);
+    /// Write a decoded report to the pad in `slot`. `allow_guide` gates bit 14. `false`: the driver refused it, so
+    /// the pad still shows the report before; the caller writes again with the next frame.
+    fn write(&mut self, slot: usize, pkt: &Packet, allow_guide: bool) -> bool;
     /// Reset a pad to neutral (anti-stuck), keeping the session alive.
     fn neutralize(&mut self, slot: usize);
     /// Release the pad entirely so it disappears from Windows.
@@ -62,6 +64,8 @@ pub struct NullSink {
     pub rumble_value: (u8, u8),
     /// Test hook: simulate a pad that cannot be created.
     pub fail_acquire: bool,
+    /// Test hook: simulate a driver that refuses every report.
+    pub fail_write: bool,
     pub acquired: usize,
     /// The last frame written, so tests can see WHAT reached the pad.
     pub last: Option<Packet>,
@@ -75,9 +79,13 @@ impl PadSink for NullSink {
         self.acquired += 1;
         true
     }
-    fn write(&mut self, _slot: usize, pkt: &Packet, _allow_guide: bool) {
+    fn write(&mut self, _slot: usize, pkt: &Packet, _allow_guide: bool) -> bool {
+        if self.fail_write {
+            return false;
+        }
         self.writes += 1;
         self.last = Some(*pkt);
+        true
     }
     fn neutralize(&mut self, _slot: usize) {
         self.neutralized += 1;
@@ -119,48 +127,14 @@ pub struct Telemetry {
 pub struct AuthConfig {
     /// Token from the pairing QR (`int(key, 16)` on the Python side).
     pub expected_hash: u32,
-    /// Our primary LAN IPv4, used for the off-LAN test.
-    pub lan_ip: Option<String>,
-    /// Prefix length the OS assigned to `lan_ip` (e.g. 20 for a /20 campus LAN).
-    /// `None` → fall back to the historical /24 comparison.
-    pub lan_prefix_len: Option<u8>,
     /// `/24` prefixes belonging to our USB-tether adapters, e.g. "10.66.39".
     pub tether_subnets: Vec<String>,
 }
 
-/// `/24` prefix of a dotted IPv4 ("10.66.39.130" -> "10.66.39").
-fn slash24(ip: &str) -> Option<&str> {
-    ip.rsplit_once('.').map(|(head, _)| head)
-}
-
-/// Is `client_ip` outside our local network?
-///
-/// This gates the **token-0 branch** of `accept_auth`: keyless pairing is meant
-/// to be possible only from loopback or a point-to-point USB tether, never from
-/// an arbitrary peer that can reach us. Getting this wrong in the permissive
-/// direction hands out a gamepad without the pairing key.
-///
-/// ⚠️ It previously compared `/24` prefixes unconditionally. On any LAN wider
-/// than a /24 that is simply wrong: on a `/20` (`10.0.0.0/20` — a very ordinary
-/// campus or office range) a peer at `10.0.9.5` and this PC at `10.0.6.194` are
-/// on ONE wire, yet the /24 test called them off-LAN and therefore accepted
-/// their token 0. Now the real prefix length from the OS decides, and the /24
-/// comparison survives only as the fallback when the OS won't tell us —
-/// degrading to the old behaviour rather than to "everyone is local".
-pub fn is_offlan(client_ip: &str, lan_ip: Option<&str>, lan_prefix_len: Option<u8>) -> bool {
-    let Some(lan) = lan_ip else { return false };
-    if client_ip.is_empty() || lan.is_empty() {
-        return false;
-    }
-    if client_ip.starts_with("127.") {
-        return true;
-    }
-    match lan_prefix_len {
-        Some(p) if p > 0 && p <= 32 => !crate::netdetect::same_subnet(client_ip, lan, p),
-        _ => match (slash24(client_ip), slash24(lan)) {
-            (Some(a), Some(b)) => a != b,
-            _ => false,
-        },
+impl AuthConfig {
+    /// May a phone at `ip` that sent `token` play?
+    fn accepts(&self, token: u32, ip: &str) -> bool {
+        accept_auth(token, self.expected_hash, needs_no_key(ip, &self.tether_subnets))
     }
 }
 
@@ -171,6 +145,16 @@ pub fn is_usb_tether(client_ip: &str, tether_subnets: &[String]) -> bool {
         Some(p) => tether_subnets.iter().any(|s| s == p),
         None => false,
     }
+}
+
+/// May a device at `ip` connect without the pairing key? Only from this PC itself (USB debugging arrives that way) or
+/// over a phone's own USB cable, where nobody else can be. Anyone on a real network needs the key from the QR.
+///
+/// Until 2.4.2 every address outside the PC's own network passed too, and "own network" was the one the PC had when
+/// the server started. After a change of network, or a start before the Wi-Fi was up, everybody on the new network
+/// could play without the key.
+pub fn needs_no_key(ip: &str, tether_subnets: &[String]) -> bool {
+    ip.starts_with("127.") || is_usb_tether(ip, tether_subnets)
 }
 
 /// How long a phone's GRX keys are kept after its pad session was dropped, so a
@@ -278,9 +262,7 @@ impl<S: PadSink> Server<S> {
         }
         let m = crate::linktest::parse(data)?;
         let ip = addr.ip().to_string();
-        let offlan_or_tether = is_offlan(&ip, self.auth.lan_ip.as_deref(), self.auth.lan_prefix_len)
-            || is_usb_tether(&ip, &self.auth.tether_subnets);
-        if !accept_auth(m.auth, self.auth.expected_hash, offlan_or_tether) {
+        if !self.auth.accepts(m.auth, &ip) {
             self.packets_rejected += 1;
             return None;
         }
@@ -378,10 +360,7 @@ impl<S: PadSink> Server<S> {
             return None;
         }
         let pkt = Packet::decode(data)?;
-        let ip = addr.ip().to_string();
-        let offlan_or_tether = is_offlan(&ip, self.auth.lan_ip.as_deref(), self.auth.lan_prefix_len)
-            || is_usb_tether(&ip, &self.auth.tether_subnets);
-        if !accept_auth(pkt.auth_token, self.auth.expected_hash, offlan_or_tether) {
+        if !self.auth.accepts(pkt.auth_token, &addr.ip().to_string()) {
             self.packets_rejected += 1;
             return None;
         }
@@ -424,8 +403,11 @@ impl<S: PadSink> Server<S> {
             let Some(pkt) = sess.take_due(now) else { continue };
             let (slot, allow_guide) = (sess.slot, sess.allow_guide);
             if sess.should_write(Report::from_packet(&pkt)) && !self.linktest.active() {
-                self.sink.write(slot, &pkt, allow_guide);
-                self.pad_writes += 1;
+                if self.sink.write(slot, &pkt, allow_guide) {
+                    self.pad_writes += 1;
+                } else {
+                    sess.not_written();
+                }
             }
         }
     }
@@ -596,9 +578,7 @@ impl<S: PadSink> Server<S> {
 
         // ── auth (cleartext policy) ──────────────────────────────────────────
         let ip = addr.ip().to_string();
-        let offlan_or_tether = is_offlan(&ip, self.auth.lan_ip.as_deref(), self.auth.lan_prefix_len)
-            || is_usb_tether(&ip, &self.auth.tether_subnets);
-        if !accept_auth(pkt.auth_token, self.auth.expected_hash, offlan_or_tether) {
+        if !self.auth.accepts(pkt.auth_token, &ip) {
             self.packets_rejected += 1;
             return out;
         }
@@ -766,8 +746,11 @@ impl<S: PadSink> Server<S> {
         self.held_releases += c.held.count_ones() as u64;
         let write = sess.should_write(Report::from_packet(&c.pkt));
         if write && !testing {
-            self.sink.write(slot, &c.pkt, allow_guide);
-            self.pad_writes += 1;
+            if self.sink.write(slot, &c.pkt, allow_guide) {
+                self.pad_writes += 1;
+            } else {
+                sess.not_written();
+            }
         }
         self.packets_ok += accepted;
 
@@ -907,8 +890,6 @@ mod tests {
             NullSink::default(),
             AuthConfig {
                 expected_hash: 0xABCD_1234,
-                lan_ip: Some("192.168.1.34".to_string()),
-                lan_prefix_len: Some(24),
                 tether_subnets: vec!["10.66.39".to_string()],
             },
         )
@@ -918,33 +899,17 @@ mod tests {
         format!("{ip}:5000").parse().unwrap()
     }
 
+    /// Only this PC itself and a phone's own cable. Never an address on a real network: the same Wi-Fi, the next part
+    /// of a campus network, a network the PC joined after the server started.
     #[test]
-    fn offlan_and_tether_detection() {
-        assert!(is_offlan("127.0.0.1", Some("192.168.1.34"), None));
-        assert!(is_offlan("10.66.39.130", Some("192.168.1.34"), None));
-        assert!(!is_offlan("192.168.1.55", Some("192.168.1.34"), None), "same /24 is on-LAN");
-        assert!(!is_offlan("192.168.1.55", None, None), "no LAN ip known -> not off-LAN");
-
-        // A /24 LAN behaves identically whether the prefix is supplied or not.
-        assert!(!is_offlan("192.168.1.55", Some("192.168.1.34"), Some(24)));
-        assert!(is_offlan("192.168.2.55", Some("192.168.1.34"), Some(24)));
-
-        // THE REGRESSION THIS GUARDS: a /20 LAN (10.0.0.0/20 = 10.0.0.x-10.0.15.x).
-        // These two are on ONE wire. With the old /24 logic the phone was judged
-        // off-LAN, which is the branch that accepts auth token 0 — i.e. keyless
-        // pairing from any peer on a big LAN.
-        assert!(
-            !is_offlan("10.0.9.5", Some("10.0.6.194"), Some(20)),
-            "same /20 must be ON-LAN, or token 0 is accepted from a LAN peer"
-        );
-        // Genuinely outside the /20 is still off-LAN.
-        assert!(is_offlan("10.0.20.5", Some("10.0.6.194"), Some(20)));
-        // Without the prefix we fall back to /24 — the old, wrong-but-known answer.
-        assert!(is_offlan("10.0.9.5", Some("10.0.6.194"), None), "fallback stays /24");
-
+    fn only_this_pc_and_a_phones_cable_need_no_key() {
         let subs = vec!["10.66.39".to_string()];
-        assert!(is_usb_tether("10.66.39.130", &subs));
-        assert!(!is_usb_tether("10.66.40.130", &subs));
+        assert!(needs_no_key("127.0.0.1", &subs));
+        assert!(needs_no_key("10.66.39.130", &subs));
+        for ip in ["192.168.1.55", "192.168.43.7", "10.66.40.130", "10.0.9.5", "172.20.10.2", "8.8.8.8", ""] {
+            assert!(!needs_no_key(ip, &subs), "\"{ip}\" must need the pairing key");
+        }
+        assert!(!needs_no_key("10.66.39.130", &[]), "no cable plugged in");
     }
 
     #[test]
@@ -960,11 +925,20 @@ mod tests {
     #[test]
     fn bad_token_on_lan_is_rejected_silently() {
         let mut s = server();
-        // token 0 from an ON-LAN address: not the pairing token, not off-LAN -> reject
-        let r = s.handle_frame(&pkt(1, 0, 0), from("192.168.1.55"), Instant::now());
-        assert!(r.ack.is_none(), "rejected frame must not be ACKed");
+        // No key, or a wrong one, from the PC's own network or from any other (the way in until 2.4.2). Both ways
+        // frames come in: one at a time and as a received pile.
+        let mut tries = 0;
+        for ip in ["192.168.1.55", "10.0.9.5"] {
+            for token in [0, 0xDEAD_BEEF] {
+                let f = pkt(1, 0, token);
+                let one = s.handle_frame(&f, from(ip), Instant::now());
+                let pile = s.handle_batch(&[&f], from(ip), Instant::now());
+                assert!(one.ack.is_none() && pile.ack.is_none(), "rejected frame must not be ACKed");
+                tries += 2;
+            }
+        }
         assert_eq!(s.sessions.count(), 0, "no pad for an unauthenticated source");
-        assert_eq!(s.packets_rejected, 1);
+        assert_eq!(s.packets_rejected, tries);
         assert_eq!(s.sink.writes, 0);
     }
 
@@ -974,6 +948,40 @@ mod tests {
         let r = s.handle_frame(&pkt(1, 0, 0), from("10.66.39.130"), Instant::now());
         assert!(r.ack.is_some(), "keyless USB-tether pairing must work");
         assert_eq!(s.sessions.count(), 1);
+    }
+
+    /// A phone that holds still repeats the same frame. If the driver refused the one with "button up" in it, the
+    /// repeat has to go through, or the button stays pressed in the game until the player touches something else.
+    #[test]
+    fn a_refused_report_is_written_again_with_the_next_frame() {
+        let (mut s, a, t0) = (server(), from("192.168.1.55"), Instant::now());
+        s.handle_frame(&pkt(1, 0x0001, 0xABCD_1234), a, t0);
+        s.sink.fail_write = true;
+        s.handle_frame(&pkt(2, 0, 0xABCD_1234), a, t0 + ms(100));
+        assert_eq!((s.sink.writes, s.pad_writes), (1, 1), "refused, so not counted");
+        assert_eq!(s.sink.last.map(|p| p.buttons), Some(0x0001), "the pad still shows the button");
+        s.sink.fail_write = false;
+        let r = s.handle_frame(&pkt(3, 0, 0xABCD_1234), a, t0 + ms(110));
+        assert!(r.ack.is_some());
+        assert_eq!(s.sink.last.map(|p| p.buttons), Some(0), "nothing changed on the phone, and still written");
+        s.handle_frame(&pkt(4, 0, 0xABCD_1234), a, t0 + ms(120));
+        assert_eq!((s.sink.writes, s.pad_writes), (2, 2), "once accepted, not again");
+    }
+
+    /// The same for a "button up" that was held back for `MIN_PRESS` and is written by the timer.
+    #[test]
+    fn a_refused_held_back_release_is_written_again() {
+        let (mut s, a, t0) = (server(), from("192.168.1.55"), Instant::now());
+        s.handle_batch(&[&pkt(1, 0x0001, 0xABCD_1234)], a, t0);
+        s.handle_batch(&[&pkt(2, 0, 0xABCD_1234)], a, t0 + ms(1));
+        assert_eq!(s.sink.last.map(|p| p.buttons), Some(0x0001), "too soon after the press: held back");
+        let due = s.next_due().expect("a release is waiting");
+        s.sink.fail_write = true;
+        s.flush_due(due);
+        s.sink.fail_write = false;
+        assert_eq!(s.sink.last.map(|p| p.buttons), Some(0x0001));
+        s.handle_batch(&[&pkt(3, 0, 0xABCD_1234)], a, due + ms(5));
+        assert_eq!(s.sink.last.map(|p| p.buttons), Some(0));
     }
 
     #[test]
@@ -1088,9 +1096,9 @@ mod tests {
     fn player_names_attach_to_their_phone_in_slot_order() {
         let mut s = server();
         let t0 = Instant::now();
-        // Two phones start playing (cleartext, token 0 is accepted off-LAN in the test config).
-        s.handle_frame(&pkt(1, 0, 0), from("10.9.0.2"), t0);
-        s.handle_frame(&pkt(1, 0, 0), from("10.9.0.3"), t0);
+        // Two phones start playing.
+        s.handle_frame(&pkt(1, 0, 0xABCD_1234), from("10.9.0.2"), t0);
+        s.handle_frame(&pkt(1, 0, 0xABCD_1234), from("10.9.0.3"), t0);
         // The second one sends its name; the first never does.
         s.set_player_name("10.9.0.3", "Akhil".into(), t0);
         let rows = s.players();
@@ -1100,7 +1108,7 @@ mod tests {
         assert_eq!(rows[1].name.as_deref(), Some("Akhil"));
         // A name that arrives before the phone has a pad is kept and shows once it does.
         s.set_player_name("10.9.0.4", "Guest".into(), t0);
-        s.handle_frame(&pkt(1, 0, 0), from("10.9.0.4"), t0);
+        s.handle_frame(&pkt(1, 0, 0xABCD_1234), from("10.9.0.4"), t0);
         assert_eq!(s.players()[2].name.as_deref(), Some("Guest"));
     }
 
@@ -1110,7 +1118,7 @@ mod tests {
         let t0 = Instant::now();
         s.set_player_name("10.9.0.9", "Old".into(), t0);
         s.idle_tick(t0 + NAME_KEEP + std::time::Duration::from_secs(1));
-        s.handle_frame(&pkt(1, 0, 0), from("10.9.0.9"), t0 + NAME_KEEP + std::time::Duration::from_secs(1));
+        s.handle_frame(&pkt(1, 0, 0xABCD_1234), from("10.9.0.9"), t0 + NAME_KEEP + std::time::Duration::from_secs(1));
         assert_eq!(s.players()[0].name, None);
     }
 

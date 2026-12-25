@@ -10,5 +10,6 @@ fn main() {
         "192.0.2.1,7777,abcd1234".into(),
         "abcd1234".into(),
         "192.0.2.1".into(),
+        true,
     ).expect("open UI preview");
 }

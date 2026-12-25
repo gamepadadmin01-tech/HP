@@ -1,16 +1,17 @@
 //! Receiving the phone's video on TCP :7780.
 //!
 //! One phone at a time (a webcam has one picture). A second phone gets a polite
-//! "busy" and the app says so. The handshake is in `proto.rs`; after it, every
-//! message is one squeezed H.264 frame, handed straight to the decoder and then
-//! to the virtual camera.
+//! "busy" and the app says so. The handshake is in `proto.rs` and comes first: only
+//! a phone that has proven its key (or is on the cable) can take the camera. After
+//! it, every message is one squeezed H.264 frame, handed straight to the decoder
+//! and then to the virtual camera.
 //!
 //! Runs on its own threads — nothing here can slow the gamepad path.
 
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use super::{CAMERA_PORT, decode::H264Decoder, preview, proto, remote, turn, udp, vcam};
@@ -34,11 +35,21 @@ static STATUS: Mutex<CamStatus> = Mutex::new(CamStatus {
     fps: 0.0,
     last_error: String::new(),
 });
-static BUSY: AtomicBool = AtomicBool::new(false);
-/// The phone that is streaming now (its address, and a handle to close its connection). When the SAME phone
-/// connects again while its old stream is still closing (Stop → home screen check, or a Wi-Fi blip), the old one
-/// is closed and the phone is let in, instead of being told "busy with another phone" (owner, 2026-11-22).
-static CURRENT: Mutex<Option<(std::net::IpAddr, TcpStream)>> = Mutex::new(None);
+
+/// The phone that has the camera now (`None` = free), and a handle to close its connection.
+struct Current {
+    ip: std::net::IpAddr,
+    /// Over USB debugging every phone arrives as 127.0.0.1: the name tells two of them apart.
+    name: String,
+    conn: TcpStream,
+}
+static CURRENT: Mutex<Option<Current>> = Mutex::new(None);
+
+/// A phone says who it is within this time, all of it.
+const HELLO_TIME: Duration = Duration::from_secs(5);
+/// Devices that have connected and not said who they are yet: more than this many at once are hung up on.
+const MAX_GREETING: usize = 16;
+static GREETING: AtomicUsize = AtomicUsize::new(0);
 
 pub fn status() -> CamStatus {
     STATUS.lock().map(|s| s.clone()).unwrap_or_default()
@@ -102,66 +113,96 @@ pub fn start(key: String) -> Result<(), String> {
         .name("camos-listen".into())
         .spawn(move || {
             for conn in l.incoming() {
-                let Ok(mut c) = conn else { continue };
-                if BUSY.load(Ordering::SeqCst) {
-                    let ip = c.peer_addr().map(|a| a.ip()).ok();
-                    let same_phone = CURRENT.lock().ok().and_then(|g| g.as_ref().map(|(cur, _)| Some(*cur) == ip)).unwrap_or(false);
-                    if same_phone {
-                        log(&format!("{} came back (reconnect): closing its old stream", ip.map(|i| i.to_string()).unwrap_or_default()));
-                        if let Ok(g) = CURRENT.lock() {
-                            if let Some((_, old)) = g.as_ref() {
-                                let _ = old.shutdown(std::net::Shutdown::Both);
-                            }
-                        }
-                        // Give the old stream a moment to finish closing.
-                        let t0 = Instant::now();
-                        while BUSY.load(Ordering::SeqCst) && t0.elapsed() < Duration::from_millis(1500) {
-                            std::thread::sleep(Duration::from_millis(20));
-                        }
-                    }
-                }
-                if BUSY.swap(true, Ordering::SeqCst) {
-                    let _ = c.write_all(&proto::server_ack(proto::STATUS_BUSY));
+                let Ok(c) = conn else { continue };
+                if GREETING.fetch_add(1, Ordering::SeqCst) >= MAX_GREETING {
+                    GREETING.fetch_sub(1, Ordering::SeqCst);
                     continue;
                 }
                 let key = key.clone();
-                let _ = std::thread::Builder::new().name("camos-phone".into()).spawn(move || {
-                    let peer = c.peer_addr().map(|a| a.to_string()).unwrap_or_default();
-                    match serve(&mut c, &key) {
-                        Ok(()) => log(&format!("phone {peer} stopped streaming")),
-                        // A phone that only knocks (reads our greeting, then hangs up) is the CamOS app checking
-                        // the USB-debugging tunnel: normal, not an error.
-                        Err(e) if e.starts_with("hello:") && e.contains("fill") => {}
-                        Err(e) => set_error(format!("phone {peer}: {e}")),
-                    }
-                    if let Ok(mut s) = STATUS.lock() {
-                        s.live = false;
-                        s.fps = 0.0;
-                    }
-                    preview::clear();
-                    super::record::stream_end();
-                    remote::detach();
-                    if let Ok(mut g) = CURRENT.lock() {
-                        *g = None;
-                    }
-                    BUSY.store(false, Ordering::SeqCst);
-                });
+                if std::thread::Builder::new().name("camos-phone".into()).spawn(move || phone(c, &key)).is_err() {
+                    GREETING.fetch_sub(1, Ordering::SeqCst);
+                }
             }
         })
         .map_err(|e| e.to_string())?;
     Ok(())
 }
 
+/// One connection, from the greeting to the end. The camera is taken only after the greeting: until 2.4.2 it was taken
+/// by just connecting, so a device without the key could keep the phone out.
+fn phone(mut c: TcpStream, key: &str) {
+    let peer = c.peer_addr().map(|a| a.to_string()).unwrap_or_default();
+    let greeted = greet(&mut c, key);
+    GREETING.fetch_sub(1, Ordering::SeqCst);
+    let (hello, cable) = match greeted {
+        Ok(Some(h)) => h,
+        Ok(None) => return,
+        Err(e) => return set_error(format!("phone {peer}: {e}")),
+    };
+    if !take_camera(&c, &hello.name) {
+        let _ = c.write_all(&proto::server_ack(proto::STATUS_BUSY));
+        return;
+    }
+    if hello.check {
+        // The phone's "is this PC ready?" check after pairing: key proven, nothing to stream.
+        let _ = c.write_all(&proto::server_ack(proto::STATUS_OK));
+        eprintln!("camos: {} checked this PC (ready)", hello.name);
+    } else {
+        match serve(&mut c, hello, cable) {
+            Ok(()) => log(&format!("phone {peer} stopped streaming")),
+            Err(e) => set_error(format!("phone {peer}: {e}")),
+        }
+        if let Ok(mut s) = STATUS.lock() {
+            s.live = false;
+            s.fps = 0.0;
+        }
+        preview::clear();
+        vcam::clear();
+        super::record::stream_end();
+        remote::detach();
+    }
+    if let Ok(mut g) = CURRENT.lock() {
+        *g = None;
+    }
+}
+
+/// Give the camera to this phone; false = another phone has it. When the SAME phone connects again while its old stream
+/// is still closing (Stop → home screen check, or a Wi-Fi blip), the old one is closed and the phone is let in, instead
+/// of being told "busy with another phone" (owner, 2026-11-22).
+fn take_camera(c: &TcpStream, name: &str) -> bool {
+    let Ok(ip) = c.peer_addr().map(|a| a.ip()) else { return false };
+    let give_up = Instant::now() + Duration::from_millis(1500);
+    let mut closing = false;
+    loop {
+        {
+            let Ok(mut g) = CURRENT.lock() else { return false };
+            match g.as_ref() {
+                None => {
+                    let Ok(conn) = c.try_clone() else { return false };
+                    *g = Some(Current { ip, name: name.to_string(), conn });
+                    return true;
+                }
+                Some(cur) if cur.ip == ip && cur.name == name => {
+                    if !closing {
+                        log(&format!("{name} ({ip}) came back (reconnect): closing its old stream"));
+                        let _ = cur.conn.shutdown(std::net::Shutdown::Both);
+                        closing = true;
+                    }
+                }
+                Some(_) => return false,
+            }
+        }
+        if Instant::now() >= give_up {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 /// A phone on the USB cable: the adb tunnel (arrives as 127.0.0.1) or a USB-tether address. Like GamepadOS, the
 /// cable itself is the trust: no pairing key needed.
 pub fn on_the_cable(ip: std::net::IpAddr) -> bool {
-    if ip.is_loopback() {
-        return true;
-    }
-    let std::net::IpAddr::V4(v4) = ip else { return false };
-    let o = v4.octets();
-    let prefix = format!("{}.{}.{}", o[0], o[1], o[2]);
-    crate::netdetect::tether_subnets().iter().any(|p| *p == prefix)
+    crate::net::needs_no_key(&ip.to_string(), &crate::netdetect::tether_subnets())
 }
 
 /// Answer "where is my PC?" broadcasts on UDP 7780 (proto.rs). A phone that proves the pairing key gets an answer
@@ -188,9 +229,29 @@ fn start_discovery(key: String) {
     });
 }
 
-fn serve(c: &mut TcpStream, key: &str) -> Result<(), String> {
+/// `read_exact` with one deadline for all of it. A plain read timeout starts again with every byte that arrives.
+fn read_exact_by(c: &mut TcpStream, mut buf: &mut [u8], deadline: Instant) -> std::io::Result<()> {
+    while !buf.is_empty() {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(ErrorKind::TimedOut.into());
+        }
+        c.set_read_timeout(Some(left))?;
+        match c.read(buf) {
+            Ok(0) => return Err(ErrorKind::UnexpectedEof.into()),
+            Ok(n) => buf = &mut buf[n..],
+            Err(e) if e.kind() == ErrorKind::Interrupted => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
+}
+
+/// Who is this, and may it use the camera? Gives its hello and whether it is on the USB cable. `None` = it only knocked
+/// (read our greeting, then hung up): the CamOS app looking for the USB-debugging tunnel. Normal, not an error.
+fn greet(c: &mut TcpStream, key: &str) -> Result<Option<(proto::ClientHello, bool)>, String> {
+    let deadline = Instant::now() + HELLO_TIME;
     c.set_nodelay(true).ok();
-    c.set_read_timeout(Some(Duration::from_secs(5))).ok();
 
     // 1. Challenge.
     let mut nonce = [0u8; 16];
@@ -199,27 +260,31 @@ fn serve(c: &mut TcpStream, key: &str) -> Result<(), String> {
 
     // 2. The phone's answer.
     let mut fixed = [0u8; proto::CLIENT_HELLO_FIXED];
-    c.read_exact(&mut fixed).map_err(|e| format!("hello: {e}"))?;
+    match read_exact_by(c, &mut fixed, deadline) {
+        Ok(()) => {}
+        Err(e) if matches!(e.kind(), ErrorKind::UnexpectedEof | ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted) => return Ok(None),
+        Err(e) => return Err(format!("hello: {e}")),
+    }
     let mut name = vec![0u8; proto::name_len(&fixed)];
-    c.read_exact(&mut name).map_err(|e| format!("hello name: {e}"))?;
+    read_exact_by(c, &mut name, deadline).map_err(|e| format!("hello name: {e}"))?;
     let cable = c.peer_addr().map(|a| on_the_cable(a.ip())).unwrap_or(false);
-    let hello = match proto::verify_client_hello_from(key, &nonce, &fixed, &name, cable) {
-        Ok(h) => h,
+    match proto::verify_client_hello_from(key, &nonce, &fixed, &name, cable) {
+        Ok(h) => Ok(Some((h, cable))),
         Err(st) => {
             let _ = c.write_all(&proto::server_ack(st));
-            return Err(if st == proto::STATUS_BAD_KEY {
+            Err(if st == proto::STATUS_BAD_KEY {
                 "wrong pairing key — scan the QR again".into()
             } else {
                 "bad hello".into()
-            });
+            })
         }
-    };
-    c.write_all(&proto::server_ack(proto::STATUS_OK)).map_err(|e| e.to_string())?;
-    if hello.check {
-        // The phone's "is this PC ready?" check after pairing: key proven, nothing to stream.
-        eprintln!("camos: {} checked this PC (ready)", hello.name);
-        return Ok(());
     }
+}
+
+/// Stream from a phone that has the camera, until it stops.
+fn serve(c: &mut TcpStream, hello: proto::ClientHello, cable: bool) -> Result<(), String> {
+    c.set_read_timeout(Some(Duration::from_secs(5))).ok();
+    c.write_all(&proto::server_ack(proto::STATUS_OK)).map_err(|e| e.to_string())?;
     // Smooth Wi-Fi mode (udp.rs): the phone asked, and it is not on the USB cable (the cable stays on TCP).
     let udp = if hello.udp && !cable { open_udp() } else { None };
     if hello.udp {
@@ -246,15 +311,9 @@ fn serve(c: &mut TcpStream, key: &str) -> Result<(), String> {
     // From here on everything sent to the phone goes through remote::write_raw (one lock), because the window can
     // send requests on the same socket at any moment.
     remote::attach(c);
-    if let (Ok(peer), Ok(handle), Ok(mut g)) = (c.peer_addr(), c.try_clone(), CURRENT.lock()) {
-        *g = Some((peer.ip(), handle));
-    }
     remote::write_raw(&[proto::REQUEST_KEYFRAME]);
     // CCTV recording / motion (record.rs): a new stream, its encoded size and the turn it needs.
     super::record::stream_start(hello.width as u32, hello.height as u32, hello.rotate);
-    // Heat Manager "Balanced": tell the phone straight away whether an app is using the camera, and at what frame
-    // rate (it also learns that this PC can tell it).
-    let _ = remote::send(&super::vcam::app_json());
     let (w, h) = (hello.width as u32, hello.height as u32);
     let started = Instant::now();
     let Some((sock, token)) = udp else {
@@ -269,7 +328,14 @@ fn serve(c: &mut TcpStream, key: &str) -> Result<(), String> {
     let stop2 = stop.clone();
     let video = std::thread::Builder::new()
         .name("camos-udp".into())
-        .spawn(move || udp_loop(sock, token, phone, w, h, &stop2, tcp, turning))
+        .spawn(move || {
+            let r = udp_loop(sock, token, phone, w, h, &stop2, turning);
+            if r.is_err() {
+                // However the video ended: closing the connection makes the phone notice, and come back.
+                let _ = tcp.shutdown(std::net::Shutdown::Both);
+            }
+            r
+        })
         .map_err(|e| e.to_string())?;
     let r = control_loop(c, started, None, turning);
     stop.store(true, Ordering::SeqCst);
@@ -307,6 +373,9 @@ struct Sink {
     frames: u32,
     window: Instant,
     errors: u32,
+    /// Waiting for a full picture: at the start, and after a broken or skipped one. Asked for again every second until
+    /// one has come (until 2.4.2 an ask within a second of the last one was dropped: a frozen picture for up to 10 s).
+    want_key: bool,
     last_key_ask: Instant,
     /// What the PC does to each picture in direct 60 fps mode (nothing otherwise).
     turning: Post,
@@ -348,10 +417,11 @@ impl Post {
 
 impl Sink {
     fn new(turning: Post) -> Self {
-        Sink { frames: 0, window: Instant::now(), errors: 0, last_key_ask: Instant::now(), turning }
+        Sink { frames: 0, window: Instant::now(), errors: 0, want_key: true, last_key_ask: Instant::now(), turning }
     }
 
-    fn decode(&mut self, dec: &mut H264Decoder, data: &[u8], pts_us: u64, w: u32, h: u32) -> Result<(), String> {
+    /// `key`: this is a full picture.
+    fn decode(&mut self, dec: &mut H264Decoder, data: &[u8], pts_us: u64, key: bool, w: u32, h: u32) -> Result<(), String> {
         let frames = &mut self.frames;
         let post = self.turning;
         let mut on_frame = |fw: u32, fh: u32, nv12: Vec<u8>| {
@@ -375,20 +445,34 @@ impl Sink {
             }
         } else {
             self.errors = 0;
+            if key {
+                self.want_key = false;
+            }
         }
         Ok(())
     }
 
-    /// Key-frame asks are limited to one a second: asking on every broken frame made the phone send full pictures
-    /// back to back on weak Wi-Fi, which is what kept 1080p from ever recovering.
     fn ask_key(&mut self) {
-        if self.last_key_ask.elapsed() >= Duration::from_secs(1) {
+        self.want_key = true;
+        if self.key_ask_due() {
             remote::write_raw(&[proto::REQUEST_KEYFRAME]);
-            self.last_key_ask = Instant::now();
         }
     }
 
+    /// Key-frame asks are limited to one a second: asking on every broken frame made the phone send full pictures
+    /// back to back on weak Wi-Fi, which is what kept 1080p from ever recovering.
+    fn key_ask_due(&mut self) -> bool {
+        let due = self.want_key && self.last_key_ask.elapsed() >= Duration::from_secs(1);
+        if due {
+            self.last_key_ask = Instant::now();
+        }
+        due
+    }
+
     fn tick(&mut self) {
+        if self.key_ask_due() {
+            remote::write_raw(&[proto::REQUEST_KEYFRAME]);
+        }
         if self.window.elapsed() >= Duration::from_secs(1) {
             let fps = self.frames as f32 / self.window.elapsed().as_secs_f32();
             if let Ok(mut s) = STATUS.lock() {
@@ -427,7 +511,14 @@ fn control_loop(c: &mut TcpStream, started: Instant, mut video: Option<(&mut H26
         c.read_exact(&mut payload).map_err(|e| format!("frame: {e}"))?;
         if fh.flags & proto::FLAG_STATE != 0 {
             // The phone's settings and what its plan allows, for the window's controls. Not video.
+            let first = remote::state().is_none();
             remote::on_state(&payload);
+            if first {
+                // Heat Manager "Balanced": tell the phone straight away whether an app is using the camera, and at what
+                // frame rate (it also learns that this PC can tell it). Until 2.4.2 this was sent before the phone's
+                // first message, when `send` still throws everything away: 60 fps stayed 30 with OBS already open.
+                let _ = remote::send(&super::vcam::app_json());
+            }
             log_camera_facts(&payload, &mut last_cam);
             continue;
         }
@@ -435,17 +526,15 @@ fn control_loop(c: &mut TcpStream, started: Instant, mut video: Option<(&mut H26
             continue;
         }
         if let Some((dec, w, h)) = video.as_mut() {
-            sink.decode(dec, &payload, fh.pts_us, *w, *h)?;
+            sink.decode(dec, &payload, fh.pts_us, fh.flags & proto::FLAG_KEY != 0, *w, *h)?;
             sink.tick();
         }
     }
 }
 
 /// UDP mode: receive the pieces, put pictures back together (udp.rs), ask for missing pieces, report losses to
-/// the phone twice a second, decode. Ends when told to, or after 5 s without video (then it also closes the TCP
-/// connection so the phone reconnects).
-#[allow(clippy::too_many_arguments)]
-fn udp_loop(sock: std::net::UdpSocket, token: [u8; 8], phone: std::net::IpAddr, w: u32, h: u32, stop: &AtomicBool, tcp: TcpStream, turning: Post) -> Result<(), String> {
+/// the phone twice a second, decode. Ends when told to, or with an error after 5 s without video.
+fn udp_loop(sock: std::net::UdpSocket, token: [u8; 8], phone: std::net::IpAddr, w: u32, h: u32, stop: &AtomicBool, turning: Post) -> Result<(), String> {
     crate::winperf::raise_receive_thread();
     let mut dec = H264Decoder::new().map_err(|e| format!("H.264 decoder: {e}"))?;
     let mut re = udp::Reassembler::new();
@@ -477,14 +566,16 @@ fn udp_loop(sock: std::net::UdpSocket, token: [u8; 8], phone: std::net::IpAddr, 
             // Windows reports "the phone's port is closed" (an ICMP answer to our NACK/report) as an error on
             // the NEXT receive; that is not fatal, the phone may simply be reconnecting.
             Err(e) if e.kind() == std::io::ErrorKind::ConnectionReset => {}
+            // ...and a packet bigger than `buf` as error 10040. The phone's are never that big: a stranger's.
+            Err(e) if e.raw_os_error() == Some(10040) => {}
             Err(e) => break Err(format!("udp: {e}")),
         }
         let now = Instant::now();
         let mut failed = None;
         for ev in re.poll(now) {
             match ev {
-                udp::Event::Frame { data, pts_us, .. } => {
-                    if let Err(e) = sink.decode(&mut dec, &data, pts_us, w, h) {
+                udp::Event::Frame { data, pts_us, key } => {
+                    if let Err(e) = sink.decode(&mut dec, &data, pts_us, key, w, h) {
                         failed = Some(e);
                         break;
                     }
@@ -517,7 +608,6 @@ fn udp_loop(sock: std::net::UdpSocket, token: [u8; 8], phone: std::net::IpAddr, 
             }
         }
         if now.duration_since(last_rx) > Duration::from_secs(5) {
-            let _ = tcp.shutdown(std::net::Shutdown::Both);
             break Err(if phone_addr.is_none() {
                 "no video arrived over UDP (Wi-Fi may block it; the phone falls back to TCP)".into()
             } else {
@@ -533,4 +623,135 @@ fn udp_loop(sock: std::net::UdpSocket, token: [u8; 8], phone: std::net::IpAddr, 
         re.recovered()
     ));
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A connection to ourselves: the phone's end and the PC's. (127.0.0.1 = on the cable: no key needed.)
+    fn connect() -> (TcpStream, TcpStream) {
+        let l = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let phone = TcpStream::connect(l.local_addr().unwrap()).unwrap();
+        phone.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        (phone, l.accept().unwrap().0)
+    }
+
+    /// Serve one connection as `start` does.
+    fn serve_phone(pc: TcpStream) -> std::thread::JoinHandle<()> {
+        GREETING.fetch_add(1, Ordering::SeqCst);
+        std::thread::spawn(move || phone(pc, "secret"))
+    }
+
+    /// A phone asks "is this PC ready?": the PC's answer.
+    fn ask(name: &str) -> u8 {
+        let (mut phone, pc) = connect();
+        let served = serve_phone(pc);
+        let mut greeting = [0u8; proto::SERVER_HELLO_LEN];
+        phone.read_exact(&mut greeting).unwrap();
+        let nonce = greeting[5..21].try_into().unwrap();
+        let hello = proto::ClientHello { width: 1280, height: 720, fps: 30, name: name.into(), check: true, udp: false, rotate: 0, mirror: false, mark: false, fit: 0 };
+        phone.write_all(&proto::build_client_hello("", &nonce, &hello)).unwrap();
+        let mut ack = [0u8; 5];
+        phone.read_exact(&mut ack).unwrap();
+        served.join().unwrap();
+        ack[4]
+    }
+
+    /// One test, because there is only one camera.
+    #[test]
+    fn the_camera_goes_only_to_a_phone_that_said_hello_and_stays_with_it() {
+        // A device that connects and says nothing keeps nobody out.
+        let (silent, pc) = connect();
+        let knocked = serve_phone(pc);
+        assert_eq!(ask("A"), proto::STATUS_OK);
+        drop(silent);
+        knocked.join().unwrap();
+
+        // A streams. A knock, and another phone behind the same address (two phones on USB debugging), change nothing.
+        let (mut a, a_pc) = connect();
+        assert!(take_camera(&a_pc, "A"));
+        let (knock, pc) = connect();
+        let knocked = serve_phone(pc);
+        drop(knock);
+        knocked.join().unwrap();
+        assert_eq!(ask("B"), proto::STATUS_BUSY);
+        a.set_read_timeout(Some(Duration::from_millis(50))).unwrap();
+        let still_open = a.read(&mut [0u8; 1]).unwrap_err().kind();
+        assert!(matches!(still_open, ErrorKind::TimedOut | ErrorKind::WouldBlock), "{still_open:?}");
+
+        // A comes back while its old connection still hangs: that one is closed (the app then hangs up on its side too)
+        // and A is let in.
+        let hang_up = std::thread::spawn(move || {
+            a.set_read_timeout(None).unwrap();
+            let _ = a.read(&mut [0u8; 1]);
+        });
+        let old = std::thread::spawn(move || {
+            let mut a_pc = a_pc;
+            let _ = a_pc.read(&mut [0u8; 1]);
+            *CURRENT.lock().unwrap() = None;
+        });
+        assert_eq!(ask("A"), proto::STATUS_OK);
+        hang_up.join().unwrap();
+        old.join().unwrap();
+        assert!(CURRENT.lock().unwrap().is_none());
+        assert_eq!(GREETING.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn a_hello_that_trickles_in_runs_out_of_time() {
+        let (mut phone, mut pc) = connect();
+        let trickle = std::thread::spawn(move || {
+            while phone.write_all(b"x").is_ok() {
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        });
+        let t0 = Instant::now();
+        let e = read_exact_by(&mut pc, &mut [0u8; 1000], t0 + Duration::from_millis(500)).unwrap_err();
+        assert!(matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock), "{e}");
+        assert!(t0.elapsed() < Duration::from_secs(3));
+        drop(pc);
+        trickle.join().unwrap();
+    }
+
+    /// By this the phone chooses 30 or 60 fps (Heat Manager "Balanced").
+    #[test]
+    fn a_phone_hears_at_the_start_whether_an_app_uses_the_camera() {
+        let _turn = remote::ONE_PHONE.lock().unwrap_or_else(|e| e.into_inner());
+        let (mut phone, mut pc) = connect();
+        remote::attach(&pc);
+        let turning = Post { quarters: 0, mirror: false, mark: false, fit: 0 };
+        let served = std::thread::spawn(move || control_loop(&mut pc, Instant::now(), None, turning));
+        let state = b"\0\0\0\x10\0\0\0\0\0\0\0\0\x08{\"premium\":true}";
+        let told = proto::remote_command(&super::super::vcam::app_json()).unwrap();
+        let mut got = vec![0u8; told.len()];
+        phone.write_all(state).unwrap();
+        phone.read_exact(&mut got).unwrap();
+        assert_eq!(got, told);
+        // Once, not after each of the phone's messages.
+        phone.write_all(state).unwrap();
+        phone.set_read_timeout(Some(Duration::from_millis(100))).unwrap();
+        assert!(phone.read(&mut [0u8; 1]).is_err());
+        drop(phone);
+        served.join().unwrap().unwrap();
+        remote::detach();
+    }
+
+    #[test]
+    fn a_full_picture_is_asked_for_until_one_has_come() {
+        let mut s = Sink::new(Post { quarters: 0, mirror: false, mark: false, fit: 0 });
+        let a_second = Duration::from_millis(1001);
+        assert!(!s.key_ask_due(), "the stream has just asked for its first one");
+        s.last_key_ask -= a_second;
+        assert!(s.key_ask_due(), "none has come: again");
+        assert!(!s.key_ask_due(), "but once a second");
+        s.want_key = false; // one was decoded
+        s.last_key_ask -= a_second;
+        assert!(!s.key_ask_due());
+        // The next loss comes right after an ask: too early to ask now, but not forgotten.
+        s.last_key_ask = Instant::now();
+        s.ask_key();
+        s.last_key_ask -= a_second;
+        assert!(s.key_ask_due());
+    }
 }

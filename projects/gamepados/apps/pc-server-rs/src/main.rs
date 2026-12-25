@@ -509,18 +509,7 @@ fn main() -> std::io::Result<()> {
         }
     };
 
-    // Ask the OS for the mask on OUR LAN address instead of assuming /24. On a
-    // wider LAN (a /20 campus range, say) the /24 guess declares same-wire peers
-    // "off-LAN", and off-LAN is the branch that accepts auth token 0 — see
-    // `net::is_offlan`. None here simply restores the old /24 behaviour.
-    let lan_prefix_len = pc_server_rs::netdetect::prefix_len_for(&lan_ip);
-
-    let auth = AuthConfig {
-        expected_hash: key_hash,
-        lan_ip: Some(lan_ip.clone()),
-        lan_prefix_len,
-        tether_subnets: tether_subnets.clone(),
-    };
+    let auth = AuthConfig { expected_hash: key_hash, tether_subnets: tether_subnets.clone() };
 
     eprintln!(
         "GamepadOS Rust server ({}) on udp/{}",
@@ -558,16 +547,19 @@ fn main() -> std::io::Result<()> {
     // CamOS phone webcam (src/camera/). Fully independent of the gamepad: its own
     // port and threads, and a failure here (Windows 10, helper DLL not
     // registered) is reported and otherwise ignored — the gamepad must never
-    // depend on the camera. Dry-run servers (tests) skip it.
+    // depend on the camera. Dry-run servers (tests) skip it; with GAMEPAD_CAMERA=1
+    // they take the phone's video but add no "CamOS Camera" to Windows.
     // Started on its own thread so neither the gamepad nor the window ever waits
     // on Windows' camera service.
     #[cfg(windows)]
-    if !args.dry_run {
-        let cam_key = key_hex.clone();
+    if !args.dry_run || std::env::var("GAMEPAD_CAMERA").is_ok_and(|v| v == "1") {
+        let (cam_key, device) = (key_hex.clone(), !args.dry_run);
         let _ = std::thread::Builder::new().name("camos-start".into()).spawn(move || {
-            match pc_server_rs::camera::vcam::start() {
-                Ok(()) => eprintln!("  camera  : \"{}\" ready", pc_server_rs::camera::vcam::CAMERA_NAME),
-                Err(e) => eprintln!("  camera  : unavailable — {e}"),
+            if device {
+                match pc_server_rs::camera::vcam::start() {
+                    Ok(()) => eprintln!("  camera  : \"{}\" ready", pc_server_rs::camera::vcam::CAMERA_NAME),
+                    Err(e) => eprintln!("  camera  : unavailable — {e}"),
+                }
             }
             match pc_server_rs::camera::stream::start(cam_key) {
                 Ok(()) => eprintln!("  camera  : CamOS phones connect on tcp/{}", pc_server_rs::camera::CAMERA_PORT),
@@ -576,10 +568,9 @@ fn main() -> std::io::Result<()> {
         });
     }
 
-    // Print the scannable code unless suppressed. A phone on Wi-Fi CANNOT pair
-    // any other way: manual connect sends auth token 0, which is only accepted
-    // from an off-LAN or tether source. Over USB tether this is unnecessary,
-    // which is why it can be turned off.
+    // Print the scannable code unless suppressed. Over USB tether it is
+    // unnecessary (no key needed there, `net::needs_no_key`), which is why it
+    // can be turned off.
     if !args.no_qr {
         match pc_server_rs::qr::render(&qr_payload) {
             Some(code) => {
@@ -617,7 +608,7 @@ fn main() -> std::io::Result<()> {
             .expect("could not start the server thread");
     }
 
-    if let Err(e) = pc_server_rs::ui::run(status, qr_payload, key_hex, lan_ip) {
+    if let Err(e) = pc_server_rs::ui::run(status, qr_payload, key_hex, lan_ip, args.lan_ip.is_some()) {
         // A window failure must NOT take the server down — a running gamepad
         // with no window still works, and is far better than no gamepad. This
         // is the headless fallback rather than an exit.
@@ -757,14 +748,15 @@ fn run<S: pc_server_rs::net::PadSink + Send + 'static>(
     run_udp(sock, shared, args, auto_detect_tether, status)
 }
 
-/// Look for USB-tether adapters every 5 s, so plugging the cable in AFTER the server started still enables keyless
-/// pairing. On a thread of its own since 2.4.1: a scan takes 1.3-13 ms, and on the receive thread no input was read
-/// meanwhile. The server is locked only when something changed.
+/// Look for USB-tether adapters whenever an address of this PC changes, and every 5 s in any case, so plugging the
+/// cable in AFTER the server started still enables keyless pairing. On a thread of its own since 2.4.1: a scan takes
+/// 1.3-13 ms, and on the receive thread no input was read meanwhile. The server is locked only when something changed.
 fn start_tether_scan<S: pc_server_rs::net::PadSink + Send + 'static>(shared: std::sync::Arc<std::sync::Mutex<Server<S>>>) {
     let _ = std::thread::Builder::new().name("tether-scan".into()).spawn(move || {
         let Ok(mut known) = shared.lock().map(|s| s.auth.tether_subnets.clone()) else { return };
+        let mut seen = 0;
         loop {
-            std::thread::sleep(Duration::from_secs(5));
+            pc_server_rs::netdetect::wait_for_address_change(&mut seen, Duration::from_secs(5));
             let fresh = pc_server_rs::netdetect::tether_subnets();
             if fresh != known {
                 eprintln!("tether adapters changed: {fresh:?}");

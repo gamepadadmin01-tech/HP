@@ -199,8 +199,9 @@ because a server that cannot drive a pad must not pretend to be the server.
 | For | players: the installer, the website | testing on our own PCs, never uploaded |
 | Log files | **none** (adb's own `%TEMP%\adb.log` is switched off too; log files of older versions are deleted at start-up) | `server.log`, `camos.log`, `connection-record.log`, `update_check.log` and the link-test reports in `%LOCALAPPDATA%\GamepadServer\test-logs` |
 | Camera DLL (`vcam/`, same feature name) | no log | `C:\ProgramData\CamOS\vcam-<account>.log` |
-| Router pings, link test, Wi-Fi power-plan change | off | on (the link test needs `link_test.on` too) |
-| Footer | `v2.4.1` | `v2.4.1 TEST` |
+| Router pings | off | on |
+| Link test, Wi-Fi power-plan change | off | on with the empty file `link_test.on` / `wifi_power.on` next to the .exe |
+| Footer | `v2.4.2` | `v2.4.2 TEST` |
 
 `installer/build-installer.ps1` builds the player version and refuses to pack a test build. New log file? Take the
 folder from `crate::test_log_dir()`: a player release gets `None`. Print with `eprintln!`, never `println!`: started from
@@ -216,10 +217,13 @@ after the useful parts. **Tray/installer last, deliberately.**
    there: it did NOT fix what it was written for.
 3. ~~Standalone network detection~~ ✅ done (`src/netdetect.rs`) — VPN-aware LAN
    scoring + tether discovery via `GetAdaptersAddresses`, matching on adapter
-   **description** (`NDIS|NCM|Tether|Internet Sharing`), never the name.
+   **description** (`NDIS|NCM|Tether|Internet Sharing`, but not network cards that
+   only carry an NDIS version number), never the name.
    Verified live: auto-detects `192.168.1.34` / `["10.66.39"]`, identical to
-   Python's answer on this machine. Re-scans every 5 s so plugging the cable in
-   after startup still enables keyless pairing.
+   Python's answer on this machine. Looks again when an address of the PC changes
+   and every 5 s, so plugging the cable in after startup still enables keyless
+   pairing. Since 2.4.2 the key is needed everywhere except from the PC itself (USB
+   debugging) and over a phone's own USB cable (`net::needs_no_key`).
 4. ~~Pairing key~~ ✅ done (`src/pairing.rs`) — **reads the SAME persisted key
    file as the Python server** (`%LOCALAPPDATA%\GamepadServer\pairing_key.txt`,
    8 lowercase hex), so an already-paired phone needs no re-scan. QR payload
@@ -266,9 +270,8 @@ after the useful parts. **Tray/installer last, deliberately.**
    Revisit only after someone proves the Python path on hardware.
 8. **Pairing QR** ✅ done (`src/qr.rs`) — rendered to the terminal with
    half-block characters, correct polarity and a 4-module quiet zone. **Not
-   cosmetic:** a phone on Wi-Fi can ONLY pair by scanning, because manual
-   connect sends auth token 0 which is accepted only off-LAN/tether. This
-   replaces Python's tkinter QR window without a GUI framework, image encoder or
+   cosmetic:** on Wi-Fi a phone needs the pairing key, which the code hands
+   over. This replaces Python's tkinter QR window without a GUI framework, image encoder or
    window. `--no-qr` skips it (pointless over tether).
 9. **GUI window / installer / updater** — NOT built, deliberately. Python's UI is
    a tkinter window whose only functional job is showing that QR, which the

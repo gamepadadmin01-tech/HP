@@ -318,7 +318,7 @@ pub fn on_picture(w: u32, h: u32, nv12: &[u8]) {
     if !(st.alerts || st.motion_record) || !pro() { return; }
     let now = Instant::now();
     let mut g = DETECT.lock().unwrap_or_else(|e| e.into_inner());
-    let d = g.get_or_insert_with(|| Detect { det: Detector::default(), gate: AlertGate::new(ALERT_COOLDOWN_MS), last_check: now - Duration::from_secs(1), last_motion: None, scene: String::new() });
+    let d = g.get_or_insert_with(|| Detect { det: Detector::default(), gate: AlertGate::new(ALERT_COOLDOWN_MS), last_check: now.checked_sub(Duration::from_secs(1)).unwrap_or(now), last_motion: None, scene: String::new() });
     if now.duration_since(d.last_check) < Duration::from_millis(motion::CHECK_EVERY_MS) { return; }
     d.last_check = now;
     let scene = scene_key();
@@ -380,8 +380,10 @@ fn run(rx: Receiver<Msg>) {
     let mut params: (Option<Vec<u8>>, Option<Vec<u8>>) = (None, None);
     let mut last_motion: Option<Instant> = None;
     let mut cut_pending = false;
-    let mut last_key_ask = Instant::now() - Duration::from_secs(5);
-    let mut last_cleanup = Instant::now() - Duration::from_secs(3600);
+    // "Long ago", without going back before the clock's own start: that would end the program.
+    let ago = |s: u64| Instant::now().checked_sub(Duration::from_secs(s)).unwrap_or_else(Instant::now);
+    let mut last_key_ask = ago(5);
+    let mut last_cleanup = ago(3600);
     let mut retry_after: Option<Instant> = None;
     let mut need_key = true;
 

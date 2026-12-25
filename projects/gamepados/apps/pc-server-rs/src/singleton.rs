@@ -35,7 +35,9 @@
 //!   open would turn every new start away.
 //! * **A failed guard never blocks startup.** If `CreateMutexW` itself fails we
 //!   run anyway — refusing to start a working server because a guard could not
-//!   be created would trade a minor annoyance for a total outage.
+//!   be created would trade a minor annoyance for a total outage. One failure is
+//!   an answer, though: "access denied" means the guard exists and belongs to a
+//!   server started as administrator (2.4.2).
 
 /// Outcome of trying to claim the single-instance guard.
 #[derive(Debug, PartialEq, Eq)]
@@ -59,6 +61,7 @@ mod imp {
     }
 
     const ERROR_ALREADY_EXISTS: u32 = 183;
+    const ERROR_ACCESS_DENIED: u32 = 5;
 
     /// The guard this process holds (0 = none).
     static GUARD: AtomicIsize = AtomicIsize::new(0);
@@ -86,24 +89,27 @@ mod imp {
         // case. The returned handle stays open for as long as this process is the
         // server — see the module docs.
         let handle = unsafe { CreateMutexW(std::ptr::null(), 0, wide.as_ptr()) };
+        let error = unsafe { GetLastError() };
 
         // The ordering here matters and mirrors Python: CreateMutexW SUCCEEDS
         // and returns a valid handle even when the mutex already exists, so the
         // handle alone tells us nothing. Only GetLastError distinguishes
         // "created it" from "opened someone else's".
+        if handle == 0 && error == ERROR_ACCESS_DENIED {
+            return Claim::AlreadyRunning;
+        }
         if handle == 0 {
             // The guard could not be created at all. Deliberately permissive:
             // start anyway rather than refuse to run. If a second instance does
             // slip through, the udp/7777 bind fails with a clear message.
             eprintln!(
-                "warn: single-instance guard unavailable (CreateMutexW failed, err={}); \
-                 starting anyway",
-                unsafe { GetLastError() }
+                "warn: single-instance guard unavailable (CreateMutexW failed, err={error}); \
+                 starting anyway"
             );
             return Claim::Acquired;
         }
 
-        if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
+        if error == ERROR_ALREADY_EXISTS {
             // This start only looked. Its handle would keep the guard alive even after the other server has ended.
             unsafe { CloseHandle(handle) };
             Claim::AlreadyRunning
@@ -173,5 +179,23 @@ mod tests {
             release();
             assert_eq!(claim_named(name), Claim::Acquired, "free again");
         }
+    }
+
+    /// A server started as administrator owns the guard: another start may not open it, but it is there. Until 2.4.2
+    /// that start went on, and ended in "the port is in use" instead of "already running".
+    #[cfg(windows)]
+    #[test]
+    fn a_guard_that_may_not_be_opened_means_already_running() {
+        use windows::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
+        use windows::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
+        use windows::core::w;
+        let mut nobody = PSECURITY_DESCRIPTOR::default();
+        // SAFETY: plain calls with valid pointers; the guard and the rule live until the test program ends.
+        let _held = unsafe {
+            ConvertStringSecurityDescriptorToSecurityDescriptorW(w!("D:P"), SDDL_REVISION_1, &mut nobody, None).unwrap();
+            let rule = SECURITY_ATTRIBUTES { nLength: size_of::<SECURITY_ATTRIBUTES>() as u32, lpSecurityDescriptor: nobody.0, bInheritHandle: false.into() };
+            windows::Win32::System::Threading::CreateMutexW(Some(&rule), false, w!("GamepadOSTestMutex-not-ours")).unwrap()
+        };
+        assert_eq!(claim_named("GamepadOSTestMutex-not-ours"), Claim::AlreadyRunning);
     }
 }

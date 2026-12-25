@@ -6,10 +6,10 @@
 //!
 //! ## The window's real job is the QR
 //!
-//! It looks like a status window, but the QR is the only *functional* element: a
-//! phone on Wi-Fi can pair **no other way**. Manual connect sends auth token 0,
-//! which is accepted only from an off-LAN or tether source. Everything else —
-//! device count, update check, feedback — is secondary.
+//! It looks like a status window, but the QR is the only *functional* element: on
+//! Wi-Fi a phone needs the pairing key, and the QR hands it over (the small line
+//! below it is for typing it in). Everything else — device count, update check,
+//! feedback — is secondary.
 //!
 //! ## Threading
 //!
@@ -30,11 +30,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::http::{self, UpdateInfo};
+use crate::netdetect::NO_NETWORK;
 use crate::status::Status;
 
 /// Repaint cadence. The only live value is the device count, which the server
 /// refreshes at 1 Hz — repainting faster would burn GPU for nothing.
 const REPAINT_EVERY: Duration = Duration::from_millis(500);
+/// The first pause before a failed check for updates runs again (`App::check_again`).
+const CHECK_AGAIN: Duration = Duration::from_secs(10);
 
 // --- Colours -----------------------------------------------------------------
 //
@@ -173,6 +176,10 @@ enum UpdateState {
     UpToDate,
     Available,
     Downloading,
+    /// The user asked for a check and it did not get through. (The silent one at launch goes back to `Idle`.)
+    CheckFailed,
+    /// Downloading or starting the update failed. "Try again" asks for the version first: if a newer one went live in
+    /// between, the checksum we have is the old one's and every further download would fail as well.
     Failed,
 }
 
@@ -233,7 +240,15 @@ pub struct App {
 
     update_state: UpdateState,
     update_info: Option<UpdateInfo>,
+    /// Why the last check or update failed (shown when the mouse rests on the message).
     update_msg: String,
+    /// The running (or last) check was asked for by the user, and the last one did not get through.
+    check_by_hand: bool,
+    /// A check that did not get through runs again by itself at this moment, quietly. The one at the start comes too
+    /// early when Windows, or the router, has only just started.
+    check_again: Option<std::time::Instant>,
+    /// How long to wait after the next failure. It grows, so a PC without internet is not kept busy.
+    check_wait: Duration,
     dl_done: u64,
     dl_total: u64,
 
@@ -257,6 +272,7 @@ impl App {
         qr_payload: String,
         pairing_key: String,
         lan_ip: String,
+        lan_ip_by_hand: bool,
     ) -> Self {
         let (tx, rx) = channel();
         let mut app = Self {
@@ -295,6 +311,9 @@ impl App {
             update_state: UpdateState::Idle,
             update_info: None,
             update_msg: String::new(),
+            check_by_hand: false,
+            check_again: None,
+            check_wait: CHECK_AGAIN,
             dl_done: 0,
             dl_total: 0,
             // Diagnostic: GAMEPAD_UI_DEMO_NOTES=1 opens the box, so a GAMEPAD_UI_DEMO picture shows it.
@@ -313,25 +332,34 @@ impl App {
         // Silent auto-check on launch, matching `_run_check(manual=False)`. Only
         // surfaces if an update is actually available — a launch-time popup
         // saying "you're up to date" is noise.
-        app.start_update_check(&cc.egui_ctx);
-        app.watch_lan_ip(&cc.egui_ctx);
+        app.start_update_check(&cc.egui_ctx, false);
+        if !lan_ip_by_hand {
+            app.watch_lan_ip(&cc.egui_ctx);
+        }
         app
     }
 
-    /// Watch the PC's Wi-Fi address every few seconds and redraw the QR when it changes (a new network, a hotspot,
-    /// a router that handed out a new address). Without this the window kept showing the old address and phones
-    /// scanned a dead QR. Skipped when the address was set by hand (--lan-ip).
+    /// Watch the PC's Wi-Fi address and redraw the QR when it changes (a new network, a hotspot, a router that handed
+    /// out a new address). Without this the window kept showing the old address and phones scanned a dead QR.
+    /// Not started when the address was set by hand (--lan-ip). Until 2.4.2 it guessed that from "the address is
+    /// already another one", so a change while the window was opening switched it off for good.
     fn watch_lan_ip(&self, ctx: &egui::Context) {
-        let (tx, ctx, start) = (self.tx.clone(), ctx.clone(), self.lan_ip.clone());
+        let (tx, ctx, mut last) = (self.tx.clone(), ctx.clone(), self.lan_ip.clone());
         std::thread::Builder::new().name("lan-ip-watch".into()).spawn(move || {
-            if crate::netdetect::lan_ip() != start {
-                return; // set by hand: leave it alone
-            }
-            let mut last = start;
+            let mut seen = 0;
+            let mut gone: Option<std::time::Instant> = None;
             loop {
-                std::thread::sleep(Duration::from_secs(3));
+                crate::netdetect::wait_for_address_change(&mut seen, Duration::from_secs(3));
                 let now = crate::netdetect::lan_ip();
-                if now != last && !now.is_empty() && now != "0.0.0.0" {
+                if now == NO_NETWORK {
+                    // Between two networks there is no address for a moment: keep the picture until it lasts.
+                    if gone.get_or_insert_with(std::time::Instant::now).elapsed() < Duration::from_secs(4) {
+                        continue;
+                    }
+                } else {
+                    gone = None;
+                }
+                if now != last {
                     last = now.clone();
                     if tx.send(Msg::LanIp(now)).is_err() {
                         return;
@@ -376,12 +404,20 @@ impl App {
         ));
     }
 
-    fn start_update_check(&mut self, ctx: &egui::Context) {
-        if self.update_state == UpdateState::Checking || self.update_state == UpdateState::Downloading {
+    /// `by_hand`: the user clicked "Check for updates", so a failure is told. The check at launch stays silent.
+    fn start_update_check(&mut self, ctx: &egui::Context, by_hand: bool) {
+        if self.update_state == UpdateState::Checking {
+            self.check_by_hand |= by_hand; // a quiet one is running: its answer is now the one asked for
+            return;
+        }
+        if self.update_state == UpdateState::Downloading {
             return;
         }
         self.update_state = UpdateState::Checking;
-        self.update_msg = "Checking for updates…".into();
+        self.check_by_hand = by_hand;
+        if cfg!(test) {
+            return; // the website counts every PC that asks: a unit test must not
+        }
         let tx = self.tx.clone();
         let ctx = ctx.clone();
         std::thread::spawn(move || {
@@ -396,7 +432,6 @@ impl App {
         self.update_state = UpdateState::Downloading;
         self.dl_done = 0;
         self.dl_total = 0;
-        self.update_msg = "Downloading…".into();
         let tx = self.tx.clone();
         let ctx2 = ctx.clone();
         std::thread::spawn(move || {
@@ -437,21 +472,22 @@ impl App {
         });
     }
 
-    fn drain_messages(&mut self) {
+    fn drain_messages(&mut self, ctx: &egui::Context) {
         while let Ok(msg) = self.rx.try_recv() {
             match msg {
                 Msg::Update(info) => {
                     if let Some((kind, _)) = info.error {
-                        self.update_state = UpdateState::Failed;
+                        // Opened without internet: the footer stays as it is, and the check runs again by itself.
+                        // Until 2.4.2 it said "Update failed", in red, for good.
+                        self.check_again = Some(std::time::Instant::now() + self.check_wait);
+                        self.check_wait = (self.check_wait * 4).min(Duration::from_secs(600));
+                        self.update_state = if self.check_by_hand { UpdateState::CheckFailed } else { UpdateState::Idle };
                         self.update_msg = kind.message().into();
-                    } else if info.available {
-                        self.update_state = UpdateState::Available;
-                        self.update_msg = format!("Version {} is available", info.latest);
                     } else {
-                        self.update_state = UpdateState::UpToDate;
-                        self.update_msg = format!("Up to date (v{})", http::APP_VERSION);
+                        self.check_again = None;
+                        self.update_state = if info.available { UpdateState::Available } else { UpdateState::UpToDate };
+                        self.update_info = Some(*info);
                     }
-                    self.update_info = Some(*info);
                 }
                 Msg::DownloadProgress(d, t) => {
                     self.dl_done = d;
@@ -482,6 +518,11 @@ impl App {
                     self.qr_payload = crate::pairing::qr_payload(&ip, port, &self.pairing_key);
                     self.lan_ip = ip;
                     self.qr_dirty = true;
+                    // A new network: try at once, and it may take a moment until it reaches the internet.
+                    self.check_wait = CHECK_AGAIN;
+                    if self.check_again.is_some() && self.lan_ip != NO_NETWORK {
+                        self.start_update_check(ctx, false);
+                    }
                 }
                 Msg::FeedbackDone(r) => {
                     self.feedback_sending = false;
@@ -497,6 +538,9 @@ impl App {
                     }
                 }
             }
+        }
+        if self.update_state == UpdateState::Idle && self.lan_ip != NO_NETWORK && self.check_again.is_some_and(|at| at <= std::time::Instant::now()) {
+            self.start_update_check(ctx, false);
         }
     }
 }
@@ -529,7 +573,7 @@ impl eframe::App for App {
         #[cfg(not(windows))]
         let _ = frame;
         let ctx = ui.ctx().clone();
-        self.drain_messages();
+        self.drain_messages(&ctx);
         if self.qr_dirty {
             self.qr_dirty = false;
             self.build_qr_texture(&ctx);
@@ -811,13 +855,16 @@ impl App {
     fn qr_screen(&mut self, ui: &mut egui::Ui) {
         ui.vertical_centered(|ui| {
             let qr = (ui.available_width() - 40.0).clamp(220.0, 320.0);
+            let no_network = self.lan_ip == NO_NETWORK;
             ui.add_space(16.0);
             if let Some(tex) = &self.qr_texture {
                 // White plate hugging the code (the quiet zone is baked into the texture; see build_qr_texture).
                 const PAD: f32 = 10.0;
                 ui.allocate_ui(egui::vec2(qr + PAD * 2.0, qr + PAD * 2.0), |ui| {
                     egui::Frame::new().fill(egui::Color32::WHITE).corner_radius(18.0).inner_margin(PAD).show(ui, |ui| {
-                        ui.add(egui::Image::new(tex).fit_to_exact_size(egui::vec2(qr, qr)));
+                        // On no network there is nothing to scan: the code fades until there is.
+                        let tint = if no_network { egui::Color32::from_white_alpha(24) } else { egui::Color32::WHITE };
+                        ui.add(egui::Image::new(tex).fit_to_exact_size(egui::vec2(qr, qr)).tint(tint));
                     });
                 });
             } else {
@@ -832,13 +879,15 @@ impl App {
             } else {
                 let players = self.status.players();
                 if players.is_empty() {
-                    ui.label(egui::RichText::new("Scan with GamepadOS or CamOS").size(15.0).color(INK));
+                    let text = if no_network { "This PC is not connected to a network" } else { "Scan with GamepadOS or CamOS" };
+                    ui.label(egui::RichText::new(text).size(15.0).color(INK));
                 } else {
                     players_line(ui, &players);
                 }
             }
             ui.add_space(6.0);
-            ui.label(egui::RichText::new(format!("{}  ·  {}", self.lan_ip, self.pairing_key)).size(12.0).color(MUTED));
+            let address = if no_network { "no address" } else { self.lan_ip.as_str() };
+            ui.label(egui::RichText::new(format!("{address}  ·  {}", self.pairing_key)).size(12.0).color(MUTED));
             if self.last_live.is_some() {
                 ui.add_space(8.0);
                 if pill_button(ui, "Back to camera", false).clicked() {
@@ -1083,7 +1132,7 @@ impl App {
                     if p.fps != opts[i] { ask(cmd_set("fps", json!(opts[i]))); }
                 }
             });
-            if toggle_row(ui, "Mirror", "Flip the picture left to right (also in recordings)", p.flip_out, false) {
+            if toggle_row(ui, "Mirror", "Flip the picture left to right", p.flip_out, false) {
                 ask(cmd_set("flipOut", json!(!p.flip_out)));
             }
         });
@@ -1290,6 +1339,13 @@ impl App {
     // ── footer: version / update and feedback as small links ─────────────────────────────────────────────────
     fn footer(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         self.notes_anchor = None;
+        // The thank-you after sending feedback gets the whole line for its 3 seconds; beside the links it does not fit.
+        if let Some((msg, at)) = &self.notice {
+            if at.elapsed() < Duration::from_secs(3) && self.last_live.is_none() {
+                ui.horizontal(|ui| ui.label(egui::RichText::new(msg).size(12.0).color(GOOD)));
+                return;
+            }
+        }
         ui.horizontal(|ui| {
             match self.update_state {
                 UpdateState::Available => {
@@ -1302,18 +1358,26 @@ impl App {
                     let pct = if self.dl_total > 0 { self.dl_done * 100 / self.dl_total } else { 0 };
                     ui.label(egui::RichText::new(format!("Updating {pct}%")).size(12.0).color(MUTED));
                 }
-                UpdateState::Failed => {
-                    ui.label(egui::RichText::new("Update failed").size(12.0).color(BAD)).on_hover_text(&self.update_msg);
+                UpdateState::CheckFailed | UpdateState::Failed => {
+                    let check = self.update_state == UpdateState::CheckFailed;
+                    let (text, color) = if check { ("Couldn't check for updates", MUTED) } else { ("Update failed", BAD) };
+                    ui.label(egui::RichText::new(text).size(12.0).color(color)).on_hover_text(&self.update_msg);
+                    ui.label(egui::RichText::new("·").size(12.0).color(MUTED));
+                    if link(ui, "Try again").clicked() {
+                        self.start_update_check(ctx, true);
+                    }
+                    ui.label(egui::RichText::new("·").size(12.0).color(MUTED));
                     ui.hyperlink_to(egui::RichText::new("Download").size(12.0), http::DOWNLOAD_PAGE_URL);
                 }
-                UpdateState::Checking => {
+                // (Not when a failed one runs again by itself.)
+                UpdateState::Checking if self.check_by_hand || self.check_again.is_none() => {
                     ui.label(egui::RichText::new("Checking…").size(12.0).color(MUTED));
                 }
                 _ => {
                     let test = if crate::TEST_BUILD { " TEST" } else { "" }; // a test build says so
                     ui.label(egui::RichText::new(format!("v{}{test}", http::APP_VERSION)).size(12.0).color(MUTED));
                     if link(ui, if self.update_state == UpdateState::UpToDate { "Up to date · check again" } else { "Check for updates" }).clicked() {
-                        self.start_update_check(ctx);
+                        self.start_update_check(ctx, true);
                     }
                     self.notes_link(ui);
                 }
@@ -1322,12 +1386,6 @@ impl App {
                 if !self.feedback_open && link(ui, "Feedback").clicked() {
                     self.feedback_open = true;
                     self.feedback_status.clear();
-                }
-                // Short notes (feedback sent) live here on the QR screen.
-                if let Some((msg, at)) = &self.notice {
-                    if at.elapsed() < Duration::from_secs(3) && self.last_live.is_none() {
-                        ui.label(egui::RichText::new(msg).size(12.0).color(GOOD));
-                    }
                 }
             });
         });
@@ -1400,7 +1458,7 @@ impl App {
 /// What's new in THIS build, shown by the footer's "What's new" link. Plain words, 3–4 short lines.
 /// Rewrite it with every version bump (Cargo.toml, build.rs, http.rs, installer .iss).
 const WHATS_NEW: &[&str] = &[
-    "Connects reliably on shaky Wi-Fi",
+    "Less lag on Wi-Fi, steadier connection",
     "Finer, smoother sticks with GamepadOS 2.2.0",
     "Keeps your player number on a new network",
     "Faster vibration with USB debugging",
@@ -1810,6 +1868,7 @@ pub fn run(
     qr_payload: String,
     pairing_key: String,
     lan_ip: String,
+    lan_ip_by_hand: bool,
 ) -> Result<(), String> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -1830,10 +1889,129 @@ pub fn run(
     let r = eframe::run_native(
         "OSapp Server",
         options,
-        Box::new(move |cc| Ok(Box::new(App::new(cc, status, qr_payload, pairing_key, lan_ip)))),
+        Box::new(move |cc| Ok(Box::new(App::new(cc, status, qr_payload, pairing_key, lan_ip, lan_ip_by_hand)))),
     )
     .map_err(|e| format!("could not open the server window: {e}"));
 
     SHOULD_EXIT.store(true, Ordering::Relaxed);
     r
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use eframe::App as _;
+
+    /// The window, without opening it.
+    fn window(lan_ip: &str) -> (App, egui::Context) {
+        let ctx = egui::Context::default();
+        let cc = eframe::CreationContext::_new_kittest(ctx.clone());
+        (App::new(&cc, Status::new(), format!("{lan_ip},7777,abcd1234"), "abcd1234".into(), lan_ip.into(), true), ctx)
+    }
+
+    /// Draw it once, while the mouse does this: every text on it, and where.
+    fn draw(app: &mut App, ctx: &egui::Context, events: Vec<egui::Event>) -> Vec<(String, egui::Rect)> {
+        fn collect(shape: egui::Shape, to: &mut Vec<(String, egui::Rect)>) {
+            match shape {
+                egui::Shape::Vec(all) => all.into_iter().for_each(|s| collect(s, to)),
+                egui::Shape::Text(t) if !t.galley.text().is_empty() => to.push((t.galley.text().to_string(), t.visual_bounding_rect())),
+                _ => {}
+            }
+        }
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, QR_WINDOW)), events, ..Default::default() };
+        let mut all = Vec::new();
+        for s in ctx.run_ui(input, |ui| app.ui(ui, &mut eframe::Frame::_new_kittest())).shapes {
+            collect(s.shape, &mut all);
+        }
+        all
+    }
+
+    fn click(app: &mut App, ctx: &egui::Context, text: &str) {
+        let all = draw(app, ctx, vec![]);
+        let pos = all.iter().find(|(t, _)| t == text).unwrap_or_else(|| panic!("no \"{text}\" in {all:?}")).1.center();
+        let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+        draw(app, ctx, vec![egui::Event::PointerMoved(pos), button(true)]);
+        draw(app, ctx, vec![button(false)]);
+    }
+
+    /// The window is narrow, and egui does not mind texts on top of each other (the thank-you note was, until 2.4.2).
+    #[test]
+    fn no_text_around_the_qr_runs_into_another() {
+        let states: [(&str, fn(&mut App)); 9] = [
+            ("at the start", |a| a.update_state = UpdateState::Idle),
+            ("checking", |a| a.update_state = UpdateState::Checking),
+            ("up to date", |_| {}),
+            ("an update is there", |a| a.update_state = UpdateState::Available),
+            ("updating", |a| (a.update_state, a.dl_done, a.dl_total) = (UpdateState::Downloading, 100, 100)),
+            ("check failed", |a| a.update_state = UpdateState::CheckFailed),
+            ("update failed", |a| a.update_state = UpdateState::Failed),
+            ("feedback sent", |a| a.notice = Some(("Thanks! Your feedback was sent.".into(), std::time::Instant::now()))),
+            ("no network", |a| a.lan_ip = NO_NETWORK.into()),
+        ];
+        for (state, set) in states {
+            let (mut app, ctx) = window("192.168.100.100");
+            app.update_state = UpdateState::UpToDate; // the longest of the usual lines
+            set(&mut app);
+            draw(&mut app, &ctx, vec![]); // the first drawing only measures
+            let all = draw(&mut app, &ctx, vec![]);
+            assert!(all.len() >= 3, "{state}: only {all:?}");
+            for (i, (text, at)) in all.iter().enumerate() {
+                assert!(at.left() >= 0.0 && at.right() <= QR_WINDOW.x && at.bottom() <= QR_WINDOW.y, "{state}: \"{text}\" leaves the window: {at:?}");
+                for (other, there) in &all[i + 1..] {
+                    assert!(!at.shrink(1.0).intersects(there.shrink(1.0)), "{state}: \"{text}\" and \"{other}\" run into each other");
+                }
+            }
+        }
+    }
+
+    /// Opened without internet: nothing is said, and the check runs again by itself until it gets through. Only
+    /// somebody who clicked "Check for updates" is told that it failed.
+    #[test]
+    fn a_failed_check_is_told_only_to_who_asked() {
+        let (mut app, ctx) = window(NO_NETWORK);
+        fn tell(app: &mut App, ctx: &egui::Context, m: Msg) {
+            app.tx.send(m).unwrap();
+            app.drain_messages(ctx);
+        }
+        let failed = || Msg::Update(Box::new(UpdateInfo { error: Some((http::ErrorKind::Offline, String::new())), ..Default::default() }));
+        let found = || Msg::Update(Box::new(UpdateInfo { available: true, latest: "9.9.9".into(), ..Default::default() }));
+        let shows = |app: &mut App, text: &str| draw(app, &ctx, vec![]).iter().any(|(t, _)| t == text);
+
+        assert!(app.update_state == UpdateState::Checking, "the one at the start");
+        assert!(shows(&mut app, "Checking…"));
+        tell(&mut app, &ctx, failed());
+        assert!(app.update_state == UpdateState::Idle, "nobody asked: nothing is said");
+        app.check_again = Some(std::time::Instant::now());
+        app.drain_messages(&ctx);
+        assert!(app.update_state == UpdateState::Idle, "no network: no use trying");
+
+        // The network comes, the internet a little later.
+        tell(&mut app, &ctx, Msg::LanIp("192.0.2.7".into()));
+        assert!(app.update_state == UpdateState::Checking, "at once");
+        assert!(!shows(&mut app, "Checking…"), "quietly");
+        tell(&mut app, &ctx, failed());
+        assert!(app.update_state == UpdateState::Idle && app.check_again.unwrap() > std::time::Instant::now() + CHECK_AGAIN / 2);
+        app.check_again = Some(std::time::Instant::now());
+        app.drain_messages(&ctx);
+        assert!(app.update_state == UpdateState::Checking, "and again after a while");
+
+        // A click during a quiet check: from now on it is told.
+        click(&mut app, &ctx, "Check for updates");
+        assert!(shows(&mut app, "Checking…"));
+        tell(&mut app, &ctx, failed());
+        assert!(shows(&mut app, "Couldn't check for updates"));
+        assert!(app.check_wait > CHECK_AGAIN * 10, "each wait is longer");
+
+        // It got through: nothing left to repeat.
+        click(&mut app, &ctx, "Try again");
+        tell(&mut app, &ctx, found());
+        tell(&mut app, &ctx, Msg::LanIp("192.0.2.8".into()));
+        assert!(shows(&mut app, "Install update") && app.check_again.is_none());
+
+        // The download failed: the version is asked for again, another one may be live by now.
+        tell(&mut app, &ctx, Msg::DownloadDone(Err("checksum mismatch".into())));
+        assert!(shows(&mut app, "Update failed"));
+        click(&mut app, &ctx, "Try again");
+        assert!(app.update_state == UpdateState::Checking);
+    }
 }

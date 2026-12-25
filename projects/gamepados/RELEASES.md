@@ -9,7 +9,8 @@ Made by `apps/pc-server-rs/installer/build-installer.ps1`, archived by hand. Liv
 
 | Date | Version | Status | Folder | Tag |
 |---|---|---|---|---|
-| 2026-12-23 | 2.4.1 | Built; goes live with GamepadOS 2.2.0 in place of 2.4.0 | `2026-12-23_OSappServer-2.4.1` | `osapp-server-v2.4.1` |
+| 2026-12-25 | 2.4.2 | Built; goes live with GamepadOS 2.2.0 in place of 2.4.1 | `2026-12-25_OSappServer-2.4.2` | `osapp-server-v2.4.2` |
+| 2026-12-23 | 2.4.1 | Never activated - replaced by 2.4.2 (Wi-Fi lag, and faults of a full check: pairing key, QR, camera, update check) | `2026-12-23_OSappServer-2.4.1` | `osapp-server-v2.4.1` |
 | 2026-12-20 | 2.4.0 | Never activated - replaced by 2.4.1 (2.4.0 writes log files on players' PCs) | `2026-12-20_OSappServer-2.4.0` | `osapp-server-v2.4.0-r2` |
 | 2026-12-09 | 2.3.0 | Live (checked 2026-12-23) | `2026-12-09_OSappServer-2.3.0` | `osapp-server-v2.3.0` |
 

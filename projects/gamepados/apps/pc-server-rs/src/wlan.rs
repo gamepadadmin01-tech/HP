@@ -18,6 +18,13 @@
 //! game-streaming tools use. We set them only while at least one UDP phone is
 //! connected, and put the ORIGINAL values back afterwards.
 //!
+//! ## When the PC's own Wi-Fi reconnects (2.4.2)
+//!
+//! Windows drops both settings by itself when the card loses its connection (documented at WLAN_INTF_OPCODE). They
+//! used to be set only at the moment a phone connected, so after a short drop during play the scans and the naps were
+//! back for the rest of the session. Now Windows tells us about every new connection (`is_new_connection`) and the
+//! worker sets them again. Nothing is asked of the Wi-Fi card in between.
+//!
 //! ## Safety rules
 //!
 //!   * **wlanapi.dll is loaded at runtime**, never linked: a PC without the Wi-Fi
@@ -36,8 +43,10 @@
 //!   * **Dry-run never touches Wi-Fi** (it is the automated test mode) unless
 //!     `GAMEPAD_WLAN=1` is set, which exists only to verify this module.
 
-use std::sync::mpsc::{channel, Sender};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::sync::Mutex;
+use std::time::Duration;
 
 /// The receive loop's handle on the worker. `set_wanted` is cheap: it only
 /// sends when the wanted state actually changes.
@@ -56,11 +65,25 @@ impl WlanTuner {
         let spawned = std::thread::Builder::new().name("wlan-tuner".into()).spawn(move || {
             // A previous run that was killed mid-session left its originals.
             imp::restore_leftover();
-            while let Ok(on) = rx.recv() {
-                if on {
-                    imp::apply();
+            let mut phone = false;
+            loop {
+                // With a phone connected, see once a second whether Windows reported a new Wi-Fi connection.
+                let told = if phone {
+                    rx.recv_timeout(Duration::from_secs(1))
                 } else {
-                    imp::restore();
+                    rx.recv().map_err(|_| RecvTimeoutError::Disconnected)
+                };
+                match told {
+                    Ok(on) => {
+                        phone = on;
+                        if on { imp::apply() } else { imp::restore() }
+                    }
+                    Err(RecvTimeoutError::Timeout) => {
+                        if RECONNECTED.swap(false, Ordering::Relaxed) {
+                            imp::apply();
+                        }
+                    }
+                    Err(RecvTimeoutError::Disconnected) => break,
                 }
             }
             imp::restore();
@@ -85,14 +108,27 @@ impl WlanTuner {
 
 /// Put the original Wi-Fi settings back NOW, from any thread. Called on the
 /// window-close path just before `process::exit`, which would otherwise kill
-/// the worker before it could restore.
+/// the worker before it could restore. Nothing is changed any more after this.
 pub fn restore_now() {
+    CLOSING.store(true, Ordering::SeqCst);
     #[cfg(windows)]
     imp::restore();
 }
 
+/// The server is ending: the worker must not set anything again between our `restore` and the exit.
+static CLOSING: AtomicBool = AtomicBool::new(false);
+
+/// Set on a Windows thread when the PC's Wi-Fi has (re)connected, read by the worker.
+static RECONNECTED: AtomicBool = AtomicBool::new(false);
+
+/// Does this Windows notice mean "the Wi-Fi is connected (again)"? wlanapi.h: source 8 is the connection manager
+/// (code 10 = connection complete), source 16 the card itself (4 = connected, 6 = moved to another access point).
+fn is_new_connection(source: u32, code: u32) -> bool {
+    matches!((source, code), (8, 10) | (16, 4) | (16, 6))
+}
+
 /// Settings currently changed by us: the client handle and, per interface,
-/// (guid, original background-scan, original streaming-mode).
+/// (guid, original background-scan, original streaming-mode). Empty on a PC that is on a cable.
 struct Applied {
     handle: isize,
     changed: Vec<([u8; 16], Option<u32>, Option<u32>)>,
@@ -129,8 +165,9 @@ fn unopt(s: &str) -> Option<u32> {
 
 #[cfg(windows)]
 mod imp {
-    use super::{hex, opt, restore_file, unhex, unopt, Applied, APPLIED};
+    use super::{hex, is_new_connection, opt, restore_file, unhex, unopt, Applied, APPLIED, CLOSING, RECONNECTED};
     use core::ffi::c_void;
+    use std::sync::atomic::Ordering;
 
     #[link(name = "kernel32")]
     unsafe extern "system" {
@@ -141,6 +178,26 @@ mod imp {
     const OP_BACKGROUND_SCAN: i32 = 2; // wlan_intf_opcode_background_scan_enabled
     const OP_MEDIA_STREAMING: i32 = 3; // wlan_intf_opcode_media_streaming_mode
     const STATE_CONNECTED: u32 = 1; // wlan_interface_state_connected
+    const NOTICES: u32 = 8 | 16; // WLAN_NOTIFICATION_SOURCE_ACM | WLAN_NOTIFICATION_SOURCE_MSM
+
+    /// The start of `WLAN_NOTIFICATION_DATA`; interface and details follow, we do not read them.
+    #[repr(C)]
+    struct Notice {
+        source: u32,
+        code: u32,
+    }
+
+    /// Runs on a thread of Windows. It must not wait for anything (WlanCloseHandle waits for IT): a note, nothing else.
+    unsafe extern "system" fn on_notice(notice: *const Notice, _: *const c_void) {
+        #[cfg(test)]
+        super::tests::NOTICED.fetch_add(1, Ordering::Relaxed);
+        // SAFETY: Windows passes a valid WLAN_NOTIFICATION_DATA for the duration of the call.
+        if let Some(n) = unsafe { notice.as_ref() }
+            && is_new_connection(n.source, n.code)
+        {
+            RECONNECTED.store(true, Ordering::Relaxed);
+        }
+    }
 
     type OpenHandle = unsafe extern "system" fn(u32, *const c_void, *mut u32, *mut isize) -> u32;
     type CloseHandle = unsafe extern "system" fn(isize, *const c_void) -> u32;
@@ -157,6 +214,9 @@ mod imp {
     type SetInterface =
         unsafe extern "system" fn(isize, *const [u8; 16], i32, u32, *const c_void, *const c_void) -> u32;
     type FreeMemory = unsafe extern "system" fn(*mut c_void);
+    type OnNotice = unsafe extern "system" fn(*const Notice, *const c_void);
+    type RegisterNotices =
+        unsafe extern "system" fn(isize, u32, i32, Option<OnNotice>, *const c_void, *const c_void, *mut u32) -> u32;
 
     struct Api {
         open: OpenHandle,
@@ -165,6 +225,7 @@ mod imp {
         query: QueryInterface,
         set: SetInterface,
         free: FreeMemory,
+        notices: RegisterNotices,
     }
 
     fn api() -> Option<&'static Api> {
@@ -173,6 +234,7 @@ mod imp {
             let name: Vec<u16> = "wlanapi.dll\0".encode_utf16().collect();
             let m = LoadLibraryW(name.as_ptr());
             if m == 0 {
+                eprintln!("wifi    : Wi-Fi API not available on this PC — nothing to tune");
                 return None;
             }
             let f = |n: &[u8]| {
@@ -186,6 +248,7 @@ mod imp {
                 query: std::mem::transmute::<*const c_void, QueryInterface>(f(b"WlanQueryInterface\0")?),
                 set: std::mem::transmute::<*const c_void, SetInterface>(f(b"WlanSetInterface\0")?),
                 free: std::mem::transmute::<*const c_void, FreeMemory>(f(b"WlanFreeMemory\0")?),
+                notices: std::mem::transmute::<*const c_void, RegisterNotices>(f(b"WlanRegisterNotification\0")?),
             })
         })
         .as_ref()
@@ -294,47 +357,54 @@ mod imp {
         text
     }
 
-    /// Phone connected: stop background scans, ask for streaming mode.
+    /// A phone connected, or the PC's Wi-Fi came back while one is: stop background scans, ask for streaming mode, on
+    /// every Wi-Fi card that is connected.
     pub fn apply() {
-        let Some(a) = api() else {
-            eprintln!("wifi    : Wi-Fi API not available on this PC — nothing to tune");
-            return;
-        };
+        let Some(a) = api() else { return };
         let mut guard = APPLIED.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.is_some() {
+        if CLOSING.load(Ordering::SeqCst) {
             return;
         }
-        let Some(h) = open(a) else { return };
-        let ifs = connected(a, h);
-        if ifs.is_empty() {
-            unsafe { (a.close)(h, std::ptr::null()) };
-            return; // PC on a cable: nothing to do
-        }
-        super::power::apply();
-        let originals: Vec<([u8; 16], Option<u32>, Option<u32>)> = ifs
-            .iter()
-            .map(|g| (*g, query(a, h, g, OP_BACKGROUND_SCAN), query(a, h, g, OP_MEDIA_STREAMING)))
-            .collect();
-        // Write the originals down BEFORE changing anything, so a crash between
-        // here and the restore can still be undone by the next start.
-        let text: String = originals
-            .iter()
-            .map(|(g, b, m)| format!("{} {} {}\n", hex(g), opt(*b), opt(*m)))
-            .collect();
-        let _ = std::fs::create_dir_all(crate::pairing::config_dir());
-        let _ = std::fs::write(restore_file(), text);
-        for (g, b, m) in &originals {
-            let scan = set(a, h, g, OP_BACKGROUND_SCAN, 0);
-            let stream = set(a, h, g, OP_MEDIA_STREAMING, 1);
+        let applied = match &mut *guard {
+            Some(applied) => applied,
+            none => {
+                let Some(h) = open(a) else { return };
+                // From now on Windows tells us about new connections, until the handle is closed.
+                unsafe {
+                    (a.notices)(h, NOTICES, 1, Some(on_notice), std::ptr::null(), std::ptr::null(), std::ptr::null_mut())
+                };
+                none.insert(Applied { handle: h, changed: Vec::new() })
+            }
+        };
+        let h = applied.handle;
+        for g in connected(a, h) {
+            let was = (query(a, h, &g, OP_BACKGROUND_SCAN), query(a, h, &g, OP_MEDIA_STREAMING));
+            let why = if applied.changed.iter().any(|(known, ..)| *known == g) {
+                "the PC's Wi-Fi reconnected" // `was` is Windows' doing now, not the original
+            } else {
+                super::power::apply();
+                applied.changed.push((g, was.0, was.1));
+                // Write the originals down BEFORE changing anything, so a crash between
+                // here and the restore can still be undone by the next start.
+                let text: String = applied
+                    .changed
+                    .iter()
+                    .map(|(g, b, m)| format!("{} {} {}\n", hex(g), opt(*b), opt(*m)))
+                    .collect();
+                let _ = std::fs::create_dir_all(crate::pairing::config_dir());
+                let _ = std::fs::write(restore_file(), text);
+                "phone connected"
+            };
+            let scan = set(a, h, &g, OP_BACKGROUND_SCAN, 0);
+            let stream = set(a, h, &g, OP_MEDIA_STREAMING, 1);
             eprintln!(
-                "wifi    : phone connected -> background scan off ({}), streaming mode on ({}) [was scan={} stream={}]",
+                "wifi    : {why} -> background scan off ({}), streaming mode on ({}) [was scan={} stream={}]",
                 if scan == 0 { "ok".to_string() } else { format!("refused, error {scan}") },
                 if stream == 0 { "ok".to_string() } else { format!("refused, error {stream}") },
-                opt(*b),
-                opt(*m),
+                opt(was.0),
+                opt(was.1),
             );
         }
-        *guard = Some(Applied { handle: h, changed: originals });
     }
 
     /// Phone gone / server closing: put every original value back.
@@ -352,8 +422,22 @@ mod imp {
             }
         }
         unsafe { (a.close)(applied.handle, std::ptr::null()) };
+        if applied.changed.is_empty() {
+            return; // PC on a cable: nothing was changed
+        }
         let _ = std::fs::remove_file(restore_file());
         eprintln!("wifi    : no phone connected -> original Wi-Fi settings restored");
+    }
+
+    /// What Windows does by itself when the Wi-Fi connection drops: both settings back, while we still think they are set.
+    #[cfg(test)]
+    pub fn lose_the_settings() {
+        let (Some(a), guard) = (api(), APPLIED.lock().unwrap_or_else(|e| e.into_inner())) else { return };
+        for (g, ..) in guard.iter().flat_map(|applied| &applied.changed) {
+            let h = guard.as_ref().map_or(0, |applied| applied.handle);
+            set(a, h, g, OP_BACKGROUND_SCAN, 1);
+            set(a, h, g, OP_MEDIA_STREAMING, 0);
+        }
     }
 
     /// The server was killed while a phone was connected: undo it now.
@@ -386,7 +470,10 @@ mod imp {
 /// after a crash). The Wi-Fi driver's own vendor properties are NOT touched. Uses powrprof.dll, loaded at runtime,
 /// so no `powercfg` window flashes and a PC without it still starts.
 ///
-/// TEST builds only: it has never run on a PC that has this setting (the owner's Wi-Fi driver doesn't register it).
+/// Until 2.4.2 the id of the settings group was wrong, so this never did anything on any PC. It is right now, and
+/// therefore OFF: it changes the player's power plan, and nobody has measured yet what it is worth. Windows' own
+/// defaults are Maximum Performance when plugged in and Medium Power Saving on battery, so only a laptop on battery
+/// can gain. To measure it: a TEST build with the empty file `wifi_power.on` next to it (`linktest::switched_on`).
 /// The two restore functions run in every build, so a PC left changed by a test build is put back.
 #[cfg(windows)]
 mod power {
@@ -402,8 +489,8 @@ mod power {
         d4: [u8; 8],
     }
 
-    // powercfg: SUB 19cafa1d-c3f3-4a42-a5ec-4ba0dfd5a0e6, SETTING 12bbebe6-58d6-4636-95bb-3217ef867c1a.
-    const SUB_WIRELESS: Guid = Guid { d1: 0x19cafa1d, d2: 0xc3f3, d3: 0x4a42, d4: [0xa5, 0xec, 0x4b, 0xa0, 0xdf, 0xd5, 0xa0, 0xe6] };
+    // `powercfg /q`: SUB 19cbb8fa-5279-450e-9fac-8a3d5fedd0c1, SETTING 12bbebe6-58d6-4636-95bb-3217ef867c1a.
+    const SUB_WIRELESS: Guid = Guid { d1: 0x19cbb8fa, d2: 0x5279, d3: 0x450e, d4: [0x9f, 0xac, 0x8a, 0x3d, 0x5f, 0xed, 0xd0, 0xc1] };
     const WIRELESS_POWER: Guid = Guid { d1: 0x12bbebe6, d2: 0x58d6, d3: 0x4636, d4: [0x95, 0xbb, 0x32, 0x17, 0xef, 0x86, 0x7c, 0x1a] };
     const MAX_PERFORMANCE: u32 = 0;
 
@@ -490,7 +577,7 @@ mod power {
     }
 
     pub fn apply() {
-        if !crate::TEST_BUILD {
+        if !crate::linktest::switched_on("wifi_power.on") {
             return;
         }
         let Some(a) = api() else { return };
@@ -560,6 +647,19 @@ mod power {
     #[cfg(test)]
     mod tests {
         use super::*;
+        /// Reading only. A wrong id made the whole thing do nothing for four days, unnoticed.
+        #[test]
+        fn windows_knows_this_setting() {
+            let a = api().expect("powrprof.dll");
+            let mut active: *mut Guid = std::ptr::null_mut();
+            assert_eq!(unsafe { (a.get_active)(0, &mut active) }, 0);
+            let mut plugged_in = u32::MAX;
+            let found = unsafe { (a.read_ac)(0, active, &SUB_WIRELESS, &WIRELESS_POWER, &mut plugged_in) };
+            unsafe { LocalFree(active as *mut c_void) };
+            assert_eq!(found, 0, "Windows has no such setting: wrong id?");
+            assert!(plugged_in <= 3, "0 = maximum performance … 3 = maximum power saving, got {plugged_in}");
+        }
+
         #[test]
         fn guid_text_round_trips() {
             let t = guid_text(&WIRELESS_POWER);
@@ -609,6 +709,55 @@ mod tests {
     fn unknown_original_is_left_alone() {
         assert_eq!(unopt(&opt(None)), None, "an unreadable original must not be 'restored' to 0");
         assert_eq!(unopt(&opt(Some(1))), Some(1));
+    }
+
+    #[test]
+    fn a_new_wifi_connection_is_recognised_and_nothing_else() {
+        for (source, code) in [(8, 10), (16, 4), (16, 6)] {
+            assert!(is_new_connection(source, code));
+        }
+        // Scan complete, disconnected, connecting; moving, signal changed, disconnected; the same numbers of others.
+        for (source, code) in [(8, 7), (8, 21), (8, 9), (16, 5), (16, 8), (16, 10), (8, 4), (8, 6), (4, 10), (32, 10)] {
+            assert!(!is_new_connection(source, code), "{source}/{code}");
+        }
+    }
+
+    /// Notices from Windows since the start (`live`).
+    pub static NOTICED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+    /// The real thing, on a PC that is on Wi-Fi and has no phone connected: sets both settings as for a phone, loses them
+    /// as after a dropped connection, and must get them back by itself. About a minute; everything is restored.
+    /// `cargo test --lib wlan::tests::live -- --ignored --nocapture`
+    #[cfg(windows)]
+    #[test]
+    #[ignore]
+    fn live() {
+        let pause = |ms| std::thread::sleep(Duration::from_millis(ms));
+        const TUNED: &str = "background scan off (tuned), streaming mode on (tuned)";
+        let before = tuning_text();
+        assert_ne!(before, TUNED, "is a phone connected?");
+        let t = WlanTuner::start(true);
+        t.set_wanted(true);
+        pause(1500);
+        assert_eq!(tuning_text(), TUNED);
+        imp::lose_the_settings();
+        assert_ne!(tuning_text(), TUNED);
+        pause(2500);
+        assert_ne!(tuning_text(), TUNED, "without a notice from Windows nothing is asked of the card");
+        RECONNECTED.store(true, Ordering::Relaxed);
+        pause(1800);
+        assert_eq!(tuning_text(), TUNED, "set again after the reconnect");
+        // Do Windows' notices reach us at all? It reports every finished network search, about one a minute.
+        let waiting = std::time::Instant::now();
+        while NOTICED.load(Ordering::Relaxed) == 0 && waiting.elapsed() < Duration::from_secs(75) {
+            pause(250);
+        }
+        eprintln!("notices: {} within {:?}", NOTICED.load(Ordering::Relaxed), waiting.elapsed());
+        t.set_wanted(false);
+        pause(1500);
+        assert_eq!(tuning_text(), before, "as it was");
+        assert!(!restore_file().exists());
+        assert!(NOTICED.load(Ordering::Relaxed) > 0, "Windows never told us anything");
     }
 
     #[test]

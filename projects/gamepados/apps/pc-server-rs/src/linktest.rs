@@ -62,15 +62,19 @@ fn ack_every(variant: &str) -> Option<Duration> {
 /// Gap buckets for the histogram, in ms.
 const BUCKETS: [u64; 5] = [30, 60, 100, 250, 500];
 
-/// Is the link test switched on? `link_test.on` next to the server's .exe (a test build in its own folder) or in
-/// `%LOCALAPPDATA%\GamepadServer`. Checked once at start-up. TEST builds only: a player release cannot run it.
+/// Is the link test switched on? Checked once at start-up.
 pub fn flag_present() -> bool {
+    switched_on("link_test.on")
+}
+
+/// Switches for TEST builds: the empty file `name` next to the server's .exe (a test build in its own folder) or in
+/// `%LOCALAPPDATA%\GamepadServer`. Always off in a player release.
+pub fn switched_on(name: &str) -> bool {
     if !crate::TEST_BUILD {
         return false;
     }
-    let beside_exe = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("link_test.on")));
-    let in_appdata =
-        std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join("GamepadServer").join("link_test.on"));
+    let beside_exe = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join(name)));
+    let in_appdata = std::env::var_os("LOCALAPPDATA").map(|d| std::path::PathBuf::from(d).join("GamepadServer").join(name));
     [beside_exe, in_appdata].into_iter().flatten().any(|p| p.exists())
 }
 

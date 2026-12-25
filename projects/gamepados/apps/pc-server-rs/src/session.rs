@@ -214,6 +214,12 @@ impl Session {
         true
     }
 
+    /// The driver refused the report that `should_write` let through: it is not on the pad, so do not take it for
+    /// shown. The next frame writes again even if the phone's input is still the same.
+    pub fn not_written(&mut self) {
+        self.last_report = None;
+    }
+
     /// Whether to emit an RMB frame this packet, per `server.py`: send while
     /// either motor is non-zero, plus one final zero frame to stop the motor.
     pub fn should_send_rmb(&mut self) -> Option<(u8, u8)> {

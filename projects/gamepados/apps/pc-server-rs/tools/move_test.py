@@ -38,7 +38,7 @@ def check(name, ok, detail=""):
 
 
 def frame(ts, buttons=0):
-    # ts | buttons | LT RT | LX LY RX RY | token (0: accepted from an off-LAN address like 127.x)
+    # ts | buttons | LT RT | LX LY RX RY | token (0: no key, accepted from this PC itself, 127.x)
     return struct.pack("<QHBBBBBBI", ts, buttons, 0, 0, 128, 128, 128, 128, 0)
 
 
