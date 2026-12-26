@@ -4,11 +4,11 @@ Play Console → Store listings → language it-IT. Since 2.1 the app speaks thi
 
 ## App name (30 max)
 
-Gamepad: Controller per PC
+Gamepad: Joypad Controller PC
 
 ## Short description (80 max)
 
-Controller per PC a bassa latenza: Wi-Fi o USB, giroscopio ed editor di layout.
+Joypad e joystick per PC sul telefono: bassa latenza, Wi-Fi o USB, giroscopio.
 
 ## Full description (4000 max)
 
@@ -18,6 +18,13 @@ Trasforma il telefono in un controller per PC. GamepadOS rende il tuo telefono A
 1. Installa il OSapp Server gratuito sul tuo PC Windows 10 o 11 da gamepad.space.
 2. Apri GamepadOS sul telefono e scansiona il codice QR, oppure collegalo con un cavo USB.
 3. Gioca. Il tuo telefono ora è un controller per PC, wireless o via cavo.
+
+★ NOVITÀ DELLA 2.2
+• Più veloce: pulsanti e levette arrivano prima al PC, soprattutto dopo una breve pausa.
+• La vibrazione del gioco parte prima e quella dei pulsanti si adatta al motore del telefono.
+• Turbo per qualsiasi pulsante o grilletto, nell'editor dei layout.
+• Levette più precise con OSapp Server 2.4.
+• Il Pack: tutte le app con un solo acquisto.
 
 ★ BASSA LATENZA, WI-FI O USB
 • Modalità USB per la latenza più bassa, appena pochi millisecondi.
@@ -43,9 +50,6 @@ Collega fino a quattro telefoni a un solo PC. Ogni telefono è un controller sep
 ★ 20 LINGUE
 L'intera app è disponibile in 20 lingue e segue di default la lingua del telefono. Cambiala quando vuoi in Impostazioni → Lingua.
 
-★ DIVENTA TESTER
-Vuoi provare le app beta di Anekbit Labs con funzioni Premium? Tocca «Partecipa come tester» nell'app. I tester che aggiungiamo ricevono 3 giorni di gioco illimitato su GamepadOS e CamOS Premium gratis fino al 31 dicembre. I posti sono limitati.
-
 ★ GRATIS PER INIZIARE
 GamepadOS si scarica gratis e ogni giocatore parte con tempo di gioco gratuito, senza bisogno di account. Guarda una breve pubblicità per avere più tempo quando vuoi, oppure prendi "A vita" per giocare senza limiti, con un unico pagamento su Google Play. Le pubblicità compaiono solo quando tocchi per guardarne una.
 
@@ -57,6 +61,6 @@ I tuoi comandi vanno direttamente dal telefono al PC, tramite la tua rete o il t
 • Emulatori e qualsiasi gioco per PC che supporta un controller.
 • Giochi di corse, azione, sport, picchiaduro e platform.
 
-Serve aiuto? Visita gamepad.space/support o usa Contact nell'app. Rispondiamo a ogni messaggio.
+Serve aiuto? Visita gamepad.space/support o usa «Contattaci» nell'app. Rispondiamo a ogni messaggio.
 
-GamepadOS: trasforma il telefono in un controller per il tuo PC.
+GamepadOS: trasforma il telefono in un joypad o joystick per il tuo PC.

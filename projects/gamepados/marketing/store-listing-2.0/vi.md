@@ -19,6 +19,13 @@ Biến điện thoại thành tay cầm chơi game PC. GamepadOS biến điện 
 2. Mở GamepadOS trên điện thoại và quét mã QR, hoặc kết nối bằng cáp USB.
 3. Chơi thôi. Điện thoại của bạn giờ là tay cầm PC không dây hoặc có dây.
 
+★ MỚI TRONG BẢN 2.2
+• Nhanh hơn: nút bấm và cần điều khiển đến PC sớm hơn, nhất là sau khi dừng một chút.
+• Rung trong game bắt đầu sớm hơn, rung nút bấm tự hợp với mô-tơ của điện thoại.
+• Turbo cho mọi nút hoặc cò, trong trình sửa bố cục.
+• Cần điều khiển mịn hơn với OSapp Server 2.4.
+• Gói: mua một lần, có mọi ứng dụng.
+
 ★ ĐỘ TRỄ THẤP, WI-FI HOẶC USB
 • Chế độ USB cho độ trễ thấp nhất, chỉ vài mili giây.
 • Chế độ Wi-Fi để chơi không cần dây. Wi-Fi 5 GHz cho phản hồi tốt nhất.
@@ -43,9 +50,6 @@ Kết nối tối đa bốn điện thoại với một máy tính. Mỗi điệ
 ★ 20 NGÔN NGỮ
 Toàn bộ ứng dụng có 20 ngôn ngữ và mặc định theo ngôn ngữ điện thoại của bạn. Bạn có thể đổi bất cứ lúc nào trong Cài đặt → Ngôn ngữ.
 
-★ TRỞ THÀNH NGƯỜI THỬ NGHIỆM
-Muốn dùng thử ứng dụng beta của Anekbit Labs với tính năng Premium? Hãy chạm "Tham gia làm người thử nghiệm" trong ứng dụng. Người thử nghiệm do chúng tôi thêm vào sẽ được chơi GamepadOS không giới hạn 3 ngày và dùng CamOS Premium miễn phí đến 31 tháng 12. Số suất có hạn.
-
 ★ MIỄN PHÍ ĐỂ BẮT ĐẦU
 GamepadOS tải về miễn phí, và mỗi người chơi được thời gian chơi miễn phí ngay từ đầu, không cần tài khoản. Xem một quảng cáo ngắn để có thêm thời gian bất cứ lúc nào, hoặc mua "Trọn đời" để chơi không giới hạn, thanh toán một lần qua Google Play. Quảng cáo chỉ xuất hiện khi bạn chạm để xem.
 
@@ -57,6 +61,6 @@ Thao tác của bạn đi thẳng từ điện thoại đến máy tính qua m�
 • Trình giả lập và mọi game PC hỗ trợ tay cầm.
 • Game đua xe, hành động, thể thao, đối kháng và đi cảnh.
 
-Cần hỗ trợ? Truy cập gamepad.space/support hoặc dùng mục Contact trong ứng dụng. Chúng tôi trả lời mọi tin nhắn.
+Cần hỗ trợ? Truy cập gamepad.space/support hoặc dùng mục "Liên hệ" trong ứng dụng. Chúng tôi trả lời mọi tin nhắn.
 
 GamepadOS: biến điện thoại thành tay cầm chơi game cho máy tính.

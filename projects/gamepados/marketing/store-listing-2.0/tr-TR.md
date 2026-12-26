@@ -4,11 +4,11 @@ Play Console → Store listings → language tr-TR. Since 2.1 the app speaks thi
 
 ## App name (30 max)
 
-Gamepad: PC Oyun Kumandası
+Gamepad: PC Oyun Kolu Joystick
 
 ## Short description (80 max)
 
-Düşük gecikmeli PC kumandası: Wi-Fi veya USB, jiroskop ve yerleşim düzenleyici.
+Telefon gamepad, PC kumandası: düşük gecikme, Wi-Fi veya USB, jiroskop.
 
 ## Full description (4000 max)
 
@@ -18,6 +18,13 @@ Telefonunu PC oyun kumandasına çevir. GamepadOS, Android telefonunu Windows bi
 1. Ücretsiz OSapp Server'ı gamepad.space adresinden Windows 10 veya 11 bilgisayarına kur.
 2. Telefonunda GamepadOS'u aç ve QR kodu tara ya da USB kabloyla bağlan.
 3. Oyna. Telefonun artık kablosuz ya da kablolu bir PC kumandası.
+
+★ 2.2'DE YENİ
+• Daha hızlı: düğmeler ve çubuklar PC'ye daha erken ulaşır, özellikle kısa bir aradan sonra.
+• Oyun titreşimi daha erken başlar, düğme titreşimi telefonunuzun motoruna uyum sağlar.
+• Düzen düzenleyicide her düğme veya tetik için Turbo.
+• OSapp Server 2.4 ile daha hassas çubuklar.
+• Paket: tek satın almayla tüm uygulamalar.
 
 ★ DÜŞÜK GECİKME, WI-FI VEYA USB
 • En düşük gecikme için USB modu: sadece birkaç milisaniye.
@@ -43,9 +50,6 @@ Tek bir bilgisayara dört telefona kadar bağla. Her telefon ayrı bir kumanda o
 ★ 20 DİL
 Uygulamanın tamamı 20 dilde sunulur ve varsayılan olarak telefonunun dilini kullanır. İstediğin zaman Ayarlar → Dil bölümünden değiştirebilirsin.
 
-★ TEST KULLANICISI OL
-Anekbit Labs'in Premium özellikli beta uygulamalarını denemek ister misin? Uygulamada "Test kullanıcısı olarak katıl" öğesine dokun. Eklediğimiz test kullanıcıları 3 gün sınırsız GamepadOS oyun süresi ve 31 Aralık'a kadar ücretsiz CamOS Premium kazanır. Kontenjan sınırlıdır.
-
 ★ BAŞLAMAK ÜCRETSİZ
 GamepadOS'u indirmek ücretsiz ve her oyuncu hesap gerekmeden ücretsiz oyun süresiyle başlar. İstediğin zaman kısa bir reklam izleyerek daha fazla süre kazan ya da sınırsız oyun için "Ömür Boyu" al, Google Play üzerinden tek seferlik ödeme. Reklamlar yalnızca izlemek için dokunduğunda görünür.
 
@@ -57,6 +61,6 @@ Kumanda girişlerin kendi ağın ya da kablon üzerinden doğrudan telefonundan 
 • Emülatörler ve oyun kumandasını destekleyen her PC oyunu.
 • Yarış, aksiyon, spor, dövüş ve platform oyunları.
 
-Yardım mı lazım? gamepad.space/support adresini ziyaret et ya da uygulamadaki Contact bölümünü kullan. Her mesaja yanıt veriyoruz.
+Yardım mı lazım? gamepad.space/support adresini ziyaret et ya da uygulamadaki "Bize ulaş" bölümünü kullan. Her mesaja yanıt veriyoruz.
 
-GamepadOS: telefonunu bilgisayarın için bir oyun kumandasına çevir.
+GamepadOS: telefonunu bilgisayarın için gamepad, joystick ve oyun koluna çevir.

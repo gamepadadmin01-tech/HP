@@ -4,11 +4,11 @@ Play Console → Store listings → language pt-PT. Since 2.1 the app speaks thi
 
 ## App name (30 max)
 
-Gamepad: Comando para PC
+Gamepad: Comando e Joystick PC
 
 ## Short description (80 max)
 
-Comando para PC com baixa latência: Wi-Fi ou USB, giroscópio e layouts.
+Comando para PC no telemóvel: baixa latência, Wi-Fi ou USB, giroscópio.
 
 ## Full description (4000 max)
 
@@ -18,6 +18,13 @@ Transforme o seu telemóvel num comando para PC. O GamepadOS faz do seu telemóv
 1. Instale o OSapp Server gratuito no seu PC com Windows 10 ou 11, a partir de gamepad.space.
 2. Abra o GamepadOS no telemóvel e leia o código QR, ou ligue-o com um cabo USB.
 3. Jogue. O seu telemóvel é agora um comando para PC, sem fios ou com fios.
+
+★ NOVIDADES DA 2.2
+• Mais rápido: os botões e os analógicos chegam mais cedo ao PC, sobretudo após uma pausa curta.
+• A vibração do jogo começa mais cedo e a dos botões adapta-se ao motor do seu telemóvel.
+• Turbo para qualquer botão ou gatilho, no editor de esquemas.
+• Analógicos mais precisos com o OSapp Server 2.4.
+• O Pacote: todas as apps numa única compra.
 
 ★ BAIXA LATÊNCIA, WI-FI OU USB
 • Modo USB para a latência mais baixa, de apenas alguns milissegundos.
@@ -43,9 +50,6 @@ Ligue até quatro telemóveis a um PC. Cada telemóvel é um comando independent
 ★ 20 IDIOMAS
 A app inteira está disponível em 20 idiomas e segue por predefinição o idioma do telemóvel. Altere quando quiser em Definições → Idioma.
 
-★ SEJA TESTER
-Quer experimentar apps beta da Anekbit Labs com funcionalidades Premium? Toque em "Aderir como tester" na app. Os testers que adicionarmos recebem 3 dias de jogo ilimitado no GamepadOS e CamOS Premium grátis até 31 de dezembro. As vagas são limitadas.
-
 ★ GRÁTIS PARA COMEÇAR
 O GamepadOS é gratuito para transferir, e cada jogador começa com tempo de jogo grátis, sem precisar de conta. Veja um anúncio curto para ganhar mais tempo quando quiser, ou obtenha o "Vitalício" para jogar sem limites, com um único pagamento no Google Play. Os anúncios só aparecem quando toca para os ver.
 
@@ -57,6 +61,6 @@ Os comandos que faz vão diretamente do telemóvel para o PC, pela sua própria 
 • Emuladores e qualquer jogo de PC compatível com comando.
 • Jogos de corridas, ação, desporto, luta e plataformas.
 
-Precisa de ajuda? Visite gamepad.space/support ou use Contacto na app. Respondemos a todas as mensagens.
+Precisa de ajuda? Visite gamepad.space/support ou use "Contacte-nos" na app. Respondemos a todas as mensagens.
 
-GamepadOS: transforme o seu telemóvel num comando para PC.
+GamepadOS: transforme o seu telemóvel num comando, gamepad e joystick para PC.

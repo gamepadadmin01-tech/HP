@@ -4,11 +4,11 @@ Play Console → Store listings → Add translation → Português (Brasil) – 
 
 ## App name (30 max)
 
-Gamepad: Controle para PC
+Gamepad: Controle Joystick PC
 
 ## Short description (80 max)
 
-Controle para PC com baixa latência: Wi-Fi ou USB, giroscópio e layouts.
+Gamepad no celular, controle para PC: baixa latência, Wi-Fi ou USB, giroscópio.
 
 ## Full description (4000 max)
 
@@ -18,6 +18,13 @@ Transforme seu celular em um controle para PC. O GamepadOS faz do seu celular An
 1. Instale o OSapp Server gratuito no seu PC com Windows 10 ou 11, em gamepad.space.
 2. Abra o GamepadOS no celular e escaneie o QR code, ou conecte com um cabo USB.
 3. Jogue. Seu celular agora é um controle para PC, sem fio ou com fio.
+
+★ NOVIDADES DA 2.2
+• Mais rápido: botões e analógicos chegam antes ao PC, principalmente depois de uma pausa curta.
+• A vibração do jogo começa antes, e a dos botões se adapta ao motor do seu celular.
+• Turbo para qualquer botão ou gatilho, no editor de layouts.
+• Analógicos mais precisos com o OSapp Server 2.4.
+• O Pacote: todos os apps em uma única compra.
 
 ★ BAIXA LATÊNCIA, WI-FI OU USB
 • Modo USB para a menor latência, de poucos milissegundos.
@@ -43,9 +50,6 @@ Conecte até quatro celulares em um PC. Cada celular é um controle separado, do
 ★ 20 IDIOMAS
 O app inteiro está disponível em 20 idiomas e segue por padrão o idioma do seu celular. Mude quando quiser em Configurações → Idioma.
 
-★ SEJA UM TESTER
-Quer testar apps beta da Anekbit Labs com recursos Premium? Toque em "Entrar como tester" no app. Os testers que adicionarmos ganham 3 dias de jogo ilimitado no GamepadOS e CamOS Premium grátis até 31 de dezembro. As vagas são limitadas.
-
 ★ GRÁTIS PARA COMEÇAR
 O GamepadOS é gratuito para baixar, e todo jogador começa com tempo de jogo grátis, sem precisar de conta. Assista a um anúncio curto para ganhar mais tempo quando quiser, ou adquira o Vitalício para jogar sem limite, com pagamento único pelo Google Play. Os anúncios só aparecem quando você toca para assistir.
 
@@ -57,6 +61,6 @@ Os comandos do controle vão direto do celular para o PC, pela sua própria rede
 • Emuladores e qualquer jogo de PC que aceite controle.
 • Jogos de corrida, ação, esporte, luta e plataforma.
 
-Precisa de ajuda? Acesse gamepad.space/support ou use Contato no app. Respondemos todas as mensagens.
+Precisa de ajuda? Acesse gamepad.space/support ou use "Fale conosco" no app. Respondemos todas as mensagens.
 
-GamepadOS: transforme seu celular em um controle para PC.
+GamepadOS: transforme seu celular em um controle e joystick para PC.

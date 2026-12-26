@@ -4,11 +4,11 @@ Play Console → Store listings → language pl-PL. Since 2.1 the app speaks thi
 
 ## App name (30 max)
 
-Gamepad: Pad do PC z telefonu
+Gamepad: Kontroler, pad do PC
 
 ## Short description (80 max)
 
-Pad do PC z niskim opóźnieniem: Wi-Fi lub USB, żyroskop i edytor układów.
+Pad i joystick w telefonie: niskie opóźnienie, Wi-Fi lub USB, żyroskop.
 
 ## Full description (4000 max)
 
@@ -18,6 +18,13 @@ Zamień telefon w pada do PC. GamepadOS zmienia Twój telefon z Androidem w kont
 1. Zainstaluj darmowy OSapp Server ze strony gamepad.space na komputerze z Windows 10 lub 11.
 2. Otwórz GamepadOS na telefonie i zeskanuj kod QR albo połącz się kablem USB.
 3. Graj. Twój telefon to teraz bezprzewodowy lub przewodowy pad do PC.
+
+★ NOWOŚCI W 2.2
+• Szybciej: przyciski i drążki docierają do komputera wcześniej, zwłaszcza po krótkiej przerwie.
+• Wibracje w grze zaczynają się wcześniej, a wibracje przycisków dopasowują się do silnika telefonu.
+• Turbo dla każdego przycisku i spustu w edytorze układów.
+• Dokładniejsze drążki z OSapp Server 2.4.
+• Pakiet: wszystkie aplikacje za jednym zakupem.
 
 ★ NISKIE OPÓŹNIENIE, WI-FI LUB USB
 • Tryb USB – najniższe opóźnienie, zaledwie kilka milisekund.
@@ -43,9 +50,6 @@ Podłącz do czterech telefonów do jednego komputera. Każdy telefon to osobny 
 ★ 20 JĘZYKÓW
 Cała aplikacja jest dostępna w 20 językach i domyślnie używa języka telefonu. Zmienisz go w każdej chwili w Ustawienia → Język.
 
-★ ZOSTAŃ TESTEREM
-Chcesz wypróbować aplikacje beta od Anekbit Labs z funkcjami Premium? Dotknij „Dołącz jako tester” w aplikacji. Testerzy, których dodamy, dostają 3 dni nielimitowanej gry w GamepadOS i CamOS Premium za darmo do 31 grudnia. Liczba miejsc jest ograniczona.
-
 ★ ZACZNIJ ZA DARMO
 GamepadOS można pobrać za darmo, a każdy gracz zaczyna z darmowym czasem gry, bez zakładania konta. Obejrzyj krótką reklamę, aby dostać więcej czasu, kiedy chcesz, albo kup „Dożywotni”, aby grać bez limitu – jedna płatność przez Google Play. Reklamy pojawiają się tylko wtedy, gdy sam dotkniesz, aby je obejrzeć.
 
@@ -57,6 +61,6 @@ Twoje sterowanie trafia prosto z telefonu do komputera przez Twoją sieć lub ka
 • Emulatorami i każdą grą na PC obsługującą kontroler.
 • Wyścigami, grami akcji, sportowymi, bijatykami i platformówkami.
 
-Potrzebujesz pomocy? Odwiedź gamepad.space/support lub użyj opcji Contact w aplikacji. Odpowiadamy na każdą wiadomość.
+Potrzebujesz pomocy? Odwiedź gamepad.space/support lub użyj opcji „Kontakt” w aplikacji. Odpowiadamy na każdą wiadomość.
 
-GamepadOS: zamień telefon w pada do swojego PC.
+GamepadOS: zamień telefon w gamepad i joystick do swojego PC.

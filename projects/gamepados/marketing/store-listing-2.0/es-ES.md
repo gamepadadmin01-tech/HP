@@ -4,11 +4,11 @@ Play Console → Store listings → language es-ES. Since 2.1 the app speaks thi
 
 ## App name (30 max)
 
-Gamepad: Mando para PC
+Gamepad: Mando Joystick PC
 
 ## Short description (80 max)
 
-Mando para PC de baja latencia: Wi-Fi o USB, giroscopio y editor de diseños.
+Joystick y mando para PC en tu móvil: baja latencia, Wi-Fi o USB, giroscopio.
 
 ## Full description (4000 max)
 
@@ -18,6 +18,13 @@ Convierte tu móvil en un mando para PC. GamepadOS hace de tu móvil Android un 
 1. Instala el OSapp Server gratuito en tu PC con Windows 10 u 11 desde gamepad.space.
 2. Abre GamepadOS en tu móvil y escanea el código QR, o conéctalo con un cable USB.
 3. A jugar. Tu móvil ya es un mando para PC, inalámbrico o con cable.
+
+★ NOVEDADES DE LA 2.2
+• Más rápido: los botones y los sticks llegan antes al PC, sobre todo tras una breve pausa.
+• La vibración del juego empieza antes y la de los botones se adapta al motor de tu móvil.
+• Turbo para cualquier botón o gatillo, en el editor de diseños.
+• Sticks más precisos con OSapp Server 2.4.
+• El Pack: todas las apps con un solo pago.
 
 ★ BAJA LATENCIA, WI-FI O USB
 • Modo USB para la latencia más baja, de solo unos milisegundos.
@@ -43,9 +50,6 @@ Conecta hasta cuatro móviles a un PC. Cada móvil es un mando independiente, de
 ★ 20 IDIOMAS
 Toda la app está disponible en 20 idiomas y sigue por defecto el idioma de tu móvil. Cámbialo cuando quieras en Ajustes → Idioma.
 
-★ HAZTE TESTER
-¿Quieres probar apps beta de Anekbit Labs con funciones Premium? Toca «Unirme como tester» en la app. Los testers que añadimos reciben 3 días de juego ilimitado en GamepadOS y CamOS Premium gratis hasta el 31 de diciembre. Las plazas son limitadas.
-
 ★ GRATIS PARA EMPEZAR
 GamepadOS se descarga gratis, y cada jugador empieza con tiempo de juego gratuito, sin necesidad de cuenta. Mira un anuncio corto para conseguir más tiempo cuando quieras, o consigue "Vitalicio" para jugar sin límite, con un único pago en Google Play. Los anuncios solo aparecen cuando tocas para verlos.
 
@@ -57,6 +61,6 @@ Lo que haces con el mando va directo de tu móvil a tu PC, por tu propia red o c
 • Emuladores y cualquier juego de PC compatible con mando.
 • Juegos de carreras, acción, deportes, lucha y plataformas.
 
-¿Necesitas ayuda? Visita gamepad.space/support o usa Contacto en la app. Respondemos a todos los mensajes.
+¿Necesitas ayuda? Visita gamepad.space/support o usa «Contáctanos» en la app. Respondemos a todos los mensajes.
 
 GamepadOS: convierte tu móvil en un mando para PC.

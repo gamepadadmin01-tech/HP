@@ -21,6 +21,13 @@ Turn your phone into a PC gamepad. GamepadOS makes your Android device a low-lat
 2. Open GamepadOS on your Android and scan the QR code, or connect with a USB cable.
 3. Play. It is now a wireless or wired gamepad.
 
+★ NEW IN 2.2
+• Faster: your buttons and sticks reach the PC sooner, most of all after a short pause.
+• Game rumble starts sooner, and button vibration adapts to your phone's motor.
+• Turbo for any button or trigger, in the layout editor.
+• Finer stick movement with OSapp Server 2.4.
+• The Pack: all our apps with one purchase.
+
 ★ LOW LATENCY, WI-FI OR USB
 • USB gamepad mode for the lowest latency, as low as a few milliseconds.
 • Wi-Fi mode for freedom from cables. 5 GHz Wi-Fi gives the best response.
@@ -45,9 +52,6 @@ Connect up to four Android devices to one computer. Each one is its own gamepad,
 ★ 20 LANGUAGES
 The whole app comes in 20 languages and follows your device's language by default. Change it any time in Settings → Language.
 
-★ BECOME A TESTER
-Want to try beta apps from Anekbit Labs with Premium features? Tap "Join as a tester" in the app. Testers we add get 3 days of unlimited GamepadOS playtime and free CamOS Premium until 31 December. Slots are limited.
-
 ★ FREE TO START
 GamepadOS is free to download, and every player gets free play time to start, no account needed. Watch a short ad for more time whenever you like, or get Lifetime for unlimited play, paid once through Google Play. Ads appear only when you tap to watch one.
 
@@ -59,6 +63,6 @@ Your controller input goes straight from your Android to your computer over your
 • Emulators and any PC game that supports a game controller.
 • Racing, action, sports, fighting and platform games.
 
-Need help? Visit gamepad.space/support or use Contact in the app. We answer every message.
+Need help? Visit gamepad.space/support or use Contact us in the app. We answer every message.
 
-GamepadOS: a wireless gamepad for your PC.
+GamepadOS: a wireless gamepad, joystick and phone controller for your PC.

@@ -8,7 +8,7 @@ Gamepad: Kontroler PC dari HP
 
 ## Short description (80 max)
 
-Gamepad PC latensi rendah. Wi-Fi atau USB, setir giroskop, editor tata letak.
+Joystick latensi rendah lewat Wi-Fi atau USB, setir giroskop, editor tata letak.
 
 ## Full description (4000 max)
 
@@ -18,6 +18,13 @@ Ubah HP kamu jadi gamepad PC. GamepadOS membuat HP Android kamu menjadi kontrole
 1. Pasang OSapp Server gratis di PC Windows 10 atau 11 kamu dari gamepad.space.
 2. Buka GamepadOS di HP, lalu pindai kode QR, atau sambungkan dengan kabel USB.
 3. Main. HP kamu sekarang jadi gamepad PC, nirkabel atau pakai kabel.
+
+★ BARU DI 2.2
+• Lebih cepat: tombol dan stik sampai ke PC lebih awal, terutama setelah jeda sebentar.
+• Getaran game mulai lebih cepat, dan getaran tombol menyesuaikan motor HP kamu.
+• Turbo untuk tombol atau trigger mana pun, di editor tata letak.
+• Gerakan stik lebih halus dengan OSapp Server 2.4.
+• Paket: semua aplikasi, sekali beli.
 
 ★ LATENSI RENDAH, WI-FI ATAU USB
 • Mode USB untuk latensi terendah, hanya beberapa milidetik.
@@ -43,9 +50,6 @@ Sambungkan sampai empat HP ke satu PC. Setiap HP jadi gamepad sendiri, Pemain 1 
 ★ 20 BAHASA
 Seluruh aplikasi tersedia dalam 20 bahasa dan otomatis mengikuti bahasa HP kamu. Ubah kapan saja di Pengaturan → Bahasa.
 
-★ JADILAH PENGUJI
-Mau mencoba aplikasi beta dari Anekbit Labs dengan fitur Premium? Ketuk "Gabung sebagai penguji" di aplikasi. Penguji yang kami tambahkan mendapat 3 hari main GamepadOS tanpa batas dan CamOS Premium gratis sampai 31 Desember. Kuota terbatas.
-
 ★ GRATIS UNTUK MULAI
 GamepadOS gratis diunduh, dan setiap pemain langsung dapat waktu main gratis, tanpa perlu akun. Tonton iklan singkat untuk tambahan waktu kapan saja, atau beli Selamanya untuk main tanpa batas, cukup bayar sekali lewat Google Play. Iklan hanya muncul saat kamu mengetuk untuk menontonnya.
 
@@ -57,6 +61,6 @@ Input kontroler kamu langsung dikirim dari HP ke PC lewat jaringan atau kabel mi
 • Emulator dan semua game PC yang mendukung kontroler.
 • Game balap, aksi, olahraga, fighting, dan platformer.
 
-Butuh bantuan? Kunjungi gamepad.space/support atau pakai menu Kontak di aplikasi. Kami membalas setiap pesan.
+Butuh bantuan? Kunjungi gamepad.space/support atau pakai menu "Hubungi kami" di aplikasi. Kami membalas setiap pesan.
 
-GamepadOS: ubah HP kamu jadi gamepad untuk PC.
+GamepadOS: ubah HP kamu jadi gamepad dan joystick untuk PC.

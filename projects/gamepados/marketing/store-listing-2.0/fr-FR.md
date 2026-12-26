@@ -4,11 +4,11 @@ Play Console → Store listings → language fr-FR. Since 2.1 the app speaks thi
 
 ## App name (30 max)
 
-Gamepad : Manette pour PC
+Gamepad : Manette PC, joystick
 
 ## Short description (80 max)
 
-Manette PC à faible latence : Wi-Fi ou USB, gyroscope, éditeur de layouts.
+Manette PC et joystick sur téléphone : faible latence, Wi-Fi ou USB, gyroscope.
 
 ## Full description (4000 max)
 
@@ -18,6 +18,13 @@ Transformez votre téléphone en manette pour PC. GamepadOS fait de votre télé
 1. Installez le OSapp Server gratuit sur votre PC Windows 10 ou 11 depuis gamepad.space.
 2. Ouvrez GamepadOS sur votre téléphone et scannez le QR code, ou branchez un câble USB.
 3. Jouez. Votre téléphone est maintenant une manette PC, sans fil ou filaire.
+
+★ NOUVEAU DANS LA 2.2
+• Plus rapide : boutons et sticks arrivent plus tôt au PC, surtout après une courte pause.
+• Les vibrations du jeu démarrent plus vite, celles des boutons s'adaptent au moteur de votre téléphone.
+• Turbo pour tout bouton ou gâchette, dans l'éditeur.
+• Sticks plus précis avec OSapp Server 2.4.
+• Le Pack : toutes les apps en un achat.
 
 ★ FAIBLE LATENCE, WI-FI OU USB
 • Mode USB pour la latence la plus faible, quelques millisecondes à peine.
@@ -43,11 +50,8 @@ Connectez jusqu'à quatre téléphones à un seul PC. Chaque téléphone est une
 ★ 20 LANGUES
 Toute l'application est disponible en 20 langues et suit par défaut la langue de votre téléphone. Changez-la quand vous voulez dans Réglages → Langue.
 
-★ DEVENEZ TESTEUR
-Envie d'essayer les applis bêta d'Anekbit Labs avec des fonctions Premium ? Touchez « Rejoindre les testeurs » dans l'appli. Les testeurs que nous ajoutons reçoivent 3 jours de jeu illimité sur GamepadOS et CamOS Premium gratuit jusqu'au 31 décembre. Les places sont limitées.
-
 ★ GRATUIT POUR COMMENCER
-GamepadOS est gratuit à télécharger, et chaque joueur commence avec du temps de jeu offert, sans compte. Regardez une courte pub pour obtenir plus de temps quand vous voulez, ou prenez « Lifetime » pour jouer sans limite, en un seul paiement via Google Play. Les pubs n'apparaissent que si vous appuyez pour en regarder une.
+GamepadOS est gratuit à télécharger, et chaque joueur commence avec du temps de jeu offert, sans compte. Regardez une courte pub pour obtenir plus de temps quand vous voulez, ou prenez « À vie » pour jouer sans limite, en un seul paiement via Google Play. Les pubs n'apparaissent que si vous appuyez pour en regarder une.
 
 ★ RESPECT DE LA VIE PRIVÉE
 Vos commandes vont directement du téléphone au PC, par votre propre réseau ou câble. Elles ne passent jamais par nos serveurs.
@@ -57,6 +61,6 @@ Vos commandes vont directement du téléphone au PC, par votre propre réseau ou
 • Les émulateurs et tous les jeux PC compatibles manette.
 • Jeux de course, d'action, de sport, de combat et de plateforme.
 
-Besoin d'aide ? Rendez-vous sur gamepad.space/support ou utilisez Contact dans l'application. Nous répondons à chaque message.
+Besoin d'aide ? Rendez-vous sur gamepad.space/support ou utilisez « Nous contacter » dans l'application. Nous répondons à chaque message.
 
-GamepadOS : transformez votre téléphone en manette pour votre PC.
+GamepadOS : transformez votre téléphone en manette et joystick pour votre PC.
