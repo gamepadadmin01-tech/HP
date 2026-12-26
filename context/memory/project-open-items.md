@@ -1,9 +1,9 @@
 ---
 name: project-open-items
-description: "Everything waiting right now (as of 2026-12-25): first the 2.2.0 release steps (code 87 is ready, his play test, website push and upload next), then owner actions and Claude follow-ups. CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
+description: "Everything waiting right now (as of 2026-12-26): first the 2.2.0 release steps (code 87 is ready, his play test, website push and upload next), then owner actions and Claude follow-ups. CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
 metadata:
   type: project
-  updated: 2026-12-25
+  updated: 2026-12-26
 ---
 
 **GamepadOS 2.2.0 release: code 87 (2026-12-25), built, checked and archived. Code 86 has a crash of mine: never upload or install it.**
@@ -19,6 +19,9 @@ metadata:
   ([[project-wireless-latency-research]], point 0). Open: a before/after test with him (2.4.2 test server + code 87, page open 30 s first, ~4 minutes of play). **Set up 25 Dec 21:42:** the play-test APK of
   code 87 is in his own WhatsApp chat, the 2.4.2 test server runs and writes `test-logs\server.log`; then Claude was closed on his word. Next session: ask how
   it felt and read that log first.
+- **Store page of 2.2.0 (26 Dec):** names, short texts and full texts of 20 languages are ready ([[reference-applyra-connector]]), to go live together with the app; he imports them or
+  Claude does it in Chrome after his yes. **New pictures:** he makes the finished pictures himself in ChatGPT Astra from my prompt; Claude only helps if he asks (size, wrong app screen)
+  ([[project-store-pictures]]). The release does not have to wait for the pictures.
 - He said 25 Dec: low on credits, no reviews. The last independent review of code 87 was stopped on his word; all automatic tests passed.
 - **His answers needed:** quicker touchpad (~15 min for Claude, 5 min for him) + instant press highlight as a try-out for 2.2.1; the tilt copy; router on a fixed 5 GHz
   channel; whether the 45 players get the wrongly charged minutes back; opening Chrome so Claude can read Play's crash report.

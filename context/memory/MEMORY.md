@@ -29,6 +29,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 ## GamepadOS now
 - [Status + versions](project-gamepados-status.md) — 2.1.3 is live; 2.2.0 code 87 built, checked, archived 2026-12-25 (never upload 77-86; 86 crashes), his play test, website push and upload next
 - [Open items](project-open-items.md) — everything waiting on the owner or on Claude; release steps of 2.2.0 first
+- [Store pictures](project-store-pictures.md) — 26 Dec: he makes them himself in ChatGPT Astra from my prompt (finished pictures, no Claude credits); prompts + app screens in the 2.2.0 release folder
 - [Tester program](project-tester-program-2026-12.md) — out of GamepadOS since code 81; CamOS takes no new testers (test ends about 25 Dec)
 - [App kit + testers for any app](project-app-kit.md) — portal "Apps & tests", `/api/tests`, shared kit in controller-ui/src/kit + kit-android; CamOS wired; GamepadOS dropped its own tester screens (code 81), kit not added there
 - [Vibration check](project-vibration-check-2026-12-08.md) — phone blocks vibration; Settings note; motor kinds (amplitude / primitives / on-off) and the 2.1.4 simple-motor taps
@@ -63,5 +64,5 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [HP deleted 2026-10-28](project-incident-hp-deleted-2026-10-28.md) — rebuilt from GitHub; what stayed lost
 - [Wire protocol](reference-wire-protocol.md) · [Controller widgets](reference-controller-ui-widgets.md) · [Double-pad bug](reference-double-pad-bug.md) · [Kotlin JNI gotcha](reference-kotlin-jni-internal.md)
 - [Hidden attribute breaks builds](reference-windows-hidden-attribute.md) · [Reference-app protocol](reference-remote-gamepad-protocol.md) · [Liquid glass](reference-liquid-glass-refraction.md)
-- [Tester accounts list](reference-tester-accounts-list.md) · [Applyra ASO](reference-applyra-connector.md) · [Indus API](reference-indus-update-api.md) · [PDF toolchain](reference-guide-pdf-toolchain.md) · [C: disk audit](reference-c-drive-disk-audit.md)
+- [Tester accounts list](reference-tester-accounts-list.md) · [Applyra ASO + 2.2.0 store texts ready, not live](reference-applyra-connector.md) · [Indus API](reference-indus-update-api.md) · [PDF toolchain](reference-guide-pdf-toolchain.md) · [C: disk audit](reference-c-drive-disk-audit.md)
 - Other projects: [Flexsquares](project-flexsquares.md) · [PlayCarys](project-playcarys.md) · [F1 overtakes short](project-f1-overtakes-short.md)

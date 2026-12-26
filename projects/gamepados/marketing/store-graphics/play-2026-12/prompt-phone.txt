@@ -1,0 +1,62 @@
+Make 8 store pictures for my Android app GamepadOS, one after the other. The app turns a phone into a game controller for a Windows PC.
+
+I attached 4 real screenshots of the app:
+A = controller
+B = racing controller
+C = layout editor
+D = connect page
+
+HOW WE WORK
+1. Make picture 1 now, without asking me anything. Show it, then wait.
+2. When I write "next", make the next picture. One picture per answer.
+3. For every picture, give the image tool the full scene text, all the rules below and the screenshot named in the scene again. Do not shorten them.
+4. Check every picture before you show it: the right number of phones, the app screen is the same as the screenshot, the headline is spelled right, no other words. If something is wrong, make it again one time.
+5. When I ask for a change, change only that one thing and keep everything else the same.
+
+FORMAT
+Picture 1 is wide, 16:9. Pictures 2 to 8 are tall, 9:16. Use the largest size you can make.
+
+THE APP SCREEN (most important)
+Put the screenshot named in the scene on the phone screen exactly as it is: same buttons, same places, same letters, same colours. Do not redraw it, leave anything out or add anything. It fills the whole phone screen and is not stretched. All four corners are visible. Nothing lies on it or stands in front of it. No reflections.
+
+THE PHONE
+The same phone in all 8 pictures: very slim, no brand, pale champagne metal frame, thin even black border, small rounded corners, no camera hole. We see its front straight on, never turned to the side.
+
+THE HEADLINE
+Write the headline of the scene exactly as given, large, in a bold modern sans-serif font, in the empty space named in the scene. It covers at most one fifth of the picture. The word in [brackets] is the marked word. Do not draw the brackets.
+On white: text almost black (#1A1210), marked word orange (#FF5500).
+On dark brown: text warm white (#F6EDE9), marked word orange.
+On orange: text almost black, marked word orange in an almost black box with round corners.
+
+STYLE
+Photorealistic studio product photo, very sharp, everything in focus. One plain matte background. One strong spotlight, crisp dark shadows. Few objects, large empty surfaces. Colours: bright orange (#FF5500), warm white (#F6EDE9), cream, tan, very dark brown (#1A1210), grey.
+A monitor has no brand and a thin black frame. It shows only the invented game from the scene, without menus, scores or text.
+
+NEVER SHOW IN THE SCENE (the app screen itself stays as it is)
+Any words except the headline. Logos or brand names. People, faces, hands. Real games, known characters, real cars, controllers of known brands. Blue, purple, neon light, smoke, lens flare. A border, a collage.
+
+PICTURE 1, wide. Screenshot A. Headline: Your phone, your PC [gamepad]
+The wall and the floor are one plain bright orange. In the right two thirds stands one large monitor, facing the camera. It shows a cream-coloured desert canyon with dark rock arches. The surprise: a dragon made of pale cream stone climbs out of the monitor. Its head, neck and one spread wing reach over the upper right corner of the monitor into the room and throw a sharp shadow on the orange wall. The whole dragon stays inside the picture. In front of the monitor, close to the camera, one phone stands sideways on a small black stand. The phone is half as wide as the whole picture and the first thing you notice. It covers only the lower part of the monitor. The dragon does not touch it. The headline stands in the empty left third.
+
+PICTURE 2, tall. Screenshot B. Headline: Tilt to [steer]
+Plain warm white background. In the lower part one phone floats sideways, three quarters as wide as the picture. It is turned like a steering wheel, about 15 degrees clockwise, so its right end is lower. Its front still faces the camera. Above it floats a thick slab of dark asphalt road with thin white edge lines. The road makes one tight right-hand bend and leans at the same angle as the phone. One large invented orange race car without markings drifts through the bend with a short fan of pale dust. The headline stands in the empty top quarter.
+
+PICTURE 3, tall. Screenshot A. Headline: Less [lag], more play
+Plain very dark brown background. At the bottom a huge flat matte orange circle rises like a sun, almost as wide as the picture. In front of it one phone floats sideways and level, three quarters as wide as the picture. Above the phone one monitor faces the camera. It shows two slim invented robots in cream and bronze armour crossing swords, with a big white burst of sparks. One perfectly straight, thin line of warm white light runs from the middle of the phone's upper edge straight up to the middle of the monitor's lower edge. The headline stands in the empty top quarter.
+
+PICTURE 4, tall. Screenshots A and B. Headline: Four phones. One [PC].
+One plain bright orange wall, seen straight on. In the upper middle hangs one monitor, two thirds as wide as the picture. Thin black lines divide its picture into four equal parts. Each part shows the same pale desert race track with one small invented go-kart: one orange, one cream, one black, one tan. Below the monitor are exactly four flat warm white panels, two above two, all the same size. In front of each panel floats exactly one phone, sideways and level. So there are exactly four phones, all the same size, none touching another. The upper left and the lower right phone show screenshot A, the other two show screenshot B. The headline stands in the empty top quarter.
+
+PICTURE 5, tall. Screenshot C. Headline: Build your own [layout]
+Seen from exactly above: a plain warm white table. One phone lies sideways and level, just below the middle, three quarters as wide as the picture. Loose blank controller parts lie in tidy rows above and below it, like a kit before it is put together: glossy near-black round buttons in three sizes, two black thumbsticks, one black plus-shaped pad, two long black rounded bars. One large round button is bright orange and hovers above the table, so its shadow is bigger and further away. The parts have no letters and no arrows. No part touches the phone. The headline stands in the empty top quarter.
+
+PICTURE 6, tall. Screenshot B. Headline: Feel the [game]
+Seen from exactly above: a thick bed of fine, bright orange sand covers the lower three quarters. One phone lies sideways and level on the sand, two thirds as wide as the picture. Its screen is perfectly clean. Around it the sand has formed five sharp, even ridges, one around the other, like rings in water, as if the phone had just given a strong buzz. Low, strong light from the left gives every ridge a dark shadow. The headline stands above the sand, in the empty top quarter, on smooth very dark brown.
+
+PICTURE 7, tall. Screenshot D. Headline: Wi-Fi or [USB]
+Seen from exactly above: a plain warm white table. One phone lies upright in the lower half, in the centre, almost half as tall as the picture. Above it lie three separate pieces of thick, bright orange braided cable. Each piece is one clean arc: small, medium, large, one above the other, like radio waves leaving the phone. They do not touch the phone or each other. One more orange cable comes straight up from the bottom edge of the picture. Its plain steel plug is plugged into the middle of the phone's lower edge. The headline stands in the empty top quarter.
+
+PICTURE 8, tall. Screenshot A. Headline: No extra [hardware]
+One smooth matte wall in plain bright orange, seen straight on. One phone floats sideways and level in front of it, a little above the middle, three quarters as wide as the picture. One hard spotlight from high above throws one sharp, very dark shadow onto the wall below the phone. The surprise: the shadow is not a rectangle. It is the flat outline of a simple invented game controller with a wide rounded body and two short rounded grips pointing down. The shadow is as wide as the phone and lies completely below it. The headline stands in the empty top quarter.
+
+Start with picture 1 now.

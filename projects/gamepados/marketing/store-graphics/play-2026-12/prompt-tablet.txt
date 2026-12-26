@@ -1,0 +1,60 @@
+Make 8 store pictures for my Android app GamepadOS, one after the other. The app turns a tablet into a game controller for a Windows PC.
+
+I attached 5 real screenshots of the app:
+A = controller
+B = racing controller
+C = layout editor
+D = connect page
+E = home page
+
+HOW WE WORK
+1. Make picture 1 now, without asking me anything. Show it, then wait.
+2. When I write "next", make the next picture. One picture per answer.
+3. For every picture, give the image tool the full scene text, all the rules below and the screenshot named in the scene again. Do not shorten them.
+4. Check every picture before you show it: the right number of tablets, the app screen is the same as the screenshot, no words outside the app screen. If something is wrong, make it again one time.
+5. When I ask for a change, change only that one thing and keep everything else the same.
+
+FORMAT
+All 8 pictures are wide, 16:9. Use the largest size you can make.
+
+THE APP SCREEN (most important)
+Put the screenshot named in the scene on the tablet screen exactly as it is: same buttons, same places, same letters, same colours. Do not redraw it, leave anything out or add anything. It fills the whole tablet screen and is not stretched. All four corners are visible. Nothing lies on it or stands in front of it. No reflections.
+
+THE TABLET
+The same tablet in all 8 pictures: very slim, no brand, pale champagne metal frame, thin even black border, small rounded corners, no camera hole. We see its front straight on, never turned to the side.
+
+NO HEADLINE
+Write no headline and no other words. The only letters are those on the app screen.
+
+STYLE
+Photorealistic studio product photo, very sharp, everything in focus. One plain matte background. One strong spotlight, crisp dark shadows. Few objects, large empty surfaces. Colours: bright orange (#FF5500), warm white (#F6EDE9), cream, tan, very dark brown (#1A1210), grey.
+A monitor has no brand and a thin black frame. It shows only the invented game from the scene, without menus, scores or text.
+
+NEVER SHOW IN THE SCENE (the app screen itself stays as it is)
+Any words. Logos or brand names. People, faces, hands. Real games, known characters, real cars, controllers of known brands. Blue, purple, neon light, smoke, lens flare. A border, a collage.
+
+PICTURE 1. Screenshot A.
+Background: wall and floor in one plain bright orange. At the left stands one large monitor, facing the camera, a little more than half as wide as the picture. It shows a cream-coloured desert canyon with dark rock arches. The surprise: a dragon made of pale cream stone climbs out of the monitor. Its head, neck and one spread wing reach over the upper right corner of the monitor into the room and throw a sharp shadow on the orange wall. The whole dragon stays inside the picture. At the lower right, closer to the camera, one tablet stands sideways (long side horizontal) on a small black stand, almost half as wide as the picture. It covers only the lower right corner of the monitor. The dragon is above the tablet and does not touch or cover it.
+
+PICTURE 2. Screenshot B.
+Background: plain warm white. At the left one tablet floats sideways (long side horizontal), half as wide as the picture. It is turned like a steering wheel, about 10 degrees clockwise: its left end is higher, its right end is lower. Its front still faces the camera. At the right, clear of the tablet, floats a thick slab of dark asphalt road with thin white edge lines. The road makes one tight right-hand bend and leans at the same angle as the tablet. One large invented orange race car without any markings drifts through the bend, seen from behind at an angle, with a short fan of pale dust. Strong light from the upper left.
+
+PICTURE 3. Screenshot A.
+Background: plain very dark brown. At the left there is a huge flat matte orange circle, almost as tall as the picture. In front of it one tablet floats sideways (long side horizontal) and level, almost half as wide as the picture. At the right one monitor faces the camera, a little smaller than the tablet. It shows two slim invented robots in cream and bronze armour crossing swords, with a big white burst of sparks where the blades meet. The robots and the sparks stay inside the monitor. One perfectly straight, thin line of warm white light runs level from the middle of the tablet's right edge to the middle of the monitor's left edge. The line does not cross the tablet screen.
+
+PICTURE 4. Screenshots A and B.
+Background: one plain bright orange wall, seen exactly straight on. At the left hangs one monitor, two fifths as wide as the picture. Thin black lines divide its picture into four equal parts, two above two. Each part shows the same pale desert race track with one small invented go-kart: one orange, one cream, one black, one tan. At the right there are exactly four flat warm white panels on the wall, two above two, all the same size. In front of the middle of each panel floats exactly one tablet, sideways (long side horizontal) and level. So there are exactly four tablets, all identical and the same size, none touching another, with white visible all around each tablet. The upper left and the lower right tablet show screenshot A, the other two show screenshot B.
+
+PICTURE 5. Screenshot C.
+Seen from exactly above, looking straight down on a plain warm white table. One tablet lies sideways (long side horizontal) and level in the centre, a little more than half as wide as the picture. Loose blank controller parts lie in tidy columns to the left and to the right of the tablet, like a kit before it is put together: glossy near-black round buttons in three sizes, two smooth black thumbsticks, one black plus-shaped pad, two long black rounded bars. One large round button is bright orange and hovers above the table, so its shadow is bigger and further away than the others. All parts are blank: no letters, no arrows. No part touches or covers the tablet. Strong light from the upper left, crisp grey shadows.
+
+PICTURE 6. Screenshot E.
+A wide desert of smooth, bright orange sand dunes under a plain warm white sky. One gigantic tablet stands sideways (long side horizontal) and upright in the sand like a monument, facing the camera, half as wide as the picture. The sand touches only its lower metal frame; the whole screen is free. At the left, far from the tablet and tiny next to it, one small invented cream race car without markings drives through the sand and leaves one long thin track. Low, strong sunlight from the left, long crisp shadows.
+
+PICTURE 7. Screenshot D.
+Seen from exactly above, looking straight down on a plain warm white table. One tablet lies sideways (long side horizontal) and level in the lower middle of the picture, a little less than half as wide as the picture. Above its upper edge lie three separate pieces of thick, bright orange braided cable. Each piece is one clean, wide, shallow arc: a small one, a medium one and a large one, one above the other with even gaps, like radio waves leaving the tablet. The three arcs touch neither the tablet nor each other. One more orange cable comes straight in from the right edge of the picture; its plain steel plug is plugged into the middle of the tablet's right edge. No cable crosses the tablet. Crisp shadows.
+
+PICTURE 8. Screenshot A.
+Background: one smooth matte wall in plain bright orange, seen exactly straight on. One tablet floats sideways (long side horizontal) and level in front of the wall, in the left half of the picture, almost half as wide as the picture. One hard spotlight from the far left throws one sharp, very dark shadow onto the wall to the right of the tablet. The surprise: the shadow is not a rectangle. It is the complete flat silhouette of a simple invented game controller, exactly the same on its left and right side: a wide rounded body, two short rounded grips pointing down, two equal small bumps on top. The shadow is almost as wide as the tablet, lies completely to the right of it and is not covered by it. It is only a flat shadow on the wall, not an object. Nothing else is in the picture.
+
+Start with picture 1 now.
