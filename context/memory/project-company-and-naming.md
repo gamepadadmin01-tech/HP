@@ -24,3 +24,6 @@ Related: [[project-camos-status]], [[project-website-and-backend]].
 **Instagram (changed 2026-12-27):** @anekbitlabs, name Anekbit Labs, new logo and bio (was @gamepados_official; the old address shows "page isn't available", nobody holds the name).
 Website links changed in a local commit, live with the next website push. Still the old link: the app (`apps/controller-ui/src/app/social.ts`, also in 2.2.0 code 87)
 and possibly the link on the YouTube channel. Suggested to him: hold the old name with a second account that points to the new one.
+Instagram profile links (27 Dec, only editable in the phone app): gamepad.space, GamepadOS on Google Play, gamepad.space/camos, gamepad.space/#download. When CamOS is public
+on Play, point its link there. Done over wireless debugging: the POCO was already paired, `adb connect <ip>:<port shown on the phone>` is enough; type text in small pieces
+(fast `input text` drops letters) and never tap the Google password pop-up.
