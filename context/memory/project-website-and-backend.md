@@ -3,7 +3,7 @@ name: project-website-and-backend
 description: "How the GamepadOS/CamOS website + backend is hosted and wired (Vercel site, Railway Express+Prisma backend, Supabase Postgres, Brevo mail, Namecheap DNS), the gotchas, the Railway bill, and the still-pending secret rotation"
 metadata:
   type: project
-  updated: 2026-12-24
+  updated: 2026-12-27
 ---
 
 **Repo:** `D:\AKHIL\HP\projects\gamepados\website` = GitHub gamepadadmin01-tech/gamepad (its own repo, see
@@ -81,6 +81,13 @@ Backups now cover 36 tables (auto-discovered). `retentionApply` = `on` since 202
 own ~100–300 MB base); big files → R2; watch Supabase free limits (500 MB DB) and prune UsageLedger/Download/AdOutcome
 before ~200 MB. Later options: Cloudflare in front for cached public GETs; newer Prisma (no Rust engine). Read logs with
 `get-logs` filter `rss` / `egress` (the `[mem]` bracket filter returns nothing).
+
+**Supabase egress (measured 2026-12-27):** 2.03 of 5 GB used 2-27 Dec (free plan, cycle starts on the 2nd), about 80 MB a day, 55-105. Official
+number: dashboard > org > Usage. Biggest known parts per day: daily backup 22 MB, analytics page ~2 MB per open, release scheduler ~7.5 MB (read its list every
+30 s), payment check ~4 MB, download counts ~2.5 MB. Committed locally 2026-12-27, live only after his push: scheduler reads only when due (or every 10 min), backup
+sends values without column names (15.6 MB, file format and restore unchanged, all 38 tables compared identical), counts done by the database and only with the portal
+open, analytics ranges share one read (2 min cache), app settings in one read. Expected 20-25 MB a day less; compare the daily bars after the push.
+If it grows again: the backup grows with UsageLedger (5.6 MB of the 22).
 
 **CamOS on the website (2026-12-14, website 3f9f4fd, pushed by Claude under the owner's "push until I say stop" grant; launch = 15 Dec 2026 6 PM IST):**
 - **Releases:** `backend/releaseAssets.js` (`assetForFile`, `pickCamosFile`) makes CamOS a third release type 'camos'. Portal Releases shows a "CamOS Releases" table
