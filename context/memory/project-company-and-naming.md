@@ -3,7 +3,7 @@ name: project-company-and-naming
 description: "Names: company = Anekbit Labs (2026-12-02); shared login = 'OS account' / 'Sign in to OS' (never 'GamepadOS account'); PC app = 'OSapp Server' (was Gamepad/GamepadOS Server); emails still sign 'GamepadOS'; new domain pending"
 metadata:
   type: project
-  updated: 2026-12-08
+  updated: 2026-12-27
 ---
 
 - **Company: Anekbit Labs** (2026-12-02, after "Everybit Labs" was taken). Used so far for the admin portal
@@ -20,3 +20,7 @@ metadata:
 Related: [[project-camos-status]], [[project-website-and-backend]].
 
 **YouTube channel (live 2026-12-22):** name Anekbit Labs, handle @AnekbitLabs (was @GamepadOS; YouTube holds the old handle for 14 days, to about 5 Jan 2027). Kit and texts: `projects/gamepados/marketing/anekbit-labs-logo/youtube/`.
+
+**Instagram (changed 2026-12-27):** @anekbitlabs, name Anekbit Labs, new logo and bio (was @gamepados_official; the old address shows "page isn't available", nobody holds the name).
+Website links changed in a local commit, live with the next website push. Still the old link: the app (`apps/controller-ui/src/app/social.ts`, also in 2.2.0 code 87)
+and possibly the link on the YouTube channel. Suggested to him: hold the old name with a second account that points to the new one.

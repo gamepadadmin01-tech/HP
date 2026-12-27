@@ -30,4 +30,4 @@ On this channel: quick demos, setup guides, tips and what's new in every update.
 | CamOS | https://www.gamepad.space/camos |
 | All downloads | https://www.gamepad.space/#download |
 | Help and support | https://www.gamepad.space/support |
-| Instagram | https://www.instagram.com/gamepados_official/ |
+| Instagram | https://www.instagram.com/anekbitlabs/ |

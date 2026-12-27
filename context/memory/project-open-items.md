@@ -12,6 +12,8 @@ metadata:
 - **Owner, first:** install `test-builds/code87-20261225/GamepadOS-2.2.0-code87-PLAYTEST-DO-NOT-UPLOAD.apk` (release code, test ads). Open a controller, press Home, come back,
   about 10 times (codes 85/86 crashed about 1 in 8 times here); then QR scan, buttons, sticks, triggers, rumble, Wi-Fi off/on, cable in/out, tilt + CALIBRATE, wheel
   mode + ROTATE. The crash fix is proven by a unit test, not yet on a phone (`tools/phone-leave-return.py` does it over wireless debugging in ~2 minutes).
+- **Instagram is now @anekbitlabs (27 Dec).** Website links go with the same push. App link (`social.ts`) must change in the next app build; code 87 has the old one. YouTube
+  channel link: check. Old name @gamepados_official: he decides about a second account to hold it. See [[project-company-and-naming]].
 - **Same website push carries the Supabase traffic fix (commit 91b3da6, backend only, 2026-12-27).** After the push: check the next daily backup succeeded, that a
   scheduled release still goes out, and compare the daily bars on Supabase > Usage (before: about 80 MB a day). Details: [[project-website-and-backend]].
 - **His yes needed: push the website, BEFORE app 2.2.0 goes out** (the live server drops the Turbo setting from shared layouts). It also brings the corrected play-time server,
