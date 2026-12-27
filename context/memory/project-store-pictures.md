@@ -3,11 +3,13 @@ name: project-store-pictures
 description: "New Google Play pictures for GamepadOS 2.2.0: he makes them himself in ChatGPT Astra from one prompt (finished pictures: real app screens attached, headline by Astra), so no Claude credits are needed. Where prompts and app screens are, the fallback with green screens"
 metadata:
   type: project
-  updated: 2026-12-26
+  updated: 2026-12-27
 ---
 
 **Why:** he finds the live pictures boring, and they are out of date. 26 Dec 2026: "give me prompt that can generate 8 images", then "i didnot asked for pictures just prompt for chatgpt no credits with US".
 So: the prompt is the deliverable, ChatGPT does the work, Claude does nothing more unless he asks.
+
+**DONE 27 Dec:** he made all 8 + 8 (zips in `projects/gamepados/phtotos/`), checked: 4K, right shapes, real app screens. Upload set with `alt-texts.txt`: `store-images/3-UPLOAD/` in the release folder (phone 6 is a copy with square patches in the sand smoothed). Not on Play yet.
 
 **What he has:** `projects/gamepados/releases/2026-12-25_GamepadOS-2.2.0_code87/store-images/`: `phone-prompt.txt`, `tablet-prompt.txt` (source in git: `marketing/store-graphics/play-2026-12/prompt-*.txt`),
 `1-attach-in-Astra/phone` (A-D) and `/tablet` (A-E) = the real 2.2.0 screens to attach, `2-from-Astra/` to save into. Not tried in Astra by Claude: picture 1 is the test.

@@ -20,7 +20,7 @@ metadata:
   code 87 is in his own WhatsApp chat, the 2.4.2 test server runs and writes `test-logs\server.log`; then Claude was closed on his word. Next session: ask how
   it felt and read that log first.
 - **Store page of 2.2.0 (26 Dec):** names, short texts and full texts of 20 languages are ready ([[reference-applyra-connector]]), to go live together with the app; he imports them or
-  Claude does it in Chrome after his yes. **New pictures:** he makes the finished pictures himself in ChatGPT Astra from my prompt; Claude only helps if he asks (size, wrong app screen)
+  Claude does it in Chrome after his yes. **New pictures:** done 27 Dec, upload set in `store-images/3-UPLOAD`; he got the listing data first, release notes and app bundle follow when he asks
   ([[project-store-pictures]]). The release does not have to wait for the pictures.
 - He said 25 Dec: low on credits, no reviews. The last independent review of code 87 was stopped on his word; all automatic tests passed.
 - **His answers needed:** quicker touchpad (~15 min for Claude, 5 min for him) + instant press highlight as a try-out for 2.2.1; the tilt copy; router on a fixed 5 GHz
