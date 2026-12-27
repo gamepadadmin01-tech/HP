@@ -7,6 +7,8 @@ metadata:
 ---
 
 **GamepadOS 2.2.0 release: code 87 (2026-12-25), built, checked and archived. Code 86 has a crash of mine: never upload or install it.**
+- **27 Dec:** everything for the release is in `releases/2026-12-25_GamepadOS-2.2.0_code87/UPLOAD-2.2.0/` (START-HERE.txt = the order: website push + PC server 2.4.2, Play, website activate, Uptodown).
+  Update buttons checked in all three built files: `node projects/gamepados/tools/check-update-buttons.mjs <release folder>`, all OK; live server answers right.
 - **Owner, first:** install `test-builds/code87-20261225/GamepadOS-2.2.0-code87-PLAYTEST-DO-NOT-UPLOAD.apk` (release code, test ads). Open a controller, press Home, come back,
   about 10 times (codes 85/86 crashed about 1 in 8 times here); then QR scan, buttons, sticks, triggers, rumble, Wi-Fi off/on, cable in/out, tilt + CALIBRATE, wheel
   mode + ROTATE. The crash fix is proven by a unit test, not yet on a phone (`tools/phone-leave-return.py` does it over wireless debugging in ~2 minutes).
