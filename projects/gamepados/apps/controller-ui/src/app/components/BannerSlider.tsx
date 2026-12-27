@@ -10,7 +10,7 @@ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } fro
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import { EXIT, FADE } from "../motion";
-import { useLang } from "../i18n";
+import { useLang } from "../../kit/i18n";
 import { openUrl } from "../platform/native";
 import { getAppConfig, onAppConfigChange } from "../store/appConfig";
 import { bannerInLanguage, closeBanner, visibleBanners, type AppBanner } from "../store/banners";

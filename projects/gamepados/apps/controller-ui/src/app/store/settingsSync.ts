@@ -21,7 +21,7 @@ import { loadGyroPrefs, saveGyroPrefs, loadRumbleOn, saveRumbleOn, autoSyncEnabl
 import { getSession } from "./account";
 import { apiFetch, API_ORIGIN } from "../api/account";
 import { stickFeel, setRightGain, setAntiDeadzone, RIGHT_GAIN_DEFAULT } from "../stickFeel";
-import { langChoice, setLangChoice, LANGS, type LangChoice } from "../i18n";
+import { langChoice, setLangChoice, LANGS, type LangChoice } from "../../kit/i18n";
 
 type Settings = Record<string, string | number | boolean>;
 

@@ -2,11 +2,12 @@ import React, { useEffect, useId, useReducer, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { WHEEL_RANGES, vibeFactor } from "../store/prefs";
 import { previewHaptic, previewRumble, pushHapticLevel } from "../platform/native";
-import { Gauge, Vibrate, Cpu, Crosshair, Globe, Check, Smartphone, Gamepad2 } from "lucide-react";
+import { Gauge, Vibrate, Cpu, Crosshair, Globe, Smartphone, Gamepad2 } from "lucide-react";
 import { stickFeel, setRightGain, RIGHT_GAIN_MIN, RIGHT_GAIN_MAX, setAntiDeadzone, ANTI_DZ_MAX } from "../stickFeel";
 import { Fold, Chip } from "./Fold";
 import { EASE } from "../motion";
-import { LANGS, setLangChoice, t, useLang, type LangChoice } from "../i18n";
+import { LANGS, t, useLang } from "../../kit/i18n";
+import { LanguageList } from "../../kit/i18n/LanguageList";
 import { noteSettingsChanged, onSettingsRestored } from "../store/settingsSync";
 import { openPhoneSettings, readVibrationStatus, vibrationProblem, type VibrationProblem } from "../store/vibrationCheck";
 
@@ -132,23 +133,6 @@ function AntiDeadzone() {
   return <Range label="Anti-dead zone" detail="Raise it if small stick pushes do nothing in a game." min={0} max={Math.round(ANTI_DZ_MAX * 100)} step={1} unit="%" value={pct} onChange={set} />;
 }
 
-/** The language list shows four at a time and scrolls for the rest (owner, 2026-12-16: "there are many… show only
- *  4 languages at first, later they can scroll"). On opening, the chosen one is scrolled into view; a soft fade at the
- *  bottom edge says there is more, and goes away at the end of the list. */
-function LangScroller({ open, children }: { open: boolean; children: React.ReactNode }) {
-  const ref = React.useRef<HTMLDivElement>(null);
-  const [atEnd, setAtEnd] = useState(false);
-  const check = () => { const el = ref.current; if (el) setAtEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 2); };
-  useEffect(() => {
-    const el = ref.current;
-    if (!open || !el) return;
-    const chosen = el.querySelector<HTMLElement>('[aria-checked="true"]');
-    el.scrollTop = chosen ? Math.max(0, chosen.offsetTop - 4) : 0;   // offsetTop is from the list (position: relative)
-    check();
-  }, [open]);
-  return <div ref={ref} role="radiogroup" aria-label={t("Language")} className="calm-lang-list calm-lang-scroll" data-end={atEnd ? "1" : "0"} onScroll={check}>{children}</div>;
-}
-
 export function CalmSettings(p:CalmSettingsProps) {
   const { lang, choice } = useLang();          // re-render every label when the language changes
   const [temp,setTemp]=useState(0);
@@ -171,7 +155,6 @@ export function CalmSettings(p:CalmSettingsProps) {
 
   const On = t("On"), Off = t("Off");
   const langName = LANGS.find((l) => l.code === lang)?.name ?? "English";
-  const langOptions: { code: LangChoice; name: string }[] = [{ code: "auto", name: t("Automatic (phone language)") }, ...LANGS];
   const aimPct = Math.round(stickFeel.rightGain * 100);
 
   return <div className="calm-settings calm-folds">
@@ -223,12 +206,7 @@ export function CalmSettings(p:CalmSettingsProps) {
     <Fold name="language" testId="language-row" icon={<Globe size={18} />} title={t("Language")} hint={lang !== "en" ? " · Language" : undefined}
       open={open === "language"} onToggle={toggle}
       summary={<Chip>{choice === "auto" ? `${t("Automatic")} · ${langName}` : langName}</Chip>}>
-      <LangScroller open={open === "language"}>
-        {langOptions.map((o) => <button key={o.code} type="button" role="radio" aria-checked={choice === o.code} lang={o.code === "auto" ? undefined : o.code}
-          data-testid={`lang-${o.code}`} onClick={() => { setLangChoice(o.code); setOpen(null); noteSettingsChanged(); }}>
-          <span>{o.name}</span>{choice === o.code && <Check size={18} aria-hidden="true" />}
-        </button>)}
-      </LangScroller>
+      <LanguageList open={open === "language"} onPick={() => { setOpen(null); noteSettingsChanged(); }} />
     </Fold>
 
     {/* Nothing to change here, so no fold: the reading sits on the card itself. */}

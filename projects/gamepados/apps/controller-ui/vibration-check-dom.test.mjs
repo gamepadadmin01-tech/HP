@@ -73,6 +73,7 @@ import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./src/styles/calm-shell.css";
 import "./src/styles/redesign.css";
+import "./src/app/i18n";   // GamepadOS's own words, as src/main.tsx loads them
 import { VibrationCheck } from "./src/app/components/CalmSettings";
 function Page() {
   const [on, setOn] = useState(true);

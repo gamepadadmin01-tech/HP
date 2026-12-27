@@ -1,4 +1,4 @@
-import { currentLang } from "../i18n";
+import { currentLang } from "../../kit/i18n";
 
 // ─── Native bridge façade ─────────────────────────────────────────────────────
 //

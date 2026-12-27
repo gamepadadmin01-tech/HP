@@ -2,7 +2,7 @@ import React from "react";
 import { Star, MessageSquare } from "lucide-react";
 import { openUrl } from "../platform/native";
 import { introRated } from "../FeatureIntroOverlay";
-import { t } from "../i18n";
+import { t } from "../../kit/i18n";
 
 /** Round buttons under the player's plan / play-time (owner, 2026-12-05): "Rate GamepadOS" and
  *  "Submit feedback". They used to be a row in Settings and a pill at the end of the Plans page.

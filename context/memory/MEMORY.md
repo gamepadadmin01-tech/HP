@@ -34,7 +34,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [App kit + testers for any app](project-app-kit.md) — portal "Apps & tests", `/api/tests`, shared kit in controller-ui/src/kit + kit-android; CamOS wired; GamepadOS dropped its own tester screens (code 81), kit not added there
 - [Vibration check](project-vibration-check-2026-12-08.md) — phone blocks vibration; Settings note; motor kinds (amplitude / primitives / on-off) and the 2.1.4 simple-motor taps
 - [Flat redesign](project-flat-redesign.md) — shipped from 2.1.0; warm dark, one orange accent, dark only
-- [App languages](project-app-languages.md) — English + 19 since 2.1.0 (no Arabic in-app)
+- [App languages](project-app-languages.md) — English + 19 since 2.1.0 (no Arabic in-app); shared part + missing-word check for all apps since 27 Dec; CamOS still English, 430 texts to translate
 - [Ads setup](project-ads-setup.md) — Play AdMob (switchable to Unity), website/Uptodown Unity; never tap own ads
 - [Payments + plans](project-payments-and-plans.md) — App only / Pack, Play Billing, Razorpay India-only
 - [Pack in GamepadOS 2.2.0](project-gpos-pack-plan-2026-12-14.md) — sell Pack in-app: one-time Play product gpos_pack (not subscription), UI + logic + test matrix, he tests 2026-12-14

@@ -3,7 +3,7 @@ name: project-open-items
 description: "Everything waiting right now (as of 2026-12-26): first the 2.2.0 release steps (code 87 is ready, his play test, website push and upload next), then owner actions and Claude follow-ups. CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
 metadata:
   type: project
-  updated: 2026-12-26
+  updated: 2026-12-27
 ---
 
 **GamepadOS 2.2.0 release: code 87 (2026-12-25), built, checked and archived. Code 86 has a crash of mine: never upload or install it.**
@@ -53,6 +53,8 @@ metadata:
 - CamOS Google sign-in is in the Play build too since 2026-12-22 (3 Google Cloud clients made for its Play keys, [[project-camos-status]]).
 - DONE 2026-12-22 on his word: GamepadOS 2.2.0 **code 81** has no tester program (files in context/archive/dead-code-2026-12-22-tester-program),
   and CamOS no longer counts as a GamepadOS player (reaches CamOS only with its next bundle). The kit itself is NOT added to GamepadOS.
+- **Shared languages + missing-word check: built 2026-12-27** ([[project-app-languages]]). Waiting for his word: CamOS's 430 texts in 19 languages
+  (about 150,000 tokens, for the CamOS version after 1.1.5). Not decided: Google Translate key for portal banners; one command for Play texts.
 - **CamOS takes no new testers (owner, 2026-12-22).** The closed test is passed.
   The website testers page and `/api/testers/*` still accept requests: his call to close them.
 - After his QR scan test: Google scanner on by default in 2.2.1 ([[project-google-scanner-2026-12-23]]). Claude: run the fewer-ACK link test, then [[project-gyro-and-latency-plan]].

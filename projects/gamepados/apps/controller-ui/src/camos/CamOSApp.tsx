@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
-  ArrowLeft, ArrowRight, Camera, Check, ChevronRight, Crown, Download, Flashlight, FlashlightOff, Info, Lock, Monitor, Moon,
+  ArrowLeft, ArrowRight, Camera, Check, ChevronRight, Crown, Download, Globe, Flashlight, FlashlightOff, Info, Lock, Monitor, Moon,
   MonitorSmartphone, Palette, Play, QrCode, RefreshCw, ScanLine, Settings as SettingsIcon, SlidersHorizontal, Smartphone, Sparkles, RectangleHorizontal, RectangleVertical,
   Square, Sun, SwitchCamera, Thermometer, Timer, Usb, UserRound, Video, Wifi, X, ShieldCheck, Circle, FolderOpen, HardDrive,
 } from "lucide-react";
@@ -20,6 +20,8 @@ import { NotificationsBell } from "../app/components/NotificationsBell";
 import { closeTopOverlay } from "../app/components/useOverlayFocus";
 import { SeeWhy } from "../app/components/CalmShell";
 import type { NoticeAction } from "../app/store/notifications";
+import { LANGS, languagesOn, portalLang, useLang } from "./i18n";
+import { LanguageList } from "../kit/i18n/LanguageList";
 import { Banners, TesterCards, UpdateCard, goodSession, useServer } from "../kit";
 
 // ─── CamOS ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -943,7 +945,7 @@ function Dashboard(p: DashProps) {
       <span aria-hidden="true" />
       <div className="calm-header-actions">
         {/* The notifications list (2026-12-01): the portal's notifications ticked for CamOS. */}
-        <NotificationsBell notes={notes} brand="CamOS" prefix="camos" lang={navigator.language || "en"}
+        <NotificationsBell notes={notes} brand="CamOS" prefix="camos" lang={portalLang()}
           openLink={(url) => { if (/^https:\/\//.test(url)) try { bridge()?.openUrl?.(url); } catch { /* older phone side */ } }}
           onAction={act} />
         <button className="calm-account-shortcut" data-premium={p.premium} onClick={p.goPremium} aria-label="Premium"><Crown size={18} aria-hidden="true" /></button>
@@ -1145,12 +1147,13 @@ const premiumBadge = <span className="camos-badge"><Crown size={11} aria-hidden=
 /** Settings pages (owner, 2026-12-03: "several options in settings: remove unnecessary ones, combine similar ones").
  *  Was 10 pages; now Camera (video + lens + light, rare options under Advanced), Effects, Phone (heat + screen),
  *  Account & Premium, About (with Your PC). */
-export type SettingsPage = "menu" | "camera" | "effects" | "phone" | "account" | "about";
+export type SettingsPage = "menu" | "camera" | "effects" | "phone" | "language" | "account" | "about";
 
 /** Settings = a short list of categories (GamepadOS's chevron rows); each opens its own page (owner, 2026-11-21:
  *  "divide the settings based on the category and type, so that users can handle easily"). */
 function TabSettings(p: DashProps) {
   const { s, set, lens } = p;
+  const { lang, choice } = useLang();
   const version = (() => { try { return bridge()?.version() ?? "browser preview"; } catch { return ""; } })();
   // EEA/UK: Google requires a way back to the ad consent form. Elsewhere the row isn't shown.
   const adPrivacy = (() => { try { return bridge()?.adPrivacyOptionsRequired?.() ?? false; } catch { return false; } })();
@@ -1295,6 +1298,10 @@ function TabSettings(p: DashProps) {
         <CalmSwitch label="Hide the preview until tapped" on={s.heatHide} onChange={(v) => set({ heatHide: v })} />
         </>)}
       </div> },
+    // ── Language: the shared list; only once CamOS's own words are translated (camos/i18n). ──
+    ...(languagesOn() ? [{ id: "language" as const, title: "Language", Icon: Globe,
+      summary: choice === "auto" ? "Automatic" : LANGS.find((l) => l.code === lang)?.name ?? "English",
+      body: () => panel(<LanguageList open onPick={() => p.setPage("menu")} />) }] : []),
     // ── Account & Premium (was two pages). ──
     { id: "account", title: "Account & Premium", Icon: Crown,
       summary: user ? planWord : "Not signed in",

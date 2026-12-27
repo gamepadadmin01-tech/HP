@@ -12,7 +12,7 @@
 // Used by both entries: GamepadOS (src/main.tsx) and CamOS (src/camos/main.tsx).
 
 import React from "react";
-import { t } from "../i18n";
+import { t } from "../../kit/i18n";
 
 const CRASH_KEY = "gp_last_crash";
 const ACCOUNT_KEY = "gp_account";   // KEYS.account in store/storage.ts (read directly: the store may be what broke)

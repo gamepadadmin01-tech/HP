@@ -60,6 +60,23 @@ PlayKit.attach(activity, webView)
 
 A website build must not include it: give that flavour an empty stand-in, as CamOS does (`StoreKit.kt`).
 
+## Languages
+
+English + 19 languages, shared by every app (`src/kit/i18n`). An app only brings the sentences nobody else has.
+
+| Where | What |
+|---|---|
+| `kit/i18n/common/*.json` | words of the shared screens: sign in, plans, notifications, errors, ads |
+| `<app>/i18n/locales/*.json` | the app's own sentences, English text -> translation |
+| `<LanguageList open onPick />` | the "Change language" list for Settings |
+| `node i18n-source-scan.test.mjs` | lists every sentence without a translation, for each app |
+
+A new app: copy `src/camos/i18n`, call `startScreenTranslation(document.body)` in its entry, add the list to Settings, and
+teach the scan its name (`--app=`). A shared screen imports `kit/i18n`, never `app/i18n`: that pulls all of GamepadOS's
+words into the other app. A sentence is in the shared words or in the app's, never in both (the scan checks).
+`npm run build`, `build:play`, `build:all` and `build:camos` stop when a sentence has no translation.
+An app without any translations yet stays in English and shows no language list (CamOS today).
+
 ## Rules
 
 - Never write an app's name inside the kit. It comes from `setupKit` or the server.

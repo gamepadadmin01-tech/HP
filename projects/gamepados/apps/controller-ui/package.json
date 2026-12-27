@@ -4,10 +4,11 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
-    "build": "vite build",
-    "build:play": "vite build --mode play",
-    "build:all": "vite build && vite build --mode play",
-    "build:camos": "vite build --mode camos",
+    "build": "node i18n-source-scan.test.mjs --app=gamepados && vite build",
+    "check:words": "node i18n-source-scan.test.mjs",
+    "build:play": "node i18n-source-scan.test.mjs --app=gamepados && vite build --mode play",
+    "build:all": "node i18n-source-scan.test.mjs --app=gamepados && vite build && vite build --mode play",
+    "build:camos": "node i18n-source-scan.test.mjs --app=camos && vite build --mode camos",
     "dev": "vite"
   },
   "dependencies": {

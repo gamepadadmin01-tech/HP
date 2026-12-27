@@ -3,7 +3,7 @@ name: project-app-kit
 description: "The shared app kit (SDK) + app list, built 2026-12-22: find testers for ANY new app from a portal form; shared kill lock, banners, notes, Play rating + update. In CamOS code; GamepadOS adopts later on his word"
 metadata:
   type: project
-  updated: 2026-12-22
+  updated: 2026-12-27
 ---
 
 **Why:** he disliked the tester program being hard-wired into GamepadOS. A new app must need no new workflow or database
@@ -20,6 +20,7 @@ last day, which apps show it. Optional Google Group = people add themselves, no 
 - Portal: "Apps & tests"; notifications and banners can be sent to any listed app.
 - Website `/testers`: CamOS flow unchanged; `frontend/js/app-tests.js` adds a card for every other open test.
 - Page kit: `apps/controller-ui/src/kit/` (README there = how to add it). Test `kit-dom.test.mjs`.
+- Languages: `src/kit/i18n` + the missing-word check, both apps ([[project-app-languages]]).
 - Android kit, Play build only: `apps/kit-android/PlayKit.kt` (window.PlayKitBridge).
 - CamOS uses it all (`StoreKit.kt` per flavour, `kitInfo()`), except `useTesterAccess` (its older program does that).
 

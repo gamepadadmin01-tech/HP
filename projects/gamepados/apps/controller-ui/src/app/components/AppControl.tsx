@@ -22,7 +22,7 @@ import { requestSignIn } from "../store/navIntent";
 import { adNetwork, getAppInfo, nativeCreditGuestFreeTime, openUrl } from "../platform/native";
 import { getInstallId } from "../feedback";
 import { KEYS, readString } from "../store/storage";
-import { useLang } from "../i18n";
+import { useLang } from "../../kit/i18n";
 
 // Theme tokens (styles/calm-shell.css). Sheets render into <body>, so Sheet wraps them in a
 // .gp-shell element: these resolve exactly as on the page.
