@@ -4,4 +4,4 @@
 // Opened with openUrl(), which on Android fires an ACTION_VIEW intent — so an
 // instagram.com link opens the Instagram app when it is installed and the
 // browser when it is not.
-export const INSTAGRAM_URL = "https://www.instagram.com/gamepados_official/";
+export const INSTAGRAM_URL = "https://www.instagram.com/anekbitlabs/";
