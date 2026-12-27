@@ -64,8 +64,8 @@ for own phones) / `bundlePlaystoreRelease` (Play). Version still 1.1.4 (114). Ra
 
 **Google sign-in in BOTH builds (owner yes, 2026-12-22):** `DirectGoogle.kt` moved to `src/main`; the old Play stub is in `context/recovery/`. CamOS has its OWN Play signing keys (not GamepadOS's ED:D8). Play shows three SHA-1s and each has an Android OAuth client in `gamepados-512310`: current E2:2F:33:14:BE:E9:84:3E:4D:DB:FC:6A:9C:41:94:BE:B7:E2:7C:BA, quantum-ready 9E:7C:0F:4C:64:B5:1E:D5:7B:2F:8E:D8:97:FF:57:94:C9:E1:C0:C2, previous (6 Dec) 4A:91:C9:FE:EB:5B:3E:92:92:A5:09:8B:CA:DE:97:B0:AA:31:8A:A0. Not yet tried on a phone.
 
-**Production access GRANTED (seen in Play Console 2026-12-27).** An empty draft release sits in Production, 0 countries chosen. **1.1.5 (115)** built 2026-12-27 with LIVE ads, archived in
-`projects/camos/releases/2026-12-27_CamOS-1.1.5_code115/` (tag camos-v1.1.5-code115), not uploaded, not phone-tested; test copies in `test-builds/1.1.5/`. New: kit, Google sign-in in both builds, "CamOS Lifetime",
+**Production access GRANTED (seen in Play Console 2026-12-27).** **1.1.5 (115)** built 2026-12-27 with LIVE ads, archived in
+`projects/camos/releases/2026-12-27_CamOS-1.1.5_code115/` (tag camos-v1.1.5-code115), sent to Google review by him 2026-12-27, not phone-tested; Play products active; test copies in `test-builds/1.1.5/`. New: kit, Google sign-in in both builds, "CamOS Lifetime",
 Back closes a pop-up first (`camos-back-dom.test.mjs`). Store text for it + Applyra numbers: `marketing/store-graphics-2026-12/listing-1.1.5.md` (new name "CamOS: Phone Webcam, PC Camera"; "pc camera" US is the best
 search, "cctv camera" IN is big but mostly people with a real CCTV). Pictures: he makes them in ChatGPT Astra from `astra-prompt.txt` there (facts only, ideas are Astra's); app screens to attach are in the release folder `store-images/`.
 

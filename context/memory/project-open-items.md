@@ -47,9 +47,9 @@ metadata:
 
 **App kit + tester recruiting for any app (built 2026-12-22, [[project-app-kit]]):**
 - Website part is LIVE (23dcf14, pushed by Claude on his yes, 2026-12-22): Railway deploy OK, `/api/tests` answers, `TestJoin` exists with row security on.
-- **CamOS 1.1.5 (115) to Google production (access granted, 2026-12-27), in this order:** 1) phone test with `projects/camos/test-builds/1.1.5/` (start, stream, stop, bell, Google sign-in, plans, test ad); 2) pictures from
-  ChatGPT Astra; 3) with him in Chrome: products `camos_lifetime` ₹19/$0.50 + `camos_pack` ₹39/$0.99, store text, pictures, countries, AAB into the draft release, he sends it for review; 4) when public: `PLAY_PUBLIC = true` in
-  website `frontend/js/camos.js`, link the store in AdMob, website APK 1.1.5 to R2.
+- **CamOS 1.1.5 (115) is IN REVIEW for Google production (owner sent it 2026-12-27; 178 countries, new texts + phone pictures; managed publishing off = live by itself once approved).** Still to do:
+  phone test with `projects/camos/test-builds/1.1.5/` (never tried on a phone, USB with the current PC server neither); one test purchase in the copy installed from Google Play; when public: `PLAY_PUBLIC = true` in
+  website `frontend/js/camos.js`, link the store in AdMob, website APK 1.1.5 to R2. CamOS features are free for every signed-in account until 31 Dec 2026 (`CAMOS_FREE_UNTIL`): "CamOS Lifetime" shows as active, no Buy button, until then.
 - CamOS Google sign-in is in the Play build too since 2026-12-22 (3 Google Cloud clients made for its Play keys, [[project-camos-status]]).
 - DONE 2026-12-22 on his word: GamepadOS 2.2.0 **code 81** has no tester program (files in context/archive/dead-code-2026-12-22-tester-program),
   and CamOS no longer counts as a GamepadOS player (reaches CamOS only with its next bundle). The kit itself is NOT added to GamepadOS.
@@ -192,6 +192,6 @@ Related: [[project-gamepados-status]], [[project-camos-status]].
 - **PRICES, live on the server (checked 2026-12-23):** GamepadOS App only ₹29 / $0.59, the Pack ₹39 / $0.99; both have working buy buttons for the website and the Play build (`gpos_lifetime`, `gpos_pack`; the list needs `?pack=1`, which 2.2.0 sends). CamOS App only ₹19. **Open question to him:** on 2026-12-15 the Play price of the Pack outside India was set from ₹49 (US $0.49), lower than App only $0.59 and than the website's $0.99.
 - **Play Console `gpos_pack` created + ACTIVE (2026-12-15, Claude via Chrome at his request):** GamepadOS app -> one-time products; name "The Pack", tax "Digital app sales", purchase option `buy`, 174 countries; India INR 39.00 set by hand; all other countries auto-converted from ₹49 via Bulk edit pricing (owner: "India 39, other countries 49"; US = $0.49). Still to do: `camos_pack` in the CamOS app the same way; license tester; upload 2.2.0 AAB to Internal testing.
 - **Anekbit Labs site + portal clean-up live (2026-12-15 ~22:40 IST).** Owner to check: the new home and /gamepados on the live site; Releases → "↻ Check stores now" (a 403 means granting the Play service account "View app information"). Details: [[project-anekbit-site-and-portal-redesign]].
-- **Can be created now, production access is granted 2026-12-27.** Older note: **CamOS Play products (owner, 2026-12-15): do NOT create `camos_lifetime` / `camos_pack` yet** — CamOS is in Play closed testing, about 11 more days (until ~2026-12-26); CamOS sells through Razorpay in the website build until then. Revisit after the closed test ends.
+- **CamOS Play products `camos_lifetime` (₹19 / $0.49) + `camos_pack` (₹39 / $0.99) created + ACTIVE 2026-12-27** (Claude, his yes; 174 countries, purchase option `buy`). Google rounds bulk prices (₹19 became ₹20): set India in its own row. Service account has account-wide order permissions, so it covers CamOS.
 
 - **Domain (2026-12-19):** owner buys tomorrow (2026-12-20); try anekbit.com first, else anekbitlabs.com; Cloudflare/Porkbun; .com. Plan: point it at the current site + support email first; full move later (Google sign-in, Razorpay, app links, Play listings).
