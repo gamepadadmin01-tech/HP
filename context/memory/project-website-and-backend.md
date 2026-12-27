@@ -37,7 +37,7 @@ $2.35, CPU $0.04). Public R2 bucket `gamepados-downloads` (free: 10 GB, zero egr
 `https://pub-1a7a5f4b582b4972b5c3e73392ea9a60.r2.dev`; Railway var `DOWNLOAD_CDN_BASE` set to it → `/api/download/:asset`
 (host `supportportal.gamepad.space`) answers 302 to R2 (verified for pc + app). `cdnDownload.js` redirects only if R2's
 Content-Length equals the local file, so the file must be in BOTH places: **every release = commit to `backend/downloads/`
-AND upload the same file to the R2 bucket root.** `backend/downloads` now holds only the live + previous build (app 2.1.3/2.1.2,
+AND upload the same file to the R2 bucket root.** **One folder for these uploads (2026-12-27): `projects/gamepados/releases/R2-UPLOAD/`** (git-ignored; now CamOS-1.1.5.apk, GamepadOS-2.2.0.apk, GamepadServer-Setup-2.4.2.exe, not on R2 yet; R2 has CamOS 1.0.7/1.1.4, app 2.1.3, PC 2.3.0). Files go in the bucket root, never in a bucket folder: the redirect looks only there. CamOS-1.1.5.apk is not in `backend/downloads/` yet. `backend/downloads` now holds only the live + previous build (app 2.1.3/2.1.2,
 PC 2.3.0/2.2.9, CamOS 1.0.7; older ones in git history; website commit bb61fce). Deleting files never lowers egress; only
 fewer downloads or R2 does.
 
