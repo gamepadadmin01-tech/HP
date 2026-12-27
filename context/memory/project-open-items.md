@@ -49,7 +49,7 @@ metadata:
 - Website part is LIVE (23dcf14, pushed by Claude on his yes, 2026-12-22): Railway deploy OK, `/api/tests` answers, `TestJoin` exists with row security on.
 - **CamOS 1.1.5 (115) is IN REVIEW for Google production (owner sent it 2026-12-27; 178 countries, new texts + phone pictures; managed publishing off = live by itself once approved).** Still to do:
   phone test with `projects/camos/test-builds/1.1.5/` (never tried on a phone, USB with the current PC server neither); one test purchase in the copy installed from Google Play; when public: `PLAY_PUBLIC = true` in
-  website `frontend/js/camos.js`, link the store in AdMob, website APK 1.1.5 to R2. CamOS features are free for every signed-in account until 31 Dec 2026 (`CAMOS_FREE_UNTIL`): "CamOS Lifetime" shows as active, no Buy button, until then.
+  website `frontend/js/camos.js`, link the store in AdMob, website APK 1.1.5 to R2. **Owner 2026-12-27: free CamOS ends for everybody the moment 1.1.5 is public, except the Added testers (they keep it until 31 Dec).** How: set the Railway variable `CAMOS_FREE_UNTIL=off` that day; no code, testers are a separate rule (`testerPremium`, 377 Added). Play test copy 1.1.5 installed on his Xiaomi 2026-12-27, opens without a crash; the rest of the test is his.
 - CamOS Google sign-in is in the Play build too since 2026-12-22 (3 Google Cloud clients made for its Play keys, [[project-camos-status]]).
 - DONE 2026-12-22 on his word: GamepadOS 2.2.0 **code 81** has no tester program (files in context/archive/dead-code-2026-12-22-tester-program),
   and CamOS no longer counts as a GamepadOS player (reaches CamOS only with its next bundle). The kit itself is NOT added to GamepadOS.
