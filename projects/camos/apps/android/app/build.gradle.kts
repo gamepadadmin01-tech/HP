@@ -43,8 +43,9 @@ android {
         // closed testing (built with -PtestAds=true, owner 2026-12-06). 112 = 1.1.2, crash safety net + the two modes
         // made distinct, TEST ads, still closed testing (2026-12-08). Going public: the next code with the live ads.
         // 113 = 1.1.3 (closed testing, approved 2026-12-09). 114 = 1.1.4: shrunk with R8 + Android 15 edge-to-edge theme (Play notices of 2026-12-13).
-        versionCode = 114
-        versionName = "1.1.4"
+        // 115 = 1.1.5 (2026-12-27): shared app kit, Google sign-in in both builds, "CamOS Lifetime" name; LIVE ads, meant for production.
+        versionCode = 115
+        versionName = "1.1.5"
         // Real phones only (64- and 32-bit ARM). The x86 copies of the native libraries exist only for PC
         // emulators and doubled the app's size once TensorFlow Lite was added.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }

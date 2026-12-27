@@ -50,7 +50,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Ideas parked](project-ideas-parked.md) — flag icon, wheel mode (promised), iOS, ad split, CamOS remote/Win10
 
 ## CamOS + company
-- [CamOS status](project-camos-status.md) — closed testing (12/12 testers, 14 days end about 25 Dec); 1.1.3 approved in closed testing 2026-12-09 (split, Play-link, reconnect, tester sign-in signal)
+- [CamOS status](project-camos-status.md) — Google granted production access (seen 2026-12-27); 1.1.5 (115, live ads) built + archived, not uploaded; next: phone test, Astra pictures, Play products, upload
 - [CamOS 60 fps + heat](project-camos-60fps-and-heat.md) — direct mode; Heat Manager; quality drops only on "Coolest"
 - [Anekbit Studio video editing](project-anekbit-studio-video-editing.md) — Claude edits promos end to end with code; video 01 (upload Sun 2026-12-27) both final files done (wide 4K60 approved, tall finished 2026-12-24, he has not watched it yet); no gameplay recording; Speed Dreams kept for later; promotion plan written; assets on E:
 - [Names](project-company-and-naming.md) — Anekbit Labs, "OS account", "OSapp Server", domain pending

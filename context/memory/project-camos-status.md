@@ -3,7 +3,7 @@ name: project-camos-status
 description: "CamOS (phone-as-webcam + security camera, GamepadOS theme) on 2026-12-08: in Google Play closed testing (3 of 12 testers, 14-day rule); 1.1.3 (113) built 2026-12-09 with test ads = safety net + Webcam/Security camera split + Play-link and reconnect fixes; Windows 11 only; shared UI/server/key with GamepadOS"
 metadata:
   type: project
-  updated: 2026-12-22
+  updated: 2026-12-27
 ---
 
 **What:** the phone is a webcam for the PC ("CamOS Camera" virtual camera) or a phone-only security camera, in the
@@ -18,11 +18,7 @@ plans in [[project-payments-and-plans]].
 tag `camos-v<v>-code<c>` + row in `projects/camos/RELEASES.md`). Build: `gradle bundleRelease [-PtestAds=true]` in
 `projects/camos/apps/android`.
 
-**Google Play state (owner, 2026-12-08):** an earlier version is in **closed testing**; 3 testers have opted in. A new
-personal developer account needs **12 testers opted in for 14 days** before production — nothing can go public until
-then. A new upload to the same closed track does not reset the 14 days. Closed-test builds use Google's **test ads**
-(`-PtestAds=true`); the public build will be the next code with live ads. Testers get Premium free until 31 Dec
-([[project-tester-program-2026-12]]).
+**Google Play state:** closed test passed; see "Production access" below. Closed-test builds use Google's **test ads** (`-PtestAds=true`), production builds live ads.
 
 **Versions:** 1.0.0–1.0.4 never uploaded. 1.1.0 (110) live ads, 1.1.1 (111) test ads (on his family's phones from
 Play). 1.1.2 (112) superseded before upload. **1.1.3 (113)**, built 2026-12-09 with test ads for the closed track
@@ -68,7 +64,10 @@ for own phones) / `bundlePlaystoreRelease` (Play). Version still 1.1.4 (114). Ra
 
 **Google sign-in in BOTH builds (owner yes, 2026-12-22):** `DirectGoogle.kt` moved to `src/main`; the old Play stub is in `context/recovery/`. CamOS has its OWN Play signing keys (not GamepadOS's ED:D8). Play shows three SHA-1s and each has an Android OAuth client in `gamepados-512310`: current E2:2F:33:14:BE:E9:84:3E:4D:DB:FC:6A:9C:41:94:BE:B7:E2:7C:BA, quantum-ready 9E:7C:0F:4C:64:B5:1E:D5:7B:2F:8E:D8:97:FF:57:94:C9:E1:C0:C2, previous (6 Dec) 4A:91:C9:FE:EB:5B:3E:92:92:A5:09:8B:CA:DE:97:B0:AA:31:8A:A0. Not yet tried on a phone.
 
-**Production access:** Play Console on 2026-12-22 = 12 testers opted in for 11 days in a row (14 needed, so about 25 Dec; exactly 12, so one leaving can break it). Then owner clicks Apply for production. 1.1.4 was never uploaded to Play (last update there 9 Dec = 1.1.3). Next build = 1.1.5 (115) after the phone test and his go.
+**Production access GRANTED (seen in Play Console 2026-12-27).** An empty draft release sits in Production, 0 countries chosen. **1.1.5 (115)** built 2026-12-27 with LIVE ads, archived in
+`projects/camos/releases/2026-12-27_CamOS-1.1.5_code115/` (tag camos-v1.1.5-code115), not uploaded, not phone-tested; test copies in `test-builds/1.1.5/`. New: kit, Google sign-in in both builds, "CamOS Lifetime",
+Back closes a pop-up first (`camos-back-dom.test.mjs`). Store text for it + Applyra numbers: `marketing/store-graphics-2026-12/listing-1.1.5.md` (new name "CamOS: Phone Webcam, PC Camera"; "pc camera" US is the best
+search, "cctv camera" IN is big but mostly people with a real CCTV). Pictures: he makes them in ChatGPT Astra from `astra-prompt.txt` there (facts only, ideas are Astra's); app screens to attach are in the release folder `store-images/`.
 
 **Earlier (website build, 2026-12-15):** `src/direct/DirectGoogle.kt` (Credential Manager, same libs as GamepadOS) behind `CamOSBridge.googleNative()/googleSignInNative()`; Play build has a stub (no Google). Shared `store/account.ts` now uses CamOSBridge when AndroidBridge is absent; CamOS has no browser fallback, so a phone that can't says "isn't available on this phone". Test: `controller-ui/camos-google-dom.test.mjs`. Needs an Android OAuth client for `com.gamepad.camos` + upload-key SHA-1 70:88:DC:…:61:EC in Cloud project `gamepados-512310` — CREATED 2026-12-15 as "CamOS Android (website APK)" under the gamepadadmin01 Google account (authuser=2; the personal account has no access). Play clients: see above. APKs: `projects/camos/test-builds/1.1.4-google/` (GOOGLE-TESTADS for his phone, GOOGLE-LIVE-ADS for the website).
 

@@ -17,6 +17,7 @@ import { verifyGoogle, createRazorpayOrder, verifyRazorpay, type PlanCode } from
 import { getSession } from "../app/store/account";
 import { govern, startGov, saverMask, SAVER_BIT, type Gov, type HeatRule } from "./heat";
 import { NotificationsBell } from "../app/components/NotificationsBell";
+import { closeTopOverlay } from "../app/components/useOverlayFocus";
 import { SeeWhy } from "../app/components/CalmShell";
 import type { NoticeAction } from "../app/store/notifications";
 import { Banners, TesterCards, UpdateCard, goodSession, useServer } from "../kit";
@@ -780,6 +781,7 @@ export default function CamOSApp() {
     // Android back button: the native side asks us first (true = handled here).
     (window as any).camosBack = () => {
       if (adPlaying) return true;
+      if (closeTopOverlay()) return true;   // an open pop-up closes first; Back must not leave the app under it
       if (scanning) { bridge()?.stopScan(); setScanning(false); return true; }
       if (route === "connect") { setRoute("dashboard"); return true; }
       if (route === "live" || route === "guard") { bridge()?.stop(); return true; }

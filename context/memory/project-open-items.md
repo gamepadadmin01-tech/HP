@@ -30,8 +30,7 @@ metadata:
   the plan just tapped; retry pause of the sender when the network is down; the greeting (HELLO) is not repeated when the first answer comes later than 2.9 s; QR attempts 2-3 do
   nothing while a pairing is running (`Dialogs.tsx`, `isTransitioning`), pairing can wait 18 s; wheel turns when USB debugging switches to Wi-Fi in the middle of play; the "rests flat"
   limit ([[feedback-gyro-user-mandates]]); a Buy tap released by a second one is listed in the portal as "cancelled" (`purchase.ts`, only the list).
-- **CamOS chat:** `src/camos/CamOSApp.tsx` `camosBack` never calls `closeTopOverlay()`: Back leaves CamOS with a pop-up open. Fix: `if (closeTopOverlay()) return true;` right after
-  the adPlaying line (import from `../app/components/useOverlayFocus`).
+- **CamOS chat:** Back with a pop-up open is fixed in 1.1.5 (2026-12-27).
 - To try when he next plays on the phone's hotspot: phone's Wi-Fi switch off while the hotspot is on, 5 minutes. Expected: the ~0.2 s pauses every 2 minutes are
   gone ([[project-wireless-latency-research]], point 2).
 - **His yes needed:** delete 8 fake rows in the live `PcInstall` table (version 2.4.1, firstSeen 2026-12-23 14:01-14:03 UTC, made by Claude's window tests; can't be undone).
@@ -46,16 +45,18 @@ metadata:
 
 **App kit + tester recruiting for any app (built 2026-12-22, [[project-app-kit]]):**
 - Website part is LIVE (23dcf14, pushed by Claude on his yes, 2026-12-22): Railway deploy OK, `/api/tests` answers, `TestJoin` exists with row security on.
-- Owner: plug in a phone for the CamOS test (nothing from the kit, Unity ads or Google sign-in is phone-tested). Test APKs with the real key + test ads: `projects/camos/test-builds/1.1.4-app-kit/*REALKEY*`. Then his "go" for 1.1.5 (115).
+- **CamOS 1.1.5 (115) to Google production (access granted, 2026-12-27), in this order:** 1) phone test with `projects/camos/test-builds/1.1.5/` (start, stream, stop, bell, Google sign-in, plans, test ad); 2) pictures from
+  ChatGPT Astra; 3) with him in Chrome: products `camos_lifetime` ₹19/$0.50 + `camos_pack` ₹39/$0.99, store text, pictures, countries, AAB into the draft release, he sends it for review; 4) when public: `PLAY_PUBLIC = true` in
+  website `frontend/js/camos.js`, link the store in AdMob, website APK 1.1.5 to R2.
 - CamOS Google sign-in is in the Play build too since 2026-12-22 (3 Google Cloud clients made for its Play keys, [[project-camos-status]]).
 - DONE 2026-12-22 on his word: GamepadOS 2.2.0 **code 81** has no tester program (files in context/archive/dead-code-2026-12-22-tester-program),
   and CamOS no longer counts as a GamepadOS player (reaches CamOS only with its next bundle). The kit itself is NOT added to GamepadOS.
-- **CamOS takes no new testers (owner, 2026-12-22).** The 14 days end about 25 Dec with exactly 12 opted in: nobody may leave before then.
+- **CamOS takes no new testers (owner, 2026-12-22).** The closed test is passed.
   The website testers page and `/api/testers/*` still accept requests: his call to close them.
 - After his QR scan test: Google scanner on by default in 2.2.1 ([[project-google-scanner-2026-12-23]]). Claude: run the fewer-ACK link test, then [[project-gyro-and-latency-plan]].
 
 **CamOS launch day checklist (15 Dec 2026 6 PM IST; website pages + backend are pushed, see [[project-website-and-backend]]):**
-- Owner: publish CamOS to production in Play (Play Console 2026-12-22: 12 testers, 11 of 14 days; about 25 Dec the Apply for production button opens).
+- Publish CamOS to production in Play: see the 1.1.5 steps above.
 - **Website APK built + pushed 2026-12-14** (`CamOS-1.1.4.apk`, 114, live AdMob ids, minSdk 24, upload-key signed, website b2b2234; archive `projects/camos/releases/2026-12-14_CamOS-1.1.4_code114-website/`). DONE 2026-12-15: the Unity-ads 1.1.4 (sha1 84217409…) is live on Railway AND R2 (downloads redirect to R2), launched 6 PM. (Old note: owner to upload the same file to the R2 bucket root (optional; without it the file is served from Railway) and portal Releases → CamOS → Register & Activate (or leave it: with no live row the newest file is served). It is the R8-shrunk build, **never tried on a phone** — try the test APK first. Never tap its ads.
 - Owner: answer the co-owner permissions question; decide if CamOS Premium should also be sold on the website (Razorpay plan rows) — now Play only.
 - Claude: Railway deploy of 3f9f4fd was SUCCESS; for b2b2234 confirm SUCCESS. `/api/download/camos` answers 404 until launch time unless `?early=<CAMOS_EARLY_KEY>` (Claude did not use the key).
@@ -80,8 +81,6 @@ metadata:
 - Data safety form in Play: email address collected (testers/guests), privacy link to the updated page.
 - Play warning seen: advertising-ID permission missing in "one of your active artifacts" — 2.1.3 has AD_ID, so an older active file is the cause; ignore, check if it persists after 2.1.3 is live.
 - **CamOS 1.1.4 test APK (2026-12-13)** is ready in `projects/camos/test-builds/` for the owner to install and try on his phones (R8 shrink + Android 15 edge-to-edge); then build the Play AAB + archive. See [[project-camos-status]].
-- Upload **CamOS 1.1.2 (112)** (test ads) to the **closed testing** track. Get to 12 opted-in testers (3 so far) and
-  keep them 14 days; only then can a live-ads build go to production ([[project-camos-status]]).
 - Send the drafted vibration reply to the user Aman ([[project-vibration-check-2026-12-08]]).
 - Feel-test the **simple-motor taps** test copy: on his mother's vivo (plug in again: it does not have the final copy
   yet), and press face buttons / D-pad / Menu on his POCO so Claude can confirm its taps are unchanged in the log
@@ -191,6 +190,6 @@ Related: [[project-gamepados-status]], [[project-camos-status]].
 - **PRICES, live on the server (checked 2026-12-23):** GamepadOS App only ₹29 / $0.59, the Pack ₹39 / $0.99; both have working buy buttons for the website and the Play build (`gpos_lifetime`, `gpos_pack`; the list needs `?pack=1`, which 2.2.0 sends). CamOS App only ₹19. **Open question to him:** on 2026-12-15 the Play price of the Pack outside India was set from ₹49 (US $0.49), lower than App only $0.59 and than the website's $0.99.
 - **Play Console `gpos_pack` created + ACTIVE (2026-12-15, Claude via Chrome at his request):** GamepadOS app -> one-time products; name "The Pack", tax "Digital app sales", purchase option `buy`, 174 countries; India INR 39.00 set by hand; all other countries auto-converted from ₹49 via Bulk edit pricing (owner: "India 39, other countries 49"; US = $0.49). Still to do: `camos_pack` in the CamOS app the same way; license tester; upload 2.2.0 AAB to Internal testing.
 - **Anekbit Labs site + portal clean-up live (2026-12-15 ~22:40 IST).** Owner to check: the new home and /gamepados on the live site; Releases → "↻ Check stores now" (a 403 means granting the Play service account "View app information"). Details: [[project-anekbit-site-and-portal-redesign]].
-- **CamOS Play products (owner, 2026-12-15): do NOT create `camos_lifetime` / `camos_pack` yet** — CamOS is in Play closed testing, about 11 more days (until ~2026-12-26); CamOS sells through Razorpay in the website build until then. Revisit after the closed test ends.
+- **Can be created now, production access is granted 2026-12-27.** Older note: **CamOS Play products (owner, 2026-12-15): do NOT create `camos_lifetime` / `camos_pack` yet** — CamOS is in Play closed testing, about 11 more days (until ~2026-12-26); CamOS sells through Razorpay in the website build until then. Revisit after the closed test ends.
 
 - **Domain (2026-12-19):** owner buys tomorrow (2026-12-20); try anekbit.com first, else anekbitlabs.com; Cloudflare/Porkbun; .com. Plan: point it at the current site + support email first; full move later (Google sign-in, Razorpay, app links, Play listings).
