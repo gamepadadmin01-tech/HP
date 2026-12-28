@@ -1,6 +1,6 @@
 # Video 01: post texts and 7-day promotion plan
 
-**POSTED 2026-12-28 (public):** wide https://youtu.be/yZEgEmJASmk (4K, comment pinned) and Short https://youtube.com/shorts/I1uXbpoUHUI (related video = the wide one). Claude filled in YouTube Studio, the owner dropped the files in. AI use = Yes (his OK). Texts below were used, plus 11 search tags. Instagram Reel: not posted yet.
+**POSTED 2026-12-28 (public):** wide https://youtu.be/yZEgEmJASmk (4K, comment pinned) and Short https://youtube.com/shorts/I1uXbpoUHUI (related video = the wide one). Claude filled in YouTube Studio, the owner dropped the files in. AI use = Yes (his OK). Texts below were used, plus 11 search tags. Instagram Reel posted the same day on anekbitlabs (first post, AI label on): https://www.instagram.com/reel/DhfhGdxB_gD/
 
 Nothing here is posted without the owner's OK. Website changes belong to the website session.
 Before Sunday: confirm whether CamOS is public on Google Play. If yes, export with `--end play` and change the CamOS line below.
