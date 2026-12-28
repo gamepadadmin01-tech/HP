@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Anekbit Store (first look)</title>
+<link rel="icon" href="img/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* FIRST LOOK ONLY: static preview, nothing here talks to the server. Colours and fonts = the live site's style.css. */
+:root{color-scheme:dark;--paper:#1A1210;--raised:#251A17;--soft:#36261F;--line:rgba(255,255,255,.09);--ink:#F6EDE9;--muted:#B8A59D;--orange:#FF5500;--on-orange:#140D0B;
+--h:"Inter Tight","Segoe UI",system-ui,sans-serif;--b:"Inter","Segoe UI",system-ui,sans-serif;--bounce:cubic-bezier(.34,1.4,.64,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scrollbar-gutter:stable}
+body{background:var(--paper);color:var(--ink);font:400 16px/1.55 var(--b);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-family:var(--h);letter-spacing:-.02em;line-height:1.12;text-wrap:balance}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img{display:block;max-width:100%}ul{list-style:none}
+:focus-visible{outline:2px solid var(--orange);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 22px;border-radius:999px;font-weight:600;font-size:15px;white-space:nowrap;transition:background-color .16s,transform .12s}
+.btn:active{transform:scale(.97)}
+.btn.main{background:var(--orange);color:var(--on-orange)}.btn.main:hover{background:#ff6a1f}
+.btn.quiet{background:var(--soft)}.btn.quiet:hover{background:#443129}
+
+header{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:28px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font:800 18px var(--h);letter-spacing:-.02em;white-space:nowrap}.brand img{width:30px}
+header nav{display:flex;gap:24px;font-size:15px;font-weight:500;color:var(--muted)}header nav a:hover{color:var(--ink)}
+header .btn{margin-left:auto;min-height:40px;padding:0 18px}
+
+/* Banners: the same strip, shape and pictures the apps show on their Home tab */
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:min(86%,620px);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-top:28px;overscroll-behavior-x:contain}
+.strip::-webkit-scrollbar{display:none}
+.ban{scroll-snap-align:start;position:relative;aspect-ratio:2/1;border-radius:20px;overflow:hidden;background:var(--raised);text-align:left;display:block;width:100%}
+.ban img{width:100%;height:100%;object-fit:cover}
+.ban::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);pointer-events:none}
+.ban.words{background:var(--orange);color:var(--on-orange);padding:clamp(20px,4vw,34px);display:flex;flex-direction:column;justify-content:space-between}
+.ban.words b{font:800 clamp(26px,4.4vw,44px)/1.02 var(--h);letter-spacing:-.03em;max-width:9ch}
+.ban.words span{font-weight:600;font-size:15px}
+.dots{display:flex;gap:4px;justify-content:center;margin-top:8px}
+.dots button{width:28px;height:24px;display:grid;place-items:center}.dots button::before{content:"";width:7px;height:7px;border-radius:9px;background:var(--soft);transition:background-color .2s}
+.dots button[aria-current=true]::before{background:var(--orange)}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:34px 0 8px}
+.bar h1{font-size:clamp(28px,4vw,38px);font-weight:800}
+.seg{display:flex;background:var(--raised);border-radius:999px;padding:4px}
+.seg button{min-height:38px;padding:0 18px;border-radius:999px;font-weight:600;font-size:14.5px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--soft);color:var(--ink)}
+.shelf{padding:22px 0 6px}
+.shelf h2{font-size:20px;margin-bottom:4px}
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));column-gap:40px}
+.app{display:grid;grid-template-columns:76px 1fr auto;gap:18px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
+.app .open{display:contents}
+.icon{width:76px;height:76px;border-radius:19px}
+img[src*="icon-camos"]{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);background:#2b1e1a}
+.app h3{font-size:20px}.app p{color:var(--muted);font-size:15px;line-height:1.4;margin-top:3px}
+.app small{display:block;color:var(--muted);font-size:13px;margin-top:5px}
+.app .open:hover h3{color:var(--orange)}
+
+.news{padding:38px 0 10px}.news h2,.sec h2{font-size:24px}
+.news li{display:grid;grid-template-columns:44px 1fr auto;gap:16px;padding:18px 0;border-bottom:1px solid var(--line);align-items:start}
+.news img{width:44px;border-radius:11px}.news b{font-weight:600}.news p{color:var(--muted);font-size:15px;max-width:64ch}
+.news time{color:var(--muted);font-size:14px;white-space:nowrap}
+
+/* App page */
+.back{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:18px;color:var(--muted);font-weight:500;font-size:15px}.back:hover{color:var(--ink)}
+.head{display:grid;grid-template-columns:128px 1fr auto;gap:28px;align-items:center;padding:14px 0 30px}
+.head .icon{width:128px;height:128px;border-radius:30px}
+.head h1{font-size:clamp(32px,5vw,48px);font-weight:800}.head p{color:var(--muted);font-size:18px;margin-top:6px;max-width:44ch;line-height:1.45}
+.acts{display:grid;gap:10px;min-width:220px}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--line)}
+.facts div{padding:16px 0 16px 20px;border-left:1px solid var(--line)}.facts div:first-child{border:0;padding-left:0}
+.facts dt{font-size:13.5px;color:var(--muted)}.facts dd{font-weight:600}
+.shots{display:grid;grid-auto-flow:column;grid-auto-columns:216px;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding:28px 0 12px;scrollbar-width:thin;scrollbar-color:var(--soft) transparent}
+.shots img{border-radius:18px;scroll-snap-align:start;aspect-ratio:9/16;object-fit:cover;width:216px;height:auto}
+.needs{display:grid;grid-template-columns:56px 1fr auto;gap:16px;align-items:center;background:var(--raised);border-radius:20px;padding:18px 20px;margin-top:20px}
+.needs .icon{width:56px;height:56px;border-radius:14px}.needs p{color:var(--muted);font-size:15px;line-height:1.4}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:56px;padding:44px 0 20px}
+.sec p{color:var(--muted);margin-top:12px;max-width:62ch}
+.rel{border-bottom:1px solid var(--line)}
+.rel button{display:flex;width:100%;align-items:baseline;gap:12px;padding:16px 0;text-align:left}
+.rel b{font:700 18px var(--h)}.rel .when{color:var(--muted);font-size:14.5px}.rel svg{margin-left:auto;align-self:center;transition:transform .2s}.rel button[aria-expanded=true] svg{transform:rotate(180deg)}
+.rel ul{padding:0 0 18px;max-width:62ch}.rel li{color:var(--muted);padding:4px 0 4px 20px;position:relative}.rel li::before{content:"";position:absolute;left:2px;top:14px;width:6px;height:6px;border-radius:9px;background:var(--orange)}
+.plans>div{display:grid;grid-template-columns:1fr auto;gap:2px 16px;padding:14px 0;border-bottom:1px solid var(--line)}.plans b{font-weight:600}.plans span{color:var(--muted);font-size:14.5px;grid-column:1/-1}
+
+footer{margin-top:52px;border-top:1px solid var(--line);padding:28px 0 44px;color:var(--muted);font-size:14.5px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 26px}footer a:hover{color:var(--ink)}footer .c{margin-right:auto}
+
+/* Pop-ups */
+dialog{margin:auto;border:0;background:var(--raised);color:var(--ink);border-radius:26px;width:min(420px,calc(100vw - 32px));padding:28px;max-height:calc(100dvh - 32px);overflow:auto;box-shadow:0 30px 80px -20px #000}
+dialog[open]{animation:pop .36s var(--bounce)}dialog::backdrop{background:rgba(10,6,5,.72)}dialog[open]::backdrop{animation:fade .2s}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.94)}}@keyframes fade{from{opacity:0}}
+.x{position:absolute;right:16px;top:16px;width:44px;height:44px;border-radius:99px;display:grid;place-items:center;color:var(--muted)}.x:hover{background:var(--soft);color:var(--ink)}
+dialog h2{font-size:26px;padding-right:44px}dialog p{color:var(--muted);font-size:15px;margin-top:6px}
+.field{display:block;margin-top:14px;font-size:14px;font-weight:500}.field input{display:block;width:100%;height:50px;margin-top:6px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:var(--paper);color:var(--ink);padding:0 16px;font:400 16px var(--b)}
+dialog .btn{width:100%;min-height:50px;margin-top:16px}.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px;margin-top:16px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.links{display:flex;justify-content:space-between;margin-top:14px;font-size:14.5px}.links button{min-height:40px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--orange)}
+.qr{background:#F6EDE9;border-radius:18px;padding:16px;width:196px;margin:18px auto 4px}.qr svg{width:100%;height:auto;display:block}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--on-orange);font-weight:500;font-size:14.5px;border-radius:14px;padding:12px 18px;max-width:calc(100vw - 32px);z-index:99;opacity:0;transform:translateY(12px);transition:.2s;pointer-events:none}#toast.on{opacity:1;transform:none}
+
+@media(max-width:760px){
+ .wrap{padding:0 18px}header .wrap{gap:18px}header nav{gap:16px}.strip{padding-top:18px}
+ .app{grid-template-columns:62px 1fr auto;gap:14px}.app .icon{width:62px;height:62px;border-radius:16px}.app .btn{padding:0 18px;min-height:44px}
+ .head{grid-template-columns:84px 1fr;gap:16px}.head .icon{width:84px;height:84px;border-radius:21px}.head p{font-size:16px}.acts{grid-column:1/-1}
+ .facts{grid-template-columns:1fr 1fr}.facts div:nth-child(3){border-left:0;padding-left:0}.facts div:nth-child(n+3){border-top:1px solid var(--line)}
+ .shots{grid-auto-columns:172px}.shots img{width:172px}.two{grid-template-columns:minmax(0,1fr);gap:40px}
+ .news li{grid-template-columns:44px 1fr}.news time{grid-column:2}.needs{grid-template-columns:56px 1fr}.needs .btn{grid-column:1/-1}
+}
+@media(max-width:400px){header nav a:last-child{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="#/"><img src="img/logo.svg" alt="" width="30" height="30">Anekbit Store</a>
+  <nav aria-label="Main"><a href="#/">Apps</a><a href="#/" data-say="Support stays as its own page.">Support</a></nav>
+  <button class="btn quiet" data-signin>Sign in</button>
+</div></header>
+<main id="main"></main>
+<footer><div class="wrap"><span class="c">Anekbit Labs</span><a href="#/" data-say="About stays, shorter.">About</a><a href="#/" data-say="Support stays, with the important help from the guides.">Support</a><a href="#/" data-say="Contact stays as it is.">Contact</a><a href="#/" data-say="Privacy stays, it is required.">Privacy</a><a href="#/" data-say="Refunds stays, it is required for payments.">Refunds</a></div></footer>
+
+<dialog id="signin" aria-labelledby="si-t">
+  <button class="x" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button>
+  <h2 id="si-t">Sign in to OS</h2><p>One account for every Anekbit app.</p>
+  <button class="btn quiet" data-say="On the real site this opens Google sign-in.">
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.1 5.3-4.6 7l7.6 5.9c4.4-4.1 6.7-10.1 6.7-17.3z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.200.8-4.600l-7.900-6.200C1 16.500 0 20.100 0 24s1 7.500 2.600 10.800l7.900-6.200z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.600-5.900c-2.100 1.400-4.900 2.300-8.300 2.300-6.300 0-11.600-4.200-13.500-10l-7.900 6.200C6.500 42.600 14.600 48 24 48z"/></svg>Continue with Google</button>
+  <div class="or">or</div>
+  <form>
+    <label class="field">Email<input type="email" autocomplete="email" placeholder="you@example.com"></label>
+    <label class="field">Password<input type="password" autocomplete="current-password"></label>
+    <button class="btn main">Sign in</button>
+  </form>
+  <div class="links"><button data-say="Shows the create-account step in this same pop-up.">Create account</button><button data-say="Shows the reset step in this same pop-up.">Forgot password?</button></div>
+</dialog>
+<dialog id="get" aria-labelledby="get-t"><button class="x" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button><div id="get-b"></div></dialog>
+<div id="toast" role="status"></div>
+
+<script src="qrcode.js"></script>
+<script>
+// Everything about an app sits in this one list. On the real site it comes from the portal ("Store page" + "Releases").
+const APPS=[
+{id:'gamepados',name:'GamepadOS',os:'android',line:'Your phone is the PC controller',about:'Play PC games with your Android phone. Your PC sees an Xbox 360 controller, so games with controller support just work. Tilt to steer, feel the rumble, and build your own button layout.',ver:'2.2.0',size:'7.9 MB',needs:'Android 9 or newer',price:'Free, with optional ads',play:'com.gamepad.client',shots:['gp-2','gp-3','gp-4','gp-5','gp-6','gp-7','gp-8'],server:'Runs on your PC and passes your buttons to the game.',
+ plans:[['Free','₹0','Free play time every day, and more when you watch an ad'],['GamepadOS Lifetime','₹29 once','Unlimited play, no ads'],['The Pack','₹39 once','GamepadOS, CamOS and every app we make next']],
+ rel:[['2.2.0','28 December 2026',['Faster: your buttons and sticks reach the PC sooner, most of all after a short pause','Game rumble starts sooner, and button vibration adapts to your phone\'s motor','Turbo for any button or trigger, in the layout editor','The Pack: every app, once','Fixed: tilt steering could stay turned after a pop-up']],
+ ['2.1.3','9 December 2026',['Rate and Feedback buttons are now on the Play tab','Neater Settings','Settings tells you why vibration may not work on your phone, and opens the right page']],
+ ['2.1.1','20 November 2026',['Pick how strong vibration and game rumble feel, in 10 steps','Tablets now use the whole screen','The whole app in 19 languages','More stable on phones that are low on memory']]]},
+{id:'camos',name:'CamOS',os:'android',line:'Your phone is the PC webcam',about:'Use your phone\'s camera in Zoom, Meet, Teams, Discord and OBS, over Wi-Fi or a USB cable. It can also watch a room as a security camera, with or without a PC.',ver:'1.1.5',size:'21 MB',needs:'Android 7 or newer',price:'Free, with optional ads',shots:['cam-1','cam-2','cam-3','cam-4','cam-5','cam-6','cam-7'],server:'Adds the CamOS Camera to your PC. The webcam needs Windows 11.',
+ plans:[['Free','₹0','720p webcam and the security camera'],['CamOS Lifetime','₹19 once','1080p, no watermark, blur and night view, no ads'],['The Pack','₹39 once','CamOS, GamepadOS and every app we make next']],
+ rel:[['1.1.5','28 December 2026',['Sign in with Google','Back closes an open pop-up instead of leaving the app','Banners, notifications and update messages inside the app']],['1.1.4','15 December 2026',['First public release']]]},
+{id:'osapp',name:'OSapp Server',os:'windows',line:'The PC side of GamepadOS and CamOS',about:'One small program for your Windows PC. Open it, scan the QR code with your phone, and GamepadOS or CamOS is connected.',ver:'2.4.2',size:'11.9 MB',needs:'Windows 10 or 11',price:'Free',shots:[],
+ rel:[['2.4.2','28 December 2026',['Less lag on Wi-Fi, steadier connection','Ready for finer, smoother sticks in GamepadOS 2.2.0','Keeps your player number on a new network','Faster vibration with USB debugging']],['2.3.0','9 December 2026',['Phones that could not find the PC on Wi-Fi now connect','Several bugs fixed']]]}];
+const OS=[['android','Android','On your Android phone'],['windows','Windows','On your Windows PC']]; // add iphone, mac, linux here the day we have an app for it
+const $=s=>document.querySelector(s),app=id=>APPS.find(a=>a.id===id),icon=a=>`<img class="icon" src="img/icon-${a.id}.webp" alt="" width="128" height="128">`;
+let filter='all';
+const row=a=>`<div class="app"><a class="open" href="#/app/${a.id}">${icon(a)}<span><h3>${a.name}</h3><p>${a.line}</p><small>${a.price}</small></span></a><button class="btn quiet" data-get="${a.id}" aria-label="Get ${a.name}">Get</button></div>`;
+const shelves=()=>OS.filter(o=>filter==='all'||filter===o[0]).map(o=>`<section class="shelf"><h2>${o[2]}</h2><div class="apps">${APPS.filter(a=>a.os===o[0]).map(row).join('')}</div></section>`).join('');
+function home(){
+ return `<div class="wrap"><div class="strip" id="strip" aria-label="News" tabindex="0">
+ <a class="ban" href="#/app/gamepados"><img src="img/gp-wide.webp" alt="GamepadOS: your phone, your PC gamepad"></a>
+ <a class="ban" href="#/app/camos"><img src="img/cam-wide.webp" alt="CamOS: your phone, your webcam"></a>
+ <button class="ban words" data-say="On the real site this opens the plans."><b>Every app. Pay once.</b><span>The Pack, ₹39</span></button></div>
+ <div class="dots">${[0,1,2].map(i=>`<button aria-label="Banner ${i+1}" data-dot="${i}" aria-current="${!i}"></button>`).join('')}</div>
+ <div class="bar"><h1>Apps</h1><div class="seg" role="group" aria-label="Show apps for">${[['all','All'],...OS].map(o=>`<button data-os="${o[0]}" aria-pressed="${filter===o[0]}">${o[1]}</button>`).join('')}</div></div>
+ <div id="shelves">${shelves()}</div>
+ <section class="news"><h2>Latest updates</h2><ul>${APPS.map(a=>`<li><img src="img/icon-${a.id}.webp" alt="" width="44" height="44"><div><a href="#/app/${a.id}"><b>${a.name} ${a.rel[0][0]}</b></a><p>${a.rel[0][2][0]}.</p></div><time>${a.rel[0][1]}</time></li>`).join('')}</ul></section></div>`}
+function page(a){
+ const s=app('osapp');
+ return `<div class="wrap"><a class="back" href="#/"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg>All apps</a>
+ <section class="head">${icon(a)}<div><h1>${a.name}</h1><p>${a.line}</p></div><div class="acts"><button class="btn main" data-get="${a.id}">${a.os==='windows'?'Download for Windows':'Get for Android'}</button>${a.play?`<button class="btn quiet" data-say="Opens the Google Play page.">Google Play</button>`:''}</div></section>
+ <dl class="facts"><div><dt>Version</dt><dd>${a.ver}</dd></div><div><dt>Size</dt><dd>${a.size}</dd></div><div><dt>Works on</dt><dd>${a.needs}</dd></div><div><dt>Price</dt><dd>${a.price}</dd></div></dl>
+ ${a.shots.length?`<div class="shots" tabindex="0" aria-label="Pictures of ${a.name}">${a.shots.map(x=>`<img src="img/${x}.webp" alt="" width="216" height="384" loading="lazy">`).join('')}</div>`:''}
+ ${a.server?`<div class="needs">${icon(s)}<div><h3>Also get ${s.name} for your PC</h3><p>${a.server}</p></div><button class="btn quiet" data-get="osapp">Get for Windows</button></div>`:''}
+ <div class="two"><section class="sec"><h2>What improved</h2><div style="margin-top:8px">${a.rel.map((r,i)=>`<div class="rel"><button aria-expanded="${!i}"><b>${r[0]}</b><span class="when">${r[1]}</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button><ul${i?' hidden':''}>${r[2].map(t=>`<li>${t}</li>`).join('')}</ul></div>`).join('')}</div></section>
+ <div><section class="sec"><h2>About</h2><p>${a.about}</p></section>${a.plans?`<section class="sec plans" style="margin-top:36px"><h2>Plans</h2>${a.plans.map(p=>`<div><b>${p[0]}</b><b>${p[1]}</b><span>${p[2]}</span></div>`).join('')}</section>`:`<section class="sec" style="margin-top:36px"><h2>Works with</h2><div class="apps" style="grid-template-columns:1fr">${APPS.filter(x=>x.server).map(row).join('')}</div></section>`}</div></div></div>`}
+function render(){const m=location.hash.match(/^#\/app\/(\w+)/),a=m&&app(m[1]);$('#main').innerHTML=a?page(a):home();document.title=(a?a.name:'Anekbit Store')+' (first look)';scrollTo(0,0);
+ const st=$('#strip');if(st)st.addEventListener('scroll',()=>{const end=st.scrollLeft+st.clientWidth>=st.scrollWidth-4,i=end?2:Math.round(st.scrollLeft/(st.children[0].offsetWidth+16));document.querySelectorAll('[data-dot]').forEach((d,k)=>d.setAttribute('aria-current',k===i))},{passive:true})}
+let tt;const say=t=>{const e=$('#toast');const d=document.querySelector('dialog[open]');(d||document.body).append(e);e.textContent=t;requestAnimationFrame(()=>e.classList.add('on'));clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)};
+function get(a){
+ const phone=matchMedia('(max-width:760px)').matches;
+ if(a.os==='windows'||phone)return say(`Preview only. On the real site ${a.name} ${a.ver} starts downloading.`);
+ const q=qrcode(0,'M');q.addData('https://www.gamepad.space/'+a.id);q.make();
+ $('#get-b').innerHTML=`<h2 id="get-t">Get ${a.name} on your phone</h2><p>Point your phone's camera at this code.</p><div class="qr">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div>${a.play?'<button class="btn main" data-say="Opens the Google Play page.">Open Google Play</button>':''}<button class="btn quiet" style="margin-top:10px" data-say="Preview only. On the real site the APK downloads here.">Download the APK here</button>`;$('#get').showModal()}
+addEventListener('click',e=>{const t=e.target.closest('button,a');
+ if(e.target.tagName==='DIALOG'){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();return}
+ if(!t)return;const d=t.dataset;
+ if('signin' in d)$('#signin').showModal();else if('close' in d)t.closest('dialog').close();
+ else if(d.say){e.preventDefault();say(d.say)}else if(d.get)get(app(d.get));
+ else if(d.os){filter=d.os;document.querySelectorAll('[data-os]').forEach(b=>b.setAttribute('aria-pressed',b===t));$('#shelves').innerHTML=shelves()}
+ else if(d.dot){const s=$('#strip');s.scrollTo({left:d.dot*(s.children[0].offsetWidth+16),behavior:'smooth'})}
+ else if(t.hasAttribute('aria-expanded')){const o=t.getAttribute('aria-expanded')==='true';t.setAttribute('aria-expanded',!o);t.nextElementSibling.hidden=o}});
+addEventListener('submit',e=>{e.preventDefault();say('Preview only. Nothing is sent.')});
+addEventListener('hashchange',render);render();
+</script>
+</body>
+</html>
