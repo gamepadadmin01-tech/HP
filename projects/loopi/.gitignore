@@ -1,0 +1,33 @@
+build/
+.gradle/
+app/build/
+local.properties
+*.keystore
+*.p12
+*.jks
+*.dpapi
+.idea/
+*.iml
+
+# Backup in the HP repo since 2026-12-28: source, tests, notes, the current release and the scripts of the videos.
+# Videos, pictures, sound and old builds stay on this PC only.
+*.pem
+promo/**
+!promo/**/
+!promo/**/*.py
+!promo/**/*.cjs
+!promo/**/*.md
+!promo/**/*.csv
+!promo/**/*.srt
+!promo/**/*.blend
+promo/**/__pycache__/
+promo/**/node_modules/
+promo/reference-analysis/
+releases/*.apk
+releases/*.zip
+releases/*.mp4
+releases/*.gif
+releases/*.html
+releases/*.png
+releases/1.0/
+!releases/Loopi-1.7.1-release.apk

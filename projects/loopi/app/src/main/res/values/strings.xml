@@ -1,0 +1,11 @@
+<resources>
+    <string name="disclosure">Loopi checks the active app. In apps you choose, it uses scrolling, player controls and labels to count short videos and replays. It shows your bunny and uses Back to leave short videos or Home to block whole apps during a break. Counts and settings stay on your phone. You can turn this off anytime.</string>
+    <style name="Loopi" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#C8C3FF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:statusBarColor">#C8C3FF</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

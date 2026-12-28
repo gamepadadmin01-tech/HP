@@ -1,0 +1,50 @@
+/* Daily plan and review share the welcome guide. */
+.guide.step2 .sky{height:clamp(148px,19vh,185px)}
+.step2 .guideBody{padding-top:16px}
+.guide.step2 .sub{margin:5px 0 12px;font-size:14px}
+.step2 .plan{padding:9px 0}
+.step2 .plan input[type=time]{font-size:17px}
+.planApps,.step2 .modes{border:0;margin:14px 0 0;text-align:left;min-width:0;padding:0}
+.planApps legend{font-size:17px;letter-spacing:-.4px;font-weight:900}
+.planTop,.planOthers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:7px}
+.appPick{display:flex;position:relative;align-items:center;justify-content:center;flex-direction:column;gap:5px;text-align:center;overflow-wrap:anywhere;font-size:13px;cursor:pointer;padding:8px 2px;border-radius:16px;border:2px solid #eeeaf4;background:#fff}
+.appPick:has(:checked){color:#58339d;background:#f5efff;border-color:#9570e8}
+.appPick input{width:16px;height:16px;margin:0;position:absolute;top:4px;right:5px;accent-color:#704bd3}
+.appPick .appicon{height:28px;width:28px}
+.appPick span{max-width:100%}
+.planApps summary{font-size:14px;color:var(--purple);cursor:pointer;padding:10px 0 7px}
+.planOthers{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 9px}
+.planOthers .appPick{align-items:center;flex-direction:row;font-size:13px;justify-content:flex-start;text-align:left;padding:8px;min-height:46px}
+.planOthers input{position:static;margin-left:auto;flex:none}
+.planOthers .appicon{width:23px;height:23px;font-size:15px;border-radius:8px}
+.guide [role=alert]{font-size:14px;text-align:left;margin:7px 0 3px;color:#9e2048;font-weight:800}
+.step2 .modes{margin:0}
+.step2 .modes label{padding:9px 10px;gap:9px;margin-top:7px}
+.planPosition{border:0;margin:4px 0 7px;min-height:54px}
+.planPosition select{min-height:42px}
+.planSummary{padding:1px 14px;background:#f8f5ff;border:1px solid #e8dffb;border-radius:20px;margin:0}
+.planSummary div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:13px 0}
+.planSummary div+div{border-top:1px solid #ebe2fc}
+.planSummary dt{display:flex;align-items:center;gap:7px;color:#594476;font-size:14px;text-align:left}
+.planSummary svg{color:var(--purple);flex:none}
+.planSummary dd{font-weight:900;font-size:15px;margin:0;text-align:right;max-width:58%;overflow-wrap:anywhere}
+.step3 .bonusHint{font-size:14px}
+.step3 .guideBody,.step4 .guideBody{padding-bottom:max(13px,env(safe-area-inset-bottom))}
+.guide.step4 .sky{height:clamp(130px,21vh,218px)}
+@media(max-width:365px),(max-height:740px){
+ .guide.step2 .sky,.guide.step4 .sky{height:124px}
+ .guide.step2 .sub,.step2 .plan label{font-size:13px}
+ .step2 .plan input[type=time]{font-size:15px}
+ .planApps{margin-top:10px}
+ .appPick input{width:14px;height:14px;right:3px}
+ .planSummary{padding:0 10px}
+ .planSummary div{padding:10px 0}
+ .planSummary dt,.planSummary dd{font-size:13px}
+ .step4 .promise{margin-bottom:10px}
+}
+@media(max-width:345px){
+ .planOthers{grid-template-columns:1fr}
+ .planTop .appicon{margin-right:8px}
+ .planPosition{gap:6px}
+ .step2 .plan input[type=time]{font-size:14px}
+}

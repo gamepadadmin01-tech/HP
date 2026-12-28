@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' version '9.5.0' }
+
+android {
+    namespace 'app.loopi'
+    compileSdk 36
+    buildToolsVersion '36.1.0'
+    testOptions {
+        unitTests.includeAndroidResources = true
+        unitTests.all {
+            systemProperty 'robolectric.dependency.repo.url','https://repo.maven.apache.org/maven2'
+        }
+    }
+    defaultConfig {
+        applicationId 'app.loopi'
+        minSdk 28
+        targetSdk 36
+        versionCode 14
+        versionName '1.7.1'
+    }
+}
+repositories { google(); mavenCentral() }
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+}
