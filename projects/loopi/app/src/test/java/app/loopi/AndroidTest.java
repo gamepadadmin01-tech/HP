@@ -94,6 +94,120 @@ public class AndroidTest {
         service.onServiceConnected();
         status("on");
     }
+    @Test public void batteryGrantAndDenialAreIndependentFromCounting() {
+        PowerManager power=context.getSystemService(PowerManager.class);
+        String pkg=context.getPackageName();
+        shadowOf(power).setIgnoringBatteryOptimizations(pkg,false);
+        store.p.edit().putBoolean("consent",true).apply();
+        connect();
+        launch();
+        status("on");
+        assertTrue(shadowOf(web).getLastEvaluatedJavascript().contains("\"battery\":\"optimized\""));
+        assertNull(shadowOf(screen.get()).getNextStartedActivity());
+        bridge().powerTipSeen();
+        bridge().openSetting("power");
+        advance(10);
+        Intent ask=shadowOf(screen.get()).getNextStartedActivity();
+        assertEquals(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,ask.getAction());
+        assertEquals("package:"+pkg,ask.getDataString());
+        assertTrue(new Store(context).p.getBoolean("powerTipSeen",false));
+        screen.pause().resume();
+        advance(5000);
+        status("on");
+        assertTrue(shadowOf(web).getLastEvaluatedJavascript().contains("\"battery\":\"optimized\""));
+        assertNull("A refusal must never reopen settings",shadowOf(screen.get()).getNextStartedActivity());
+        shadowOf(power).setIgnoringBatteryOptimizations(pkg,true);
+        screen.pause().resume();
+        status("on");
+        assertTrue(shadowOf(web).getLastEvaluatedJavascript().contains("\"battery\":\"allowed\""));
+        bridge().openSetting("power");
+        advance(30);
+        Intent details=shadowOf(screen.get()).getNextStartedActivity();
+        assertNotEquals(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,details.getAction());
+        assertEquals("package:"+pkg,details.getDataString());
+        shadowOf(power).setIgnoringBatteryOptimizations(pkg,false);
+    }
+    @Test public void delayedPowerPolicyAndRestrictedBackgroundRefreshWithoutReopening() {
+        PowerManager power=context.getSystemService(PowerManager.class);
+        android.app.ActivityManager manager=context.getSystemService(android.app.ActivityManager.class);
+        shadowOf(power).setIgnoringBatteryOptimizations(context.getPackageName(),false);
+        launch();
+        status("off");
+        assertEquals("optimized",AccessSettings.battery(context));
+        shadowOf(power).setIgnoringBatteryOptimizations(context.getPackageName(),true);
+        advance(500);
+        assertTrue(shadowOf(web).getLastEvaluatedJavascript().contains("\"battery\":\"allowed\""));
+        shadowOf(manager).setBackgroundRestricted(true);
+        advance(1500);
+        assertTrue(shadowOf(web).getLastEvaluatedJavascript().contains("\"battery\":\"restricted\""));
+        status("off");
+        assertNull(shadowOf(screen.get()).getNextStartedActivity());
+        shadowOf(manager).setBackgroundRestricted(false);
+        shadowOf(power).setIgnoringBatteryOptimizations(context.getPackageName(),false);
+    }
+    @Test public void accessSettingsTargetOnlyLoopiAndHandleSettingsLag() {
+        launch();
+        store.configure(25,480,1,0,false);
+        bridge().accessibility(true);
+        advance(20);
+        Intent access=shadowOf(screen.get()).getNextStartedActivity();
+        assertEquals(Settings.ACTION_ACCESSIBILITY_SETTINGS,access.getAction());
+        assertEquals(new ComponentName(context,WatchService.class).flattenToString(),
+            access.getStringExtra(":settings:fragment_args_key"));
+        screen.pause().resume();
+        status("off");
+        // Simulate a manufacturer which updates the value without notifying our observer.
+        context.getContentResolver().unregisterContentObserver(
+            org.robolectric.util.ReflectionHelpers.getField(screen.get(),"observer"));
+        configure("other.app/.Service: app.loopi/.WatchService ");
+        advance(450);
+        status("connecting");
+        connect();
+        status("on");
+        bridge().openSetting("info");
+        advance(10);
+        Intent info=shadowOf(screen.get()).getNextStartedActivity();
+        assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,info.getAction());
+        assertEquals("package:app.loopi",info.getDataString());
+        assertFalse(AccessSettings.open(screen.get(),"untrusted"));
+        screen.pause();
+        bridge().openSetting("power");
+        advance(5000);
+        assertNull(shadowOf(screen.get()).getNextStartedActivity());
+        screen.resume();
+        status("on");
+    }
+    public static class LimitedSettings extends android.app.Activity {
+        final java.util.List<Intent> attempted=new java.util.ArrayList<>();
+        @Override public void startActivity(Intent intent) {
+            attempted.add(intent);
+            if(intent.getComponent()!=null || intent.getPackage()!=null ||
+                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS.equals(intent.getAction())) {
+                throw new SecurityException("Unavailable on this phone");
+            }
+            if(!Settings.ACTION_APPLICATION_DETAILS_SETTINGS.equals(intent.getAction())) {
+                throw new ActivityNotFoundException();
+            }
+        }
+    }
+    @Test public void vendorScreensAndBlockedRequestsFallBackToLoopiAppInfo() {
+        org.robolectric.shadows.ShadowBuild.setBrand("POCO");
+        try(ActivityController<LimitedSettings> activity=Robolectric.buildActivity(LimitedSettings.class).setup()) {
+            LimitedSettings limited=activity.get();
+            assertTrue(AccessSettings.xiaomi());
+            for(String page:new String[]{"power","autostart","saver"}) {
+                limited.attempted.clear();
+                assertTrue(AccessSettings.open(limited,page));
+                Intent first=limited.attempted.get(0);
+                if("power".equals(page)) assertEquals(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,first.getAction());
+                if("autostart".equals(page)) assertEquals("com.miui.securitycenter",first.getComponent().getPackageName());
+                if("saver".equals(page)) assertEquals("app.loopi",first.getStringExtra("package_name"));
+                Intent last=limited.attempted.get(limited.attempted.size()-1);
+                assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,last.getAction());
+                assertEquals("package:app.loopi",last.getDataString());
+            }
+        }
+    }
     @Test public void cameraPreviewDoesNotCount() {
         store.p.edit().putBoolean("consent",true).apply();
         connect();

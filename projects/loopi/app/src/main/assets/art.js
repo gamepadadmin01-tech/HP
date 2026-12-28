@@ -1,4 +1,5 @@
 const icons={
+ battery:'<rect x="2" y="6.5" width="18" height="11" rx="3"/><path d="M22.5 10v4M11.8 8.5l-3 4h4.5l-2.4 3"/>',
  feedback:'<path d="M20.5 11.4c0 4.8-3.8 8.3-8.7 8.3a10 10 0 0 1-4.2-.9l-4.4 1.6 1.3-4.3a8 8 0 0 1-1.5-4.7c0-4.7 3.8-8.2 8.8-8.2s8.7 3.5 8.7 8.2zM8 11.5h.1m3.6 0h.1m3.6 0h.1"/>',
  home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-7h-5v7H4a1 1 0 0 1-1-1z"/>',
  stats:'<rect x="3" y="11" width="4.2" height="10" rx="2"/><rect x="10" y="3" width="4.2" height="18" rx="2"/><rect x="17" y="7" width="4.2" height="14" rx="2"/>',

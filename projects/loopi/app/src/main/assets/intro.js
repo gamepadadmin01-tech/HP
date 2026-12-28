@@ -53,7 +53,7 @@ function disclosure(whole,minutes){
 }
 function permissionSteps(){
  return s.status==='confirm'?'<p class="instruction">Android access is already on. You decide whether to start counting.</p>':
- '<p class="instruction">In Accessibility, turn on <b>Loopi video counter</b> under Installed or Downloaded apps, then come back.</p>'
+ '<p class="instruction">Turn on <b>Loopi video counter</b>. If a list opens, look under Installed or Downloaded apps. Come back here to check.</p>'
 }
 function sampleFace(){
  return repeat>2?11:repeat===2?10:[14,1,12,2,6,8,9][Math.min(6,sample-1)]

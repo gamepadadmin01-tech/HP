@@ -13,7 +13,7 @@ function Invoke-BuildStep($exe) {
 }
 New-Item -Force -ItemType Directory build/classes,build/generated,build/test,build/dex | Out-Null
 $manifest=Get-Content "$src/AndroidManifest.xml" -Raw
-$manifest.Replace('<manifest ','<manifest package="app.loopi" android:versionCode="14" android:versionName="1.7.1" ') | Set-Content build/manifest.xml -Encoding utf8NoBOM
+$manifest.Replace('<manifest ','<manifest package="app.loopi" android:versionCode="15" android:versionName="1.7.2" ') | Set-Content build/manifest.xml -Encoding utf8NoBOM
 Invoke-BuildStep "$tools/aapt2.exe" compile --dir "$src/res" -o build/res.zip
 Invoke-BuildStep "$tools/aapt2.exe" link -I $android --manifest build/manifest.xml --min-sdk-version 28 --target-sdk-version 36 --java build/generated -A "$src/assets" -o build/app.apk build/res.zip
 $sources=(Get-ChildItem "$src/java",build/generated -Recurse -Filter *.java).FullName

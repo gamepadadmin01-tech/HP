@@ -1,14 +1,20 @@
-# Loopi 1.7.1
+# Loopi 1.7.2
 
 An Android 9+ prototype for counting short videos with a companion near the front camera. The app uses a native accessibility service and Canvas overlay. The dashboard uses a local WebView. It requests no internet, camera, microphone, or screen capture permission. The browser preview uses sample data only.
+
+## Access and background settings in 1.7.2
+
+Loopi checks the enabled service and the counter connection separately. Returning from Android Settings triggers an immediate check and a few short follow-up checks while the dashboard is visible. They stop when you leave. If access is enabled before you agree in Loopi, the app asks for consent before counting.
+
+When Android limits background work, Home offers optional help once. Choose **No thanks** to skip it. **Settings → Background battery** stays available. When Android reports optimization, **Allow background use** opens a system request. Android may instead open a battery screen or App info. Only you can approve the change. Xiaomi, Redmi and POCO have separate Battery saver and Background autostart controls that Loopi cannot read.
+
+Use `Loopi-1.7.2.apk` in the shared local R2 upload folder for distribution. It matches `releases/Loopi-1.7.2-release.apk` and uses the same certificate as GamepadOS and CamOS. The POCO test installation uses `releases/Loopi-1.7.2-device.apk` to keep its existing data. Keep the device build private. See [test notes](releases/Loopi-1.7.2-test.md) and [signing instructions](RELEASE-SIGNING.md).
 
 ## First break in 1.7.1
 
 The counter and break notice share Android's hardware renderer. No extra window or idle animation is used to warm it up. The notice starts from its first draw and limits the visual jump after a delayed frame. The animation ends on the original deadline. After sending Back, Loopi defers another window query during the short retry delay. Switching to a different tracked app immediately starts its own check.
 
 On the POCO X6 Pro, a fresh process counted three Instagram Reels and returned to the feed. The first notice took 18 ms to reach its first draw. Its longest interval between draws was 32 ms, down from 149 ms in the earlier test. The next notice peaked at 30 ms. These are UI draw measurements, not a guarantee of frame presentation. See the [device test notes](releases/Loopi-1.7.1-test.md).
-
-The public release uses the same Android certificate as the GamepadOS and CamOS direct downloads. Use `Loopi-1.7.1.apk` in the shared local R2 upload folder. It matches `releases/Loopi-1.7.1-release.apk`. The POCO uses `releases/Loopi-1.7.1-device.apk`, signed to update its existing development installation in place. Do not distribute the device build. See the [signing instructions](RELEASE-SIGNING.md).
 
 ## Daily plans in 1.7
 
@@ -63,8 +69,8 @@ An automated playback trace reproduced five counts on one Reel in 1.2 and 1.3. T
 
 - Swipe up on Loopi or tap **Next clip** and **Replay** to try seven sample plays. The tour runs offline before access is requested. Version 1.7 requires a plan before the optional Accessibility step.
 - Choose a daily limit, reset time and break mode. New installs start with Instagram and **Short videos only**. Existing installations retain their whole-app rule and saved counts. Change the rule in **At my limit** before the next break. Users who already opted in go straight to Home.
-- Accessibility is the only Android access Loopi needs for tracking. It draws the bunny as an accessibility overlay. Android may separately restrict sideloaded apps. No usage access, overlay permission, notification permission or battery exemption is requested.
-- A paused counter displays a connection hint on Home. The tracking panel gives device-specific battery advice only after a delayed connection on Xiaomi, Redmi or POCO. No additional monitoring service runs.
+- Accessibility is the only Android access Loopi needs for tracking. It draws the bunny as an accessibility overlay. Android may separately restrict sideloaded apps. No usage access, separate overlay permission or notification permission is requested. An optional battery exemption can be requested from Settings.
+- A paused counter displays a connection hint on Home. The tracking panel links to background settings on supported devices. No additional monitoring service runs.
 
 ## Getting started
 

@@ -31,3 +31,4 @@ releases/*.html
 releases/*.png
 releases/1.0/
 !releases/Loopi-1.7.1-release.apk
+!releases/Loopi-1.7.2-release.apk

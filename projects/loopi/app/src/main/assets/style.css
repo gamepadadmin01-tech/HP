@@ -123,6 +123,16 @@ input::-webkit-inner-spin-button{display:none}
 .island b{font-weight:900;min-width:28px;text-align:center}
 .island i{width:16px;height:16px;background:#191820;box-shadow:inset 0 0 0 3px #222029;border-radius:50%}
 .pos1{margin-left:0}.pos2{margin-right:0}.pos3{margin-top:26px}
+.powerTip{border-radius:19px;background:#f1edff;padding:14px 16px 8px;margin-bottom:18px}
+.powerTip h3{display:flex;align-items:center;gap:8px;color:#4e3784}
+.powerTip p{font-size:14px;margin:7px 0 10px;color:#63557d}
+.powerTip .row{flex-wrap:wrap;gap:4px}
+.powerTip .chip{background:white;min-height:42px}
+.powerTip .link,.donePower{min-height:44px}
+.donePower{width:100%;text-align:center}
+#sheet .setting+h3{margin-top:18px}
+.accessHelp{margin-top:14px;font-size:14px}
+.accessHelp summary{cursor:pointer;color:var(--purple);padding:10px 0}
 .checks{background:#f7f5ff;border-radius:18px;margin:14px 0 20px;padding:8px 14px}
 .reading{font-size:14px;padding:7px 0}
 .reading b{color:var(--muted);text-align:right;overflow-wrap:anywhere}

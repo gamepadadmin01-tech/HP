@@ -16,8 +16,10 @@ final class Store {
         return packages.indexOf(pkg);
     }
     final SharedPreferences p;
+    private final Context appContext;
     private final Random rng = new Random();
     Store(Context c) {
+        appContext=c.getApplicationContext();
         p=c.getSharedPreferences("local",0);
         // Upgrades keep the original full-app rule, including an active break.
         if(!p.contains("whole") && (p.contains("until") || p.contains("consent"))) {
@@ -170,8 +172,9 @@ final class Store {
                 .put("whole",whole()).put("introDone",introDone()).put("planSet",planSet()).put("mask",mask()).put("limit",limit()).put("minutes",minutes()).put("until",until()).put("locked",locked()).put("locks",locks())
                 .put("position",position()).put("enabled","on".equals(status)).put("consent",consent()).put("music",music())
                 .put("bpm",bpm()).put("danceStyle",danceStyle())
-                .put("xiaomi","Xiaomi".equalsIgnoreCase(android.os.Build.MANUFACTURER) ||
-                    "POCO".equalsIgnoreCase(android.os.Build.BRAND) || "Redmi".equalsIgnoreCase(android.os.Build.BRAND))
+                .put("xiaomi",AccessSettings.xiaomi()).put("battery",AccessSettings.battery(appContext))
+                .put("powerTipSeen",p.getBoolean("powerTipSeen",false))
+                .put("restrictedHelp",android.os.Build.VERSION.SDK_INT>=33)
                 .put("status",status).put("seen",live==null?-1:live.lastSeen)
                 .put("counted",live==null?-1:live.lastCounted).toString();
         } catch(JSONException impossible) { throw new IllegalStateException(impossible); }

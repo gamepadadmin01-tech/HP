@@ -38,7 +38,7 @@ function draw(){
  main.scrollTop=y
 }
 function statusName(){
- return {on:'Tracking on',off:'Enable tracking',confirm:'Finish setup',connecting:'Connecting…',reconnect:'Check access'}[s.status]||'Enable tracking'
+ return {on:'Tracking on',off:'Enable tracking',confirm:'Finish setup',connecting:'Connecting…',reconnect:'Reconnect'}[s.status]||'Enable tracking'
 }
 function testButton(){
  return s.position===4?'<p>The camera buddy is hidden. Change its position in Settings to see it.</p>':'<button data-action="test" class="chip">'+icon('buddy',18)+' Test camera buddy</button><p class="test-result" role="status"></p>'
@@ -47,15 +47,47 @@ window.positionResult=shown=>{
  const el=$('.test-result')
  if(el)el.textContent=shown?'Look near your camera for five seconds. This test doesn’t add a view.':'The overlay couldn’t open. Check the connection and try again.'
 }
+function powerLabel(){
+ return {allowed:'Allowed',optimized:'Optimized',restricted:'Restricted',unknown:'Check'}[s.battery]||'Check'
+}
+let offerPower=false, powerOffered=false
+function powerTip(){
+ if(!offerPower || !s.enabled || s.battery==='allowed' || !native)return ''
+ return `<aside class="powerTip"><h3>${icon('buddy',22)} Keep Loopi awake?</h3>
+ <p>If the bunny disappears between apps, you can allow background activity. It may use more battery.</p>
+ <div class="row"><button class="chip" data-open="power">Review options</button><button class="link" data-action="skipPower">No thanks</button></div></aside>`
+}
 function backgroundHelp(){
- if(!s.xiaomi || s.status!=='reconnect')return ''
- return '<h3>If your phone keeps stopping Loopi</h3><p>On Xiaomi, Redmi or POCO, you can allow <b>Background autostart</b> for Loopi and set Battery saver to <b>No restrictions</b> in App info. Both are optional and can increase battery use.</p>'
+ return setting('power','Background battery','battery',powerLabel())+
+ (s.xiaomi && s.status==='reconnect'?'<p>Check Battery saver and Background autostart if your phone keeps pausing Loopi.</p>':'')
+}
+function powerDialog(){
+ const allowed=s.battery==='allowed', optimized=s.battery==='optimized'
+ const text=allowed?'Android lets Loopi run without battery optimization.':
+ optimized?'Android can pause Loopi to save battery. If counting stops between apps, tap below and choose Allow.':
+ s.battery==='restricted'?'Android restricts Loopi in the background. Open its battery settings and choose Unrestricted.':
+ 'This phone doesn’t report its battery policy. Open Loopi’s app info and check Battery.'
+ return ['Background battery',`<div class="checks" role="status"><div class="row reading"><span>Android battery</span><b class="${allowed?'ok':''}">${powerLabel()}</b></div></div>
+ <p>${text} This is optional and may use more battery.</p>
+ ${optimized?'<button class="cta" data-action="power">Allow background use</button>':''}
+ <button class="${optimized||allowed?'setting':'cta'}" data-action="details">Open battery settings ${icon('next',18)}</button>
+ ${s.xiaomi?`<h3>On this phone</h3><p>Xiaomi, Redmi and POCO have separate controls that Loopi can’t read. If counting stops, choose <b>No restrictions</b> and turn on <b>Background autostart</b> for Loopi.</p>
+ <button class="setting" data-action="saver">Battery saver ${icon('next',18)}</button>
+ <button class="setting" data-action="autostart">Background autostart ${icon('next',18)}</button>`:''}
+ <p>If App info opens, choose Battery or Power. You can change these settings anytime.</p>
+ <button class="link donePower" data-action="close">${allowed?'Done':'Keep current settings'}</button>`]
+}
+function restrictedHelp(){
+ if(!s.restrictedHelp || s.status!=='off')return ''
+ return `<details class="accessHelp"><summary>Is the switch greyed out?</summary>
+ <p>Android may restrict apps installed from a website. If you trust this copy of Loopi, open App info and look for <b>Allow restricted settings</b> in the menu. Then return to Accessibility.</p>
+ <button class="chip" data-action="info">Open Loopi app info</button></details>`
 }
 function healthTip(){
  if(s.status==='confirm')return 'Android access is on. Review how counting works.'
  if(s.status==='connecting')return 'Connecting to Android…'
  if(s.status==='reconnect')return 'Counting is paused. Check the connection.'
- if(s.status==='off' && s.consent)return 'Accessibility is off. Tap to review setup.'
+ if(s.status==='off' && s.consent)return 'Tap to finish setting up the video counter.'
  return ''
 }
 function breakName(){return s.whole?'Entire apps':'Short videos only'}
@@ -73,17 +105,21 @@ function trackingDialog(){
    const counted=s.counted>=0?s.names[s.counted]:'No clip detected yet'
    return ['Tracking is on',details+`<h3>This connection</h3>${badge('Last app',seen,s.seen>=0)}${badge('Last view',counted,s.counted>=0)}
    <p>${s.locked?pauseText():s.counted>=0?'Open Home to see the totals. Replays change the bunny’s face without using up your limit.':'Open a selected feed and swipe to a new video. If the app appears here without a view, Loopi hasn’t recognized its player yet.'}</p>
-   ${testButton()}${setting('privacy','How Loopi works','spark')}
+   ${testButton()}${backgroundHelp()}${setting('privacy','How Loopi works','spark')}
    <button class="link danger" data-action="stop">Turn off tracking</button>`]
  }
+ if(s.status==='off' && s.consent)return ['Finish setting up',details+permissionSteps()+
+   `<button class="cta" data-action="enable">Open Accessibility</button>${restrictedHelp()}
+   <button class="link donePower" data-action="recheck">Check again</button>
+   ${setting('privacy','How Loopi works','lock')}`]
  if(waiting)return [s.status==='connecting'?'Connecting…':'Connection delayed',details+
    `<p>Android has enabled Loopi. Counting will start when the service connects.</p>
    ${s.status==='reconnect'?'<p>If it stays disconnected, switch Loopi video counter off and back on in Accessibility.</p><button class="cta" data-action="settings">Open Accessibility</button>':''}
    <button class="link" data-action="recheck">Check again</button>${s.status==='reconnect'?backgroundHelp():''}`]
- return [ready?'One last step':s.consent?'Counting is paused':'Video tracking',
- (s.consent?details:'')+privacy+permissionSteps()+
- `<button class="cta" data-action="enable">${ready?'Agree &amp; start counting':s.consent?'Open Accessibility':'Agree &amp; open Accessibility'}</button>
- <button class="link" style="width:100%" data-action="close">Not now</button>${backgroundHelp()}`]
+ return [ready?'One last step':'Video tracking',
+ privacy+permissionSteps()+
+ `<button class="cta" data-action="enable">${ready?'Agree &amp; start counting':'Agree &amp; open Accessibility'}</button>
+ <button class="link" style="width:100%" data-action="close">Not now</button>${restrictedHelp()}`]
 }
 window.sync=state=>{
  state.status=state.status||(state.enabled?'on':'off')
@@ -91,6 +127,12 @@ window.sync=state=>{
  if(state.planSet==null)state.planSet=state.introDone!==false || !!state.consent
  if(JSON.stringify(s)===JSON.stringify(state))return
  const justConnected=s && !s.enabled && state.enabled
+ // Offer help once per installation, without a modal or a system request on launch.
+ if(!state.enabled || state.battery==='allowed')offerPower=false
+ else if(native && !powerOffered && !state.powerTipSeen && ['restricted','optimized'].includes(state.battery) && Device.powerTipSeen){
+   offerPower=powerOffered=true
+   Device.powerTipSeen()
+ }
  s=state
  if(initial && (!state.planSet || state.introDone===false) && !state.enabled)return startTour()
  if(tour===4 && !tourReplay && state.enabled)tour=0
@@ -99,7 +141,7 @@ window.sync=state=>{
    draft.position=s.position
  }else if(tour===2 && (!s.locked||draft.schedule))return // Keep edits during service updates.
  draw()
- if(panel==='tracking'||(s.locked && ['mode','apps','limit'].includes(panel)))openSheet(panel)
+ if(panel==='tracking'||panel==='power'||(s.locked && ['mode','apps','limit'].includes(panel)))openSheet(panel)
  if(justConnected && !panel && !tour){
     const el=document.createElement('div')
     el.className='welcome';el.setAttribute('role','status')
@@ -118,7 +160,7 @@ function home(){
  <button data-open="${native?'tracking':'preview'}" class="pill ${native?(s.enabled?'active':'start'):''}">${native?statusName():icon('play',14)+' Preview'}</button>
  </header>
  ${meadow()}<div class="stage" data-face="${mood()}">${bunny(mood())}</div></div>
- <section class="dashboard">${healthTip()?'<button class="note setup" data-open="tracking">'+icon('refresh',19)+healthTip()+icon('next',16)+'</button>':''}<div class="day">
+ <section class="dashboard">${powerTip()}${healthTip()?'<button class="note setup" data-open="tracking">'+icon('refresh',19)+healthTip()+icon('next',16)+'</button>':''}<div class="day">
  <div class="row"><h2>${s.locked&&!multi?'Time for a break':'Today’s videos'}</h2>
  <button class="chip" data-open="limit">${icon(s.locked?'lock':'pencil',15)} ${s.locked?'Locked':'Edit limit'}</button></div>
  <div class="row total"><div><strong>${total()}</strong><b>${multi?'total':'/ '+s.limit}</b></div>
@@ -162,6 +204,7 @@ function settingsPage(){
  </div>
  <div class="card options">
  ${setting(native?'tracking':'preview',native?'Video tracking':'Preview controls','play',native?s.enabled?'On':s.status==='off'?'Off':statusName():'')}
+ ${native?backgroundHelp():''}
  <label class="setting">${icon('buddy',20)} Camera buddy<select id="position">${positions.map((v,i)=>`<option value="${i}" ${s.position===i?'selected':''}>${v}</option>`).join('')}</select></label>
  ${native?`<button class="setting" data-action="music" role="switch" aria-checked="${!!s.music}">${icon('spark',20)}React to music <span class="toggle"></span></button>`:''}
  </div>
@@ -203,6 +246,7 @@ function saveNote(){
 }
 function dialog(k){
  if(k==='feedback')return feedbackDialog()
+ if(k==='power')return powerDialog()
  if(k==='privacy')return ['Privacy & tracking',`${disclosure(s.whole,s.minutes)}
  <h3>What Loopi remembers</h3><p>Loopi keeps your settings, counts and any feedback note on this phone. You can edit or delete the note in Settings. The optional app finder saves names and package IDs of supported apps. Player labels are compared in memory and discarded. Loopi skips password and editable fields.</p>
  <h3>How reliable is it?</h3><p>Loopi counts new clips. A replay changes the bunny’s face and leaves the count alone. Leaving the feed and opening it again can count as a new view. Fast swipes, hidden controls and app updates may affect counting or blocking. A video opened from a message can still trigger a break.</p>
@@ -297,7 +341,10 @@ document.addEventListener('click',e=>{
  const d=btn.dataset
  if(tour)return guideAction(d.action)
  if(d.tab!=null)return changeTab(+d.tab)
- if(d.open)return openSheet(d.open)
+ if(d.open){
+   if(d.open==='power' && offerPower){offerPower=false;draw()}
+   return openSheet(d.open)
+ }
  if(d.step){const n=$('#limit');n.value=Math.max(1,Math.min(999,+n.value+(+d.step)));sheet.oninput();return}
  if(d.add!=null&&!native&&!s.locked){s.counts[+d.add]++;s.days[6]++;save({});openSheet('preview');return}
  switch(d.action){
@@ -311,8 +358,15 @@ document.addEventListener('click',e=>{
  case 'enable':Device.accessibility(true);break
  case 'stop':Device.accessibility(false);break
  case 'test':Device.preview();return
+ case 'skipPower':offerPower=false;draw();return
+ case 'power':case 'saver':case 'autostart':case 'details':case 'info':
+   Device.openSetting(d.action);return
  case 'settings':Device.settings();return
- case 'recheck':Device.recheck();return
+ case 'recheck':
+   btn.disabled=true;btn.textContent='Checking…'
+   Device.recheck()
+   setTimeout(()=>{if(btn.isConnected){btn.disabled=false;btn.textContent='Check again'}},1600)
+   return
  case 'discover':Device.discover();return
  case 'apps':save({mask:[...sheet.querySelectorAll('input:checked')].reduce((a,c)=>a|(1<<c.value),0)});break
  case 'limit':

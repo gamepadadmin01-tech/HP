@@ -20,6 +20,17 @@ public final class MainActivity extends Activity {
     private static final String BASE="https://loopi.invalid/";
     private final Runnable refresh=this::sync;
     private long waitingSince=-1;
+    private boolean observing;
+    // Settings providers and the service binding can settle after onResume. No background timer.
+    private final Runnable settled=this::sync;
+    private void recheckAfterReturn() {
+        handler.removeCallbacks(settled);
+        if(!visible) return;
+        sync();
+        handler.postDelayed(settled,350);
+        handler.postDelayed(settled,1500);
+        handler.postDelayed(settled,4000);
+    }
     private final ContentObserver observer=new ContentObserver(handler) {
         @Override public void onChange(boolean selfChange) { sync(); }
     };
@@ -132,7 +143,17 @@ public final class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void settings() { handler.post(MainActivity.this::openAccessibility); }
-        @JavascriptInterface public void recheck() { handler.post(refresh); }
+        @JavascriptInterface public void recheck() { handler.post(MainActivity.this::recheckAfterReturn); }
+        @JavascriptInterface public void powerTipSeen() {
+            handler.post(()->store.p.edit().putBoolean("powerTipSeen",true).apply());
+        }
+        @JavascriptInterface public void openSetting(String page) {
+            handler.post(()->{
+                if(!visible || page==null) return;
+                if(!AccessSettings.open(MainActivity.this,page)) settingsUnavailable();
+                recheckAfterReturn();
+            });
+        }
         @JavascriptInterface public void music(boolean enabled) {
             handler.post(()->{
                 if(!visible) return;
@@ -189,8 +210,11 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void exit() { handler.post(()->moveTaskToBack(true)); }
     }
     private void openAccessibility() {
-        try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
-        catch(ActivityNotFoundException e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+        if(visible && !AccessSettings.accessibility(this)) settingsUnavailable();
+    }
+    private void settingsUnavailable() {
+        android.widget.Toast.makeText(this,"Open Android Settings and choose Loopi in Apps.",
+            android.widget.Toast.LENGTH_LONG).show();
     }
     private void back() { web.evaluateJavascript("window.goBack && window.goBack()",null); }
     @Override public void onBackPressed() { back(); }
@@ -201,22 +225,29 @@ public final class MainActivity extends Activity {
         try {
             getContentResolver().registerContentObserver(
                 Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),false,observer);
+            observing=true;
+            getContentResolver().registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.ACCESSIBILITY_ENABLED),false,observer);
         } catch(SecurityException ignored) {
             // Service callbacks and resume still work on restricted Android builds.
         }
         web.onResume();
         web.evaluateJavascript("window.loopiActive && window.loopiActive(true)",null);
-        sync();
+        recheckAfterReturn();
     }
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if(focused && visible) sync();
+        if(focused && visible) recheckAfterReturn();
     }
     @Override protected void onPause() {
         visible=false;
         if(sample!=null) sample.hideBubble();
         if(WatchService.listener==refresh) WatchService.listener=null;
-        getContentResolver().unregisterContentObserver(observer);
+        if(observing) {
+            getContentResolver().unregisterContentObserver(observer);
+            observing=false;
+        }
+        handler.removeCallbacks(settled);
         handler.removeCallbacks(refresh);
         web.evaluateJavascript("window.loopiActive && window.loopiActive(false)",null);
         web.onPause();
