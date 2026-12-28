@@ -37,6 +37,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [App languages](project-app-languages.md) — English + 19 since 2.1.0 (no Arabic in-app); shared part + missing-word check for all apps since 27 Dec; CamOS still English, 430 texts to translate
 - [Ads setup](project-ads-setup.md) — Play AdMob (switchable to Unity), website/Uptodown Unity; never tap own ads
 - [Payments + plans](project-payments-and-plans.md) — App only / Pack, Play Billing, Razorpay India-only
+- [Who buys, measured 28 Dec](project-who-buys-2026-12-28.md) — 64 buyers, 1.7% of new phones; the leak is setup + coming back + refused payments, not price; paid ads lose money
 - [Pack in GamepadOS 2.2.0](project-gpos-pack-plan-2026-12-14.md) — sell Pack in-app: one-time Play product gpos_pack (not subscription), UI + logic + test matrix, he tests 2026-12-14
 - [Server switches](project-server-switches.md) — app-config, kill switch, OPEN_PLAY_UNTIL, 3-button notices, Home banners slider
 - [Signing keys](project-signing-keys.md) — original keystore recovered; SHA-1s; Google sign-in clients done
