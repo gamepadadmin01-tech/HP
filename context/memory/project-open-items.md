@@ -15,17 +15,17 @@ metadata:
   mode + ROTATE. The crash fix is proven by a unit test, not yet on a phone (`tools/phone-leave-return.py` does it over wireless debugging in ~2 minutes).
 - **Instagram is now @anekbitlabs (27 Dec).** Website links go with the same push. App link (`social.ts`) must change in the next app build; code 87 has the old one. YouTube
   channel link: check. Old name @gamepados_official: he decides about a second account to hold it. See [[project-company-and-naming]].
-- **Same website push carries the Supabase traffic fix (commit 91b3da6, backend only, 2026-12-27).** After the push: check the next daily backup succeeded, that a
+- **The Supabase traffic fix is live since 28 Dec 12:34 (91b3da6).** Still to check: that the next daily backup (after 03:00) succeeded, that a
   scheduled release still goes out, and compare the daily bars on Supabase > Usage (before: about 80 MB a day). Details: [[project-website-and-backend]].
-- **His yes needed: push the website, BEFORE app 2.2.0 goes out** (the live server drops the Turbo setting from shared layouts). It also brings the corrected play-time server,
-  the banner translations box, and `GamepadOS-2.2.0.apk` = code 87. After the push: Releases > Register & Activate 2.2.0 only if the row says build **87**, and PC server
-  **2.4.2** (not 2.4.0/2.4.1). The R2 bucket has no `GamepadOS-2.2.0.apk`: Railway serves it until he puts it there.
+- **DONE 28 Dec 12:34: website pushed on his word (PC server chat), 12 commits up to 64c729f**, both sides live and answering, 47 server test files passed before. In it: texts (20 free
+  minutes, update check on the privacy page), play-time server, Turbo in shared layouts, banner translations box, the builds 2.2.0 (87) and PC server 2.4.2. Nothing is offered to players yet.
+- **He does next, portal > Releases (the button is called "Go Live", needs his release key):** PC server **2.4.2** (not 2.4.0/2.4.1), first in order; app 2.2.0 only after his phone test and
+  only if the row says build **87**. R2 has neither file yet (28 Dec): Railway serves them until he puts them there.
 - **Then he uploads** `releases/2026-12-25_GamepadOS-2.2.0_code87/…-playstore.aab` to **Internal testing**: fresh start, signed out, open Plans: BOTH prices must show; test-buy
   the Pack. Then Production and Uptodown. Never upload codes 77-86. Notes for Play in 21 languages are in that folder.
 - **Wi-Fi lag he reported 25 Dec** (bad at the start, good, bad again): main cause was our PC server's bursts of calls, repaired in 2.4.2 by the PC server chat
-  ([[project-wireless-latency-research]], point 0). Open: a before/after test with him (2.4.2 test server + code 87, page open 30 s first, ~4 minutes of play). **Set up 25 Dec 21:42:** the play-test APK of
-  code 87 is in his own WhatsApp chat, the 2.4.2 test server runs and writes `test-logs\server.log`; then Claude was closed on his word. Next session: ask how
-  it felt and read that log first.
+  ([[project-wireless-latency-research]], point 0). Open: a before/after test with him (2.4.2 test server + code 87, page open 30 s first, ~4 minutes of play). The play-test APK of
+  code 87 is in his own WhatsApp chat. The 2.4.2 test server ran 19 minutes on 25 Dec, but **no phone connected (log read 28 Dec): the test is still to do.**
 - **Store page of 2.2.0 (26 Dec):** names, short texts and full texts of 20 languages are ready ([[reference-applyra-connector]]), to go live together with the app; he imports them or
   Claude does it in Chrome after his yes. **New pictures:** done 27 Dec, upload set in `store-images/3-UPLOAD`; he got the listing data first, release notes and app bundle follow when he asks
   ([[project-store-pictures]]). The release does not have to wait for the pictures.
@@ -41,11 +41,8 @@ metadata:
 - To try when he next plays on the phone's hotspot: phone's Wi-Fi switch off while the hotspot is on, 5 minutes. Expected: the ~0.2 s pauses every 2 minutes are
   gone ([[project-wireless-latency-research]], point 2).
 - **His yes needed:** delete 8 fake rows in the live `PcInstall` table (version 2.4.1, firstSeen 2026-12-23 14:01-14:03 UTC, made by Claude's window tests; can't be undone).
-- **His yes needed, before PC server 2.4.2 is activated: the privacy page (`website/frontend/privacy.html`) is out of date.** It says the update check carries "no account, device, or usage
-  information", but from 2.4.0 the PC server sends a random ID per PC (kept scrambled, only to count PCs; older servers are counted by a scrambled address). Same push: 9 pages still say
-  "30 free minutes", the live server gives 20 since 2026-11-09 (privacy, refunds, support, guides list, 5 guides; edit `frontend/` and `guides-src/`).
-  Checked wording for these fixes exists on the website branch `saved/apple-redesign-2026-12-24` (privacy.html, guides-src). Also wrong on the live site:
-  `guides-src/privacy-local-network-input.html` names our hosting companies and says the Play version sells nothing.
+- **Privacy page, small gap (seen 28 Dec, not wrong for the PC server):** it does not say that the phone app sends a random ID, its version and its store at every start (table `AppSeen`, kept scrambled).
+  Ready wording: branch `saved/apple-redesign-2026-12-24`, privacy.html, "An app start". Goes with the next website push.
 - Idea, not built: account deletion should also clear that person's failed-purchase notes and tester line; Google refunds do not remove a plan by themselves.
 - **His answer needed:** exact count of who really plays, in the next PC server version ([[project-website-and-backend]], Player check).
 - Phone-app items went to the app chat 2026-12-23 19:49 for 2.2.1. Phone side of the lag work: [[project-latency-sweep-2026-12-23]].
@@ -83,7 +80,7 @@ metadata:
   translations file for banners (website commit, NOT pushed until his yes); files `marketing/notifications/banner-{pack,camos,rate}-2026-12-translations.txt`
   (19 languages, fit checked in the app at 360 px). After the push he makes the banners with them. Banners show in GamepadOS 2.1.4+.
 - **Automatic translation is off**: `GOOGLE_TRANSLATE_API_KEY` is not set on Railway, so banners and notifications are English only (portal says so). Owner decision: get a Google Cloud Translation key and add it on Railway.
-- Live version file (checked 2026-12-23): website APK 2.1.3 (76), PC server 2.3.0. PC server 2.4.2 (not 2.4.0/2.4.1) must be activated in the portal, at the latest with the 2.2.0 release (the "What's new" text says "OSapp Server 2.4").
+- Live version file (checked 2026-12-23): website APK 2.1.3 (76), PC server 2.3.0. PC server 2.4.2 (on the server since 28 Dec, not 2.4.0/2.4.1) must be set live in the portal, at the latest with the 2.2.0 release (the "What's new" text says "OSapp Server 2.4").
 - GamepadOS 2.1.3 (76) is live. Left: attach its release folder files to a GitHub Release on tag gamepados-v2.1.3-code76 (the folders have no other backup).
 - Play Console listing (owner pastes): English en-IN + en-US only (he removes the other English variants), 19 translations, what's new, screenshots (English set only; per-language screenshots not offered in his console) — files in projects/gamepados/releases/2.1.3/ (FINAL-1-STORE-LISTING, FINAL-2-DESCRIPTIONS, FINAL-3-RELEASE-NOTES). English app name chosen: "GamepadOS: Wireless PC Gamepad". Translations and the 6 screenshot-language headlines are drafts for a native check. Remove the "Become a tester" block on 31 Dec.
 - **Uptodown** (website APK 2.1.3 is live, checked 2026-12-23): upload the uptodown APK + new texts (releases/2.1.3/website-and-uptodown/); description still says "no account and no ads" (outdated); support ticket drafted about low downloads/impressions ("5 per day at the start").

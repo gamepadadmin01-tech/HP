@@ -3,16 +3,17 @@ name: project-pc-server
 description: "The Windows PC side: Rust OSapp Server (apps/pc-server-rs). 2.3.0 is live; 2.4.2 (built 2026-12-25) takes the place of 2.4.1/2.4.0: less lag on Wi-Fi, pairing key on every network, player number kept, and NO log files for players (only test builds write them). Serves GamepadOS AND CamOS; unsigned, so Smart App Control blocks it"
 metadata:
   type: project
-  updated: 2026-12-25
+  updated: 2026-12-28
 ---
 
 ## Now
 - **Live for players: 2.3.0.** **Next: 2.4.2** (built 2026-12-25). It takes the place of 2.4.1 and 2.4.0, which were never activated. No wire
   change, so it need not wait for app 2.2.0.
 - **2.4.2 is built, tested, archived** in `releases/2026-12-25_OSappServer-2.4.2/`, SHA-256
-  37bb5e7509a62001b8a90a84000c3cb276b4ad38a98afd32c1140597825cb634, tag `osapp-server-v2.4.2`. The installer is committed in the website repo (1f20aa4),
-  NOT pushed: waits for his yes. Then he activates 2.4.2 (not 2.4.0/2.4.1) in the portal; the notes to paste are in RELEASE.md.
-- **Still open for 2.4.2:** before/after lag test with a real phone (GamepadOS chat measures, he starts the test exe); CamOS camera test on the final file
+  37bb5e7509a62001b8a90a84000c3cb276b4ad38a98afd32c1140597825cb634, tag `osapp-server-v2.4.2`. The installer is on the website server
+  since 28 Dec 12:34 (push of 64c729f). **Waits for "Go Live" on the row 2.4.2 in the portal** (his sign-in and release key); the notes to paste are in RELEASE.md. Way back:
+  "Go Live" on 2.3.0; PCs that already updated stay on 2.4.2 (the update check only offers higher versions).
+- **Still open for 2.4.2:** no real phone has connected to it yet (log read 28 Dec); before/after lag test (GamepadOS chat measures, he starts the test exe); CamOS camera test on the final file
   (needs port 7780, so his server window closed); installing it on his PC. The second reading of the last Wi-Fi changes (announce, wlan, pktinfo,
   refused writes) was stopped on 25 Dec to save credits: unit tests and real runs passed, nobody else has read them.
 - **On his PC:** `D:\Gamepad Server\GamepadServer.exe` = 2.4.1, put there with the release installer on 24 Dec 10:30, closed on 25 Dec 21:42 for the play test with the 2.4.2 test server (2.3.0 and 2.2.9 kept
