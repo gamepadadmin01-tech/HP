@@ -60,7 +60,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Names](project-company-and-naming.md) — Anekbit Labs, "OS account", "OSapp Server", domain pending
 
 ## Website
-- [Anekbit Store + multi-app portal](project-anekbit-store-plan.md) — store BUILT on website branch `anekbit-store` (checkout is on it), waits for his yes to push; Google search numbers + words; portal comes next
+- [Anekbit Store + multi-app portal](project-anekbit-store-plan.md) — Website 2.0.0 (built) + Portal 2.0.0 (next to build) on website branch `anekbit-store` (checkout is on it); he said NOT live yet and NO new Supabase login; versions rule; Google search numbers
 - [Website + backend](project-website-and-backend.md) — Vercel + Railway + Supabase + Brevo; secret rotation still pending; "how many install, how many play" = `tools/player-check.sql`
 - [Anekbit website + portal](project-anekbit-site-and-portal-redesign.md) — LIVE 2026-12-15: site is Anekbit Labs (home = both apps + downloads, GamepadOS at /gamepados); Apple-style redesign of 2026-12-24 REJECTED by him and reverted (show one page first next time); portal clean-up; real PC install count from 15 Dec
 - [Navbar + speed fix](project-website-2026-12-08-navbar-and-speed.md) — lag was glass blur, not hosting; new pill navbar

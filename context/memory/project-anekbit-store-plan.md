@@ -1,6 +1,6 @@
 ---
 name: project-anekbit-store-plan
-description: "Anekbit Store (website as a store) is BUILT on the website branch anekbit-store, not pushed; multi-app portal comes after it. Has the Google search numbers of 28 Dec and the words to use"
+description: "Anekbit Store (website as a store) is built on the website branch anekbit-store; he said not live yet; Website 2.0.0 + Portal 2.0.0 are prepared together. No Supabase login for the preview (his no). Has the Google search numbers of 28 Dec and the words to use"
 metadata:
   type: project
   updated: 2026-12-28
@@ -10,7 +10,14 @@ His plan (28 Dec): the website is a simple store (apps by platform, a page per a
 apps' banners, no guides) and the portal becomes multi-app. He said yes to the store and to removing the guides ("i have no ad revenue
 for website"), and asked for the best wording for views.
 
-**Store: built, tested, reviewed; commit f7baeba on website branch `anekbit-store`. WAITS FOR HIS YES TO PUSH.**
+**HIS DECISION 2026-12-28: do NOT make it live yet. Website 2.0.0 and Portal 2.0.0 are built further on the PC first, then released.**
+**Supabase: he said NO to a read-only login for the preview ("No, don't touch Supabase"). Don't create one and don't fetch the live
+database address another way; ask again only if he brings it up.** The previews use: portal = sample data (server `portal`,
+http://localhost:3000/staff, `backend/portal-preview.js`; Analytics has no sample data), website = the live public server, like any visitor.
+A tested "live data, reading only" mode for the server is in website commit history (the commit before the last one of 28 Dec) if he changes his mind.
+Versions: rule 12 in CLAUDE.md, `website/VERSIONS.md`; 1.0.0 = what is live now (local tags website-v1.0.0, portal-v1.0.0, not pushed).
+
+**Store: built, tested, reviewed; on website branch `anekbit-store`, nothing of it is pushed.**
 - The website checkout IS ON THAT BRANCH now. Another website fix must go on `main` (switch first), or wait.
 - To publish: `git checkout main`, `git merge --ff-only anekbit-store`, push main (Railway + Vercel deploy at once).
 - Everything about the apps is in `frontend/store/apps.mjs`; `scripts/build-store.mjs` makes the pages, header/footer and sitemap.
@@ -31,7 +38,7 @@ clicks; "gamepad server (for pc)", "gamepad download"; "gyro steering wheel". Ca
 
 **After the push:** in Search Console ask Google to index /gamepados, /camos, /osapp-server; compare clicks after 2 and 4 weeks.
 **Ideas offered, not built:** Bing Webmaster Tools (free, needs him), a cookie-free visitor counter, app pages in other languages (Play texts exist).
-**Then:** the multi-app portal; look in `projects/gamepados/website-next/portal.html` (port 5175), order of work in PLAN.md there. He has not
+**Next to build: the multi-app portal (Portal 2.0.0); ** look in `projects/gamepados/website-next/portal.html` (port 5175), order of work in PLAN.md there. He has not
 commented on the portal look yet.
 
 Codex's copy = `website-studio` (port 5174); its backend is old, never deploy it.

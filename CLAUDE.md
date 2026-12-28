@@ -67,6 +67,11 @@ Full detail: **`context/INVENTORY.md`** (the folder map) and **`context/README.m
       (a subagent costs ~100k tokens even for 3 small files). Subagents only for a full rebuild he asks for. Python:
       `C:\Users\akhil\AppData\Local\Graphify\venv\Scripts\python.exe`. Then commit and push HP (rule 1).
 
+12. **The website and the admin portal have versions, like the apps.** (Owner, 2026-12-28: "from now onwards have versions
+    for admin portal and website".) Website = `version` in `website/frontend/package.json`, portal = `version` in
+    `website/backend/package.json`; what changed, when it went live and how to go back are in `website/VERSIONS.md`. Every release:
+    new number, new line there, his yes on the preview, push, then tag `website-vX.Y.Z` / `portal-vX.Y.Z`.
+
 ## Folder map
 
 Reorganised 2026-08-13. Folder names with spaces are gone, and `hlooo` — which meant nothing —
