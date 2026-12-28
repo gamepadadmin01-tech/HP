@@ -61,7 +61,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Names](project-company-and-naming.md) — Anekbit Labs, "OS account", "OSapp Server", domain pending
 
 ## Website
-- [Anekbit Store + multi-app portal](project-anekbit-store-plan.md) — Website 2.2.0 (with /plans) + Portal 2.1.0 LIVE since 28 Dec 2026; next: ask Google to index the app pages, compare clicks after 2 and 4 weeks; previews on ports 3000 / 5173 read the live database (read-only login `preview_reader`)
+- [Anekbit Store + multi-app portal](project-anekbit-store-plan.md) — Website 2.2.0 (with /plans) + Portal 2.1.0 LIVE since 28 Dec 2026; Google asked on 28 Dec to index the new pages: check 31 Dec, compare clicks 11 and 25 Jan; previews on ports 3000 / 5173 read the live database (read-only login `preview_reader`)
 - [Website + backend](project-website-and-backend.md) — Vercel + Railway + Supabase + Brevo; secret rotation still pending; "how many install, how many play" = `tools/player-check.sql`
 - [Anekbit website + portal](project-anekbit-site-and-portal-redesign.md) — LIVE 2026-12-15: site is Anekbit Labs (home = both apps + downloads, GamepadOS at /gamepados); Apple-style redesign of 2026-12-24 REJECTED by him and reverted (show one page first next time); portal clean-up; real PC install count from 15 Dec
 - [Navbar + speed fix](project-website-2026-12-08-navbar-and-speed.md) — lag was glass blur, not hosting; new pill navbar

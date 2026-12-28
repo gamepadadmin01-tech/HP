@@ -48,7 +48,8 @@ thirds of "shown", so "shown" will drop after the push; judge by clicks and down
 Words: gamepados 338 clicks, gamepad space 63 (433 shown), osapp server 35; "use phone as controller for pc" in about 70 forms at place 9-10 with no
 clicks; "gamepad server (for pc)", "gamepad download"; "gyro steering wheel". CamOS: no searches yet.
 
-**After the push:** in Search Console ask Google to index /gamepados, /camos, /osapp-server; compare clicks after 2 and 4 weeks.
+**Google, 28 Dec 22:20:** new sitemap sent (11 pages, was 35), indexing asked for /loopi, /plans, /gamepados, /camos, /osapp-server and the home page
+(Google had never known /gamepados). Look on 31 Dec if they are indexed; compare clicks on 11 Jan and 25 Jan 2027 with the numbers above.
 **Ideas offered, not built:** Bing Webmaster Tools (free, needs him), a cookie-free visitor counter, app pages in other languages (Play texts exist).
 **Multi-app portal (Portal 2.0.0): built 28 Dec, reviewed twice, 18 findings fixed.** Pick All apps / GamepadOS / CamOS / OSapp Server on the left,
 then a section: Overview, Releases, Users, Plans and payments, Ads, Banners and notices, Testers, Tickets, History; for all apps also Customers,
