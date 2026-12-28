@@ -1,6 +1,6 @@
 ---
 name: project-anekbit-store-plan
-description: "Anekbit Store (website as a store) is built on the website branch anekbit-store; he said not live yet; Website 2.0.0 + Portal 2.0.0 are prepared together. No Supabase login for the preview (his no). Has the Google search numbers of 28 Dec and the words to use"
+description: "Anekbit Store (website as a store) is built on the website branch anekbit-store; he said not live yet; Website 2.0.0 + Portal 2.0.0 are prepared together. Previews read the live database through a read-only login. Has the Google search numbers of 28 Dec and the words to use"
 metadata:
   type: project
   updated: 2026-12-28
@@ -11,11 +11,12 @@ apps' banners, no guides) and the portal becomes multi-app. He said yes to the s
 for website"), and asked for the best wording for views.
 
 **HIS DECISION 2026-12-28: do NOT make it live yet. Website 2.0.0 and Portal 2.0.0 are built further on the PC first, then released.**
-**Supabase: he said NO to a read-only login for the preview ("No, don't touch Supabase"). Don't create one and don't fetch the live
-database address another way; ask again only if he brings it up. For this work that also means no database queries, not even reading ones,
-without asking him first.** The previews use: portal = sample data (server `portal`,
-http://localhost:3000/staff, `backend/portal-preview.js`; Analytics has no sample data), website = the live public server, like any visitor.
-A tested "live data, reading only" mode for the server is in website commit history (the commit before the last one of 28 Dec) if he changes his mind.
+**Live data in the previews (his yes, 28 Dec, after a first no):** database login `preview_reader` in Supabase: reads everything, writes only
+AdminSession / UserSession (sign-in). Password only in `website/backend/.env.preview.local` (not in git). `backend/preview.js` + `preview-start.js`
+refuse every other write, load no other keys, run no jobs. Remove it with `drop owned by preview_reader; drop role preview_reader;`.
+New tables need `grant select on "X" to preview_reader`. Previews: portal http://localhost:3000/staff (he signs in himself), website
+http://localhost:5173 (uses that same preview server, so payments, Google sign-in, new accounts and contact messages don't work there).
+Other database queries by Claude: ask first.
 Versions: rule 12 in CLAUDE.md, `website/VERSIONS.md`; 1.0.0 = what is live now (local tags website-v1.0.0, portal-v1.0.0, not pushed).
 
 **Store: built, tested, reviewed; on website branch `anekbit-store`, nothing of it is pushed.**
@@ -25,6 +26,8 @@ Versions: rule 12 in CLAUDE.md, `website/VERSIONS.md`; 1.0.0 = what is live now 
   Never edit index / gamepados / camos / osapp-server.html by hand. New release: add its "improved" lines there.
 - `GET /api/store` (backend/storeFeed.js): live versions, Go Live message, banners; from memory, one read per 5 min. Banners have a
   "show on the website" tick in the portal (default yes). Go Live in the browser now writes to Activity (`release.live`).
+- His wishes of 28 Dec, done: moving background (`.s-bg` in store.css, transform only, no blur; 144 fps on his PC), animated buttons, no "favourite store"
+  list, nothing private in public pages (no supplier names, no owner notes: the build strips HTML comments), new portal sign-in screen (`login.html`).
 - Contact page (his wish, 28 Dec): questions change with the kind of problem; answers arrive in the ticket message under "Details";
   `/contact?app=camos&about=payment` preselects. Tickets for the PC program get the tag `osapp` (needs the new server).
 - When CamOS is public on Play: `play:` of CamOS, `PLAY` in js/store.js. When CamOS AND GamepadOS 2.2.0 are on Play: `CAMOS_USD` / `PACK_USD`
