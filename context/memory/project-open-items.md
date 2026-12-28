@@ -8,6 +8,7 @@ metadata:
 
 **GamepadOS 2.2.0 release: code 87 (2026-12-25), built, checked and archived. Code 86 has a crash of mine: never upload or install it.**
 - **Instagram renamed to @anekbitlabs (27 Dec, told by the website chat):** link changed in `social.ts` for the next app build; code 87 still has the old, dead link. Rebuild before release only if he says so.
+- **28 Dec, release day:** he tested the real website APK of code 87 on his phone (installed over Wi-Fi, SHA 40492da1): "everything works". The website repo is pushed with the text fixes (64c729f). He does the uploads himself, step by step. Still to do: R2 (3 files from `releases/R2-UPLOAD`), portal activation of PC server 2.4.2 then app 2.2.0, Play upload + one Pack test purchase, Uptodown.
 - **27 Dec:** everything for the release is in `releases/2026-12-25_GamepadOS-2.2.0_code87/UPLOAD-2.2.0/` (START-HERE.txt = the order: website push + PC server 2.4.2, Play, website activate, Uptodown).
   Update buttons checked in all three built files: `node projects/gamepados/tools/check-update-buttons.mjs <release folder>`, all OK; live server answers right.
 - **Owner, first:** install `test-builds/code87-20261225/GamepadOS-2.2.0-code87-PLAYTEST-DO-NOT-UPLOAD.apk` (release code, test ads). Open a controller, press Home, come back,
