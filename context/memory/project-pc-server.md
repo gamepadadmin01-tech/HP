@@ -13,8 +13,9 @@ metadata:
   37bb5e7509a62001b8a90a84000c3cb276b4ad38a98afd32c1140597825cb634, tag `osapp-server-v2.4.2`. The installer is on the website server
   since 28 Dec 12:34 (push of 64c729f). **Waits for "Go Live" on the row 2.4.2 in the portal** (his sign-in and release key); the notes to paste are in RELEASE.md. Way back:
   "Go Live" on 2.3.0; PCs that already updated stay on 2.4.2 (the update check only offers higher versions).
-- **Still open for 2.4.2:** no real phone has connected to it yet (log read 28 Dec); before/after lag test (GamepadOS chat measures, he starts the test exe); CamOS camera test on the final file
-  (needs port 7780, so his server window closed); installing it on his PC. The second reading of the last Wi-Fi changes (announce, wlan, pktinfo,
+- **Checked on 28 Dec:** he played 10 minutes on home Wi-Fi ("the controller is good"; 66,000 frames, none refused, each handled in under 0.3 ms); camera test on the final file: all 7 cases;
+  the update button of 2.3.0 fits the new setup (same start, same checks; compared in the code, not clicked).
+- **Still open for 2.4.2:** CamOS with a real phone; before/after lag numbers (app chat); installing it on his PC (update button of his 2.4.1 after Go Live = test of the update). The second reading of the last Wi-Fi changes (announce, wlan, pktinfo,
   refused writes) was stopped on 25 Dec to save credits: unit tests and real runs passed, nobody else has read them.
 - **On his PC:** `D:\Gamepad Server\GamepadServer.exe` = 2.4.1, put there with the release installer on 24 Dec 10:30, closed on 25 Dec 21:42 for the play test with the 2.4.2 test server (2.3.0 and 2.2.9 kept
   as `…-backup.exe`). It writes no log, so for a play test he starts the test server ([[feedback-start-pc-server-for-tests]]).

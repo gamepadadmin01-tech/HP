@@ -3,7 +3,7 @@ name: project-open-items
 description: "Everything waiting right now (as of 2026-12-26): first the 2.2.0 release steps (code 87 is ready, his play test, website push and upload next), then owner actions and Claude follow-ups. CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
 metadata:
   type: project
-  updated: 2026-12-27
+  updated: 2026-12-28
 ---
 
 **GamepadOS 2.2.0 release: code 87 (2026-12-25), built, checked and archived. Code 86 has a crash of mine: never upload or install it.**
@@ -25,7 +25,8 @@ metadata:
   the Pack. Then Production and Uptodown. Never upload codes 77-86. Notes for Play in 21 languages are in that folder.
 - **Wi-Fi lag he reported 25 Dec** (bad at the start, good, bad again): main cause was our PC server's bursts of calls, repaired in 2.4.2 by the PC server chat
   ([[project-wireless-latency-research]], point 0). Open: a before/after test with him (2.4.2 test server + code 87, page open 30 s first, ~4 minutes of play). The play-test APK of
-  code 87 is in his own WhatsApp chat. The 2.4.2 test server ran 19 minutes on 25 Dec, but **no phone connected (log read 28 Dec): the test is still to do.**
+  code 87 is in his own WhatsApp chat. **Played on 28 Dec 13:33-13:43 on home Wi-Fi with the 2.4.2 test server,
+  his word: "the controller is good".** 66,000 frames, none refused, no reconnect; one pause of 0.5 s between phone and router. The numbers before/after are not compared yet (app chat).
 - **Store page of 2.2.0 (26 Dec):** names, short texts and full texts of 20 languages are ready ([[reference-applyra-connector]]), to go live together with the app; he imports them or
   Claude does it in Chrome after his yes. **New pictures:** done 27 Dec, upload set in `store-images/3-UPLOAD`; he got the listing data first, release notes and app bundle follow when he asks
   ([[project-store-pictures]]). The release does not have to wait for the pictures.
