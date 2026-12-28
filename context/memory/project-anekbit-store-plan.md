@@ -16,6 +16,9 @@ The signed-in live portal and the phone admin app: he has not reported yet.
 **Website 2.1.0 + Portal 2.1.0: LIVE since 28 Dec 21:45 (5b837f5, his yes, tags website-v2.1.0 / portal-v2.1.0).** Every page moves like Support (`data-rise`,
 `data-in`, `data-tilt` in the templates; css/store.css "coming in"; js/site.js); the account is a pop-up (js/account.js), `/account` = the store with it
 open; Loopi ([[project-loopi]]); `/guides/` repaired. A `<dialog>` covers Razorpay's window, so the pop-up closes while someone pays.
+**Website 2.2.0: built 28 Dec on branch `website-2.2.0`, NOT live, waits for his yes.** `/plans` sells the Pack, GamepadOS and CamOS Lifetime (js/plans.js;
+server list `?site=1`; Get asks for a sign-in, then pays); the Pack banner leads there; the account pop-up no longer sells. Server repair: the plan
+given is the one the ORDER was made for (verifyPlan.test.js). Loopi carries a Beta label. Open question to him: is the Pack on sale in the Play build?
 **Live data in the previews (his yes, 28 Dec, after a first no):** database login `preview_reader` in Supabase: reads everything, writes only
 AdminSession / UserSession (sign-in). Password only in `website/backend/.env.preview.local` (not in git). `backend/preview.js` + `preview-start.js`
 refuse every other write, load no other keys, run no jobs. Remove it with `drop owned by preview_reader; drop role preview_reader;`.

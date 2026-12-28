@@ -21,4 +21,8 @@ Third app of Anekbit Labs. A bunny beside the front camera counts Instagram Reel
   `releaseAssets.js`); a newer version goes live only with Go Live. No testers, banners or kill switch for it ("offline" app).
 - New version: put `Loopi-<v>.apk` in downloads, allow it in `backend/.gitignore`, add the "improved" lines in `frontend/store/apps.mjs`, Go Live.
 - Backup: source, tests, notes, release 1.7.1 and the video scripts are in the HP repo since 28 Dec (his yes); videos, pictures, old builds only on this PC.
+- **Beta (his words, 28 Dec): call it a beta everywhere, the complete version comes "after few days".** When it is out, take "beta" away: list in
+  `projects/loopi/promo/POSTS.md`. The trailer is public since 28 Dec: https://youtube.com/shorts/5xPT9B5Hvr0 and
+  https://www.instagram.com/reel/Dhf9NtlBNOU/ (his order; link in description and first comment). Claude can upload by itself when the copy is under
+  10 MB: AV1 for YouTube, HEVC for Instagram (settings: 1.7 Mbit, looks the same).
 Related: [[project-anekbit-store-plan]], [[project-signing-keys]], [[project-company-and-naming]].
