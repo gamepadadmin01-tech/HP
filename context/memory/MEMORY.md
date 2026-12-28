@@ -57,11 +57,11 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [CamOS 60 fps + heat](project-camos-60fps-and-heat.md) — direct mode; Heat Manager; quality drops only on "Coolest"
 - [Anekbit Studio video editing](project-anekbit-studio-video-editing.md) — Claude edits promos end to end with code; video 01 (upload Sun 2026-12-27) both final files done (wide 4K60 approved, tall finished 2026-12-24, he has not watched it yet); no gameplay recording; Speed Dreams kept for later; promotion plan written; assets on E:
 - [Google Colab connector](reference-colab-mcp.md) — installed 27 Dec, AI Pro = 200 units; use the L4 card for Blender; needs a new session, not timed yet
-- [Loopi](project-loopi.md) — his third app (counts Reels/Shorts, bunny, offline), made with Codex; live in the store + portal since 28 Dec; Codex also edits the website folder: check `git status` first
+- [Loopi](project-loopi.md) — his third app (counts Reels/Shorts, bunny, offline), made with Codex; live in the store + portal since 28 Dec, now 1.7.2 beta (not yet tried on a real phone); Codex also edits the website folder: check `git status` first
 - [Names](project-company-and-naming.md) — Anekbit Labs, "OS account", "OSapp Server", domain pending
 
 ## Website
-- [Anekbit Store + multi-app portal](project-anekbit-store-plan.md) — Website 2.2.0 (with /plans) + Portal 2.1.0 LIVE since 28 Dec 2026; Google asked on 28 Dec to index the new pages: check 31 Dec, compare clicks 11 and 25 Jan; previews on ports 3000 / 5173 read the live database (read-only login `preview_reader`)
+- [Anekbit Store + multi-app portal](project-anekbit-store-plan.md) — Website 2.2.1 (with /plans) + Portal 2.1.1 LIVE since 28 Dec 2026; Google asked on 28 Dec to index the new pages: check 31 Dec, compare clicks 11 and 25 Jan; previews on ports 3000 / 5173 read the live database (read-only login `preview_reader`)
 - [Website + backend](project-website-and-backend.md) — Vercel + Railway + Supabase + Brevo; secret rotation still pending; "how many install, how many play" = `tools/player-check.sql`
 - [Anekbit website + portal](project-anekbit-site-and-portal-redesign.md) — LIVE 2026-12-15: site is Anekbit Labs (home = both apps + downloads, GamepadOS at /gamepados); Apple-style redesign of 2026-12-24 REJECTED by him and reverted (show one page first next time); portal clean-up; real PC install count from 15 Dec
 - [Navbar + speed fix](project-website-2026-12-08-navbar-and-speed.md) — lag was glass blur, not hosting; new pill navbar

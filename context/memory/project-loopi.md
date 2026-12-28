@@ -1,6 +1,6 @@
 ---
 name: project-loopi
-description: "Loopi (app.loopi 1.7.1, code 14): his Android app that counts Reels/Shorts with a bunny and starts a break; made with ChatGPT/Codex; live on the website and in the portal since 28 Dec 2026 (Website 2.1.0 + Portal 2.1.0)"
+description: "Loopi (app.loopi 1.7.2, code 15, live since 28 Dec 22:51): his Android app that counts Reels/Shorts with a bunny and starts a break; made with ChatGPT/Codex; live on the website and in the portal since 28 Dec 2026 (Website 2.1.0 + Portal 2.1.0)"
 metadata:
   type: project
   updated: 2026-12-28
@@ -13,6 +13,10 @@ Third app of Anekbit Labs. A bunny beside the front camera counts Instagram Reel
 - Source: `projects/loopi` (Java, no Gradle needed: `build.ps1`, `sign-release.ps1`; rules in its README and RELEASE-SIGNING.md). He builds it
   with ChatGPT/Codex, not with Claude. Release file `Loopi-1.7.1.apk` = same signing key as the GamepadOS and CamOS website APKs,
   sha256 1d5a1f12…; the POCO test phone has another (development) signature.
+- **1.7.2 (15), live 28 Dec 22:51 with Website 2.2.1 + Portal 2.1.1 (dc69817):** repairs permission reading, optional battery question (new permission
+  REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, still no internet). Tested in simulations only, NOT on a real phone: he should try it on the POCO
+  (`releases/Loopi-1.7.2-device.apk`, by ChatGPT over ADB). Not registered in the portal, so the server gives the newest bundled file; once he presses
+  Register, new versions need Go Live. Way back: 1.7.1 is still in downloads.
 - **Two AIs in one folder:** on 28 Dec he asked Codex at 18:32 and it changed 23 website files, then stopped at 18:40 half done; Claude finished
   it. Before working in the website folder run `git status` and look at file times; ask him to stop the other one.
 - Website: `/loopi` (trailer, own pictures), privacy#loopi, support#loopi, contact form without PC/account/plan questions, home banner
