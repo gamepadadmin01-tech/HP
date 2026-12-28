@@ -1,6 +1,6 @@
 ---
 name: project-anekbit-store-plan
-description: "Anekbit Store (website as a store) is built on the website branch anekbit-store; he said not live yet; Website 2.0.0 + Portal 2.0.0 (one place per app) are both built, waiting for his yes. Previews read the live database through a read-only login. Has the Google search numbers of 28 Dec and the words to use"
+description: "Website 2.0.0 (Anekbit Store) and Portal 2.0.0 (one place per app) are LIVE since 28 Dec 2026 17:51, pushed after his yes; how they are built, how to go back, what to do next in Google Search; previews read the live database through a read-only login"
 metadata:
   type: project
   updated: 2026-12-28
@@ -10,18 +10,18 @@ His plan (28 Dec): the website is a simple store (apps by platform, a page per a
 apps' banners, no guides) and the portal becomes multi-app. He said yes to the store and to removing the guides ("i have no ad revenue
 for website"), and asked for the best wording for views.
 
-**HIS DECISION 2026-12-28: do NOT make it live yet. Website 2.0.0 and Portal 2.0.0 are built further on the PC first, then released.**
+**LIVE since 2026-12-28 17:51** (dddda53, tags website-v2.0.0 / portal-v2.0.0; he said "also push the changes and we will see what happens").
+Going back: `website/VERSIONS.md`, tags website-v1.0.0 / portal-v1.0.0. Checked after the push: all pages, downloads, old guide links, live versions, sign-in screens.
+Left: `/guides/` with a slash at the end is 404 (`/guides` works), put it in the next website version. The signed-in live portal and the phone admin app: he has not reported yet.
 **Live data in the previews (his yes, 28 Dec, after a first no):** database login `preview_reader` in Supabase: reads everything, writes only
 AdminSession / UserSession (sign-in). Password only in `website/backend/.env.preview.local` (not in git). `backend/preview.js` + `preview-start.js`
 refuse every other write, load no other keys, run no jobs. Remove it with `drop owned by preview_reader; drop role preview_reader;`.
 New tables need `grant select on "X" to preview_reader`. Previews: portal http://localhost:3000/staff (he signs in himself), website
 http://localhost:5173 (uses that same preview server, so payments, Google sign-in, new accounts and contact messages don't work there).
 Other database queries by Claude: ask first.
-Versions: rule 12 in CLAUDE.md, `website/VERSIONS.md`; 1.0.0 = what is live now (local tags website-v1.0.0, portal-v1.0.0, not pushed).
+Versions: rule 12 in CLAUDE.md, `website/VERSIONS.md`; 1.0.0 = before 28 Dec 2026.
 
-**Store: built, tested, reviewed; on website branch `anekbit-store`, nothing of it is pushed.**
-- The website checkout IS ON THAT BRANCH now. Another website fix must go on `main` (switch first), or wait.
-- To publish: `git checkout main`, `git merge --ff-only anekbit-store`, push main (Railway + Vercel deploy at once).
+**Store: how it is built** (the website checkout is on `main` again; `anekbit-store` = the same commit).
 - Everything about the apps is in `frontend/store/apps.mjs`; `scripts/build-store.mjs` makes the pages, header/footer and sitemap.
   Never edit index / gamepados / camos / osapp-server.html by hand. New release: add its "improved" lines there.
 - `GET /api/store` (backend/storeFeed.js): live versions, Go Live message, banners; from memory, one read per 5 min. Banners have a
@@ -44,7 +44,7 @@ clicks; "gamepad server (for pc)", "gamepad download"; "gyro steering wheel". Ca
 
 **After the push:** in Search Console ask Google to index /gamepados, /camos, /osapp-server; compare clicks after 2 and 4 weeks.
 **Ideas offered, not built:** Bing Webmaster Tools (free, needs him), a cookie-free visitor counter, app pages in other languages (Play texts exist).
-**Multi-app portal (Portal 2.0.0): built 28 Dec on the same branch (fd712d4), not live.** Pick All apps / GamepadOS / CamOS / OSapp Server on the left,
+**Multi-app portal (Portal 2.0.0): built 28 Dec, reviewed twice, 18 findings fixed.** Pick All apps / GamepadOS / CamOS / OSapp Server on the left,
 then a section: Overview, Releases, Users, Plans and payments, Ads, Banners and notices, Testers, Tickets, History; for all apps also Customers,
 Analytics (opens inside), Send email, Apps, Team, System, Database. Address `#/app/section`, so Back and Refresh keep the place.
 - Code: `backend/portal/apps.js` + `apps.css` (menu and new pages), `backend/portalApps.js` (read-only routes `/api/admin/portal/*`, 30 s memory),
