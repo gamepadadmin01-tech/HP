@@ -12,7 +12,8 @@ for website"), and asked for the best wording for views.
 
 **HIS DECISION 2026-12-28: do NOT make it live yet. Website 2.0.0 and Portal 2.0.0 are built further on the PC first, then released.**
 **Supabase: he said NO to a read-only login for the preview ("No, don't touch Supabase"). Don't create one and don't fetch the live
-database address another way; ask again only if he brings it up.** The previews use: portal = sample data (server `portal`,
+database address another way; ask again only if he brings it up. For this work that also means no database queries, not even reading ones,
+without asking him first.** The previews use: portal = sample data (server `portal`,
 http://localhost:3000/staff, `backend/portal-preview.js`; Analytics has no sample data), website = the live public server, like any visitor.
 A tested "live data, reading only" mode for the server is in website commit history (the commit before the last one of 28 Dec) if he changes his mind.
 Versions: rule 12 in CLAUDE.md, `website/VERSIONS.md`; 1.0.0 = what is live now (local tags website-v1.0.0, portal-v1.0.0, not pushed).
@@ -24,6 +25,8 @@ Versions: rule 12 in CLAUDE.md, `website/VERSIONS.md`; 1.0.0 = what is live now 
   Never edit index / gamepados / camos / osapp-server.html by hand. New release: add its "improved" lines there.
 - `GET /api/store` (backend/storeFeed.js): live versions, Go Live message, banners; from memory, one read per 5 min. Banners have a
   "show on the website" tick in the portal (default yes). Go Live in the browser now writes to Activity (`release.live`).
+- Contact page (his wish, 28 Dec): questions change with the kind of problem; answers arrive in the ticket message under "Details";
+  `/contact?app=camos&about=payment` preselects. Tickets for the PC program get the tag `osapp` (needs the new server).
 - When CamOS is public on Play: `play:` of CamOS, `PLAY` in js/store.js. When CamOS AND GamepadOS 2.2.0 are on Play: `CAMOS_USD` / `PACK_USD`
   in apps.mjs become '$0.50' / '$0.99' (outside India nobody can pay for them before that).
 - AdSense is off every page; ads.txt and app-ads.txt stay (app-ads.txt is for the apps). Exclusive guides are off sale (0 buyers).
