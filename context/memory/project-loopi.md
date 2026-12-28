@@ -1,6 +1,6 @@
 ---
 name: project-loopi
-description: "Loopi (app.loopi 1.7.1, code 14): his Android app that counts Reels/Shorts with a bunny and starts a break; made with ChatGPT/Codex; added to the website and the portal in Website 2.1.0 + Portal 2.1.0 (built 28 Dec 2026, waiting for his yes)"
+description: "Loopi (app.loopi 1.7.1, code 14): his Android app that counts Reels/Shorts with a bunny and starts a break; made with ChatGPT/Codex; live on the website and in the portal since 28 Dec 2026 (Website 2.1.0 + Portal 2.1.0)"
 metadata:
   type: project
   updated: 2026-12-28
@@ -20,4 +20,5 @@ Third app of Anekbit Labs. A bunny beside the front camera counts Instagram Reel
 - Server/portal: asset and app id `loopi`; the file in `backend/downloads` is served even without a release row (LOOPI_RELEASE in
   `releaseAssets.js`); a newer version goes live only with Go Live. No testers, banners or kill switch for it ("offline" app).
 - New version: put `Loopi-<v>.apk` in downloads, allow it in `backend/.gitignore`, add the "improved" lines in `frontend/store/apps.mjs`, Go Live.
+- Backup: source, tests, notes, release 1.7.1 and the video scripts are in the HP repo since 28 Dec (his yes); videos, pictures, old builds only on this PC.
 Related: [[project-anekbit-store-plan]], [[project-signing-keys]], [[project-company-and-naming]].

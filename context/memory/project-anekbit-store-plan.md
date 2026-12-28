@@ -1,6 +1,6 @@
 ---
 name: project-anekbit-store-plan
-description: "Website 2.0.0 (Anekbit Store) and Portal 2.0.0 (one place per app) are LIVE since 28 Dec 2026 17:51, pushed after his yes; how they are built, how to go back, what to do next in Google Search; previews read the live database through a read-only login"
+description: "Website 2.1.0 (store, Loopi, moving pages, account pop-up) and Portal 2.1.0 (one place per app, Loopi) are LIVE since 28 Dec 2026; how they are built, how to go back, what to do next in Google Search; previews read the live database through a read-only login"
 metadata:
   type: project
   updated: 2026-12-28
@@ -12,8 +12,8 @@ for website"), and asked for the best wording for views.
 
 **LIVE since 2026-12-28 17:51** (dddda53, tags website-v2.0.0 / portal-v2.0.0; he said "also push the changes and we will see what happens").
 Going back: `website/VERSIONS.md`, tags website-v1.0.0 / portal-v1.0.0. Checked after the push: all pages, downloads, old guide links, live versions, sign-in screens.
-Left: `/guides/` with a slash at the end is 404 (`/guides` works), put it in the next website version. The signed-in live portal and the phone admin app: he has not reported yet.
-**Website 2.1.0 + Portal 2.1.0: built 28 Dec on branch `website-2.1.0`, NOT live, waits for his yes.** Every page moves like Support (`data-rise`,
+The signed-in live portal and the phone admin app: he has not reported yet.
+**Website 2.1.0 + Portal 2.1.0: LIVE since 28 Dec 21:45 (5b837f5, his yes, tags website-v2.1.0 / portal-v2.1.0).** Every page moves like Support (`data-rise`,
 `data-in`, `data-tilt` in the templates; css/store.css "coming in"; js/site.js); the account is a pop-up (js/account.js), `/account` = the store with it
 open; Loopi ([[project-loopi]]); `/guides/` repaired. A `<dialog>` covers Razorpay's window, so the pop-up closes while someone pays.
 **Live data in the previews (his yes, 28 Dec, after a first no):** database login `preview_reader` in Supabase: reads everything, writes only

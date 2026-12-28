@@ -92,6 +92,7 @@ D:\AKHIL\HP\
 │   │   ├── marketing/  store-assets/  docs/   (docs/design-reference-2026-11 = the UI reference shots)
 │   ├── camos/                <- CamOS (phone-as-webcam): its own app, releases, test builds, marketing, docs.
 │   │                            Shares the UI source, OSapp Server, tools and website with gamepados (see its README)
+│   ├── loopi/                <- Loopi (counts Reels/Shorts): his app made with Codex; source is in git, videos and builds are not
 │   └── flexsquares/          <- sell-the-white-space site
 ├── toolchain/
 │   └── android-sdk/          <- SDK root (was "Android/Sdk")
