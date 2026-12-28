@@ -3,7 +3,7 @@ name: project-company-and-naming
 description: "Names: company = Anekbit Labs (2026-12-02); shared login = 'OS account' / 'Sign in to OS' (never 'GamepadOS account'); PC app = 'OSapp Server' (was Gamepad/GamepadOS Server); emails still sign 'GamepadOS'; new domain pending"
 metadata:
   type: project
-  updated: 2026-12-27
+  updated: 2026-12-28
 ---
 
 - **Company: Anekbit Labs** (2026-12-02, after "Everybit Labs" was taken). Used so far for the admin portal
@@ -11,6 +11,9 @@ metadata:
 - **Account wording: "OS account" / "Sign in to OS"** (2026-11-29) in CamOS and future apps — never "GamepadOS account".
 - **PC app: "OSapp Server"** (renamed Dec 2026; app texts and store listings updated in 2.1.3, HP 05bf0c2/04c8bd0).
   Older docs say "Gamepad Server" / "GamepadServer.exe".
+- **New name + logo for the PC app, next version (asked 2026-12-28).** Logo chosen: idea B, PC screen with a phone, white/black on orange; files in
+  `projects/gamepados/marketing/pc-manager-logo/` (app_icon.ico/.png, make_icon.py). **Name still open**: he said "universal PC manager". Keep the exe name `GamepadServer.exe`, AppId and
+  user agent `GamepadServer/` (updates and the PC count need them); Setup must remove the old "OSapp Server" shortcuts and firewall rules; app and website texts change together with it.
 - **Outgoing mail** still signs "GamepadOS" / "GamepadOS Support" (CLAUDE.md rule 6).
 - **Domain:** a new company domain will replace gamepad.space later. Switch points: `SITE_HOST`
   (`src/camos/CamOSApp.tsx`) and `API_ORIGIN` / `VITE_API_ORIGIN` (`src/app/api/account.ts`). Keep gamepad.space alive
