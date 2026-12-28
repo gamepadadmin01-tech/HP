@@ -57,6 +57,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [CamOS 60 fps + heat](project-camos-60fps-and-heat.md) — direct mode; Heat Manager; quality drops only on "Coolest"
 - [Anekbit Studio video editing](project-anekbit-studio-video-editing.md) — Claude edits promos end to end with code; video 01 (upload Sun 2026-12-27) both final files done (wide 4K60 approved, tall finished 2026-12-24, he has not watched it yet); no gameplay recording; Speed Dreams kept for later; promotion plan written; assets on E:
 - [Google Colab connector](reference-colab-mcp.md) — installed 27 Dec, AI Pro = 200 units; use the L4 card for Blender; needs a new session, not timed yet
+- [Loopi](project-loopi.md) — his third app (counts Reels/Shorts, bunny, offline), made with Codex; in the store + portal in Website/Portal 2.1.0, built 28 Dec, waits for his yes; Codex also edits the website folder: check `git status` first
 - [Names](project-company-and-naming.md) — Anekbit Labs, "OS account", "OSapp Server", domain pending
 
 ## Website

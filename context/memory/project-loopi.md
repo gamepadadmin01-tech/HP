@@ -1,0 +1,23 @@
+---
+name: project-loopi
+description: "Loopi (app.loopi 1.7.1, code 14): his Android app that counts Reels/Shorts with a bunny and starts a break; made with ChatGPT/Codex; added to the website and the portal in Website 2.1.0 + Portal 2.1.0 (built 28 Dec 2026, waiting for his yes)"
+metadata:
+  type: project
+  updated: 2026-12-28
+---
+
+Third app of Anekbit Labs. A bunny beside the front camera counts Instagram Reels and YouTube Shorts per app; after the daily limit
+(+1 to 10 surprise videos) a break starts until the reset time he chose. Android 9+, free, no ads, no account, no internet permission
+(so it can never report installs or use). Uses Android Accessibility: sideloaded on Android 13+ people must "Allow restricted settings".
+
+- Source: `projects/loopi` (Java, no Gradle needed: `build.ps1`, `sign-release.ps1`; rules in its README and RELEASE-SIGNING.md). He builds it
+  with ChatGPT/Codex, not with Claude. Release file `Loopi-1.7.1.apk` = same signing key as the GamepadOS and CamOS website APKs,
+  sha256 1d5a1f12…; the POCO test phone has another (development) signature.
+- **Two AIs in one folder:** on 28 Dec he asked Codex at 18:32 and it changed 23 website files, then stopped at 18:40 half done; Claude finished
+  it. Before working in the website folder run `git status` and look at file times; ask him to stop the other one.
+- Website: `/loopi` (trailer, own pictures), privacy#loopi, support#loopi, contact form without PC/account/plan questions, home banner
+  `img/store/loopi-wide.webp`, share picture `og-loopi.jpg` (both made from its own artwork).
+- Server/portal: asset and app id `loopi`; the file in `backend/downloads` is served even without a release row (LOOPI_RELEASE in
+  `releaseAssets.js`); a newer version goes live only with Go Live. No testers, banners or kill switch for it ("offline" app).
+- New version: put `Loopi-<v>.apk` in downloads, allow it in `backend/.gitignore`, add the "improved" lines in `frontend/store/apps.mjs`, Go Live.
+Related: [[project-anekbit-store-plan]], [[project-signing-keys]], [[project-company-and-naming]].

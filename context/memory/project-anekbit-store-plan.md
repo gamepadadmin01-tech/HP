@@ -13,6 +13,9 @@ for website"), and asked for the best wording for views.
 **LIVE since 2026-12-28 17:51** (dddda53, tags website-v2.0.0 / portal-v2.0.0; he said "also push the changes and we will see what happens").
 Going back: `website/VERSIONS.md`, tags website-v1.0.0 / portal-v1.0.0. Checked after the push: all pages, downloads, old guide links, live versions, sign-in screens.
 Left: `/guides/` with a slash at the end is 404 (`/guides` works), put it in the next website version. The signed-in live portal and the phone admin app: he has not reported yet.
+**Website 2.1.0 + Portal 2.1.0: built 28 Dec on branch `website-2.1.0`, NOT live, waits for his yes.** Every page moves like Support (`data-rise`,
+`data-in`, `data-tilt` in the templates; css/store.css "coming in"; js/site.js); the account is a pop-up (js/account.js), `/account` = the store with it
+open; Loopi ([[project-loopi]]); `/guides/` repaired. A `<dialog>` covers Razorpay's window, so the pop-up closes while someone pays.
 **Live data in the previews (his yes, 28 Dec, after a first no):** database login `preview_reader` in Supabase: reads everything, writes only
 AdminSession / UserSession (sign-in). Password only in `website/backend/.env.preview.local` (not in git). `backend/preview.js` + `preview-start.js`
 refuse every other write, load no other keys, run no jobs. Remove it with `drop owned by preview_reader; drop role preview_reader;`.
