@@ -1,9 +1,9 @@
 ---
 name: project-gamepados-status
-description: "Where GamepadOS stands on 2026-12-25: 2.1.3 (76) is live; 2.2.0 code 87 is built, checked and archived, waiting for his play test and upload; codes 77-86 must never be uploaded; what each 2.x release contains; branch redesign-flat; never announce an end publicly"
+description: "Where GamepadOS stands on 2026-12-28: 2.2.0 code 87 is live on the website and public on Google Play, the Uptodown page still shows 2.1.3 (76); codes 77-86 must never be uploaded; what each 2.x release contains; branch redesign-flat; never announce an end publicly"
 metadata:
   type: project
-  updated: 2026-12-25
+  updated: 2026-12-28
 ---
 
 **Source of truth for versions:** `projects/gamepados/RELEASES.md` (+ git tags `gamepados-v<v>-code<c>` in HP and

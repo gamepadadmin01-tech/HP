@@ -27,7 +27,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Video deliverables](feedback-video-deliverables.md) — 4K60 masters, readable one-action-at-a-time motion
 
 ## GamepadOS now
-- [Status + versions](project-gamepados-status.md) — 2.2.0 code 87 is live on the website and for Uptodown updates since 2026-12-28 (never upload 77-86); Google Play upload next, 2.1.3 still there
+- [Status + versions](project-gamepados-status.md) — 2.2.0 code 87 is live on the website and for Uptodown updates since 2026-12-28 (never upload 77-86) and public on Google Play since 28 Dec (seen on the public page); the Uptodown page still shows 2.1.3
 - [Open items](project-open-items.md) — everything waiting on the owner or on Claude; release steps of 2.2.0 first
 - [Store pictures](project-store-pictures.md) — all 16 made by him in Astra and checked 27 Dec; upload set in the 2.2.0 release folder `store-images/3-UPLOAD`; not on Play yet
 - [Tester program](project-tester-program-2026-12.md) — out of GamepadOS since code 81; CamOS takes no new testers (test ends about 25 Dec)
@@ -60,7 +60,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Names](project-company-and-naming.md) — Anekbit Labs, "OS account", "OSapp Server", domain pending
 
 ## Website
-- [Anekbit Store + multi-app portal](project-anekbit-store-plan.md) — Website 2.0.0 (built) + Portal 2.0.0 (next to build) on website branch `anekbit-store` (checkout is on it); he said NOT live yet; previews on ports 3000 / 5173 read the live database (read-only login `preview_reader`); versions rule; Google search numbers
+- [Anekbit Store + multi-app portal](project-anekbit-store-plan.md) — Website 2.0.0 + Portal 2.0.0 (one place per app) both built, on website branch `anekbit-store` (checkout is on it); he said NOT live yet; previews on ports 3000 / 5173 read the live database (read-only login `preview_reader`); versions rule; Google search numbers
 - [Website + backend](project-website-and-backend.md) — Vercel + Railway + Supabase + Brevo; secret rotation still pending; "how many install, how many play" = `tools/player-check.sql`
 - [Anekbit website + portal](project-anekbit-site-and-portal-redesign.md) — LIVE 2026-12-15: site is Anekbit Labs (home = both apps + downloads, GamepadOS at /gamepados); Apple-style redesign of 2026-12-24 REJECTED by him and reverted (show one page first next time); portal clean-up; real PC install count from 15 Dec
 - [Navbar + speed fix](project-website-2026-12-08-navbar-and-speed.md) — lag was glass blur, not hosting; new pill navbar

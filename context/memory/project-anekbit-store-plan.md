@@ -1,6 +1,6 @@
 ---
 name: project-anekbit-store-plan
-description: "Anekbit Store (website as a store) is built on the website branch anekbit-store; he said not live yet; Website 2.0.0 + Portal 2.0.0 are prepared together. Previews read the live database through a read-only login. Has the Google search numbers of 28 Dec and the words to use"
+description: "Anekbit Store (website as a store) is built on the website branch anekbit-store; he said not live yet; Website 2.0.0 + Portal 2.0.0 (one place per app) are both built, waiting for his yes. Previews read the live database through a read-only login. Has the Google search numbers of 28 Dec and the words to use"
 metadata:
   type: project
   updated: 2026-12-28
@@ -30,7 +30,7 @@ Versions: rule 12 in CLAUDE.md, `website/VERSIONS.md`; 1.0.0 = what is live now 
   list, nothing private in public pages (no supplier names, no owner notes: the build strips HTML comments), new portal sign-in screen (`login.html`).
 - Contact page (his wish, 28 Dec): questions change with the kind of problem; answers arrive in the ticket message under "Details";
   `/contact?app=camos&about=payment` preselects. Tickets for the PC program get the tag `osapp` (needs the new server).
-- When CamOS is public on Play: `play:` of CamOS, `PLAY` in js/store.js. When CamOS AND GamepadOS 2.2.0 are on Play: `CAMOS_USD` / `PACK_USD`
+- When CamOS is public on Play: `play:` of CamOS, `PLAY` in js/store.js. When CamOS AND GamepadOS 2.2.0 are on Play (2.2.0 is listed there since 28 Dec): `CAMOS_USD` / `PACK_USD`
   in apps.mjs become '$0.50' / '$0.99' (outside India nobody can pay for them before that).
 - AdSense is off every page; ads.txt and app-ads.txt stay (app-ads.txt is for the apps). Exclusive guides are off sale (0 buyers).
 - Local preview: server `website`, port 5173, talks to the real server through `frontend/.env.development.local` (not in git).
@@ -44,8 +44,16 @@ clicks; "gamepad server (for pc)", "gamepad download"; "gyro steering wheel". Ca
 
 **After the push:** in Search Console ask Google to index /gamepados, /camos, /osapp-server; compare clicks after 2 and 4 weeks.
 **Ideas offered, not built:** Bing Webmaster Tools (free, needs him), a cookie-free visitor counter, app pages in other languages (Play texts exist).
-**Next to build: the multi-app portal (Portal 2.0.0); ** look in `projects/gamepados/website-next/portal.html` (port 5175), order of work in PLAN.md there. He has not
-commented on the portal look yet.
+**Multi-app portal (Portal 2.0.0): built 28 Dec on the same branch (fd712d4), not live.** Pick All apps / GamepadOS / CamOS / OSapp Server on the left,
+then a section: Overview, Releases, Users, Plans and payments, Ads, Banners and notices, Testers, Tickets, History; for all apps also Customers,
+Analytics (opens inside), Send email, Apps, Team, System, Database. Address `#/app/section`, so Back and Refresh keep the place.
+- Code: `backend/portal/apps.js` + `apps.css` (menu and new pages), `backend/portalApps.js` (read-only routes `/api/admin/portal/*`, 30 s memory),
+  the older screens still live in `admin.html` and draw into `#modalBox`; forms open in their own `#dialog`.
+- The phone admin app wraps this page (`mobile.js`: needs `.side`, `#nav`, ids `nav-inbox/overview/releases`, `#modalBox`, `uiForm`). Its script was
+  tried on the new page in a browser: works. Not tried on the real phone yet.
+- Tested on live data with the read-only login: all 33 pages without an error, day mode, phone width, Back, Escape, forms.
+- App star ratings are stored as tickets: they are not open support questions (Analytics counted 21, real open tickets 0; repaired).
+Home page: "Latest updates" is a closed drop-down (his wish).
 
 Codex's copy = `website-studio` (port 5174); its backend is old, never deploy it.
 Related: [[project-anekbit-site-and-portal-redesign]], [[project-website-and-backend]], [[project-app-kit]].
