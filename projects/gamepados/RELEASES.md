@@ -9,7 +9,7 @@ Made by `apps/pc-server-rs/installer/build-installer.ps1`, archived by hand. Liv
 
 | Date | Version | Status | Folder | Tag |
 |---|---|---|---|---|
-| 2026-12-25 | 2.4.2 | On the website server since 2026-12-28; waits for "Go Live" in the portal. Takes the place of 2.4.1 | `2026-12-25_OSappServer-2.4.2` | `osapp-server-v2.4.2` |
+| 2026-12-25 | 2.4.2 | **Live since 2026-12-28 14:16.** Takes the place of 2.4.1 | `2026-12-25_OSappServer-2.4.2` | `osapp-server-v2.4.2` |
 | 2026-12-23 | 2.4.1 | Never activated - replaced by 2.4.2 (Wi-Fi lag, and faults of a full check: pairing key, QR, camera, update check) | `2026-12-23_OSappServer-2.4.1` | `osapp-server-v2.4.1` |
 | 2026-12-20 | 2.4.0 | Never activated - replaced by 2.4.1 (2.4.0 writes log files on players' PCs) | `2026-12-20_OSappServer-2.4.0` | `osapp-server-v2.4.0-r2` |
 | 2026-12-09 | 2.3.0 | Live (checked 2026-12-23) | `2026-12-09_OSappServer-2.3.0` | `osapp-server-v2.3.0` |
@@ -31,4 +31,4 @@ CamOS releases are listed in `projects/camos/RELEASES.md` (CamOS has its own fol
 | 2026-12-22 | 2.2.0 | 81 | Built 2026-12-22, never uploaded - replaced by code 85 | `2026-12-22_GamepadOS-2.2.0_code81` | `gamepados-v2.2.0-code81` | `app-v2.2.0-code81` |
 | 2026-12-23 | 2.2.0 | 85 | Built 2026-12-23, never uploaded - replaced by code 86 | `2026-12-23_GamepadOS-2.2.0_code85` | `gamepados-v2.2.0-code85` | `app-v2.2.0-code85` |
 | 2026-12-24 | 2.2.0 | 86 | Built 2026-12-24, never uploaded (crashes when the app is left with a controller open) - replaced by code 87 | `2026-12-24_GamepadOS-2.2.0_code86` | `gamepados-v2.2.0-code86` | `app-v2.2.0-code86` |
-| 2026-12-25 | 2.2.0 | 87 | Ready for the owner's play test, then Google Play (Internal testing first) | `2026-12-25_GamepadOS-2.2.0_code87` | `gamepados-v2.2.0-code87` | `app-v2.2.0-code87` |
+| 2026-12-25 | 2.2.0 | 87 | **Live on the website and as Uptodown update since 2026-12-28 14:08** (phone test passed); Google Play next (Internal testing first) | `2026-12-25_GamepadOS-2.2.0_code87` | `gamepados-v2.2.0-code87` | `app-v2.2.0-code87` |

@@ -20,9 +20,9 @@ metadata:
   scheduled release still goes out, and compare the daily bars on Supabase > Usage (before: about 80 MB a day). Details: [[project-website-and-backend]].
 - **DONE 28 Dec 12:34: website pushed on his word (PC server chat), 12 commits up to 64c729f**, both sides live and answering, 47 server test files passed before. In it: texts (20 free
   minutes, update check on the privacy page), play-time server, Turbo in shared layouts, banner translations box, the builds 2.2.0 (87) and PC server 2.4.2. Nothing is offered to players yet.
-- **His yes needed (28 Dec): website push of one small commit**, portal > Releases: buttons no longer lie over the next card, versions newest first. Not needed for the release.
-- **He does next, portal > Releases (the button is called "Go Live", needs his release key):** PC server **2.4.2** (not 2.4.0/2.4.1), first in order; app 2.2.0 only after his phone test and
-  only if the row says build **87**. R2 has neither file yet (28 Dec): Railway serves them until he puts them there.
+- **DONE 28 Dec, LIVE for players:** app **2.2.0 (87)** since 14:08 and PC server **2.4.2** since 14:16 (portal, by him), website and Uptodown update offer included. Both files come from
+  R2, downloaded once and checksums right. Portal > Releases layout and order fixed (8f0627c, pushed 28 Dec 14:17). **Left: Google Play (Internal testing, both prices, one Pack test purchase,
+  Production) and the Uptodown page.** Rollback = Go Live on 2.1.3 / 2.3.0.
 - **Then he uploads** `releases/2026-12-25_GamepadOS-2.2.0_code87/…-playstore.aab` to **Internal testing**: fresh start, signed out, open Plans: BOTH prices must show; test-buy
   the Pack. Then Production and Uptodown. Never upload codes 77-86. Notes for Play in 21 languages are in that folder.
 - **Wi-Fi lag he reported 25 Dec** (bad at the start, good, bad again): main cause was our PC server's bursts of calls, repaired in 2.4.2 by the PC server chat

@@ -7,11 +7,11 @@ metadata:
 ---
 
 ## Now
-- **Live for players: 2.3.0.** **Next: 2.4.2** (built 2026-12-25). It takes the place of 2.4.1 and 2.4.0, which were never activated. No wire
+- **Live for players: 2.4.2 since 2026-12-28 14:16.** Before it: 2.3.0. **Next: 2.4.2** (built 2026-12-25). It takes the place of 2.4.1 and 2.4.0, which were never activated. No wire
   change, so it need not wait for app 2.2.0.
 - **2.4.2 is built, tested, archived** in `releases/2026-12-25_OSappServer-2.4.2/`, SHA-256
   37bb5e7509a62001b8a90a84000c3cb276b4ad38a98afd32c1140597825cb634, tag `osapp-server-v2.4.2`. The installer is on the website server
-  since 28 Dec 12:34 (push of 64c729f). **Waits for "Go Live" on the row 2.4.2 in the portal** (his sign-in and release key); the notes to paste are in RELEASE.md. Way back:
+  since 28 Dec 12:34 (push of 64c729f). He pressed "Go Live" at 14:16. Way back:
   "Go Live" on 2.3.0; PCs that already updated stay on 2.4.2 (the update check only offers higher versions).
 - **Checked on 28 Dec:** he played 10 minutes on home Wi-Fi ("the controller is good"; 66,000 frames, none refused, each handled in under 0.3 ms); camera test on the final file: all 7 cases;
   the update button of 2.3.0 fits the new setup (same start, same checks; compared in the code, not clicked).
