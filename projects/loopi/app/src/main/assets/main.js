@@ -10,7 +10,12 @@ const pauseText=()=> (s.whole?'App break · ':'Short video break · ')+(pausedNa
 const mood=()=>s.locked?9:Math.min(8,Math.floor(peak()*9/s.limit))
 const selected=i=>!!(s.mask&(1<<i))
 const positions=['Center','Left','Right','Below camera','Hidden']
-const title=['Home','Insights','Settings']
+const tabs=[
+ {id:0,name:'Home',icon:'home',page:home},
+ {id:1,name:'Insights',icon:'stats',page:insights},
+ {id:3,name:'Music',icon:'music',page:musicPage},
+ {id:2,name:'Settings',icon:'gear',page:settingsPage}
+]
 function preview(){
  bonus=1+Math.floor(Math.random()*10)
  const names=['Instagram','YouTube','TikTok','Facebook','Snapchat','Likee','Moj','Josh','ShareChat','Instagram Lite','TikTok Lite','YouTube Music','Triller']
@@ -21,7 +26,7 @@ function draw(){
  $('nav').hidden=!!tour
  if(tour)return paintTour()
  const y=main.scrollTop
- $('nav').innerHTML=title.map((t,i)=>`<button data-tab="${i}" class="${i==tab?'on':''}" aria-current="${i==tab?'page':'false'}"><span>${icon(['home','stats','gear'][i],22)}</span>${t}</button>`).join('')
+ $('nav').innerHTML=tabs.map(t=>`<button data-tab="${t.id}" class="${t.id===tab?'on':''}" aria-current="${t.id===tab?'page':'false'}"><span>${icon(t.icon,22)}</span>${t.name}</button>`).join('')
  // Preserve the live SVG timeline through permission and counter refreshes.
  const hero=main.querySelector('.hero')
  if(tab===0 && hero){
@@ -34,7 +39,17 @@ function draw(){
    }
    hero.querySelector('.pill').replaceWith(incoming.querySelector('.pill'))
    main.querySelector('.dashboard').replaceWith(incoming.querySelector('.dashboard'))
- }else main.innerHTML=[home,insights,settingsPage][tab]()
+ }else {
+   if(tab!==3 || !$('.musicPage')){
+      previewVisibility?.disconnect()
+      main.innerHTML=tabs.find(t=>t.id===tab).page()
+      if(tab===3){
+         previewVisibility?.observe($('.musicStage'))
+         $('.songStars').addEventListener('animationiteration',shuffleMove)
+      }
+   }
+   if(tab===3)updateMusic()
+ }
  main.scrollTop=y
 }
 function statusName(){
@@ -50,27 +65,19 @@ window.positionResult=shown=>{
 function powerLabel(){
  return {allowed:'Allowed',optimized:'Optimized',restricted:'Restricted',unknown:'Check'}[s.battery]||'Check'
 }
-let offerPower=false, powerOffered=false
-function powerTip(){
- if(!offerPower || !s.enabled || s.battery==='allowed' || !native)return ''
- return `<aside class="powerTip"><h3>${icon('buddy',22)} Keep Loopi awake?</h3>
- <p>If the bunny disappears between apps, you can allow background activity. It may use more battery.</p>
- <div class="row"><button class="chip" data-open="power">Review options</button><button class="link" data-action="skipPower">No thanks</button></div></aside>`
-}
 function backgroundHelp(){
  return setting('power','Background battery','battery',powerLabel())+
  (s.xiaomi && s.status==='reconnect'?'<p>Check Battery saver and Background autostart if your phone keeps pausing Loopi.</p>':'')
 }
 function powerDialog(){
- const allowed=s.battery==='allowed', optimized=s.battery==='optimized'
- const text=allowed?'Android lets Loopi run without battery optimization.':
- optimized?'Android can pause Loopi to save battery. If counting stops between apps, tap below and choose Allow.':
- s.battery==='restricted'?'Android restricts Loopi in the background. Open its battery settings and choose Unrestricted.':
- 'This phone doesn’t report its battery policy. Open Loopi’s app info and check Battery.'
+ const allowed=s.battery==='allowed'
+ const text=allowed?'Android already lets Loopi run without battery optimization.':
+ s.battery==='restricted'?'Android restricts Loopi in the background. If counting stops, you can choose Unrestricted in battery settings.':
+ s.battery==='optimized'?'Android can pause Loopi to save battery. If counting stops between apps, check the battery settings.':
+ 'Open Loopi’s app info to check Battery.'
  return ['Background battery',`<div class="checks" role="status"><div class="row reading"><span>Android battery</span><b class="${allowed?'ok':''}">${powerLabel()}</b></div></div>
- <p>${text} This is optional and may use more battery.</p>
- ${optimized?'<button class="cta" data-action="power">Allow background use</button>':''}
- <button class="${optimized||allowed?'setting':'cta'}" data-action="details">Open battery settings ${icon('next',18)}</button>
+ <p>${text} Changing this is optional and may use more battery.</p>
+ <button class="setting" data-action="details">Open battery settings ${icon('next',18)}</button>
  ${s.xiaomi?`<h3>On this phone</h3><p>Xiaomi, Redmi and POCO have separate controls that Loopi can’t read. If counting stops, choose <b>No restrictions</b> and turn on <b>Background autostart</b> for Loopi.</p>
  <button class="setting" data-action="saver">Battery saver ${icon('next',18)}</button>
  <button class="setting" data-action="autostart">Background autostart ${icon('next',18)}</button>`:''}
@@ -127,12 +134,6 @@ window.sync=state=>{
  if(state.planSet==null)state.planSet=state.introDone!==false || !!state.consent
  if(JSON.stringify(s)===JSON.stringify(state))return
  const justConnected=s && !s.enabled && state.enabled
- // Offer help once per installation, without a modal or a system request on launch.
- if(!state.enabled || state.battery==='allowed')offerPower=false
- else if(native && !powerOffered && !state.powerTipSeen && ['restricted','optimized'].includes(state.battery) && Device.powerTipSeen){
-   offerPower=powerOffered=true
-   Device.powerTipSeen()
- }
  s=state
  if(initial && (!state.planSet || state.introDone===false) && !state.enabled)return startTour()
  if(tour===4 && !tourReplay && state.enabled)tour=0
@@ -160,7 +161,7 @@ function home(){
  <button data-open="${native?'tracking':'preview'}" class="pill ${native?(s.enabled?'active':'start'):''}">${native?statusName():icon('play',14)+' Preview'}</button>
  </header>
  ${meadow()}<div class="stage" data-face="${mood()}">${bunny(mood())}</div></div>
- <section class="dashboard">${powerTip()}${healthTip()?'<button class="note setup" data-open="tracking">'+icon('refresh',19)+healthTip()+icon('next',16)+'</button>':''}<div class="day">
+ <section class="dashboard">${healthTip()?'<button class="note setup" data-open="tracking">'+icon('refresh',19)+healthTip()+icon('next',16)+'</button>':''}<div class="day">
  <div class="row"><h2>${s.locked&&!multi?'Time for a break':'Today’s videos'}</h2>
  <button class="chip" data-open="limit">${icon(s.locked?'lock':'pencil',15)} ${s.locked?'Locked':'Edit limit'}</button></div>
  <div class="row total"><div><strong>${total()}</strong><b>${multi?'total':'/ '+s.limit}</b></div>
@@ -202,15 +203,124 @@ function settingsPage(){
  <button class="link" data-action="keepPlan">Cancel scheduled changes</button></div>`:
  s.locked?`<p class="note">Changes will start after your break at ${time(s.minutes)}.</p>`:''}
  </div>
+ <h2 class="prefGroup">Tracking &amp; display</h2>
  <div class="card options">
  ${setting(native?'tracking':'preview',native?'Video tracking':'Preview controls','play',native?s.enabled?'On':s.status==='off'?'Off':statusName():'')}
- ${native?backgroundHelp():''}
  <label class="setting">${icon('buddy',20)} Camera buddy<select id="position">${positions.map((v,i)=>`<option value="${i}" ${s.position===i?'selected':''}>${v}</option>`).join('')}</select></label>
- ${native?`<button class="setting" data-action="music" role="switch" aria-checked="${!!s.music}">${icon('spark',20)}React to music <span class="toggle"></span></button>`:''}
  </div>
- ${native?`<p class="autoHint">${s.position===4?'The camera buddy is hidden. Choose a position above to show it.':'Loopi reacts automatically to scrolling and replays. Music reactions use playback status without listening.'}</p>`:''}
- <div class="card options">${setting('feedback','Feedback','feedback')}${setting('privacy','Privacy & tracking','lock')}</div>
+ ${native && s.position===4?'<p class="autoHint">Choose a position to bring the bunny back.</p>':''}
+ <h2 class="prefGroup">Help &amp; privacy</h2>
+ <div class="card options">${native?backgroundHelp():''}${setting('privacy','Privacy & tracking','lock')}${setting('feedback','Feedback','feedback')}</div>
  </section>`
+}
+const moves=['Shuffle','Sway','Hop','Dream','Party','Hearts']
+let beatTaps=[],previewPaused=false
+const previewVisibility=window.IntersectionObserver && new IntersectionObserver(entries=>{
+ for(const entry of entries)entry.target.classList.toggle('outOfView',!entry.isIntersecting)
+},{root:main})
+function musicPage(){
+ const toggle=(action,heading,description)=>`<button class="setting" data-action="${action}" role="switch" aria-label="${heading}" aria-describedby="${action}Help">
+ <span><b>${heading}</b><small id="${action}Help">${description}</small></span><span class="toggle" aria-hidden="true"></span></button>`
+ return `<section class="page musicPage">
+ <div class="row"><h1>Music</h1><button class="chip" data-action="dance" hidden>${icon('buddy',17)} Try up top</button></div>
+ <div class="musicStage">
+ ${musicArt()}
+ <span class="stageTag">Preview</span>
+ <button class="round" data-action="pausePreview"></button>
+ </div>
+ <div class="card musicSwitches">
+ ${toggle('music','Dance to music','Start a song in Spotify or another supported player.')}
+ ${toggle('centerDance','Center stage','After 2 seconds without a touch, Loopi gets big. Tap to shrink.')}
+ </div>
+ <button class="note setup" id="musicSetup" hidden></button>
+ <h2>Dance style</h2>
+ <div class="movePicker" role="group" aria-label="Dance style">
+ ${moves.map((name,i)=>`<button data-style="${i}">${icon(['shuffle','sway','buddy','dream','spark','hearts'][i],18)}${name}</button>`).join('')}
+ </div>
+ <h2>Tempo</h2>
+ <div class="tempo">
+ <div class="tempoStep"><button class="round" data-action="tempoDown" aria-label="Decrease tempo">${icon('minus',18)}</button>
+ <output id="bpm" aria-label="Tempo"></output>
+ <button class="round" data-action="tempoUp" aria-label="Increase tempo">${icon('plus',18)}</button></div>
+ <button class="tapBeat" data-action="tapTempo" aria-describedby="tapHint">${icon('tap',20)} Tap tempo</button>
+ </div>
+ <p id="tapHint">Tap along to set the pace. Loopi uses playback status and touch timing, never your microphone.</p>
+ <details class="musicInfo"><summary>Where does Loopi dance?</summary>
+ <p>Try Spotify, Apple Music, Amazon Music or YouTube Music. Center stage works in supported players and on your home screen. Pause the song or turn off the screen to end the dance.</p>
+ <p>Android reports playback across apps. Other media may keep the dance going. Choose Shuffle for a new move every eight beats.</p>
+ <p>This preview needs no access. To see the bunny over other apps, turn on video tracking and choose a visible camera buddy position in Settings.</p></details>
+ </section>`
+}
+function updateMusic(){
+ const music=!!s.music, hidden=s.position===4, bpm=s.bpm||120, style=s.danceStyle||0
+ const stage=$('.musicStage')
+ if(!stage)return
+ $('[data-action=music]').setAttribute('aria-checked',music)
+ const center=$('[data-action=centerDance]')
+ center.disabled=!music
+ center.setAttribute('aria-checked',music && s.centerDance!==false)
+ const help=$('#musicSetup')
+ help.hidden=!music || !native || (s.enabled && !hidden)
+ if(!help.hidden){
+   help.innerHTML=icon(hidden?'buddy':'lock',18)+(hidden?'Choose a camera position to show the bunny.':'Enable tracking to dance over other apps.')+icon('next',18)
+   if(hidden){delete help.dataset.open;help.dataset.action='camera'}
+   else{delete help.dataset.action;help.dataset.open='tracking'}
+ }
+ $('[data-action=dance]').hidden=!native || !s.enabled || hidden
+ const pause=$('[data-action=pausePreview]')
+ pause.innerHTML=icon(previewPaused?'play':'pause',16)
+ pause.setAttribute('aria-label',previewPaused?'Play preview':'Pause preview')
+ stage.classList.toggle('paused',previewPaused)
+ stage.style.setProperty('--beat',(60/bpm)+'s')
+ if(stage.dataset.pick!==String(style)){
+    stage.dataset.pick=style
+    paintDance(stage,style||1)
+ }
+ main.querySelectorAll('[data-style]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.style===style))
+ $('#bpm').innerHTML=`${bpm} <small>BPM</small>`
+ $('[data-action=tempoUp]').disabled=bpm>=220
+ $('[data-action=tempoDown]').disabled=bpm<=40
+}
+function paintDance(stage,move){
+ stage.dataset.move=move
+ stage.querySelector('.songFace').innerHTML=face([0,0,1,9,13,12][move])
+}
+function shuffleMove(event){
+ if(event.animationName!=='nextMove')return
+ const stage=event.target.closest('.musicStage')
+ if(stage && stage.dataset.pick==='0')paintDance(stage,1+(+stage.dataset.move+Math.floor(Math.random()*4))%5)
+}
+function setRhythm(style,bpm,tapped=false){
+ if(bpm<40 || bpm>220 || !moves[style])return
+ s={...s,danceStyle:style,bpm}
+ if(native)Device.rhythm(style,bpm,tapped)
+ updateMusic()
+}
+function tapTempo(now=performance.now()){
+ const previous=beatTaps[beatTaps.length-1]
+ if(previous!=null){
+   if(now-previous<245)return
+   if(now-previous>1600)beatTaps=[]
+ }
+ beatTaps.push(now)
+ if(beatTaps.length>7)beatTaps.shift()
+ const rate=beatTaps.length<2?(s.bpm||120):Math.round((beatTaps.length-1)*60000/(now-beatTaps[0]))
+ setRhythm(s.danceStyle||0,Math.max(40,Math.min(220,rate)),true)
+ // Reset just the preview on this downbeat. No polling or animation timer.
+ const stage=$('.musicStage')
+ if(stage && !previewPaused && stage.getAnimations)
+    stage.getAnimations({subtree:true}).forEach(a=>{a.currentTime=0})
+}
+function showCameraDance(button){
+ if(!native || !s.enabled || s.position===4)return
+ Device.dance()
+ button.disabled=true
+ button.textContent='Look up top'
+ setTimeout(()=>{
+   if(!button.isConnected)return
+   button.disabled=false
+   button.innerHTML=icon('buddy',17)+' Try up top'
+ },6000)
 }
 let previewFeedback=''
 function feedbackDialog(){
@@ -247,7 +357,7 @@ function saveNote(){
 function dialog(k){
  if(k==='feedback')return feedbackDialog()
  if(k==='power')return powerDialog()
- if(k==='privacy')return ['Privacy & tracking',`${disclosure(s.whole,s.minutes)}
+ if(k==='privacy')return ['Privacy & tracking',`${disclosure(s.whole,s.minutes,true)}
  <h3>What Loopi remembers</h3><p>Loopi keeps your settings, counts and any feedback note on this phone. You can edit or delete the note in Settings. The optional app finder saves names and package IDs of supported apps. Player labels are compared in memory and discarded. Loopi skips password and editable fields.</p>
  <h3>How reliable is it?</h3><p>Loopi counts new clips. A replay changes the bunny’s face and leaves the count alone. Leaving the feed and opening it again can count as a new view. Fast swipes, hidden controls and app updates may affect counting or blocking. A video opened from a message can still trigger a break.</p>
  <p>Turn tracking off in Loopi or disable Loopi video counter in Android Accessibility. You can use Loopi without an account.</p>`]
@@ -316,11 +426,12 @@ function save(options){
  else{s=next;s.locks=s.counts.reduce((bits,n,i)=>selected(i)&&n>=s.limit+bonus?bits|(1<<i):bits,0);s.locked=!!s.locks;draw()}
 }
 function changeTab(t){
+ beatTaps=[]
  tab=t;draw();main.scrollTop=0
 }
 window.loopiActive=active=>{
  document.body.classList.toggle('away',!active)
- if(!active)document.querySelectorAll('.welcome').forEach(el=>el.remove())
+ if(!active){beatTaps=[];document.querySelectorAll('.welcome').forEach(el=>el.remove())}
 }
 document.addEventListener('visibilitychange',()=>window.loopiActive(!document.hidden))
 window.goBack=()=>{if(panel)closeSheet();else if(tour){if(tour>1)guideAction('previous');else finishTour()}else if(tab)changeTab(0);else if(native)Device.exit()}
@@ -341,10 +452,8 @@ document.addEventListener('click',e=>{
  const d=btn.dataset
  if(tour)return guideAction(d.action)
  if(d.tab!=null)return changeTab(+d.tab)
- if(d.open){
-   if(d.open==='power' && offerPower){offerPower=false;draw()}
-   return openSheet(d.open)
- }
+ if(d.style!=null){beatTaps=[];return setRhythm(+d.style,s.bpm||120)}
+ if(d.open)return openSheet(d.open)
  if(d.step){const n=$('#limit');n.value=Math.max(1,Math.min(999,+n.value+(+d.step)));sheet.oninput();return}
  if(d.add!=null&&!native&&!s.locked){s.counts[+d.add]++;s.days[6]++;save({});openSheet('preview');return}
  switch(d.action){
@@ -353,13 +462,20 @@ document.addEventListener('click',e=>{
  case 'clearFeedback':$('#feedback').value='';noteChanged();$('#feedback').focus();return
  case 'saveFeedback':return saveNote()
  case 'mode':save({whole:sheet.querySelector('input[name=scope]:checked').value==='1'});break
- case 'music':Device.music(!s.music);return
+ case 'music':native?Device.music(!s.music):window.sync({...s,music:!s.music});return
+ case 'centerDance':native?Device.centerDance(s.centerDance===false):window.sync({...s,centerDance:s.centerDance===false});return
+ case 'dance':return showCameraDance(btn)
+ case 'pausePreview':previewPaused=!previewPaused;updateMusic();return
+ case 'tapTempo':return tapTempo()
+ case 'tempoUp':case 'tempoDown':
+   beatTaps=[]
+   return setRhythm(s.danceStyle||0,(s.bpm||120)+(d.action==='tempoUp'?1:-1))
+ case 'camera':changeTab(2);$('#position').focus();return
  case 'reset':preview();draw();break
  case 'enable':Device.accessibility(true);break
  case 'stop':Device.accessibility(false);break
  case 'test':Device.preview();return
- case 'skipPower':offerPower=false;draw();return
- case 'power':case 'saver':case 'autostart':case 'details':case 'info':
+ case 'saver':case 'autostart':case 'details':case 'info':
    Device.openSetting(d.action);return
  case 'settings':Device.settings();return
  case 'recheck':

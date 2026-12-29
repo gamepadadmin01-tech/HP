@@ -28,19 +28,88 @@ public final class WatchService extends AccessibilityService {
     private int backAttempts;
     private int playerWindow;
     private Store store;
-    private boolean musicWindow, musicPlaying;
+    private boolean musicWindow, musicPlaying, centerEligible;
+    private String playerPackage, cachedPackage;
+    private boolean cachedMusic, cachedHome;
+    private static final long DANCE_DELAY=2000;
+    private long idleAt;
+    private final Runnable growDance=this::expandIfIdle;
+    private boolean musicApp(String pkg) {
+        if(!pkg.equals(cachedPackage)) {
+            cachedPackage=pkg;
+            cachedMusic=knownPlayer(pkg);
+            cachedHome=false;
+            if(!cachedMusic) try {
+                cachedMusic=getPackageManager().getApplicationInfo(pkg,0).category==
+                    android.content.pm.ApplicationInfo.CATEGORY_AUDIO;
+            } catch(android.content.pm.PackageManager.NameNotFoundException | SecurityException ignored) {}
+            if(!cachedMusic && musicPlaying) {
+                cachedHome=homeApp(pkg);
+            }
+        }
+        return cachedMusic;
+    }
+    private boolean homeApp(String pkg) {
+        if("com.miui.home".equals(pkg) || "com.android.launcher3".equals(pkg)
+                || "com.google.android.apps.nexuslauncher".equals(pkg)
+                || "com.sec.android.app.launcher".equals(pkg)) return true;
+        try {
+            Intent home=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+            android.content.pm.ResolveInfo r=getPackageManager().resolveActivity(home,
+                android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+            return r!=null && r.activityInfo!=null && pkg.equals(r.activityInfo.packageName);
+        } catch(SecurityException ignored) { return false; }
+    }
+    private boolean unlocked() {
+        android.app.KeyguardManager keyguard=getSystemService(android.app.KeyguardManager.class);
+        return getSystemService(PowerManager.class).isInteractive() && (keyguard==null || !keyguard.isKeyguardLocked());
+    }
+    // No coordinates, gesture history or continuous background polling. A single
+    // deadline is armed only while music is playing in a player or on Home.
+    void musicInteraction() {
+        if(!centerEligible) return;
+        island.expand(false);
+        idleAt=SystemClock.uptimeMillis()+DANCE_DELAY;
+        handler.removeCallbacks(growDance);
+        handler.postAtTime(growDance,idleAt);
+    }
+    private void expandIfIdle() {
+        if(!centerEligible || !musicPlaying || !store.music() || !store.centerDance()
+                || live!=this || !canDance() || !unlocked()) return;
+        if(!getSystemService(AudioManager.class).isMusicActive()) { queue(0); return; }
+        if(SystemClock.uptimeMillis()>=idleAt) island.expand(true);
+    }
+    private void centerMode(boolean enabled) {
+        if(enabled==centerEligible) return;
+        centerEligible=enabled;
+        handler.removeCallbacks(growDance);
+        island.watchTouches(enabled?this::musicInteraction:null);
+        if(enabled) musicInteraction();
+        else island.expand(false);
+    }
+    void updateCenterPreference() {
+        if(!store.centerDance()) centerMode(false);
+        if(musicWindow) queue(0);
+    }
     private final AudioManager.AudioPlaybackCallback playback=new AudioManager.AudioPlaybackCallback() {
         @Override public void onPlaybackConfigChanged(java.util.List<AudioPlaybackConfiguration> ignored) {
             if(musicWindow) queue(80);
         }
     };
-    private static boolean musicApp(String pkg) {
+    private static boolean knownPlayer(String pkg) {
         return "com.spotify.music".equals(pkg) || "com.apple.android.music".equals(pkg)
             || "com.amazon.mp3".equals(pkg) || "com.jio.media.jiobeats".equals(pkg)
-            || "com.google.android.apps.youtube.music".equals(pkg);
+            || "com.google.android.apps.youtube.music".equals(pkg) || "com.spotify.lite".equals(pkg)
+            || "com.soundcloud.android".equals(pkg) || "deezer.android.app".equals(pkg)
+            || "com.aspiro.tidal".equals(pkg) || "com.pandora.android".equals(pkg)
+            || "com.gaana".equals(pkg) || "com.bsbportal.music".equals(pkg)
+            || "com.samsung.android.app.music".equals(pkg) || "com.miui.player".equals(pkg)
+            || "com.maxmpz.audioplayer".equals(pkg) || "in.krosbits.musicolet".equals(pkg);
     }
     void stopMusic() {
         if(!musicWindow) return;
+        centerMode(false);
+        playerPackage=null;
         musicWindow=musicPlaying=false;
         getSystemService(AudioManager.class).unregisterAudioPlaybackCallback(playback);
         handler.removeCallbacks(endNap);
@@ -55,7 +124,6 @@ public final class WatchService extends AccessibilityService {
     void rhythm(long tap) {
         if(tap>0) lastTap=tap;
         island.rhythm(store.danceStyle(),store.bpm(),lastTap);
-        previewDance();
     }
     void previewDance() {
         if(!canDance() || active!=-1) return;
@@ -70,23 +138,28 @@ public final class WatchService extends AccessibilityService {
         island.show(Island.MUSIC,0,store.position());
         if(!musicPlaying) handler.postDelayed(endNap,6000);
     }
-    private void musicChanged(boolean playerInFront) {
+    private void musicChanged(String pkg,boolean playerInFront,boolean launcher) {
         AudioManager audio=getSystemService(AudioManager.class);
         if(!musicWindow) {
             leave();
             audio.registerAudioPlaybackCallback(playback,handler);
             musicWindow=true;
         }
-        boolean playing=audio.isMusicActive();
+        boolean changed=!pkg.equals(playerPackage);
+        playerPackage=pkg;
+        musicPlaying=audio.isMusicActive();
         handler.removeCallbacks(endNap);
-        if(playing) {
+        if(musicPlaying) {
             island.rhythm(store.danceStyle(),store.bpm(),lastTap);
             island.show(Island.MUSIC,0,store.position());
+            boolean eligible=(playerInFront || launcher) && store.centerDance() && island.attached();
+            if(changed && centerEligible) centerMode(false);
+            centerMode(eligible);
         } else {
+            centerMode(false);
             island.hide();
-            if(!playerInFront) { stopMusic(); return; }
+            if(!playerInFront) stopMusic();
         }
-        musicPlaying=playing;
     }
     Island island;
     BreakBubble bubble;
@@ -164,7 +237,12 @@ public final class WatchService extends AccessibilityService {
         // A scheduled change may start tracking this app at the reset.
         if(app>=0) store.refresh();
         if(!store.tracks(app)) {
-            boolean player=store.music() && musicApp(pkg);
+            boolean window=type==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
+            if(centerEligible && (type==AccessibilityEvent.TYPE_VIEW_SCROLLED ||
+                    type==AccessibilityEvent.TYPE_VIEW_CLICKED || (window && !pkg.equals(playerPackage)))) {
+                musicInteraction();
+            }
+            boolean player=store.music() && (window?musicApp(pkg):knownPlayer(pkg));
             if((active!=-1 || musicWindow || player)
                     && (type==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
                         (player && !musicWindow && active==-1 && !bubble.showing() && store.position()!=4))) {
@@ -244,7 +322,7 @@ public final class WatchService extends AccessibilityService {
             // Start only inside a music app, then follow an ongoing playback
             // session on Home. Never start a new dance from arbitrary audio.
             if(!store.tracks(app) && store.music() && (musicApp(pkg) || musicPlaying)) {
-                if(canDance()) musicChanged(musicApp(pkg));
+                if(canDance() && unlocked()) musicChanged(pkg,cachedMusic,cachedHome);
                 else leave();
                 return;
             }

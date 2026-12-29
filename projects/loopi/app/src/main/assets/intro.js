@@ -44,11 +44,12 @@ function modeOptions(whole){
 function scopeInfo(whole,minutes){
  return `After your limit plus 1–10 clips, Loopi uses ${whole?'Home to block the app that reached its limit, including messages':'Back to exit short videos'} until ${time(minutes)}.`
 }
-function disclosure(whole,minutes){
+function disclosure(whole,minutes,includeMusic=!!s.music){
  const row=(glyph,title,copy)=>`<div class="promise"><span>${icon(glyph,20)}</span><div><b>${title}</b><p>${copy}</p></div></div>`
  return `<div class="promises">`+
  row('play','Count short videos','Loopi checks the active app. In chosen apps, scrolls, controls and captions help count videos and replays.')+
  row('clock','Take a break',scopeInfo(whole,minutes))+
+ (includeMusic?row('music','Optional music dance','Loopi uses playback status and touch timing, never your microphone. You can turn this off in Music.'):'')+
  row('lock','Stay private','Counts stay on this phone. No internet, camera, account or ads. Turn off access anytime.')+'</div>'
 }
 function permissionSteps(){

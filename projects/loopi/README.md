@@ -1,14 +1,22 @@
-# Loopi 1.7.2
+# Loopi 1.8.0
 
 An Android 9+ prototype for counting short videos with a companion near the front camera. The app uses a native accessibility service and Canvas overlay. The dashboard uses a local WebView. It requests no internet, camera, microphone, or screen capture permission. The browser preview uses sample data only.
 
-## Access and background settings in 1.7.2
+## Music and permissions in 1.8.0
+
+Open **Music** to preview the bunny without enabling a service. Choose Shuffle, Sway, Hop, Dream, Party or Hearts and set the pace using **Tap beat** or the BPM controls. Turn on **Dance to music** for the camera companion. A new installation starts with music off. Loopi detects playback on the phone using Android's music activity flag and playback callbacks. The pace is a preset or your own tempo. Loopi does not analyze a song, record audio or read notifications.
+
+With **Center stage** on, play music in a recognized player and leave the screen alone for two seconds. Loopi moves from the camera to the middle, grows and dances until touched. It can follow the song onto Home. Other apps keep the smaller companion and selected video feeds take priority. A hidden camera buddy, an active break notice, screen lock or paused playback prevent the large dance. Spotify, Apple Music, JioSaavn, Amazon Music, YouTube Music, SoundCloud and other known players are recognized, along with apps Android identifies as audio players.
+
+The visible, non-interactive music window can receive a touch-down signal from Android. Loopi uses its timing and scroll events to reset an idle deadline. It never intercepts taps, records coordinates or stores a history. Android does not send a continuous touch stream. Long stationary presses and some system gestures may pass without another notification.
+
+## Access and background settings
 
 Loopi checks the enabled service and the counter connection separately. Returning from Android Settings triggers an immediate check and a few short follow-up checks while the dashboard is visible. They stop when you leave. If access is enabled before you agree in Loopi, the app asks for consent before counting.
 
-When Android limits background work, Home offers optional help once. Choose **No thanks** to skip it. **Settings → Background battery** stays available. When Android reports optimization, **Allow background use** opens a system request. Android may instead open a battery screen or App info. Only you can approve the change. Xiaomi, Redmi and POCO have separate Battery saver and Background autostart controls that Loopi cannot read.
+The APK declares no uses-permission entries. To count over other apps and draw the bunny, enable Loopi video counter in Accessibility after reviewing the disclosure. Loopi no longer asks for a battery exemption. **Settings → Background battery** remains available for troubleshooting. Xiaomi, Redmi and POCO may have separate Battery saver and Background autostart controls that Loopi cannot read.
 
-Use `Loopi-1.7.2.apk` in the shared local R2 upload folder for distribution. It matches `releases/Loopi-1.7.2-release.apk` and uses the same certificate as GamepadOS and CamOS. The POCO test installation uses `releases/Loopi-1.7.2-device.apk` to keep its existing data. Keep the device build private. See [test notes](releases/Loopi-1.7.2-test.md) and [signing instructions](RELEASE-SIGNING.md).
+Use `Loopi-1.8.0.apk` in the shared local R2 upload folder for distribution. It matches `releases/Loopi-1.8.0-release.apk` and uses the same certificate as GamepadOS and CamOS. The POCO test installation uses `releases/Loopi-1.8.0-device.apk` to keep its existing data. Keep the device build private. See [test notes](releases/Loopi-1.8.0-test.md) and [signing instructions](RELEASE-SIGNING.md).
 
 ## First break in 1.7.1
 
@@ -20,7 +28,7 @@ On the POCO X6 Pro, a fresh process counted three Instagram Reels and returned t
 
 - On first launch, try the sample feed, select the apps, confirm a daily allowance per app, choose a reset time and break mode, then place or hide the camera buddy. The time starts blank. Review the plan before saving. You can continue without enabling Accessibility. Loopi has no account or sign-in step.
 - Open **Settings → Edit plan** to change these choices. Edits keep existing counts and the current bonus. During a break use **Edit next plan** to prepare a replacement. It starts when the current break expires. You can edit or cancel it before then. Camera placement can change immediately.
-- Home, Insights and Settings are the only tabs. Loopi's expressions and breaks are automatic. The manual reaction gallery, dance picker and tempo controls are hidden. **Settings → React to music** turns playback reactions on or off. Existing dance preferences are retained.
+- Home, Insights, Music and Settings now have separate tabs. Video reactions remain automatic. Existing dance preferences are retained.
 - **Settings → Feedback** saves one private note of up to 1,000 characters on this device. Reopen it to edit, or clear the text and choose **Delete saved note**. No feedback is transmitted. The browser preview only holds the note in memory until reload.
 
 ## Independent video allowances in 1.6
@@ -69,7 +77,7 @@ An automated playback trace reproduced five counts on one Reel in 1.2 and 1.3. T
 
 - Swipe up on Loopi or tap **Next clip** and **Replay** to try seven sample plays. The tour runs offline before access is requested. Version 1.7 requires a plan before the optional Accessibility step.
 - Choose a daily limit, reset time and break mode. New installs start with Instagram and **Short videos only**. Existing installations retain their whole-app rule and saved counts. Change the rule in **At my limit** before the next break. Users who already opted in go straight to Home.
-- Accessibility is the only Android access Loopi needs for tracking. It draws the bunny as an accessibility overlay. Android may separately restrict sideloaded apps. No usage access, separate overlay permission or notification permission is requested. An optional battery exemption can be requested from Settings.
+- Accessibility is the only Android access Loopi needs for tracking. It draws the bunny as an accessibility overlay. Android may separately restrict sideloaded apps. No usage access, separate overlay permission or notification permission is requested. Battery settings are optional troubleshooting links.
 - A paused counter displays a connection hint on Home. The tracking panel links to background settings on supported devices. No additional monitoring service runs.
 
 ## Getting started
@@ -94,7 +102,7 @@ On the POCO X6 Pro with HyperOS, swiping Loopi away from Recents can kill the co
 - One reset occurs at the next scheduled local time. Stored deadlines remain absolute until the next cycle or a pre-lock schedule edit. The service checks for expiry on the next relevant interaction. Insights uses calendar dates. The main total uses reset cycles. Turning off a tracked app preserves views already counted.
 - Instagram Reels and YouTube Shorts are the primary targets. Other feeds are experimental. The optional scan adds launcher apps categorized by Android as Social or Video, up to 30 total entries. Only check apps with short video feeds. Selecting an app does not guarantee its player exposes the necessary signals.
 - Accessibility provides incomplete information. The service matches visible controls, page changes, captions or author fingerprints, and progress wrapping from at least 80% to at most 15%. The second pass looks intrigued and subsequent passes look bored. A seek can resemble a replay. Fast swipes, hidden controls, switching apps, app updates, localization or inaccessible rendering may cause missed or extra views. In the Instagram viewer, Loopi waits for the vertical pager to settle and prioritizes its index over changing metadata. A background worker scans one bounded tree at a time and discards stale results when the foreground changes.
-- Background work is event driven. The overlay is a small non-interactive drawing capped at about eight scheduled frames per second. It stops on feed exit or screen off. It may briefly show during a test or when a break starts. No battery benchmark has been performed.
+- Background work is event driven. The idle counter draws at about eight frames per second. The music window uses a separate cadence and a bounded square for the ongoing center dance. It stops on feed exit or screen off. It may briefly show during a test or when a break starts. No battery benchmark has been performed.
 - Accessibility can access sensitive screen content. Loopi checks foreground package names and reads visible UI nodes only inside selected packages. It stores local settings, catalog entries, counts and the reset deadline. Password and editable fields are skipped. Loopi checks accessibility descriptions and selected player text. Labels used to recognize clips are processed transiently. Android Settings can always turn off the service.
 
 ## Build and checks

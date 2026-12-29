@@ -138,6 +138,7 @@ final class BunnyFace {
             sparkle(c,49,10+side,1+beat*.55f);
             sparkle(c,7,14-side*2,.63f+lift*.47f);
         }
+        if(center<0) return; // The big dance has its own stage lights.
         int bars=center<65?1:2;
         for(int i=-bars;i<=bars;i++) {
             float phase=.5f+.5f*(float)Math.cos(2*t-i*(hop?1.15:.72));

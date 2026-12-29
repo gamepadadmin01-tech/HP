@@ -22,6 +22,16 @@ final class Island extends View {
     private final float d;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final BunnyFace bunny=new BunnyFace();
+    private final DanceStage stage;
+    void watchTouches(Runnable onActivity) { stage.watch(onActivity); }
+    boolean centered() { return stage.centered(); }
+    void expand(boolean big) { if(shown && mood==MUSIC) stage.expand(big); }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        // Only an outside-down notification. Never consume the player's controls.
+        if(shown && mood==MUSIC && event.getActionMasked()==MotionEvent.ACTION_OUTSIDE) stage.outside();
+        return false;
+    }
     private int mood, position=-1;
     private float countX=92;
     private String count="";
@@ -42,6 +52,7 @@ final class Island extends View {
         super(c);
         wm=c.getSystemService(WindowManager.class);
         d=getResources().getDisplayMetrics().density;
+        stage=new DanceStage(this,wm,d);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         paint.setTypeface(Typeface.DEFAULT_BOLD);
         paint.setStrokeCap(Paint.Cap.ROUND);
@@ -60,10 +71,8 @@ final class Island extends View {
         LayoutParams p=new LayoutParams(Math.round((dance?134:112)*d),Math.round((dance?44:34)*d),
             LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,LayoutParams.FLAG_NOT_FOCUSABLE |
             LayoutParams.FLAG_NOT_TOUCHABLE | LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
-        // Use the same renderer as the break bubble. The existing small
-        // counter draws initialise HWUI before the first full-size notice.
-        // This does not change the idle tick rate or create a hidden window.
-        if(!dance) p.flags|=LayoutParams.FLAG_HARDWARE_ACCELERATED;
+        p.flags|=LayoutParams.FLAG_HARDWARE_ACCELERATED;
+        if(dance) p.flags|=LayoutParams.FLAG_NOT_TOUCH_MODAL;
         p.layoutInDisplayCutoutMode=LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         p.gravity=Gravity.TOP | (pos==1?Gravity.LEFT:pos==2?Gravity.RIGHT:Gravity.CENTER_HORIZONTAL);
         p.x=pos==1||pos==2 ? Math.round(14*d):0;
@@ -97,18 +106,21 @@ final class Island extends View {
             }
             } catch(IllegalStateException | SecurityException ignored) { /* use centered placement */ }
         }
+        if(dance) stage.bind(p);
         attachedAt=SystemClock.uptimeMillis();
         phrase=-1;
         try { wm.addView(this,p); shown=true; invalidate(); } catch(WindowManager.BadTokenException | WindowManager.InvalidDisplayException | SecurityException ignored) { shown=false; }
     }
     boolean attached() { return shown; }
     void hide() {
+        stage.clear();
         reaction=-1;
         removeCallbacks(tick);
         removeCallbacks(settle);
         if(shown) { shown=false; if(getParent()!=null) wm.removeViewImmediate(this); }
     }
     @Override protected void onDetachedFromWindow() {
+        stage.clear();
         removeCallbacks(tick);
         removeCallbacks(settle);
         shown=false;
@@ -121,7 +133,7 @@ final class Island extends View {
         c.scale(d,d);
         float h=getHeight()/d;
         paint.setColor(mood==MUSIC?0xff1b112c:0xff100e16);
-        c.drawRoundRect(0,0,getWidth()/d,h,h/2,h/2,paint);
+        if(!stage.drawing()) c.drawRoundRect(0,0,getWidth()/d,h,h/2,h/2,paint);
         paint.setColor(0xffe3dfff);
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setTextSize(count.length()>2?12:15);
@@ -135,12 +147,20 @@ final class Island extends View {
                 shuffle=1+(shuffle+java.util.concurrent.ThreadLocalRandom.current().nextInt(4))%5;
             }
             int move=style==0?shuffle:style;
-            bunny.dance(c,countX,beats,move);
-            c.restore();
+            if(stage.drawing()) {
+                c.restore();
+                stage.draw(c,bunny,beats,move,now);
+            } else {
+                bunny.dance(c,countX,beats,move);
+                c.restore();
+            }
             // A song can last several minutes. Avoid redrawing a tiny
             // animation at the maximum rate on high-refresh displays.
             removeCallbacks(tick);
-            if(shown && animate) postOnAnimationDelayed(tick,move==3?44:25);
+            if(shown && animate) {
+                if(stage.travelling()) postOnAnimation(tick);
+                else postOnAnimationDelayed(tick,move==3?44:stage.centered()?23:30);
+            }
             return;
         }
         c.drawText(count,countX,22,paint);

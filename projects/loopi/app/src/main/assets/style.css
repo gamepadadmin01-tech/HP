@@ -123,13 +123,7 @@ input::-webkit-inner-spin-button{display:none}
 .island b{font-weight:900;min-width:28px;text-align:center}
 .island i{width:16px;height:16px;background:#191820;box-shadow:inset 0 0 0 3px #222029;border-radius:50%}
 .pos1{margin-left:0}.pos2{margin-right:0}.pos3{margin-top:26px}
-.powerTip{border-radius:19px;background:#f1edff;padding:14px 16px 8px;margin-bottom:18px}
-.powerTip h3{display:flex;align-items:center;gap:8px;color:#4e3784}
-.powerTip p{font-size:14px;margin:7px 0 10px;color:#63557d}
-.powerTip .row{flex-wrap:wrap;gap:4px}
-.powerTip .chip{background:white;min-height:42px}
-.powerTip .link,.donePower{min-height:44px}
-.donePower{width:100%;text-align:center}
+.donePower{width:100%;text-align:center;min-height:44px}
 #sheet .setting+h3{margin-top:18px}
 .accessHelp{margin-top:14px;font-size:14px}
 .accessHelp summary{cursor:pointer;color:var(--purple);padding:10px 0}
@@ -307,3 +301,93 @@ button.reset{min-height:40px;font-weight:800;color:#6643b3}
  .breakRow .setting{flex-wrap:wrap}
 }
 
+
+/* Local preview. Only the visible Music tab runs the animation. */
+.preferences .prefGroup,.musicPage>h2{font-size:18px;margin:15px 3px 8px}
+.preferences>.prefGroup+.card{margin-top:0}
+.musicPage{min-height:100%;padding:17px 20px 14px}
+.musicPage .chip{min-height:40px;background:#ffffffb8;padding:8px 14px}
+.musicStage{isolation:isolate;position:relative;margin-top:10px;border-radius:25px;overflow:hidden;background:radial-gradient(ellipse at 50% 115%,#ed9ad6,#916de7 52%,#483485 95%);--beat:.5s;--accent:#c7acff}
+.musicStage:before,.musicStage:after{content:"";z-index:-1;position:absolute;left:-5%;top:-55%;width:45%;height:180%;transform:rotate(-30deg);background:linear-gradient(90deg,transparent,#dcd0ff44,transparent)}
+.musicStage:after{left:60%;transform:rotate(30deg)}
+.concert{display:block;width:100%;height:clamp(135px,21.5vh,210px)}
+.stageTag{position:absolute;left:14px;top:11px;letter-spacing:.2px;font-size:12px;font-weight:850;color:#fff}
+.musicStage .round{position:absolute;right:7px;bottom:5px;width:44px;height:44px;color:white;background:radial-gradient(circle,#372263aa 55%,transparent 58%)}
+.stageTag,.concert{pointer-events:none}
+.musicPage>.musicSwitches{padding:0 15px;margin:12px 0 14px}
+.musicSwitches .setting{padding:10px 0;min-height:68px;gap:14px}
+.musicSwitches b{font-size:16px;font-weight:900;letter-spacing:-.3px}
+.musicSwitches small{display:block;margin:2px 0 0;font-size:13px;font-weight:700;color:#655c79}
+.musicSwitches .setting:disabled{opacity:1;color:#655c79}
+.musicSwitches button:disabled .toggle{opacity:.5}
+.musicSwitches button:disabled:active{transform:none}
+.movePicker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.movePicker button{min-height:44px;border-radius:15px;background:#fff;border:1px solid #e6e0f3;color:#65597c;font-size:14px}
+.movePicker svg{color:var(--purple)}
+.movePicker [aria-pressed=true]{background:#7149ce;color:#fff;border-color:#7149ce;box-shadow:0 3px 6px #52309122}
+.movePicker [aria-pressed=true] svg{color:white}
+.tempo,.tempoStep{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tempoStep,.tapBeat{padding:3px 5px;border-radius:19px;background:var(--soft);min-height:50px}
+.tempoStep{flex:1;gap:0}
+.tempoStep button{background:#fff;color:var(--purple);width:44px;height:44px;border-radius:16px}
+#bpm{font-size:21px;font-weight:950;letter-spacing:-.6px;font-variant-numeric:tabular-nums;text-align:center}
+#bpm small{font-size:11px;font-weight:900;letter-spacing:.3px}
+.tapBeat{background:#7149ce;color:#fff;width:39%;box-shadow:0 4px 0 #5634a7;touch-action:manipulation;transform-origin:50% 100%;transition:none}
+.tapBeat:active{transform:translateY(3px);box-shadow:0 1px 0 #5634a7}
+#tapHint,.musicInfo p{font-size:13px;margin:12px 3px 6px;color:#655c79}
+.musicInfo summary{font-size:14px;cursor:pointer;padding:12px 3px;min-height:44px;color:var(--purple)}
+.musicInfo p{margin:0 3px 12px}
+.musicStage[data-move="2"]{--accent:#69ebd3}
+.musicStage[data-move="3"]{--accent:#94d9ff}
+.musicStage[data-move="4"]{--accent:#ffce62}
+.musicStage[data-move="5"]{--accent:#ff99bd}
+.beatHead,.musicEar,.beatPaw,.eqBar,.songNotes,.songStars{transform-origin:center;transform-box:fill-box}
+.beatHead{animation:groove calc(2 * var(--beat)) ease-in-out infinite}
+.beatPaw{animation:pawWave calc(2 * var(--beat)) ease-in-out infinite}
+.paw1{animation-delay:calc(-1 * var(--beat))}
+.musicEar{transform-origin:50% 90%;animation:earBeat var(--beat) ease-in-out infinite}
+.eqBar{animation:eq var(--beat) ease-in-out infinite;animation-delay:calc(var(--delay) * var(--beat))}
+.songNotes{animation:musicFloat calc(2 * var(--beat)) ease-in-out infinite alternate}
+.musicStage[data-pick="0"] .songStars{animation:nextMove calc(8 * var(--beat)) infinite}
+.musicStage[data-move="2"] .beatHead{animation:hopBeat var(--beat) ease-in-out infinite}
+.musicStage[data-move="3"] .beatHead{animation:dreamBeat calc(4 * var(--beat)) ease-in-out infinite}
+.musicStage[data-move="3"] .musicEar{animation:none;transform:rotate(28deg)}
+.musicStage[data-move="3"] .beatPaw{animation:none}
+.musicStage[data-move="4"] .beatHead{animation:partyBeat calc(2 * var(--beat)) ease-in-out infinite}
+.musicStage[data-move="4"] .beatPaw{animation-duration:var(--beat)}
+.musicStage[data-move="5"] .beatPaw{animation:loveBeat var(--beat) ease-in-out infinite}
+.musicStage.paused *,.musicStage.outOfView *,main[inert] .musicStage *{animation-play-state:paused!important}
+@keyframes groove{
+ 0%,100%{transform:translate(-10px,4px) rotate(-9deg)}
+ 25%,75%{transform:translateY(-7px)}
+ 50%{transform:translate(10px,4px) rotate(9deg)}
+}
+@keyframes earBeat{0%,100%{transform:rotate(14deg)}50%{transform:rotate(-3deg)}}
+@keyframes hopBeat{0%,100%{transform:translateY(5px) scale(1.03,.95)}47%{transform:translateY(-22px) scale(.97,1.03)}}
+@keyframes dreamBeat{0%,100%{transform:rotate(-7deg)}50%{transform:translateY(-6px) rotate(7deg)}}
+@keyframes partyBeat{
+ 0%,100%{transform:translate(-14px,1px) rotate(-14deg)}
+ 22%,72%{transform:translateY(-15px)}
+ 50%{transform:translate(14px,1px) rotate(14deg)}
+}
+@keyframes loveBeat{0%,100%{transform:translate(-26px,-8px) rotate(-13deg)}50%{transform:translate(-13px,0)}}
+@keyframes pawWave{0%,70%,100%{transform:translateY(0)}30%{transform:translate(10px,-22px) rotate(-26deg)}}
+@keyframes eq{0%,100%{transform:scaleY(1.35)}50%{transform:scaleY(.48)}}
+@keyframes musicFloat{to{transform:translateY(-8px) rotate(3deg)}}
+@keyframes nextMove{0%,50%,100%{opacity:1}25%,75%{opacity:.48}}
+@media(prefers-reduced-motion:reduce){.musicStage .round{display:none}}
+@media(max-width:365px){
+ .musicPage{padding:14px 13px 22px}
+ .movePicker{gap:6px}
+ .movePicker button{font-size:13px;gap:4px}
+ .tempo{gap:7px}.tapBeat{width:39%;font-size:14px}
+ .musicPage>.musicSwitches{padding:0 12px}
+ .musicSwitches .setting{gap:8px}
+ #bpm{font-size:19px}
+}
+@media(max-width:320px){
+ #bpm small{display:block}
+ .stageTag{top:6px;left:12px;font-size:11px}
+ .musicPage .chip{font-size:12px;padding:6px 10px}
+ .tapBeat{width:38%;gap:3px;font-size:13px}
+}

@@ -48,6 +48,7 @@ final class Store {
     }
     boolean consent() { return p.getBoolean("consent",false); }
     boolean music() { return p.getBoolean("music",false); }
+    boolean centerDance() { return p.getBoolean("centerDance",true); }
     int danceStyle() { return p.getInt("danceStyle",0); }
     int bpm() { return p.getInt("bpm",120); }
     void rhythm(int style,int bpm) {
@@ -173,7 +174,7 @@ final class Store {
                 .put("position",position()).put("enabled","on".equals(status)).put("consent",consent()).put("music",music())
                 .put("bpm",bpm()).put("danceStyle",danceStyle())
                 .put("xiaomi",AccessSettings.xiaomi()).put("battery",AccessSettings.battery(appContext))
-                .put("powerTipSeen",p.getBoolean("powerTipSeen",false))
+                .put("centerDance",centerDance())
                 .put("restrictedHelp",android.os.Build.VERSION.SDK_INT>=33)
                 .put("status",status).put("seen",live==null?-1:live.lastSeen)
                 .put("counted",live==null?-1:live.lastCounted).toString();

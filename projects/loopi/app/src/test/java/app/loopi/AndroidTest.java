@@ -104,13 +104,12 @@ public class AndroidTest {
         status("on");
         assertTrue(shadowOf(web).getLastEvaluatedJavascript().contains("\"battery\":\"optimized\""));
         assertNull(shadowOf(screen.get()).getNextStartedActivity());
-        bridge().powerTipSeen();
-        bridge().openSetting("power");
+        assertFalse("Never ask to bypass Android battery optimization",AccessSettings.open(screen.get(),"power"));
+        bridge().openSetting("details");
         advance(10);
-        Intent ask=shadowOf(screen.get()).getNextStartedActivity();
-        assertEquals(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,ask.getAction());
-        assertEquals("package:"+pkg,ask.getDataString());
-        assertTrue(new Store(context).p.getBoolean("powerTipSeen",false));
+        Intent detailsBefore=shadowOf(screen.get()).getNextStartedActivity();
+        assertNotEquals(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,detailsBefore.getAction());
+        assertEquals("package:"+pkg,detailsBefore.getDataString());
         screen.pause().resume();
         advance(5000);
         status("on");
@@ -120,7 +119,7 @@ public class AndroidTest {
         screen.pause().resume();
         status("on");
         assertTrue(shadowOf(web).getLastEvaluatedJavascript().contains("\"battery\":\"allowed\""));
-        bridge().openSetting("power");
+        bridge().openSetting("details");
         advance(30);
         Intent details=shadowOf(screen.get()).getNextStartedActivity();
         assertNotEquals(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,details.getAction());
@@ -171,7 +170,7 @@ public class AndroidTest {
         assertEquals("package:app.loopi",info.getDataString());
         assertFalse(AccessSettings.open(screen.get(),"untrusted"));
         screen.pause();
-        bridge().openSetting("power");
+        bridge().openSetting("details");
         advance(5000);
         assertNull(shadowOf(screen.get()).getNextStartedActivity());
         screen.resume();
@@ -195,11 +194,11 @@ public class AndroidTest {
         try(ActivityController<LimitedSettings> activity=Robolectric.buildActivity(LimitedSettings.class).setup()) {
             LimitedSettings limited=activity.get();
             assertTrue(AccessSettings.xiaomi());
-            for(String page:new String[]{"power","autostart","saver"}) {
+            for(String page:new String[]{"details","autostart","saver"}) {
                 limited.attempted.clear();
                 assertTrue(AccessSettings.open(limited,page));
                 Intent first=limited.attempted.get(0);
-                if("power".equals(page)) assertEquals(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,first.getAction());
+                if("details".equals(page)) assertNotEquals(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,first.getAction());
                 if("autostart".equals(page)) assertEquals("com.miui.securitycenter",first.getComponent().getPackageName());
                 if("saver".equals(page)) assertEquals("app.loopi",first.getStringExtra("package_name"));
                 Intent last=limited.attempted.get(limited.attempted.size()-1);
@@ -667,6 +666,11 @@ public class AndroidTest {
         assertEquals(120,store.bpm());
         for(int style=0;style<=5;style++) {
             bridge().rhythm(style,96,true);
+            if(style==0) {
+                advance(30);
+                assertFalse("Tapping tempo should not open an overlay",service.island.attached());
+                bridge().dance();
+            }
             advance(510);
             assertTrue(service.island.attached());
             assertEquals(style,new Store(context).danceStyle());
@@ -678,6 +682,107 @@ public class AndroidTest {
         advance(6050);
         assertFalse(service.island.attached());
         assertEquals(0,store.total());
+    }
+    private android.media.AudioManager playMusic() {
+        store.p.edit().putBoolean("consent",true).putBoolean("music",true).apply();
+        connect();
+        android.media.AudioManager audio=context.getSystemService(android.media.AudioManager.class);
+        shadowOf(audio).setIsMusicActive(true);
+        return audio;
+    }
+    private void touchMusic() {
+        long t=SystemClock.uptimeMillis();
+        MotionEvent e=MotionEvent.obtain(t,t,MotionEvent.ACTION_OUTSIDE,0,0,0);
+        assertFalse("The original player must retain the touch",service.island.dispatchTouchEvent(e));
+        e.recycle();
+    }
+    @Test public void musicGrowsAfterTwoSecondsThenShrinksAndRearms() {
+        android.media.AudioManager audio=playMusic();
+        inspect("com.spotify.music","player",-1);
+        Island buddy=service.island;
+        assertTrue(buddy.attached());
+        WindowManager.LayoutParams lp=(WindowManager.LayoutParams)buddy.getLayoutParams();
+        int tiny=lp.width;
+        assertTrue((lp.flags&WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)!=0);
+        assertTrue((lp.flags&WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH)!=0);
+        touchMusic();
+        advance(1999);
+        assertFalse(buddy.centered());
+        advance(2);
+        assertTrue(buddy.centered());
+        advance(480);
+        assertTrue(lp.width>tiny);
+        assertEquals(Gravity.CENTER,lp.gravity);
+        advance(10000);
+        assertTrue(buddy.centered());
+        touchMusic();
+        assertFalse(buddy.centered());
+        advance(250);
+        assertEquals(tiny,lp.width);
+        advance(1700);
+        touchMusic();
+        advance(1990);
+        assertFalse(buddy.centered());
+        advance(80);
+        assertTrue(buddy.centered());
+        touchMusic(); // Reverse the transition while the bunny is still moving.
+        advance(250);
+        assertEquals(tiny,lp.width);
+        shadowOf(audio).setIsMusicActive(false);
+        advance(2100);
+        assertFalse(buddy.centered());
+        assertFalse(buddy.attached());
+        assertEquals(0,store.total());
+    }
+    @Test public void musicCenterRespectsOtherAppsTheScreenAndUserChoice() {
+        playMusic();
+        inspect("com.apple.android.music","player",-1);
+        advance(2500);
+        assertTrue(service.island.centered());
+        inspect("com.android.settings","settings",-1);
+        advance(3500);
+        assertFalse(service.island.centered());
+        inspect("com.miui.home","home",-1);
+        advance(2500);
+        assertTrue(service.island.centered());
+        launch();
+        bridge().centerDance(false);
+        advance(600);
+        assertFalse(store.centerDance());
+        assertFalse(service.island.centered());
+        inspect("com.spotify.music","player",-1);
+        advance(3000);
+        assertFalse(service.island.centered());
+        assertTrue(service.island.attached());
+        bridge().centerDance(true);
+        advance(2800);
+        assertTrue(service.island.centered());
+        context.sendBroadcast(new Intent(Intent.ACTION_SCREEN_OFF));
+        advance(3200);
+        assertFalse(service.island.attached());
+        assertFalse(service.island.centered());
+        assertEquals(0,store.total());
+    }
+    @Test public void androidAudioCategoryAndScrollingAlsoWork() {
+        playMusic();
+        android.content.pm.PackageInfo info=new android.content.pm.PackageInfo();
+        info.packageName="example.audio.player";
+        info.applicationInfo=new android.content.pm.ApplicationInfo();
+        info.applicationInfo.packageName=info.packageName;
+        info.applicationInfo.category=android.content.pm.ApplicationInfo.CATEGORY_AUDIO;
+        shadowOf(context.getPackageManager()).installPackage(info);
+        inspect(info.packageName,"player",-1);
+        advance(2300);
+        assertTrue(service.island.centered());
+        sendWindow(info.packageName,"playlist",0);
+        advance(1990);
+        assertFalse(service.island.centered());
+        advance(50);
+        assertTrue(service.island.centered());
+        inspect("com.instagram.android","clips_viewer_root",0);
+        assertFalse(service.island.centered());
+        assertEquals(1,store.total());
+        assertTrue(shadowOf(service).getGlobalActionsPerformed().isEmpty());
     }
     @Test public void musicIsOptionalAndNeverCountsOrOverridesBreaks() throws Exception {
         store.p.edit().putBoolean("consent",true).apply();

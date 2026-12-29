@@ -31,6 +31,33 @@ public class BunnyTest {
             }
         }
     }
+    @Test public void centerStageFrames() throws Exception {
+        Island island=new Island(org.robolectric.RuntimeEnvironment.getApplication());
+        island.show(Island.MUSIC,0,0);
+        try {
+            assertTrue(island.attached());
+            island.expand(true);
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(550));
+            int side=((android.view.WindowManager.LayoutParams)island.getLayoutParams()).width;
+            assertTrue(side>0);
+            island.layout(0,0,side,side);
+            File dir=new File("build/dance");
+            dir.mkdirs();
+            Bitmap stage=Bitmap.createBitmap(420,420,Bitmap.Config.ARGB_8888);
+            Canvas canvas=new Canvas(stage);
+            canvas.scale(420f/side,420f/side);
+            for(int style=1;style<=5;style++) {
+                stage.eraseColor(0x00000000);
+                island.rhythm(style,120,android.os.SystemClock.uptimeMillis()-style*135);
+                island.draw(canvas);
+                assertEquals("The music app must remain visible around the bunny",0,stage.getPixel(0,0));
+                assertNotEquals(0,stage.getPixel(210,210));
+                try(FileOutputStream file=new FileOutputStream(new File(dir,"center"+style+".png"))) {
+                    assertTrue(stage.compress(Bitmap.CompressFormat.PNG,100,file));
+                }
+            }
+        } finally { island.hide(); }
+    }
     @Test public void noticeFrames() throws Exception {
         BreakBubble bubble=new BreakBubble(org.robolectric.RuntimeEnvironment.getApplication());
         bubble.message(45,true,false,3600000,"7:00 AM");

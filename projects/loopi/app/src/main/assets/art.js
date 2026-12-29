@@ -1,4 +1,11 @@
 const icons={
+ music:'<path d="M8.5 17V5.5L21 3v11"/><ellipse cx="5.5" cy="18" rx="3.2" ry="2.6"/><ellipse cx="18" cy="15" rx="3.2" ry="2.6"/>',
+ pause:'<path stroke-width="4" d="M8 6v12M16 6v12"/>',
+ shuffle:'<path d="M3 6h2q3 0 5 4l3 5q1.7 3 5 3h3m-3-3 3 3-3 3M3 18h2q3 0 5-4M14 8q1-2 4-2h3m-3-3 3 3-3 3"/>',
+ sway:'<path d="M3 16V8m4 12V4m5 12V8m5 13V3m4 13V8"/>',
+ dream:'<path d="M21 14A9.4 9.4 0 0 1 10 3a9.3 9.3 0 1 0 11 11Z"/>',
+ hearts:'<path d="M12 21S2 14 2 8.8C2 3 9 1 12 6.5 15 1 22 3 22 8.8 22 14 12 21 12 21Z"/>',
+ tap:'<path d="M8.5 15V7a1.8 1.8 0 0 1 3.6 0v4.1l5.3 1.2q2.6.6 2.1 3.5L18 21.5H9l-5-6a1.8 1.8 0 0 1 2.7-2.4L8.5 15ZM4.6 8a5.8 5.8 0 1 1 11.6 0"/>',
  battery:'<rect x="2" y="6.5" width="18" height="11" rx="3"/><path d="M22.5 10v4M11.8 8.5l-3 4h4.5l-2.4 3"/>',
  feedback:'<path d="M20.5 11.4c0 4.8-3.8 8.3-8.7 8.3a10 10 0 0 1-4.2-.9l-4.4 1.6 1.3-4.3a8 8 0 0 1-1.5-4.7c0-4.7 3.8-8.2 8.8-8.2s8.7 3.5 8.7 8.2zM8 11.5h.1m3.6 0h.1m3.6 0h.1"/>',
  home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-7h-5v7H4a1 1 0 0 1-1-1z"/>',
@@ -109,4 +116,40 @@ function meadow(){
  <path d="M14 243l-3-5m9 5 3-6m67-20-3-5m9 5 4-7m211 6-2-5m7 4 3-6m41 32 4-6" stroke="#9380d9" stroke-linecap="round" stroke-width="3"/>
  <g class="shine">${star(101,96,1.13,'#fff')}${star(306,145,.9,'#fff')}${star(336,46,1.2)}${star(67,148,.84)}${star(263,34,.7,'#fff')}${star(49,119,.4,'#fff')}${star(107,116,.5)}</g>
  <g class="float"><path d="M286 89Q263 66 276 62Q284 61 286 70Q301 53 306 67Q309 76 286 89Z" fill="#ff8fa8" stroke="#fff" stroke-width="2.5"/><path d="M110 58Q84 46 94 38Q100 34 105 42Q111 30 117 39Q119 46 110 58" fill="#fff4fa"/></g></svg>`
+}
+
+// Headphones, ears and paws use separate joints so the preview can follow the chosen tempo.
+function musicArt(){
+ const both=render=>[-1,1].map(render).join('')
+ const bars=both(k=>`<g transform="translate(${180+k*92} 105) scale(${k} 1)">
+  ${[17,29,42,23,34,22,16,9].map((h,i)=>`<rect x="${i*9}" y="${-h/2}" rx="2.8" width="5.5" height="${h}" class="eqBar" style="--delay:${-i/8}" fill="${['#ffd489','#ffc0da','#b69aff','#fe99b9','#8ae4e3'][i%5]}"/>`).join('')}
+ </g>`)
+ const ears=both(k=>`<g transform="translate(${150+k*46} 91) scale(${k} 1) rotate(17)">
+  <g class="musicEar"><path d="M-22 7C-36-124 41-98 24-22L17 7Z"/>
+  <path d="M-10 0C-20-98 21-84 11-12L8 0Z" fill="url(#pink)" stroke="none"/>
+  <path d="M-10-44q1-8 5-13" fill="none" stroke="#fff" stroke-width="4"/></g></g>`)
+ const phones=both(k=>`<g transform="translate(${150+k*99} 145) scale(${k} 1) rotate(6)">
+  <rect x="-15" y="-35" rx="15" width="32" height="68" fill="var(--accent)"/>
+  <rect x="3" y="-24" rx="9" width="19" height="49" fill="#8865d1"/>
+  <path d="M-4-22v10" stroke="#fff" stroke-width="5"/></g>`)
+ const paws=both(k=>`<g transform="translate(${150+k*54} 208) scale(${k} 1)">
+  <g class="beatPaw paw${k}"><ellipse rx="25" ry="24"/>
+  <g stroke="none" fill="#ff9bae"><ellipse rx="11" ry="8" cy="5"/><circle r="3.6" cx="-10" cy="-7"/><circle r="4" cy="-11"/><circle r="3.6" cx="10" cy="-7"/></g></g></g>`)
+ return `<svg class="concert" viewBox="0 0 360 185" aria-hidden="true">
+ <ellipse cx="180" cy="160" rx="114" ry="16" fill="#331955" opacity=".26"/>
+ <ellipse cx="180" cy="157" rx="113" ry="15" fill="#b38aff" opacity=".65" stroke="#eccaff" stroke-width="2"/>
+ <ellipse cx="180" cy="157" rx="75" ry="10" fill="#6648aa" opacity=".65"/>
+ <g class="songStars">${star(75,67,1,'#ffeb8c')}${star(260,39,.85,'#fff')}${star(38,134,.55,'#fff')}${star(302,76,.76,'#ffe69f')}${star(98,30,.53,'white')}</g>
+ <g fill="#ffd58f" class="songNotes"><path d="M56 55V34l16-3v6l-12 2v15a7 5 0 1 1-4-4Z"/>
+ <path transform="translate(276 52) rotate(14) scale(.77)" d="M0 2v-22l20-4V0a7 5 0 1 1-4-4v-13L4-15V2a7 5 0 1 1-4-4Z" fill="#ffacde"/></g>
+ ${bars}
+ <g transform="translate(90 18) scale(.6)" stroke="#472d50" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="url(#fur)">
+  <g class="beatHead">${ears}
+   <path d="M51 142C52 18 248 18 249 142" stroke-width="20" stroke="#493158" fill="none"/>
+   <path d="M51 142C52 18 248 18 249 142" stroke-width="11" stroke="var(--accent)" fill="none"/>
+   <path d="M150 70C214 70 247 104 249 135C273 186 224 213 150 213C76 213 27 186 51 135C53 104 86 70 150 70Z"/>
+   <path d="M72 117q9-16 27-23" stroke-width="6" stroke="#fff" fill="none"/>
+   <g class="songFace" transform="translate(150 140)"></g>${phones}${paws}
+  </g>
+ </g></svg>`
 }

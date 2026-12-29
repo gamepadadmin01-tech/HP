@@ -56,10 +56,6 @@ final class AccessSettings {
     static boolean open(Activity a,String page) {
         switch(page) {
             case "info": return appInfo(a);
-            case "power":
-                if("optimized".equals(battery(a)) &&
-                    tryOpen(a,appScreen(a,Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS))) return true;
-                return powerDetails(a);
             case "details": return powerDetails(a);
             case "saver":
                 if(xiaomi()) {

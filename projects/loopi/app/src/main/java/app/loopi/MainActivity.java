@@ -144,9 +144,6 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void settings() { handler.post(MainActivity.this::openAccessibility); }
         @JavascriptInterface public void recheck() { handler.post(MainActivity.this::recheckAfterReturn); }
-        @JavascriptInterface public void powerTipSeen() {
-            handler.post(()->store.p.edit().putBoolean("powerTipSeen",true).apply());
-        }
         @JavascriptInterface public void openSetting(String page) {
             handler.post(()->{
                 if(!visible || page==null) return;
@@ -158,7 +155,15 @@ public final class MainActivity extends Activity {
             handler.post(()->{
                 if(!visible) return;
                 store.p.edit().putBoolean("music",enabled).apply();
-                if(WatchService.live!=null) WatchService.live.stopMusic();
+                if(WatchService.live!=null) WatchService.live.check();
+                sync();
+            });
+        }
+        @JavascriptInterface public void centerDance(boolean enabled) {
+            handler.post(()->{
+                if(!visible) return;
+                store.p.edit().putBoolean("centerDance",enabled).apply();
+                if(WatchService.live!=null) WatchService.live.updateCenterPreference();
                 sync();
             });
         }
