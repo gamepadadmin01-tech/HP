@@ -13,8 +13,8 @@
 // "Standard Racing Controller" (the owner's shared layout HS2EMN, built in), "Create custom pad", "Import from
 // code"; the Touchpad Camera layout is gone, there are no arrows on the rows, and the card is about half the size. Tapping a layout or "Create custom pad" goes
 // straight into the editor with that name (no name/colour step; it can be renamed in the editor's toolbar).
-// "Make with AI" (owner, 2026-12-30) sits right under "Import from code": the player adds our link to their own AI
-// (website/backend/mcp.js), asks it for a gamepad and types the code it answers with. Only one of the two is unfolded.
+// "Make with AI" (owner, 2026-12-30) is a button of its own on Home, beside "Create a layout", with a pop-up of its own in the
+// same card: the player adds our link to their own AI (website/backend/mcp.js), asks it for a gamepad and types the code.
 // "Import from code" unfolds a code box under its row (the shared Collapse); a valid code adds the layout to
 // the list on Home and says "Added" here, and the pop-up stays open.
 
@@ -55,14 +55,18 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 // ── open / closed, outside React ─────────────────────────────────────────────
-let isOpen = false;
+type Which = "create" | "ai";
+let isOpen: Which | null = null;
 let openCount = 0;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
-export function openLayoutDialog() { if (isOpen) return; isOpen = true; openCount++; emit(); }
-export function closeLayoutDialog() { if (!isOpen) return; isOpen = false; emit(); }
-export function isLayoutDialogOpen() { return isOpen; }
+const openAs = (which: Which) => { if (isOpen) return; isOpen = which; openCount++; emit(); };
+export const openLayoutDialog = () => openAs("create");
+export const openAiDialog = () => openAs("ai");
+export function closeLayoutDialog() { if (!isOpen) return; isOpen = null; emit(); }
+export function isLayoutDialogOpen() { return isOpen !== null; }
+const openNow = () => isOpen;
 
 type Props = {
   /** Make the pad and open it in the editor. */
@@ -72,17 +76,17 @@ type Props = {
 };
 
 export function LayoutDialog({ onCreate, onImport }: Props) {
-  const open = useSyncExternalStore(subscribe, isLayoutDialogOpen, isLayoutDialogOpen);
+  const open = useSyncExternalStore(subscribe, openNow, openNow);
   return createPortal(
     <AnimatePresence>
-      {open && <Inner key={openCount} onCreate={onCreate} onImport={onImport} />}
+      {open && <Inner key={openCount} which={open} onCreate={onCreate} onImport={onImport} />}
     </AnimatePresence>,
     document.body,
   );
 }
 
-function Inner({ onCreate, onImport }: Props) {
-  const [panel, setPanel] = useState<"import" | "ai" | null>(null);
+function Inner({ which, onCreate, onImport }: Props & { which: Which }) {
+  const [importOpen, setImportOpen] = useState(false);
   const [copied, setCopied] = useState<{ what: "link" | "example"; ok: boolean } | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -116,26 +120,14 @@ function Inner({ onCreate, onImport }: Props) {
   };
 
   // A plain function (not a component), so rows are never re-created and keep their pressed state and focus.
-  const row = (label: string, onClick: () => void, expanded?: boolean, controls?: string) => (
+  const row = (label: string, onClick: () => void, expanded?: boolean) => (
     <button key={label} type="button" className="calm-lay-option" onClick={onClick}
-      {...(expanded !== undefined ? { "aria-expanded": expanded, "aria-controls": controls } : {})}>
+      {...(expanded !== undefined ? { "aria-expanded": expanded, "aria-controls": "calm-lay-import" } : {})}>
       <strong>{label}</strong>
     </button>
   );
 
-  const toggle = (which: "import" | "ai") => { setPanel((v) => (v === which ? null : which)); setError(""); setAdded(""); setCopied(null); };
-
-  // The steps are long: once they have unfolded, slide their row to the top, or on a phone held sideways nothing seems to happen.
-  useEffect(() => {
-    if (panel !== "ai") return;
-    const id = window.setTimeout(() => {
-      const step = cardRef.current?.querySelector(".calm-lay-step"), head = cardRef.current?.querySelector('[aria-controls="calm-lay-ai"]');
-      if (step && head) step.scrollBy({ top: head.getBoundingClientRect().top - step.getBoundingClientRect().top - 8, behavior: reduced ? "auto" : "smooth" });
-    }, reduced ? 0 : 320);
-    return () => window.clearTimeout(id);
-  }, [panel, reduced]);
-
-  // The same code box under both rows; only one of them is ever unfolded.
+  // The code box: under "Import from code", and the last step of "Make with AI".
   const codeBox = (
     <>
       <div className="calm-lay-import-row">
@@ -161,42 +153,40 @@ function Inner({ onCreate, onImport }: Props) {
   return (
     <motion.div className="gp-shell calm-dialog calm-lay-scrim" {...backdropIn} transition={{ duration: reduced ? 0 : 0.14, ease: EASE }}
       style={{ top: vp.top, height: vp.h }}>
-      <motion.div ref={cardRef} className="calm-lay-card" role="dialog" aria-modal="true" aria-label="Create or import a layout"
+      <motion.div ref={cardRef} className="calm-lay-card" role="dialog" aria-modal="true" aria-label={which === "ai" ? "Make with AI" : "Create or import a layout"}
         {...cardIn} transition={reduced ? { duration: 0 } : SPRING_SNAP}
         onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
         <div className="calm-lay-step">
           <div className="calm-lay-head">
-            <div className="calm-lay-headtext"><h3 className="calm-lay-title">Create a layout</h3></div>
+            <div className="calm-lay-headtext"><h3 className="calm-lay-title">{which === "ai" ? "Make with AI" : "Create a layout"}</h3></div>
             <button type="button" className="calm-lay-iconbtn" aria-label="Close" onClick={closeLayoutDialog}><X size={18} aria-hidden="true" /></button>
           </div>
-          <div className="calm-lay-list">
+          {which === "ai" ? (
+            <ol className="calm-lay-import calm-lay-ai">
+              <li>
+                <p>Add this link to your AI, such as Claude or ChatGPT, as a custom connector (MCP).</p>
+                {copyRow("link", AI_LINK, "Copy link")}
+              </li>
+              <li>
+                <p>Ask it for the gamepad you want.</p>
+                {copyRow("example", t(AI_EXAMPLE), "Copy example")}
+              </li>
+              <li>
+                <p>Type the code it gives you.</p>
+                {codeBox}
+              </li>
+            </ol>
+          ) : <div className="calm-lay-list">
             {LAYOUTS.map((l) => row(l.name, () => create(l)))}
             {row("Create custom pad", () => create(CUSTOM))}
-            {row("Import from code", () => toggle("import"), panel === "import", "calm-lay-import")}
-            <Collapse open={panel === "import"} id="calm-lay-import">
+            {row("Import from code", () => { setImportOpen((v) => !v); setError(""); setAdded(""); }, importOpen)}
+            <Collapse open={importOpen} id="calm-lay-import">
               <div className="calm-lay-import">
                 {codeBox}
               </div>
             </Collapse>
-            {row("Make with AI", () => toggle("ai"), panel === "ai", "calm-lay-ai")}
-            <Collapse open={panel === "ai"} id="calm-lay-ai">
-              <ol className="calm-lay-import calm-lay-ai">
-                <li>
-                  <p>Add this link to your AI, such as Claude or ChatGPT, as a custom connector (MCP).</p>
-                  {copyRow("link", AI_LINK, "Copy link")}
-                </li>
-                <li>
-                  <p>Ask it for the gamepad you want.</p>
-                  {copyRow("example", t(AI_EXAMPLE), "Copy example")}
-                </li>
-                <li>
-                  <p>Type the code it gives you.</p>
-                  {codeBox}
-                </li>
-              </ol>
-            </Collapse>
-          </div>
+          </div>}
         </div>
       </motion.div>
     </motion.div>

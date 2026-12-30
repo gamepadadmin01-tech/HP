@@ -3,7 +3,7 @@ import { createTransportCoordinator, USB_CHOICE_EVENT, WIRELESS_CHOICE_EVENT, pr
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useSyncExternalStore } from "react";
 // @ts-ignore - Ignore missing declaration file error
 import { createPortal } from "react-dom";
-import { Home, Gamepad2, X, Settings, User, Plus, MoreHorizontal, Download } from "lucide-react";
+import { Home, Gamepad2, X, Settings, User, Plus, MoreHorizontal, Download, Sparkles } from "lucide-react";
 import { QRScanOverlay } from "./components/Dialogs";
 import { PlaytimeLockout } from "./components/PlaytimeLockout";
 import { PlaytimeToast } from "./components/PlaytimeToast";
@@ -14,7 +14,7 @@ import { getAppConfig, type NoticeAction } from "./store/appConfig";
 import { CalmConnect } from "./components/CalmConnect";
 import { CalmSettings as TabSystem, type CalmSettingsProps } from "./components/CalmSettings";
 import { useOverlayFocus, closeTopOverlay } from "./components/useOverlayFocus";
-import { LayoutDialog, openLayoutDialog, closeLayoutDialog, isLayoutDialogOpen, PAD_COLORS } from "./components/LayoutDialog";
+import { LayoutDialog, openLayoutDialog, openAiDialog, closeLayoutDialog, isLayoutDialogOpen, PAD_COLORS } from "./components/LayoutDialog";
 import { layoutNameProps } from "./i18n/dom";
 import { ConnectionSummary, DashboardAllowance } from "./components/CalmShell";
 
@@ -2493,9 +2493,14 @@ function TabHome({ realTelemetry, onLaunch, onConnect, onLaunchEditor, selectedP
           : <GamepadCard key={id} preset={presetOverrides[id] ? { ...preset!, mapping: { ...preset!.mapping, ...presetOverrides[id] } } : preset!}
               active={selectedPresetId === id} onPlay={() => { onSelectPreset(id); onLaunch(); }} />)}
       </div>
-      <button className="calm-create-layout" data-testid="create-layout-button" onClick={onNewLayout}>
-        <Plus size={20} aria-hidden="true" /><span>Create a layout</span>
-      </button>
+      <div className="calm-create-row">
+        <button className="calm-create-layout" data-testid="create-layout-button" onClick={onNewLayout}>
+          <Plus size={20} aria-hidden="true" /><span>Create a layout</span>
+        </button>
+        <button className="calm-create-layout" data-testid="make-with-ai-button" onClick={openAiDialog}>
+          <Sparkles size={20} aria-hidden="true" /><span>Make with AI</span>
+        </button>
+      </div>
       <DashboardAllowance />
       <FeedbackSheet />
       {/* Editor is rendered at the APP ROOT as its own full-screen view, not

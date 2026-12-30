@@ -386,6 +386,9 @@
 .gp-shell [data-testid='privacy-policy-link'] span,
 .gp-shell [data-testid='watch-ad-button'] { font-weight: 400 !important; }
 .gp-shell .calm-create-layout { min-height: 44px; }
+/* "Create a layout" and "Make with AI" side by side (2026-12-30); under each other when a language needs more room. */
+.gp-shell .calm-create-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 28px; }
+.gp-shell .calm-create-row .calm-create-layout { margin: 0; padding: 0 14px; gap: 8px; }
 .gp-shell .calm-support-actions button,.gp-shell [data-testid='privacy-policy-link'] { min-height: 38px !important; }
 .gp-shell .calm-step .calm-text-button { min-height: 38px; }
 
@@ -517,7 +520,7 @@
 .gp-shell .calm-lay-import-row .calm-lay-primary { min-height: 42px; padding: 0 14px; font-size: 14px; }
 .gp-shell .calm-lay-added, .gp-shell .calm-lay-import .calm-lay-error { font-size: 13px; }
 /* "Make with AI" (2026-12-30): three numbered steps, a text to copy under the first two, the code box under the third. */
-.gp-shell .calm-lay-ai { margin: 0; padding: 4px 10px 8px; list-style: none; counter-reset: ai; display: flex; flex-direction: column; gap: 14px; }
+.gp-shell .calm-lay-ai { margin: 0; padding: 6px 10px 8px; list-style: none; counter-reset: ai; display: flex; flex-direction: column; gap: 14px; }
 .gp-shell .calm-lay-ai > li { counter-increment: ai; }
 .gp-shell .calm-lay-ai > li > p { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--calm-muted); }
 .gp-shell .calm-lay-ai > li > p::before { content: counter(ai) ". "; color: var(--calm-ink); }

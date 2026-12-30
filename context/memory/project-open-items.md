@@ -6,7 +6,9 @@ metadata:
   updated: 2026-12-30
 ---
 
-**30 Dec: AI-made gamepads are live on the server, not announced; the app row "Make with AI" is in test copy 88 (2.2.1).** He tests the APK (copy buttons, code 5YQW7C) and connects Claude, then we answer the player ([[project-ai-gamepads-mcp]]).
+**30 Dec: AI-made gamepads are live on the server, not announced; the button "Make with AI" on Home is in test copy 88 (2.2.1).** He tests the APK (copy buttons, code 5YQW7C) and connects Claude, then we answer the player ([[project-ai-gamepads-mcp]]).
+
+**Store texts of 2.2.0 are NOT on Google Play (public page, 20 languages checked 30 Dec):** English still has "Become a tester … until 31 December". He imports the prepared file, or Claude does it in Chrome after his yes.
 
 **Notification:** still says Google Play comes soon; the new text is ready in `notice-2.2.0-google-play-2026-12-translations.txt`, waits for his portal sign-in.
 

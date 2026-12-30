@@ -14,8 +14,8 @@ metadata:
 - **Proven live:** tools answer, a layout was saved ("AI Racing Test", code 5YQW7C).
 - **To test:** import 5YQW7C on his phone, then connect from the real Claude and ChatGPT. Nothing announced before that.
 - Branch `loopi-1.8.0` in the website repo does not have this release: merge main into it before Loopi 1.8.0 goes out.
-- **In the app:** row "Make with AI" under "Import from code" in Create a layout (his choice, 30 Dec): link + example to copy, code box; 20 languages; `LayoutDialog.tsx`, test
-  `make-with-ai-dom.test.mjs`. In code 88 = 2.2.1, NOT released. Test copy: `projects/gamepados/test-builds/code88-20261230/…MAKE-WITH-AI-TEST-DO-NOT-UPLOAD.apk` (website type, test ads). Copying on a real phone not tried yet.
+- **In the app:** button "Make with AI" beside "Create a layout" on Home, with its own pop-up (his choice, 30 Dec; first it was a row inside Create a layout): link + example to copy, code box; 20 languages; `LayoutDialog.tsx`, test
+  `make-with-ai-dom.test.mjs`. In code 88 = 2.2.1, NOT released. Test copy: `projects/gamepados/test-builds/code88-20261230/…AI-BUTTON-TEST-DO-NOT-UPLOAD.apk` (website type, test ads). Copying on a real phone not tried yet.
 - **Later idea, not agreed:** "type a game, get a layout" inside the app; each request would cost us money.
 
 See [[project-website-and-backend]] and [[project-open-items]].
