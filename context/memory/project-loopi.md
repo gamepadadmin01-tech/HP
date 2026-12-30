@@ -17,6 +17,8 @@ Third app of Anekbit Labs. A bunny beside the front camera counts Instagram Reel
   REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, still no internet). Tested in simulations only, NOT on a real phone: he should try it on the POCO
   (`releases/Loopi-1.7.2-device.apk`, by ChatGPT over ADB). Not registered in the portal, so the server gives the newest bundled file; once he presses
   Register, new versions need Go Live. Way back: 1.7.1 is still in downloads.
+- **1.8.0 (16), live 30 Dec 15:10 with Website 2.3.2 + Portal 2.2.2 (c8a69fd):** Music tab, six dance styles, Center stage; no Android permissions requested
+  any more. Downloads come from R2 now. Made live by a one-time step in `backend/loopi180Deploy.js` (can be removed later). Not tried on a real phone.
 - **Two AIs in one folder:** on 28 Dec he asked Codex at 18:32 and it changed 23 website files, then stopped at 18:40 half done; Claude finished
   it. Before working in the website folder run `git status` and look at file times; ask him to stop the other one.
 - Website: `/loopi` (trailer, own pictures), privacy#loopi, support#loopi, contact form without PC/account/plan questions, home banner
