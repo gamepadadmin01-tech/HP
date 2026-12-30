@@ -274,7 +274,7 @@ const WidgetPreview = React.memo(function WidgetPreview({ b }: { b: CustomBtnDef
     const h = b.h ?? r * 5.85;
     return (
       <g>
-        <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={w * 0.4} fill={fill} stroke={stroke} strokeWidth={1.5} />
+        <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={Math.min(w, h) * 0.4} fill={fill} stroke={stroke} strokeWidth={1.5} />
         {/* same place and size as the live TriggerPill label: baseline 22 above the bottom edge */}
         <text x={x} y={y + h / 2 - 22} textAnchor="middle"
           fontSize={w * 0.32} fontWeight={800} fill="rgba(255,255,255,0.85)"

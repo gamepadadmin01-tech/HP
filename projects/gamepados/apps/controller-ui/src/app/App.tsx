@@ -1709,7 +1709,7 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
       </div>
       )}
 
-      {/* Top HUD: the Gyro TOGGLE + active-pad name. Stays at z-10 ABOVE the
+      {/* Top HUD: the Gyro TOGGLE (the layout name was taken out by the owner, 2026-12-30: it covered buttons). Stays at z-10 ABOVE the
           buttons (it's interactive); pushed down 14px to clear the gyro bar. */}
       <div className="absolute z-10 flex flex-col items-center pointer-events-none w-full"
         style={{
@@ -1806,15 +1806,6 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
               ROTATE
             </button>
           )}
-          {/* Center: active pad name (tuning/timer/credits removed for v1.0) */}
-          <div className="flex flex-col items-center flex-shrink-0">
-            {isCustom && customPad && (
-              <span className="text-[8px] font-semibold tracking-widest uppercase" {...layoutNameProps(customPad.name)}
-                style={{ color: customPad.color }}>
-                {customPad.name}
-              </span>
-            )}
-          </div>
         </div>
 
       </div>
@@ -2056,7 +2047,7 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
                 const isLeft = btn.label.toUpperCase().startsWith("L");
                 const pillW  = btn.w ?? btn.r * 2;
                 const pillH  = btn.h ?? btn.r * 5.85;
-                const pillRx = pillW * 0.4;
+                const pillRx = Math.min(pillW, pillH) * 0.4;   // the shorter side: a short, wide trigger became an oval
                 return (
                   <TriggerPill
                     key={btn.uid}
@@ -2293,7 +2284,7 @@ function PadThumbWidget({ b, accent }: { b: CustomBtnDef; accent: string }) {
     const w = b.w ?? r * 2, h = b.h ?? r * 5.85;
     return (
       <g>
-        <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={w * 0.4} fill={fill} stroke={stroke} strokeWidth={2} />
+        <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={Math.min(w, h) * 0.4} fill={fill} stroke={stroke} strokeWidth={2} />
         {txt(x, y + h * 0.32, b.label || "T", w * 0.4)}
       </g>
     );

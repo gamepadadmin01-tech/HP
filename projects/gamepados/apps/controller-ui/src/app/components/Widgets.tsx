@@ -744,7 +744,7 @@ function TriggerPillBase({ x, y, w, h, rx, label, id, dn, up, fill, onFillChange
       <ellipse cx={x + w / 2} cy={y + h + 4} rx={w * 0.52} ry={h * 0.045}
         fill="url(#padUnder)" style={{ pointerEvents: "none" }} />
       {[0.25, 0.5, 0.75].map((f) => (
-        <line key={f} x1={x + 6} y1={y + h * (1 - f)} x2={x + w - 6} y2={y + h * (1 - f)}
+        <line key={f} clipPath={`url(#${clipId})`} x1={x + 6} y1={y + h * (1 - f)} x2={x + w - 6} y2={y + h * (1 - f)}
           style={{ stroke: "rgba(255,255,255,0.06)", strokeWidth: "1px", pointerEvents: "none" }} />
       ))}
       <rect x={x} y={y} width={w} height={h} rx={rx} fill="none" stroke="url(#padRim)"
@@ -754,7 +754,7 @@ function TriggerPillBase({ x, y, w, h, rx, label, id, dn, up, fill, onFillChange
       {/* Specular cap — a gradient over the top of the pill instead of the old
           flat 10%-white ellipse. Same reason as every other widget: a falloff
           reads as light on a curved surface, a flat blob reads as a painted dot. */}
-      <rect x={x + 1} y={y + 1} width={w - 2} height={h * 0.42} rx={Math.min(w, h * 0.42) * 0.48}
+      <rect x={x + 1} y={y + 1} width={w - 2} height={h * 0.42} rx={Math.min(w, h * 0.42) * 0.48} clipPath={`url(#${clipId})`}
         fill="url(#padSpec)" style={{ pointerEvents: "none" }} />
       <text x={x + w / 2} y={y + h - 22} textAnchor="middle"
         fontSize={w * 0.32} fontWeight="800"

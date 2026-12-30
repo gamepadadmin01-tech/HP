@@ -1,0 +1,383 @@
+diff --git a/backend/mcp.js b/backend/mcp.js
+index 18fe47d..f5f70e2 100644
+--- a/backend/mcp.js
++++ b/backend/mcp.js
+@@ -12,7 +12,14 @@ const MCP_MAX_IPS = 4096;
+ const MCP_NEW_PADS_PER_DAY = 1000;
+ 
+ const WIDTH = 1280, HEIGHT = 570, MAX_BUTTONS = 24;
+-const MIN_RADIUS = 40, MIN_SIDE = 2 * MIN_RADIUS;
++const MIN_RADIUS = 40;
++const EDGE = 12, GAP = 10; // free space to the screen edge and between two controls
++// The app draws BACK in the corner and the gyro buttons in the middle of the top edge. Measured on phones from 640 × 360
++// to 1024 × 600 in the shortest and longest languages (2026-12-30); nothing of a gamepad may lie under them.
++const RESERVED = [
++  { title: 'the BACK button', x: 75, y: 32, w: 150, h: 64 },
++  { title: 'the GYRO and CALIBRATE buttons', x: 640, y: 32, w: 540, h: 64 },
++];
+ const EPSILON = 1e-9; // e.g. the default touchpad height (100 * 2.2) is just over 220 in JS.
+ 
+ // addItems.ts + CustomPadEditor.DEFAULT_R. The key is the exact label the engine receives.
+@@ -25,52 +32,95 @@ const CONTROLS = {
+   'Left stick': ['button', 40], 'Right stick': ['button', 40],
+   view: ['button', 40], home: ['button', 40], menu: ['button', 40],
+ };
++// Radius limits that keep a gamepad in proportion: sticks and the D-pad big, view / home / menu small.
++const SIZES = {
++  DPAD: [95, 170], ABXY: [110, 175], LS: [90, 150], RS: [90, 150], Hybrid: [90, 150],
++  'L-Mod': [40, 55], 'R-Mod': [40, 55], A: [45, 100], B: [45, 100], X: [45, 100], Y: [45, 100],
++  LB: [45, 80], RB: [45, 80], 'Left stick': [40, 55], 'Right stick': [40, 55],
++  view: [40, 50], home: [40, 50], menu: [40, 50],
++};
++const RECTANGLES = { LB: [90, 260, 80, 140], RB: [90, 260, 80, 140], LT: [100, 200, 90, 520], RT: [100, 200, 90, 520], Touchpad: [160, 760, 100, 480] };
++const SAME_SIZE = [['A', 'B', 'X', 'Y'], ['LB', 'RB'], ['LT', 'RT'], ['view', 'home', 'menu'], ['Left stick', 'Right stick'], ['L-Mod', 'R-Mod']];
++const SAME_ROW = SAME_SIZE.slice(1);
++const THUMB_KINDS = new Set(['LS', 'RS', 'Hybrid', 'DPAD', 'ABXY', 'Touchpad']);
++const THUMB_Y = [200, 470];
++const ALMOST = 8; // two centres this close, but not equal, look like a mistake
+ const INPUTS = { ABXY: ['A', 'B', 'X', 'Y'], Hybrid: ['LS', 'RS'], Touchpad: ['RS'] };
+ 
+-// The two presets from App.tsx in create_gamepad format, without preset-only styling.
++// Four finished gamepads, each drawn and looked at in the real app (2026-12-30). They pass every rule below.
+ const circle = (kind, x, y, size) => ({ kind, x, y, size });
++const box = (kind, x, y, width, height) => ({ kind, x, y, width, height });
++const system = y => [circle('view', 530, y, 42), circle('home', 640, y, 42), circle('menu', 750, y, 42)];
+ const examples = [
+   {
+-    name: 'Standard Controller',
++    name: 'Racing', goodFor: 'racing and driving games',
++    buttons: [
++      circle('Left stick', 110, 165, 45), circle('Right stick', 250, 165, 45), circle('LS', 180, 390, 140), ...system(130),
++      circle('DPAD', 455, 410, 105), circle('ABXY', 735, 410, 125),
++      box('LB', 990, 120, 170, 110), box('RB', 1175, 120, 170, 110), box('LT', 990, 370, 170, 350), box('RT', 1175, 370, 170, 350),
++    ],
++  },
++  {
++    name: 'Shooter', goodFor: 'shooters, action and open-world games, and every game that needs all buttons',
++    buttons: [
++      box('LT', 110, 130, 170, 120), box('LB', 300, 130, 170, 120), box('RB', 980, 130, 170, 120), box('RT', 1170, 130, 170, 120), ...system(130),
++      circle('LS', 165, 380, 135), circle('DPAD', 435, 440, 105), circle('Left stick', 420, 260, 45),
++      circle('RS', 845, 440, 105), circle('Right stick', 860, 260, 45), circle('ABXY', 1115, 380, 135),
++    ],
++  },
++  {
++    name: 'Fighting', goodFor: 'fighting games: two rows of four attack buttons',
+     buttons: [
+-      circle('LB', 101, 114, 65), circle('RB', 269, 116, 65),
+-      circle('ABXY', 188, 366, 148), circle('DPAD', 532, 324, 129),
+-      circle('view', 518, 115, 40), circle('home', 636, 114, 40), circle('menu', 753, 113, 40),
+-      circle('L-Mod', 740, 514, 51), circle('R-Mod', 873, 513, 49), circle('Hybrid', 805, 321, 122),
+-      { kind: 'LT', x: 1023, y: 289, size: 105, width: 160, height: 556 },
+-      { kind: 'RT', x: 1188, y: 291, size: 105, width: 160, height: 554 },
++      circle('DPAD', 210, 365, 160), circle('LS', 500, 420, 95), ...system(130),
++      circle('X', 740, 310, 64), circle('Y', 890, 270, 64), circle('RB', 1040, 270, 64), circle('LB', 1190, 270, 64),
++      circle('A', 740, 460, 64), circle('B', 890, 420, 64), box('RT', 1040, 420, 128, 128), box('LT', 1190, 420, 128, 128),
+     ],
+   },
+   {
+-    name: 'Standard Racing Controller',
++    name: 'Retro', goodFor: 'platform games, 2D games and emulators',
+     buttons: [
+-      circle('LB', 114, 76, 74), circle('RB', 313, 77, 75),
+-      circle('X', 116, 260, 96), circle('A', 120, 468, 98),
+-      circle('Y', 315, 255, 82), circle('B', 315, 423, 56),
+-      circle('DPAD', 565, 326, 149), circle('view', 511, 110, 40),
+-      circle('home', 623, 111, 40), circle('menu', 734, 110, 40), circle('RS', 836, 326, 110),
+-      { kind: 'LT', x: 1032, y: 282, size: 105, width: 147, height: 529, analogTrigger: false },
+-      { kind: 'RT', x: 1186, y: 284, size: 105, width: 143, height: 530, analogTrigger: true },
++      box('LB', 230, 115, 240, 90), box('RB', 1050, 115, 240, 90),
++      circle('DPAD', 230, 360, 165), circle('ABXY', 1050, 360, 160), ...system(360),
+     ],
+   },
+ ];
+ 
+ const rules = {
++  howToWork: [
++    'Never start from an empty canvas. Copy the example that fits the game best, then change only what the player asked for.',
++    'Leave out buttons the game does not need, and give the freed space to the important ones. Fewer, bigger buttons look and play better.',
++    'Work out the free space around every control before you send it. create_gamepad refuses a layout that breaks a rule and lists everything to repair.',
++  ],
+   canvas: { width: WIDTH, height: HEIGHT, coordinates: 'Centres from the top left. Right increases x and down increases y.' },
+   maxButtons: MAX_BUTTONS, maxStoredCharacters: 8192,
+-  controls: Object.entries(CONTROLS).map(([kind, [type, size]]) => ({ kind, type, size })),
++  controls: Object.entries(CONTROLS).map(([kind, [type, size]]) => ({
++    kind, type, size, ...(SIZES[kind] && { sizeRange: SIZES[kind] }),
++    ...(RECTANGLES[kind] && { widthRange: RECTANGLES[kind].slice(0, 2), heightRange: RECTANGLES[kind].slice(2) }),
++  })),
+   sizing: {
+-    size: 'Optional radius, 40 to 320. Defaults above. ABXY needs at least 100. Its four circles have radius 0.40 × size, offset 0.71 × size along each axis.',
+-    rectangles: 'Supply width and height together for buttons or triggers, 80–256 wide and 80–570 tall. These dimensions replace the radius for hit testing.',
+-    triggers: 'Separate LT and RT rectangles. Default width = 2 × size and height = 5.85 × size. Use analogTrigger false for a digital pedal.',
+-    touchpad: 'Rectangle, width 160–760 and height 100–520. Default dimensions are 3.6 × size by 2.2 × size (360 × 220).',
++    size: 'Radius, within sizeRange. Defaults above. ABXY draws four circles with radius 0.40 × size, offset 0.71 × size along each axis.',
++    rectangles: 'Only LB, RB, LT, RT and Touchpad. Supply width and height together. These dimensions replace the radius.',
++    triggers: 'LT and RT without width and height are 2 × size wide and 5.85 × size tall. Use analogTrigger false for a digital pedal.',
++    touchpad: 'Without width and height it is 3.6 × size by 2.2 × size (360 × 220).',
+   },
+-  placement: [
+-    'Keep every touch area fully inside the canvas. Edges may meet, interiors cannot overlap.',
+-    'Aim for x 120–400 on the left, x 880–1160 on the right, y 180–450 for both thumbs. Reserve the upper middle for infrequent controls.',
++  mustRules: [
++    'Reserved by the app, keep free: x 0–150 with y 0–64 (BACK) and x 370–910 with y 0–64 (GYRO, CALIBRATE).',
++    'At least ' + EDGE + ' free to every screen edge and at least ' + GAP + ' between two controls.',
++    'Same size inside each group: A B X Y, LB RB, LT RT, view home menu, Left stick Right stick, L-Mod R-Mod.',
++    'Same y inside each group: LB RB, LT RT, view home menu, Left stick Right stick, L-Mod R-Mod.',
++    'Centres of LS, RS, Hybrid, DPAD, ABXY and Touchpad between y ' + THUMB_Y.join(' and ') + ', where thumbs reach.',
++    'Two centres may be on one line or clearly apart, never ' + (ALMOST - 1) + ' or less apart by accident.',
++    'With 6 or more controls, at least two on the left (x up to 520) and two on the right (x from 760).',
+     'Use each input once. ABXY includes A, B, X, Y. LS and RS are sticks. Left stick and Right stick are their clicks. Touchpad drives RS.',
+     'Use Hybrid, L-Mod and R-Mod together in place of LS and RS. Turbo is optional on buttons and triggers only.',
+   ],
++  style: [
++    'Mirror the two sides: a control at x on the left has its partner at 1280 - x on the right, with the same y and size.',
++    'The control used most is the biggest and sits where a thumb rests: about x 120–260 on the left, x 1020–1180 on the right, y 340–420.',
++    'Prefer ABXY over four single buttons: it is always a perfect diamond.',
++    'Shoulder buttons in a row at the top, view, home and menu small in the middle. Leave calm empty space in the centre.',
++    'The app chooses colours and the glass look. Do not promise other colours, pictures or text on buttons.',
++  ],
+   examples,
+ };
+ 
+@@ -78,7 +128,7 @@ const buttonSchema = z.object({
+   kind: z.enum(Object.keys(CONTROLS), { errorMap: () => ({ message: 'Use an exact kind from get_gamepad_rules. LT and RT are separate triggers.' }) }),
+   x: z.number().finite().describe('Horizontal centre'),
+   y: z.number().finite().describe('Vertical centre'),
+-  size: z.number().finite().min(MIN_RADIUS).max(320).optional().describe('Radius in canvas units'),
++  size: z.number().finite().min(MIN_RADIUS).max(175).optional().describe('Radius in canvas units'),
+   width: z.number().finite().optional().describe('Full rectangle width. Supply height too.'),
+   height: z.number().finite().optional().describe('Full rectangle height. Supply width too.'),
+   turbo: z.boolean().optional().describe('Buttons and triggers only'),
+@@ -86,11 +136,11 @@ const buttonSchema = z.object({
+ }).strict();
+ const tools = {
+   get_gamepad_rules: {
+-    description: 'Read the GamepadOS canvas, valid kinds, default sizes, thumb placement and two example layouts before designing a gamepad.',
++    description: 'Always call this first. It gives the GamepadOS canvas, the valid kinds and sizes, the design rules and four finished example gamepads to start from.',
+     schema: z.object({}).strict(),
+   },
+   create_gamepad: {
+-    description: 'Validate and share a GamepadOS layout. Anyone with the code can import it. Use a plain name without personal information. A changed copy gets a new code. Identical layouts reuse the code.',
++    description: 'Check and share a GamepadOS layout. Start from the closest example of get_gamepad_rules and keep its spacing. If the layout is refused, repair every listed point and send it again. Anyone with the code can import it. Use a plain name without personal information. A changed copy gets a new code. Identical layouts reuse the code.',
+     schema: z.object({
+       name: z.string().trim().min(1, 'Give the pad a name.').max(40, 'Use at most 40 characters.'),
+       buttons: z.array(buttonSchema).min(1, 'Add at least one button.').max(MAX_BUTTONS, 'Use at most 24 buttons.'),
+@@ -122,8 +172,15 @@ function hitAreas({ type, x, y, r, w, h }) {
+ 
+ function outside({ x, y, r, w, h }) {
+   const halfW = r ?? w / 2, halfH = r ?? h / 2;
+-  return x < halfW - EPSILON || x > WIDTH - halfW + EPSILON ||
+-    y < halfH - EPSILON || y > HEIGHT - halfH + EPSILON;
++  return x < halfW + EDGE - EPSILON || x > WIDTH - halfW - EDGE + EPSILON ||
++    y < halfH + EDGE - EPSILON || y > HEIGHT - halfH - EDGE + EPSILON;
++}
++
++/** Free space between two touch areas; 0 or less when they touch or overlap. */
++function space(a, b) {
++  const dx = Math.max(0, Math.abs(a.x - b.x) - ((a.w || 0) + (b.w || 0)) / 2);
++  const dy = Math.max(0, Math.abs(a.y - b.y) - ((a.h || 0) + (b.h || 0)) / 2);
++  return Math.hypot(dx, dy) - (a.r || 0) - (b.r || 0);
+ }
+ 
+ function overlaps(a, b) {
+@@ -160,7 +217,8 @@ function buildPad({ name, buttons }, problems) {
+     }
+     if (analogTrigger !== undefined && type !== 'trigger') issue('can only use analogTrigger on LT or RT.');
+     if (turbo !== undefined && type !== 'button' && type !== 'trigger') issue('cannot use turbo. Only buttons and triggers can.');
+-    if (type === 'abxy' && Number.isFinite(r) && r < 100) issue('needs size 100 or larger so each face button has radius 40 or more.');
++    const range = width === undefined && height === undefined && SIZES[kind];
++    if (range && Number.isFinite(r) && r >= MIN_RADIUS && (r < range[0] || r > range[1])) issue('needs a size from ' + range[0] + ' to ' + range[1] + '.');
+ 
+     const widget = {
+       uid: 'cb' + (index + 1), type, shape: type === 'trigger' || type === 'touchpad' ? 'rect' : 'circle',
+@@ -170,7 +228,7 @@ function buildPad({ name, buttons }, problems) {
+     if (turbo !== undefined) widget.turbo = turbo;
+     if (analogTrigger !== undefined) widget.analogTrigger = analogTrigger;
+     if (width !== undefined || height !== undefined) {
+-      if (!['button', 'trigger', 'touchpad'].includes(type)) issue('uses size only. Remove width and height.');
++      if (!RECTANGLES[kind]) issue('uses size only. Remove width and height.');
+       else if (width === undefined || height === undefined) issue('needs both width and height for a rectangle.');
+       else if (Number.isFinite(width) && Number.isFinite(height)) {
+         // The editor keeps a regular button's original shape field. The engine uses w/h for its hit box.
+@@ -182,19 +240,44 @@ function buildPad({ name, buttons }, problems) {
+     // A malformed field on one button must not hide errors on other buttons.
+     if (!Number.isFinite(r) || r <= 0) return;
+     const hits = hitAreas(widget);
+-    if (hits[0].w !== undefined || type === 'button') {
++    if (RECTANGLES[kind] && (hits[0].w !== undefined || width !== undefined || height !== undefined)) {
+       const w = width ?? hits[0].w, h = height ?? hits[0].h;
+-      const [minW, maxW, minH, maxH] = type === 'touchpad' ? [160, 760, 100, 520] : [MIN_SIDE, 256, MIN_SIDE, HEIGHT];
++      const [minW, maxW, minH, maxH] = RECTANGLES[kind];
+       if (Number.isFinite(w) && (w < minW || w > maxW)) issue('needs a width from ' + minW + ' to ' + maxW + '.');
+       if (Number.isFinite(h) && (h < minH || h > maxH)) issue('needs a height from ' + minH + ' to ' + maxH + '.');
+     }
+     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+-    if (hits.some(outside)) issue('extends outside the 1280 × 570 canvas.');
++    if (hits.some(outside)) issue('extends outside the canvas or is closer than ' + EDGE + ' to its edge.');
++    for (const zone of RESERVED) {
++      if (hits.some(a => overlaps(a, zone))) issue('lies under ' + zone.title + ' of the app. Keep x ' + (zone.x - zone.w / 2) + '–' + (zone.x + zone.w / 2) + ' free down to y ' + (zone.y + zone.h / 2) + '.');
++    }
++    if (THUMB_KINDS.has(kind) && (y < THUMB_Y[0] || y > THUMB_Y[1])) issue('needs its centre between y ' + THUMB_Y.join(' and ') + ', where a thumb reaches.');
+     for (const other of areas) {
+       if (hits.some(a => other.hits.some(b => overlaps(a, b)))) issue('overlaps ' + other.title + '. Move them apart.');
++      else {
++        const free = Math.min(...hits.flatMap(a => other.hits.map(b => space(a, b))));
++        if (free < GAP - EPSILON) issue('is only ' + Math.max(0, Math.floor(free)) + ' away from ' + other.title + '. Leave at least ' + GAP + '.');
++      }
++      for (const axis of ['x', 'y']) {
++        const off = Math.abs(b[axis] - other[axis]);
++        if (off > EPSILON && off < ALMOST) issue('is almost in line with ' + other.title + ' (' + axis + ' ' + b[axis] + ' and ' + other[axis] + '). Use the same ' + axis + ' or move them clearly apart.');
++      }
+     }
+-    areas.push({ title, hits });
++    areas.push({ title, hits, kind, x, y });
+   });
++  const named = new Map(areas.map(a => [a.kind, a]));
++  const shape = a => (a.hits[0].w === undefined ? 'size ' + a.hits[0].r : a.hits[0].w + ' × ' + a.hits[0].h);
++  for (const group of SAME_SIZE) {
++    const found = group.filter(kind => named.has(kind)).map(kind => named.get(kind));
++    if (new Set(found.map(shape)).size > 1) problems.push(found.map(a => a.title + ' (' + shape(a) + ')').join(', ') + ' must have the same size.');
++  }
++  for (const group of SAME_ROW) {
++    const found = group.filter(kind => named.has(kind)).map(kind => named.get(kind));
++    if (new Set(found.map(a => a.y)).size > 1) problems.push(found.map(a => a.title + ' (y ' + a.y + ')').join(', ') + ' must have the same y.');
++  }
++  if (areas.length >= 6 && (areas.filter(a => a.x <= 520).length < 2 || areas.filter(a => a.x >= 760).length < 2)) {
++    problems.push('The gamepad is one-sided. Put at least two controls at x 520 or less and two at x 760 or more.');
++  }
+   if (modes.length && !['Hybrid', 'L-Mod', 'R-Mod'].every(kind => buttons.some(b => b?.kind === kind))) {
+     problems.push(modes.join(', ') + ' need Hybrid, L-Mod and R-Mod together.');
+   }
+diff --git a/backend/mcp.test.js b/backend/mcp.test.js
+index b19fe84..04153df 100644
+--- a/backend/mcp.test.js
++++ b/backend/mcp.test.js
+@@ -90,21 +90,6 @@ function compareApp(rules) {
+   const palette = fs.readFileSync(path.join(root, 'addItems.ts'), 'utf8');
+   const items = [...palette.matchAll(/\{ type: "(\w+)", label: "([^"]+)", tag: /g)];
+   assert.deepEqual(rules.controls.map(b => [b.kind, b.type]), items.map(m => [m[2], m[1]]));
+-  const app = fs.readFileSync(path.join(root, 'App.tsx'), 'utf8');
+-  for (const [i, fn] of ['getTrueStandardLayout', 'getStandardRacingLayout'].entries()) {
+-    const start = app.indexOf('export function ' + fn + '(');
+-    assert.ok(start > 0);
+-    const body = app.slice(start, app.indexOf('\n}', start));
+-    const widgets = [...body.matchAll(/^\s*w\("\w+", "([^"]+)", (\d+), (\d+), (\d+)(.*)$/gm)];
+-    const buttons = widgets.map(([, kind, x, y, size, extra]) => {
+-      const b = { kind, x: +x, y: +y, size: +size };
+-      const rect = extra.match(/w: (\d+), h: (\d+)/);
+-      if (rect) Object.assign(b, { width: +rect[1], height: +rect[2] });
+-      if (extra.includes('analogTrigger:')) b.analogTrigger = extra.includes('analogTrigger: true');
+-      return b;
+-    });
+-    assert.deepEqual(rules.examples[i].buttons, buttons, fn + ' matches the app');
+-  }
+ }
+ 
+ async function main() {
+@@ -156,15 +141,16 @@ async function main() {
+     const rules = await ok('get_gamepad_rules', {});
+     assert.equal(rules.canvas.width, 1280);
+     assert.equal(rules.canvas.height, 570);
+-    assert.equal(rules.examples.length, 2);
++    assert.deepEqual(rules.examples.map(e => e.name), ['Racing', 'Shooter', 'Fighting', 'Retro']);
+     compareApp(rules);
+     assert.deepEqual(db.calls, []);
+-    for (const example of rules.examples) await create(example);
++    for (const { name, buttons } of rules.examples) await create({ name, buttons });
+ 
+     const A = { kind: 'A', x: 120, y: 200 };
+-    const LT = { kind: 'LT', x: 470, y: 285, width: 150, height: 520, analogTrigger: false };
++    const LT = { kind: 'LT', x: 470, y: 320, width: 150, height: 460, analogTrigger: false };
++    const RT = { ...LT, kind: 'RT', x: 680, analogTrigger: undefined };
+     const pad = { name: '<b>Test</b> & "go"', buttons: [
+-      { ...A, turbo: true }, LT, { kind: 'RT', x: 680, y: 285, turbo: true },
++      { ...A, turbo: true }, LT, { ...RT, turbo: true },
+       { kind: 'Touchpad', x: 1030, y: 300 },
+     ] };
+     db.calls.length = 0;
+@@ -207,13 +193,13 @@ async function main() {
+     assert.equal(saved.buttons[0].turbo, true);
+     assert.equal(saved.buttons[1].analogTrigger, false);
+     assert.equal(saved.buttons[1].w, 150);
+-    assert.equal(saved.buttons[1].h, 520);
++    assert.equal(saved.buttons[1].h, 460);
+     assert.equal(saved.buttons[2].turbo, true);
+     const edited = await create({ ...pad, buttons: [A, ...pad.buttons.slice(1)] });
+     assert.notEqual(edited.code, good.code);
+     assert.deepEqual((await ok('get_gamepad', { code })).pad, saved);
+     assert.equal(row.hits, 1);
+-    console.log('MCP client, rules, both app presets, creation, reuse, edits and app import passed');
++    console.log('MCP client, rules, the four examples, creation, reuse, edits and app import passed');
+ 
+     db.calls.length = 0;
+     await bad('get_gamepad_rules', { search: 'all' }, /search/);
+@@ -225,23 +211,36 @@ async function main() {
+     await invalid([{ ...A, uid: 'fake', turbo: 'yes' }], /uid/, /turbo/);
+     await invalid([{ ...A, kind: 'LT/RT' }], /separate triggers/);
+     await invalid([{ ...A, kind: 'unknown' }, { ...A, x: 5, size: 20 }, { ...A, x: 20 }, { ...A, kind: 'L-Mod' }],
+-      /#1.*unknown/, /#2.*40/, /#2.*outside/, /#3.*duplicates.*#2/, /#3.*overlaps.*#2/, /#4.*Hybrid/);
++      /#1.*unknown/, /#2.*40/, /#2.*closer than 12/, /#3.*duplicates.*#2/, /#3.*overlaps.*#2/, /#4.*Hybrid/);
+     await invalid([{ ...A, kind: 'Hybrid' }, { ...A, kind: 'R-Mod', x: 400 }], /L-Mod/);
+-    await invalid([{ ...A, kind: 'ABXY', size: 99 }, { ...A, x: 400 }], /size 100/, /duplicates A/);
+-    await invalid([{ ...A, kind: 'ABXY', x: 145 }], /outside/); // the left X extends past the nominal radius
++    await invalid([{ ...A, kind: 'ABXY', size: 105 }, { ...A, x: 400 }], /size from 110 to 175/, /duplicates A/);
++    await invalid([{ ...A, kind: 'ABXY', x: 150 }], /closer than 12/); // the left X extends past the nominal radius
+     await invalid([{ ...A, kind: 'ABXY', x: 300 }, { ...A, x: 490, kind: 'LB' }], /overlaps/);
+     await invalid([{ ...A, kind: 'RS', turbo: true }, { kind: 'Touchpad', x: 700, y: 285 }], /turbo/, /duplicates RS/);
+     await invalid([{ ...A, analogTrigger: true }], /analogTrigger/);
+     await invalid([{ ...A, kind: 'LS', width: 120, height: 120 }], /size only/);
+-    await invalid([{ ...A, size: 321 }], /320/);
+-    await invalid([{ ...LT, width: 32, height: 620 }], /width/, /height/, /outside/);
+-    await invalid([{ ...A, kind: 'RT', width: 35 }], /both width and height/, /80/);
+-    await invalid([{ ...LT, kind: 'Touchpad', width: 100, height: 540 }], /160/, /520/);
+-    await invalid([{ ...LT, x: 1250 }], /outside/);
++    await invalid([{ ...A, size: 176 }], /175/);
++    await invalid([{ ...A, size: 101 }], /size from 45 to 100/);
++    await invalid([{ ...A, width: 220, height: 80 }], /size only/);
++    await invalid([{ ...LT, width: 32, height: 620 }], /width/, /height/, /closer than 12/);
++    await invalid([{ ...A, kind: 'RT', width: 35 }], /both width and height/, /from 100 to 200/);
++    await invalid([{ ...LT, kind: 'Touchpad', width: 100, height: 540 }], /160/, /480/);
++    await invalid([{ ...LT, x: 1250 }], /closer than 12/);
+     await invalid([LT, { ...LT, x: 610, kind: 'RT' }], /overlaps/);
+     await invalid([LT, { ...A, x: 600 }], /overlaps/);
+-    await invalid([{ ...A, width: 220, height: 80 }, { ...A, kind: 'B', x: 270 }], /overlaps/);
+-    await invalid([{ ...A, kind: 'RT', x: 100, y: 100 }], /outside/); // default trigger height = 5.85r
++    await invalid([{ ...A, kind: 'LB', width: 220, height: 80, x: 200 }, { ...A, kind: 'B', x: 350 }], /overlaps/);
++    await invalid([{ ...A, kind: 'RT', x: 100, y: 100 }], /closer than 12/); // default trigger height = 5.85r
++    // Good looks (2026-12-30): what the app draws on top stays free, families match, nothing touches or is almost in line.
++    const face = (kind, x, y, size = 60) => ({ kind, x, y, size });
++    await invalid([face('A', 80, 80)], /BACK/);
++    await invalid([face('home', 640, 90, 42)], /GYRO/);
++    await invalid([{ kind: 'LT', x: 111, y: 92, width: 170, height: 150 }], /BACK/);   // the layout that started this: LT under BACK
++    await invalid([face('A', 1080, 300), face('B', 1208, 300)], /only 8 away from #1 "A"/);
++    await invalid([face('A', 1000, 300), face('B', 1180, 300, 70)], /same size/);
++    await invalid([face('LB', 200, 150), face('RB', 1080, 190)], /same y/);
++    await invalid([face('LS', 200, 160, 120)], /between y 200 and 470/);
++    await invalid([face('LS', 200, 300, 120), face('ABXY', 1050, 305, 150)], /almost in line.*y 305 and 300/);
++    await invalid([face('A', 760, 300), face('B', 900, 300), face('X', 1040, 300), face('Y', 1180, 300), face('LB', 900, 450), face('RB', 1040, 450)], /one-sided/);
+     assert.deepEqual(db.calls, [], 'bad input never reaches the database');
+     await bad('get_gamepad', { code: 'ZZZZZZZZZZZZ' }, /No layout/);
+     await bad('get_gamepad', { code: '---' }, /Invalid code/);
+@@ -254,18 +253,12 @@ async function main() {
+ 
+     // Bounding boxes intersect near the corners, but the actual hit areas do not.
+     await create({ name: 'Corners', buttons: [
+-      { ...A, x: 100, y: 100, size: 40 }, { kind: 'B', x: 160, y: 160, size: 40 },
+-      { ...LT, x: 400, y: 200, width: 100, height: 100 }, { kind: 'X', x: 485, y: 285, size: 40 },
+-    ] });
+-    const rect = await create({ name: 'Wide A', buttons: [{ ...A, width: 220, height: 80 }] });
+-    const [wide] = (await ok('get_gamepad', { code: rect.code })).pad.buttons;
+-    assert.deepEqual([wide.shape, wide.w, wide.h], ['circle', 220, 80], 'the editor sets w/h without changing the original button shape');
+-    await create({ name: 'Tangent', buttons: [
+-      { kind: 'Touchpad', x: 180, y: 110 }, { ...A, x: 200, y: 260, size: 40 },
+-      { kind: 'LS', x: 500, y: 220 }, { kind: 'Left stick', x: 650, y: 220 },
+-      { ...LT, x: 830 }, { ...LT, x: 980, kind: 'RT' },
++      { ...A, x: 100, y: 130, size: 45 }, { kind: 'B', x: 175, y: 205, size: 45 },
++      { ...LT, x: 400, y: 215, width: 100, height: 100 }, { kind: 'view', x: 490, y: 305, size: 40 },
+     ] });
+-    console.log('MCP strict input, combined errors, bounds, all hit shapes, duplicates, modes and safe failures passed');
++    // Exactly 12 to the edge and 10 between two controls is allowed.
++    await create({ name: 'Tight', buttons: [face('A', 72, 300), face('B', 202, 300), { ...LT, x: 347, y: 300 }] });
++    console.log('MCP strict input, combined errors, bounds, reserved places, spacing, families, all hit shapes, duplicates, modes and safe failures passed');
+ 
+     // Both routes share the same hash. The app can still create exactly 12 new rows, regardless of MCP use.
+     const quota = db.counter;
