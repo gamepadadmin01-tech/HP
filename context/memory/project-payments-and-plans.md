@@ -30,3 +30,6 @@ answer to the plan just tapped; Buy on the second plan releases the first card. 
 list ([[reference-tester-accounts-list]]) from revenue.
 
 Related: [[reference-playtime-clock]], [[project-camos-status]], [[project-company-and-naming]].
+
+**The Pack gets dearer as we add apps** (owner, 30 Dec 2026: "price increases as new apps are developed"); owners never pay again. Text is in
+website branch `website-2.3.0` (`PACK_RISES` in `store/apps.mjs`), not live yet. He sets the prices. Open: the real US price on Google Play ($0.99 or $0.49).
