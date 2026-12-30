@@ -1,0 +1,19 @@
+---
+name: project-ai-gamepad-maker
+description: "AI makes a gamepad: public /mcp address on the server, live since 30 Dec 2026 (Portal 2.2.0); gives a share code for Import from code"
+metadata:
+  type: project
+updated: 2026-12-30
+---
+
+- **Live 30 Dec 2026, 10:51, Portal 2.2.0** (website repo `5c04419`, tag `portal-v2.2.0`), after the owner's yes. Code written by Astra (Codex),
+  checked by the GamepadOS chat, released from the website chat.
+- Address `https://supportportal.gamepad.space/mcp`, POST, no sign-in. Tools: get_gamepad_rules, create_gamepad, get_gamepad. At most 1,000 new
+  pads a day (Setting row `mcpDailyPads`), 120 requests a minute per address. Errors are logged as `mcp/...`.
+- **No new app needed:** GamepadOS 2.2.0 (87) already has Create a layout > Import from code.
+- Checked live: all tools, a real save (test pad "AI Racing Test", code 5YQW7C), reading it the way the app does, sharing gives the same code.
+- **Still open:** import on his phone; connecting real ChatGPT and Claude. Not announced anywhere until he says so.
+- Way back: files of `portal-v2.1.1` in a new commit (see `website/VERSIONS.md`).
+- Loopi 1.8.0 waits on website branch `loopi-1.8.0`, which started before this release: merge `main` into it before releasing it.
+
+See [[project-anekbit-store-plan]], [[project-loopi]].
