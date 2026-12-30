@@ -41,4 +41,8 @@ the bottom of Home (owner chose bottom), native scroll-snap, glides every 6 s, n
 the APK, because the Google Play version of GamepadOS shows banners too), YouTube subscribe. Pictures, words in 20 languages and a look:
 `projects/gamepados/marketing/notifications/home-banners-2026-12-30/`. When 2.2.1 is live, change "Coming in the next version" on the AI banner.
 
+**Website banners (Website 2.3.3, 30 Dec):** slide every 6 s with a pause button; a portal change shows within about a minute; "Also show it on the website" was
+ticked by him for AI + YouTube. App 2.2.1 is live on the website, not yet on Google Play. New AI banner text (20 languages, "New in version 2.2.1") is in
+`home-banners-2026-12-30/ai-translations.txt`; approved by him, waits only for his portal sign-in.
+
 Related: [[project-website-and-backend]], [[project-tester-program-2026-12]].
