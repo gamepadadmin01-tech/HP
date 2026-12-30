@@ -378,5 +378,14 @@
  "Adding…": "追加中…",
  "Opening…": "開いています…",
  "Redeem": "使用する",
- "Syncing…": "同期中…"
+ "Syncing…": "同期中…",
+ "Make with AI": "AIで作成",
+ "Add this link to your AI, such as Claude or ChatGPT, as a custom connector (MCP).": "このリンクを、ClaudeやChatGPTなどのAIにカスタムコネクタ（MCP）として追加します。",
+ "Copy link": "リンクをコピー",
+ "Copied": "コピーしました",
+ "Ask it for the gamepad you want.": "欲しいゲームパッドをAIに頼みます。",
+ "Copy example": "例をコピー",
+ "Use GamepadOS to make a gamepad for a racing game with big pedals, and give me the code.": "GamepadOSを使って、大きなペダルのあるレースゲーム用ゲームパッドを作り、コードを教えて。",
+ "Type the code it gives you.": "AIから受け取ったコードを入力します。",
+ "Could not copy. Press and hold the text to copy it.": "コピーできませんでした。テキストを長押ししてコピーしてください。"
 }

@@ -378,5 +378,14 @@
  "Adding…": "Ekleniyor…",
  "Opening…": "Açılıyor…",
  "Redeem": "Kullan",
- "Syncing…": "Eşitleniyor…"
+ "Syncing…": "Eşitleniyor…",
+ "Make with AI": "Yapay zekâ ile oluştur",
+ "Add this link to your AI, such as Claude or ChatGPT, as a custom connector (MCP).": "Bu bağlantıyı Claude veya ChatGPT gibi yapay zekâna özel bağlayıcı (MCP) olarak ekle.",
+ "Copy link": "Bağlantıyı kopyala",
+ "Copied": "Kopyalandı",
+ "Ask it for the gamepad you want.": "Ondan istediğin kumandayı iste.",
+ "Copy example": "Örneği kopyala",
+ "Use GamepadOS to make a gamepad for a racing game with big pedals, and give me the code.": "GamepadOS ile büyük pedalları olan bir yarış oyunu kumandası yap ve bana kodu ver.",
+ "Type the code it gives you.": "Verdiği kodu yaz.",
+ "Could not copy. Press and hold the text to copy it.": "Kopyalanamadı. Kopyalamak için metne basılı tut."
 }

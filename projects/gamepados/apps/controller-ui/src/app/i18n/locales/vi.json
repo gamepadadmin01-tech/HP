@@ -378,5 +378,14 @@
  "Adding…": "Đang thêm…",
  "Opening…": "Đang mở…",
  "Redeem": "Đổi mã",
- "Syncing…": "Đang đồng bộ…"
+ "Syncing…": "Đang đồng bộ…",
+ "Make with AI": "Tạo bằng AI",
+ "Add this link to your AI, such as Claude or ChatGPT, as a custom connector (MCP).": "Thêm liên kết này vào AI của bạn, như Claude hoặc ChatGPT, dưới dạng trình kết nối tùy chỉnh (MCP).",
+ "Copy link": "Sao chép liên kết",
+ "Copied": "Đã sao chép",
+ "Ask it for the gamepad you want.": "Yêu cầu tay cầm bạn muốn.",
+ "Copy example": "Sao chép ví dụ",
+ "Use GamepadOS to make a gamepad for a racing game with big pedals, and give me the code.": "Dùng GamepadOS tạo tay cầm cho game đua xe với bàn đạp lớn rồi cho tôi mã.",
+ "Type the code it gives you.": "Nhập mã bạn nhận được.",
+ "Could not copy. Press and hold the text to copy it.": "Không sao chép được. Nhấn giữ văn bản để sao chép."
 }

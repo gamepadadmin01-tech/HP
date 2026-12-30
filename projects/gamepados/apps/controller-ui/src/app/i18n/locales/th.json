@@ -378,5 +378,14 @@
  "Adding…": "กำลังเพิ่ม…",
  "Opening…": "กำลังเปิด…",
  "Redeem": "ใช้โค้ด",
- "Syncing…": "กำลังซิงค์…"
+ "Syncing…": "กำลังซิงค์…",
+ "Make with AI": "สร้างด้วย AI",
+ "Add this link to your AI, such as Claude or ChatGPT, as a custom connector (MCP).": "เพิ่มลิงก์นี้ใน AI ของคุณ เช่น Claude หรือ ChatGPT เป็นตัวเชื่อมต่อแบบกำหนดเอง (MCP)",
+ "Copy link": "คัดลอกลิงก์",
+ "Copied": "คัดลอกแล้ว",
+ "Ask it for the gamepad you want.": "บอก AI ว่าต้องการเกมแพดแบบไหน",
+ "Copy example": "คัดลอกตัวอย่าง",
+ "Use GamepadOS to make a gamepad for a racing game with big pedals, and give me the code.": "ใช้ GamepadOS สร้างเกมแพดสำหรับเกมแข่งรถที่มีแป้นเหยียบขนาดใหญ่ แล้วบอกโค้ดให้ฉัน",
+ "Type the code it gives you.": "พิมพ์โค้ดที่ได้รับ",
+ "Could not copy. Press and hold the text to copy it.": "คัดลอกไม่ได้ แตะข้อความค้างไว้เพื่อคัดลอก"
 }

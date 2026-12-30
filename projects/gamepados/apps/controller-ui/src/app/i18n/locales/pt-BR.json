@@ -378,5 +378,14 @@
  "Adding…": "Adicionando…",
  "Opening…": "Abrindo…",
  "Redeem": "Resgatar",
- "Syncing…": "Sincronizando…"
+ "Syncing…": "Sincronizando…",
+ "Make with AI": "Criar com IA",
+ "Add this link to your AI, such as Claude or ChatGPT, as a custom connector (MCP).": "Adicione este link à sua IA, como Claude ou ChatGPT, como conector personalizado (MCP).",
+ "Copy link": "Copiar link",
+ "Copied": "Copiado",
+ "Ask it for the gamepad you want.": "Peça o gamepad que você quer.",
+ "Copy example": "Copiar exemplo",
+ "Use GamepadOS to make a gamepad for a racing game with big pedals, and give me the code.": "Use o GamepadOS para criar um gamepad para um jogo de corrida com pedais grandes e me dê o código.",
+ "Type the code it gives you.": "Digite o código que ela der.",
+ "Could not copy. Press and hold the text to copy it.": "Não foi possível copiar. Toque e segure o texto para copiar."
 }

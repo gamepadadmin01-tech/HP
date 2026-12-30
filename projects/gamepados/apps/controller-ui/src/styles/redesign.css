@@ -516,6 +516,16 @@
 .gp-shell .calm-lay-import-row .calm-lay-input { min-height: 42px; padding: 0 10px; font-size: 15px; letter-spacing: .12em; }
 .gp-shell .calm-lay-import-row .calm-lay-primary { min-height: 42px; padding: 0 14px; font-size: 14px; }
 .gp-shell .calm-lay-added, .gp-shell .calm-lay-import .calm-lay-error { font-size: 13px; }
+/* "Make with AI" (2026-12-30): three numbered steps, a text to copy under the first two, the code box under the third. */
+.gp-shell .calm-lay-ai { margin: 0; padding: 4px 10px 8px; list-style: none; counter-reset: ai; display: flex; flex-direction: column; gap: 14px; }
+.gp-shell .calm-lay-ai > li { counter-increment: ai; }
+.gp-shell .calm-lay-ai > li > p { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--calm-muted); }
+.gp-shell .calm-lay-ai > li > p::before { content: counter(ai) ". "; color: var(--calm-ink); }
+.gp-shell .calm-lay-ai-copy { padding: 10px; border-radius: 12px; background: var(--calm-soft); }
+.gp-shell .calm-lay-ai-text { margin: 0; font-size: 13px; line-height: 1.45; color: var(--calm-ink); overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.gp-shell .calm-lay-ai-text[data-what="link"] { font-size: 11px; letter-spacing: -.01em; }   /* one line on a small phone */
+.gp-shell .calm-lay-ai-btn { margin-top: 8px; width: 100%; min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--calm-line); background: transparent; color: var(--calm-ink); font: 500 14px var(--calm-body); -webkit-tap-highlight-color: transparent; }
+.gp-shell .calm-lay-ai-btn:active { background: var(--calm-soft); }
 
 /* ── 25. "Update available" on Play (2026-11-09) ─────────────────────────────────────────────────────────────────
    One orange text button right under "No PC connected" (App.tsx UpdateChecker compact). It tucks into the space

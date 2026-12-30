@@ -378,5 +378,14 @@
  "Adding…": "जोड़ा जा रहा है…",
  "Opening…": "खुल रहा है…",
  "Redeem": "रिडीम करें",
- "Syncing…": "सिंक हो रहा है…"
+ "Syncing…": "सिंक हो रहा है…",
+ "Make with AI": "AI से बनाएँ",
+ "Add this link to your AI, such as Claude or ChatGPT, as a custom connector (MCP).": "इस लिंक को अपने AI, जैसे Claude या ChatGPT, में कस्टम कनेक्टर (MCP) के रूप में जोड़ें।",
+ "Copy link": "लिंक कॉपी करें",
+ "Copied": "कॉपी हो गया",
+ "Ask it for the gamepad you want.": "उससे अपनी पसंद का गेमपैड माँगें।",
+ "Copy example": "उदाहरण कॉपी करें",
+ "Use GamepadOS to make a gamepad for a racing game with big pedals, and give me the code.": "GamepadOS से रेसिंग गेम के लिए बड़े पैडल वाला गेमपैड बनाओ और मुझे कोड दो।",
+ "Type the code it gives you.": "उससे मिला कोड यहाँ डालें।",
+ "Could not copy. Press and hold the text to copy it.": "कॉपी नहीं हो सका। कॉपी करने के लिए टेक्स्ट को दबाकर रखें।"
 }

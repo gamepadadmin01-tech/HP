@@ -378,5 +378,14 @@
  "Adding…": "Menambahkan…",
  "Opening…": "Membuka…",
  "Redeem": "Tukarkan",
- "Syncing…": "Menyinkronkan…"
+ "Syncing…": "Menyinkronkan…",
+ "Make with AI": "Buat dengan AI",
+ "Add this link to your AI, such as Claude or ChatGPT, as a custom connector (MCP).": "Tambahkan tautan ini ke AI Anda, seperti Claude atau ChatGPT, sebagai konektor kustom (MCP).",
+ "Copy link": "Salin tautan",
+ "Copied": "Disalin",
+ "Ask it for the gamepad you want.": "Minta gamepad yang Anda inginkan.",
+ "Copy example": "Salin contoh",
+ "Use GamepadOS to make a gamepad for a racing game with big pedals, and give me the code.": "Gunakan GamepadOS untuk membuat gamepad untuk game balap dengan pedal besar, lalu berikan kodenya.",
+ "Type the code it gives you.": "Ketik kode yang diberikan.",
+ "Could not copy. Press and hold the text to copy it.": "Tidak bisa menyalin. Tekan lama teks untuk menyalinnya."
 }

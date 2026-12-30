@@ -6,7 +6,7 @@ metadata:
   updated: 2026-12-30
 ---
 
-**30 Dec: AI-made gamepads are live, not announced.** Next: he imports code 5YQW7C, connects Claude, then we answer the player ([[project-ai-gamepads-mcp]]).
+**30 Dec: AI-made gamepads are live on the server, not announced; the app row "Make with AI" is in test copy 88 (2.2.1).** He tests the APK (copy buttons, code 5YQW7C) and connects Claude, then we answer the player ([[project-ai-gamepads-mcp]]).
 
 **Notification:** still says Google Play comes soon; the new text is ready in `notice-2.2.0-google-play-2026-12-translations.txt`, waits for his portal sign-in.
 

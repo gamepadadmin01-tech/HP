@@ -13,6 +13,8 @@
 // "Standard Racing Controller" (the owner's shared layout HS2EMN, built in), "Create custom pad", "Import from
 // code"; the Touchpad Camera layout is gone, there are no arrows on the rows, and the card is about half the size. Tapping a layout or "Create custom pad" goes
 // straight into the editor with that name (no name/colour step; it can be renamed in the editor's toolbar).
+// "Make with AI" (owner, 2026-12-30) sits right under "Import from code": the player adds our link to their own AI
+// (website/backend/mcp.js), asks it for a gamepad and types the code it answers with. Only one of the two is unfolded.
 // "Import from code" unfolds a code box under its row (the shared Collapse); a valid code adds the layout to
 // the list on Home and says "Added" here, and the pop-up stays open.
 
@@ -23,6 +25,8 @@ import { X, Check } from "lucide-react";
 import { SPRING_SNAP, EASE, cardIn, backdropIn } from "../motion";
 import { useOverlayFocus } from "./useOverlayFocus";
 import { Collapse } from "./Motion";
+import { API_ORIGIN } from "../api/account";
+import { t } from "../i18n";
 
 /** Accent colours a new layout can take (also used by the editor's default for a fresh pad). */
 export const PAD_COLORS = ["#6366f1", "#e11d48", "#d97706", "#22c55e", "#64748B", "#3b82f6"];
@@ -33,6 +37,22 @@ const LAYOUTS = [
   { key: "standardRacing", name: "Standard Racing Controller", color: PAD_COLORS[1] },
 ];
 const CUSTOM = { key: "blank", name: "Custom Pad", color: PAD_COLORS[0] };
+
+/** What a player adds to their AI, and what they can ask it. */
+const AI_LINK = `${API_ORIGIN}/mcp`;
+const AI_EXAMPLE = "Use GamepadOS to make a gamepad for a racing game with big pedals, and give me the code.";
+
+/** True only when the text really is on the clipboard. The second way is for a WebView that refuses the first. */
+async function copyText(text: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* try the older way */ }
+  const box = document.createElement("textarea");
+  const focused = document.activeElement as HTMLElement | null;
+  try {
+    box.value = text; box.readOnly = true; box.style.cssText = "position:fixed;top:0;left:0;opacity:0;user-select:text;-webkit-user-select:text";
+    (focused?.parentElement ?? document.body).appendChild(box); box.select();   // inside the pop-up, which keeps the focus to itself
+    return document.execCommand("copy");
+  } catch { return false; } finally { box.remove(); focused?.focus?.({ preventScroll: true }); }
+}
 
 // ── open / closed, outside React ─────────────────────────────────────────────
 let isOpen = false;
@@ -62,7 +82,8 @@ export function LayoutDialog({ onCreate, onImport }: Props) {
 }
 
 function Inner({ onCreate, onImport }: Props) {
-  const [importOpen, setImportOpen] = useState(false);
+  const [panel, setPanel] = useState<"import" | "ai" | null>(null);
+  const [copied, setCopied] = useState<{ what: "link" | "example"; ok: boolean } | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -95,11 +116,46 @@ function Inner({ onCreate, onImport }: Props) {
   };
 
   // A plain function (not a component), so rows are never re-created and keep their pressed state and focus.
-  const row = (label: string, onClick: () => void, expanded?: boolean) => (
+  const row = (label: string, onClick: () => void, expanded?: boolean, controls?: string) => (
     <button key={label} type="button" className="calm-lay-option" onClick={onClick}
-      {...(expanded !== undefined ? { "aria-expanded": expanded, "aria-controls": "calm-lay-import" } : {})}>
+      {...(expanded !== undefined ? { "aria-expanded": expanded, "aria-controls": controls } : {})}>
       <strong>{label}</strong>
     </button>
+  );
+
+  const toggle = (which: "import" | "ai") => { setPanel((v) => (v === which ? null : which)); setError(""); setAdded(""); setCopied(null); };
+
+  // The steps are long: once they have unfolded, slide their row to the top, or on a phone held sideways nothing seems to happen.
+  useEffect(() => {
+    if (panel !== "ai") return;
+    const id = window.setTimeout(() => {
+      const step = cardRef.current?.querySelector(".calm-lay-step"), head = cardRef.current?.querySelector('[aria-controls="calm-lay-ai"]');
+      if (step && head) step.scrollBy({ top: head.getBoundingClientRect().top - step.getBoundingClientRect().top - 8, behavior: reduced ? "auto" : "smooth" });
+    }, reduced ? 0 : 320);
+    return () => window.clearTimeout(id);
+  }, [panel, reduced]);
+
+  // The same code box under both rows; only one of them is ever unfolded.
+  const codeBox = (
+    <>
+      <div className="calm-lay-import-row">
+        <input className="calm-lay-input calm-lay-code" value={code} maxLength={12} autoCapitalize="characters" aria-label="Share code"
+          placeholder="Enter code" onChange={(e) => { setCode(e.target.value.toUpperCase()); setError(""); setAdded(""); }}
+          onKeyDown={(e) => { if (e.key === "Enter") void doImport(); }} />
+        <button type="button" className="calm-lay-primary" disabled={busy} onClick={() => void doImport()}>{busy ? "Adding…" : "Import"}</button>
+      </div>
+      {error && <p role="alert" className="calm-lay-error">{error}</p>}
+      {added && <p role="status" className="calm-lay-added"><Check size={16} strokeWidth={3} aria-hidden="true" />{`Added “${added}” to your layouts`}</p>}
+    </>
+  );
+
+  const copy = async (what: "link" | "example", text: string) => setCopied({ what, ok: await copyText(text) });
+  const copyRow = (what: "link" | "example", text: string, label: string) => (
+    <div className="calm-lay-ai-copy">
+      <p className="calm-lay-ai-text" data-what={what} data-no-translate="">{text}</p>
+      <button type="button" className="calm-lay-ai-btn" onClick={() => void copy(what, text)}>{copied?.what === what && copied.ok ? "Copied" : label}</button>
+      {copied?.what === what && !copied.ok && <p role="alert" className="calm-lay-error">Could not copy. Press and hold the text to copy it.</p>}
+    </div>
   );
 
   return (
@@ -117,18 +173,28 @@ function Inner({ onCreate, onImport }: Props) {
           <div className="calm-lay-list">
             {LAYOUTS.map((l) => row(l.name, () => create(l)))}
             {row("Create custom pad", () => create(CUSTOM))}
-            {row("Import from code", () => { setImportOpen((v) => !v); setError(""); setAdded(""); }, importOpen)}
-            <Collapse open={importOpen} id="calm-lay-import">
+            {row("Import from code", () => toggle("import"), panel === "import", "calm-lay-import")}
+            <Collapse open={panel === "import"} id="calm-lay-import">
               <div className="calm-lay-import">
-                <div className="calm-lay-import-row">
-                  <input className="calm-lay-input calm-lay-code" value={code} maxLength={12} autoCapitalize="characters" aria-label="Share code"
-                    placeholder="Enter code" onChange={(e) => { setCode(e.target.value.toUpperCase()); setError(""); setAdded(""); }}
-                    onKeyDown={(e) => { if (e.key === "Enter") void doImport(); }} />
-                  <button type="button" className="calm-lay-primary" disabled={busy} onClick={() => void doImport()}>{busy ? "Adding…" : "Import"}</button>
-                </div>
-                {error && <p role="alert" className="calm-lay-error">{error}</p>}
-                {added && <p role="status" className="calm-lay-added"><Check size={16} strokeWidth={3} aria-hidden="true" />{`Added “${added}” to your layouts`}</p>}
+                {codeBox}
               </div>
+            </Collapse>
+            {row("Make with AI", () => toggle("ai"), panel === "ai", "calm-lay-ai")}
+            <Collapse open={panel === "ai"} id="calm-lay-ai">
+              <ol className="calm-lay-import calm-lay-ai">
+                <li>
+                  <p>Add this link to your AI, such as Claude or ChatGPT, as a custom connector (MCP).</p>
+                  {copyRow("link", AI_LINK, "Copy link")}
+                </li>
+                <li>
+                  <p>Ask it for the gamepad you want.</p>
+                  {copyRow("example", t(AI_EXAMPLE), "Copy example")}
+                </li>
+                <li>
+                  <p>Type the code it gives you.</p>
+                  {codeBox}
+                </li>
+              </ol>
             </Collapse>
           </div>
         </div>

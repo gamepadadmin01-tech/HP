@@ -378,5 +378,14 @@
  "Adding…": "Додаємо…",
  "Opening…": "Відкриваємо…",
  "Redeem": "Застосувати",
- "Syncing…": "Синхронізація…"
+ "Syncing…": "Синхронізація…",
+ "Make with AI": "Створити з ШІ",
+ "Add this link to your AI, such as Claude or ChatGPT, as a custom connector (MCP).": "Додайте це посилання до свого ШІ, наприклад Claude або ChatGPT, як власний конектор (MCP).",
+ "Copy link": "Копіювати посилання",
+ "Copied": "Скопійовано",
+ "Ask it for the gamepad you want.": "Попросіть зробити потрібний геймпад.",
+ "Copy example": "Копіювати приклад",
+ "Use GamepadOS to make a gamepad for a racing game with big pedals, and give me the code.": "За допомогою GamepadOS зроби геймпад для гоночної гри з великими педалями й дай мені код.",
+ "Type the code it gives you.": "Введіть отриманий код.",
+ "Could not copy. Press and hold the text to copy it.": "Не вдалося скопіювати. Натисніть і утримуйте текст, щоб скопіювати його."
 }
