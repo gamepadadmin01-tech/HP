@@ -384,8 +384,6 @@
  "Copy link": "링크 복사",
  "Copied": "복사됨",
  "Ask it for the gamepad you want.": "원하는 게임패드를 요청하세요.",
- "Copy example": "예시 복사",
- "Use GamepadOS to make a gamepad for a racing game with big pedals, and give me the code.": "GamepadOS로 큰 페달이 있는 레이싱 게임용 게임패드를 만들고 코드를 알려 줘.",
  "Type the code it gives you.": "받은 코드를 입력하세요.",
  "Could not copy. Press and hold the text to copy it.": "복사하지 못했습니다. 텍스트를 길게 눌러 복사하세요."
 }

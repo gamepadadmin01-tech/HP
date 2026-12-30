@@ -384,8 +384,6 @@
  "Copy link": "复制链接",
  "Copied": "已复制",
  "Ask it for the gamepad you want.": "告诉它你想要什么样的手柄。",
- "Copy example": "复制示例",
- "Use GamepadOS to make a gamepad for a racing game with big pedals, and give me the code.": "用 GamepadOS 为赛车游戏制作一个带大踏板的手柄，并把代码给我。",
  "Type the code it gives you.": "输入它给你的代码。",
  "Could not copy. Press and hold the text to copy it.": "无法复制。请长按文字进行复制。"
 }

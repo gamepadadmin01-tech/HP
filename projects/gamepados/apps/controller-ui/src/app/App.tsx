@@ -2488,7 +2488,7 @@ function TabHome({ realTelemetry, onLaunch, onConnect, onLaunchEditor, selectedP
         <button className="calm-create-layout" data-testid="create-layout-button" onClick={onNewLayout}>
           <Plus size={20} aria-hidden="true" /><span>Create a layout</span>
         </button>
-        <button className="calm-create-layout" data-testid="make-with-ai-button" onClick={openAiDialog}>
+        <button className="calm-create-layout calm-ai-shine" data-testid="make-with-ai-button" onClick={openAiDialog}>
           <Sparkles size={20} aria-hidden="true" /><span>Make with AI</span>
         </button>
       </div>

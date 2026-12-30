@@ -58,6 +58,7 @@ def main():
     ap.add_argument('version'); ap.add_argument('code', type=int)
     ap.add_argument('--status', default='Sent to Google Play review')
     ap.add_argument('--date', default=datetime.date.today().isoformat())
+    ap.add_argument('--no-website', action='store_true', help='leave the website repo alone (the website chat adds the APK and the tag there)')
     a = ap.parse_args()
     v, c = a.version, a.code
 
@@ -100,7 +101,7 @@ def main():
     # code 77 of 2.2.0 was still there while code 86 was the one to release.
     site_apk = os.path.join(WEB, 'backend', 'downloads', f'GamepadOS-{v}.apk')
     ours = os.path.join(dest, f'{base}-website.apk')
-    if not os.path.exists(site_apk) or sha256(site_apk) != sha256(ours):
+    if not a.no_website and (not os.path.exists(site_apk) or sha256(site_apk) != sha256(ours)):
         shutil.copy2(ours, site_apk)
         run(['git', 'add', '-f', os.path.relpath(site_apk, WEB)], cwd=WEB)
         run(['git', 'commit', '-q', '-m', f'Builds for release: GamepadOS {v} ({c}, website APK)', '--', os.path.relpath(site_apk, WEB)], cwd=WEB)
@@ -111,6 +112,7 @@ def main():
     dirty = run(['git', 'status', '--porcelain', '--', 'projects/gamepados/apps'], cwd=HP)
     tag_hp, tag_web = f'gamepados-v{v}-code{c}', f'app-v{v}-code{c}'
     for repo, tag, msg in ((HP, tag_hp, f'GamepadOS {v} ({c}) — {a.status}'), (WEB, tag_web, f'Backend for GamepadOS app {v} ({c})')):
+        if a.no_website and repo == WEB: continue
         if not run(['git', 'tag', '-l', tag], cwd=repo): run(['git', 'tag', '-a', tag, '-m', msg], cwd=repo)
 
     notes_old = os.path.join(dest, f'RELEASE-NOTES-{v}.md')

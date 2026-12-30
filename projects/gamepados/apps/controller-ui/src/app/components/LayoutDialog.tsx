@@ -26,7 +26,6 @@ import { SPRING_SNAP, EASE, cardIn, backdropIn } from "../motion";
 import { useOverlayFocus } from "./useOverlayFocus";
 import { Collapse } from "./Motion";
 import { API_ORIGIN } from "../api/account";
-import { t } from "../i18n";
 
 /** Accent colours a new layout can take (also used by the editor's default for a fresh pad). */
 export const PAD_COLORS = ["#6366f1", "#e11d48", "#d97706", "#22c55e", "#64748B", "#3b82f6"];
@@ -38,9 +37,8 @@ const LAYOUTS = [
 ];
 const CUSTOM = { key: "blank", name: "Custom Pad", color: PAD_COLORS[0] };
 
-/** What a player adds to their AI, and what they can ask it. */
+/** What a player adds to their AI. */
 const AI_LINK = `${API_ORIGIN}/mcp`;
-const AI_EXAMPLE = "Use GamepadOS to make a gamepad for a racing game with big pedals, and give me the code.";
 
 /** True only when the text really is on the clipboard. The second way is for a WebView that refuses the first. */
 async function copyText(text: string): Promise<boolean> {
@@ -87,7 +85,7 @@ export function LayoutDialog({ onCreate, onImport }: Props) {
 
 function Inner({ which, onCreate, onImport }: Props & { which: Which }) {
   const [importOpen, setImportOpen] = useState(false);
-  const [copied, setCopied] = useState<{ what: "link" | "example"; ok: boolean } | null>(null);
+  const [copied, setCopied] = useState<boolean | null>(null);   // null = not tapped, false = the phone refused
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -141,14 +139,7 @@ function Inner({ which, onCreate, onImport }: Props & { which: Which }) {
     </>
   );
 
-  const copy = async (what: "link" | "example", text: string) => setCopied({ what, ok: await copyText(text) });
-  const copyRow = (what: "link" | "example", text: string, label: string) => (
-    <div className="calm-lay-ai-copy">
-      <p className="calm-lay-ai-text" data-what={what} data-no-translate="">{text}</p>
-      <button type="button" className="calm-lay-ai-btn" onClick={() => void copy(what, text)}>{copied?.what === what && copied.ok ? "Copied" : label}</button>
-      {copied?.what === what && !copied.ok && <p role="alert" className="calm-lay-error">Could not copy. Press and hold the text to copy it.</p>}
-    </div>
-  );
+  const copyLink = async () => setCopied(await copyText(AI_LINK));
 
   return (
     <motion.div className="gp-shell calm-dialog calm-lay-scrim" {...backdropIn} transition={{ duration: reduced ? 0 : 0.14, ease: EASE }}
@@ -166,11 +157,14 @@ function Inner({ which, onCreate, onImport }: Props & { which: Which }) {
             <ol className="calm-lay-import calm-lay-ai">
               <li>
                 <p>Add this link to your AI, such as Claude or ChatGPT, as a custom connector (MCP).</p>
-                {copyRow("link", AI_LINK, "Copy link")}
+                <div className="calm-lay-ai-copy">
+                  <p className="calm-lay-ai-text" data-no-translate="">{AI_LINK}</p>
+                  <button type="button" className="calm-lay-ai-btn" onClick={() => void copyLink()}>{copied ? "Copied" : "Copy link"}</button>
+                  {copied === false && <p role="alert" className="calm-lay-error">Could not copy. Press and hold the text to copy it.</p>}
+                </div>
               </li>
               <li>
                 <p>Ask it for the gamepad you want.</p>
-                {copyRow("example", t(AI_EXAMPLE), "Copy example")}
               </li>
               <li>
                 <p>Type the code it gives you.</p>

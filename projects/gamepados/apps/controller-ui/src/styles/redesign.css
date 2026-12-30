@@ -389,6 +389,12 @@
 /* "Create a layout" and "Make with AI" side by side (2026-12-30); under each other when a language needs more room. */
 .gp-shell .calm-create-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 28px; }
 .gp-shell .calm-create-row .calm-create-layout { margin: 0; padding: 0 14px; gap: 8px; }
+/* "Make with AI" shines so players notice it (owner, 2026-12-30): orange outline, and a band of light that crosses it every 4 s. Transform only. */
+.gp-shell .calm-ai-shine { position: relative; overflow: hidden; border-color: var(--calm-accent) !important; background: rgba(255, 104, 38, .12); }
+.gp-shell .calm-ai-shine svg { color: var(--calm-accent); }
+.gp-shell .calm-ai-shine::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255, 214, 190, .42), transparent); transform: translateX(-130%) skewX(-18deg); animation: calm-ai-shine 4s ease-in-out infinite; }
+@keyframes calm-ai-shine { 0% { transform: translateX(-130%) skewX(-18deg); } 32%, 100% { transform: translateX(250%) skewX(-18deg); } }
+@media (prefers-reduced-motion: reduce) { .gp-shell .calm-ai-shine::after { animation: none; } }
 .gp-shell .calm-support-actions button,.gp-shell [data-testid='privacy-policy-link'] { min-height: 38px !important; }
 .gp-shell .calm-step .calm-text-button { min-height: 38px; }
 
@@ -519,14 +525,13 @@
 .gp-shell .calm-lay-import-row .calm-lay-input { min-height: 42px; padding: 0 10px; font-size: 15px; letter-spacing: .12em; }
 .gp-shell .calm-lay-import-row .calm-lay-primary { min-height: 42px; padding: 0 14px; font-size: 14px; }
 .gp-shell .calm-lay-added, .gp-shell .calm-lay-import .calm-lay-error { font-size: 13px; }
-/* "Make with AI" (2026-12-30): three numbered steps, a text to copy under the first two, the code box under the third. */
+/* "Make with AI" (2026-12-30): three numbered steps, the link to copy under the first, the code box under the third. */
 .gp-shell .calm-lay-ai { margin: 0; padding: 6px 10px 8px; list-style: none; counter-reset: ai; display: flex; flex-direction: column; gap: 14px; }
 .gp-shell .calm-lay-ai > li { counter-increment: ai; }
 .gp-shell .calm-lay-ai > li > p { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--calm-muted); }
 .gp-shell .calm-lay-ai > li > p::before { content: counter(ai) ". "; color: var(--calm-ink); }
 .gp-shell .calm-lay-ai-copy { padding: 10px; border-radius: 12px; background: var(--calm-soft); }
-.gp-shell .calm-lay-ai-text { margin: 0; font-size: 13px; line-height: 1.45; color: var(--calm-ink); overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
-.gp-shell .calm-lay-ai-text[data-what="link"] { font-size: 11px; letter-spacing: -.01em; }   /* one line on a small phone */
+.gp-shell .calm-lay-ai-text { margin: 0; font-size: 11px; letter-spacing: -.01em; line-height: 1.45; color: var(--calm-ink); overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }   /* the link on one line, on a small phone too */
 .gp-shell .calm-lay-ai-btn { margin-top: 8px; width: 100%; min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--calm-line); background: transparent; color: var(--calm-ink); font: 500 14px var(--calm-body); -webkit-tap-highlight-color: transparent; }
 .gp-shell .calm-lay-ai-btn:active { background: var(--calm-soft); }
 

@@ -1,5 +1,5 @@
 // Run (after `npx vite build`): node make-with-ai-dom.test.mjs [--pics=folder]
-// "Make with AI", the button beside "Create a layout" on Home (2.2.1): it opens its own pop-up, both texts really reach the
+// "Make with AI", the button beside "Create a layout" on Home (2.2.1): it opens its own pop-up, the link really reaches the
 // clipboard, a refused clipboard says so, the code box imports, "Create a layout" is as before, and nothing leaves the
 // screen on small phones in long languages.
 import assert from "node:assert/strict";
@@ -59,11 +59,9 @@ async function normalUse() {
   const page = await open();
   assert.equal(await text(page, ".calm-lay-title"), "Make with AI");
   assert.equal((await page.$$(".calm-lay-option")).length, 0, "only the steps, no layout list");
-  await tapCopy(page, 0); assert.deepEqual(await btns(page), ["Copied", "Copy example"]);
-  await tapCopy(page, 1); assert.deepEqual(await btns(page), ["Copy link", "Copied"]);
-  const clip = await page.evaluate(() => window.__clip);
-  assert.equal(clip[0], LINK);
-  assert.match(clip[1], /^Use GamepadOS .*big pedals/);
+  await tapCopy(page, 0); assert.deepEqual(await btns(page), ["Copied"]);
+  assert.deepEqual(await page.evaluate(() => window.__clip), [LINK]);
+  assert.ok(!(await text(page, ".calm-lay-ai")).includes("pedals"), "no example in the pop-up");
   const importCode = async (c) => { await page.type(".calm-lay-ai input", c); await page.click(".calm-lay-ai .calm-lay-primary"); await pause(500); };
   await importCode("zzzzzz");
   assert.match(await text(page, ".calm-lay-ai [role=alert]"), /No layout found/);
@@ -84,7 +82,7 @@ async function olderCopy() {
 async function noCopy() {
   const page = await open({ clip: "none" });
   await tapCopy(page, 0);
-  assert.deepEqual(await btns(page), ["Copy link", "Copy example"], "never says Copied when it is not");
+  assert.deepEqual(await btns(page), ["Copy link"], "never says Copied when it is not");
   assert.match(await text(page, ".calm-lay-ai [role=alert]"), /Press and hold/);
 }
 async function createIsAsBefore() {
@@ -98,8 +96,10 @@ async function createIsAsBefore() {
 }
 async function homeButtons(lang, width) {
   const page = await open({ lang, width, button: null });
-  const r = await page.evaluate(() => ["create-layout-button", "make-with-ai-button"].map((id) => { const e = document.querySelector(`[data-testid="${id}"]`), b = e.getBoundingClientRect(); return { top: b.top, right: b.right, height: b.height, cut: e.scrollWidth > e.clientWidth + 1 }; }));
+  const r = await page.evaluate(() => ["create-layout-button", "make-with-ai-button"].map((id) => { const e = document.querySelector(`[data-testid="${id}"]`), b = e.getBoundingClientRect(); return { top: b.top, right: b.right, height: b.height, cut: e.querySelector("span").getBoundingClientRect().right > b.right - 8 }; }));
   for (const b of r) assert.ok(b.right <= width - 8 && !b.cut && b.height >= 44 && b.height < 60, `${lang} ${width}: ${JSON.stringify(b)}`);
+  const shine = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('[data-testid="make-with-ai-button"]'), "::after"); return [c.animationName, c.pointerEvents]; });
+  assert.deepEqual(shine, ["calm-ai-shine", "none"], "the button shines and the light takes no taps");
   if (lang === "en") assert.equal(r[0].top, r[1].top, `English ${width}: side by side`);
 }
 async function look(lang, width, height) {
@@ -109,7 +109,7 @@ async function look(lang, width, height) {
     const out = [], card = document.querySelector(".calm-lay-card").getBoundingClientRect();
     const copyLink = document.querySelector(".calm-lay-ai-btn").getBoundingClientRect();
     if (copyLink.top < card.top || copyLink.bottom > card.bottom) out.push("the first step is not in view after opening");
-    const link = document.querySelector('.calm-lay-ai-text[data-what="link"]');
+    const link = document.querySelector('.calm-lay-ai-text');
     if (link.clientHeight > parseFloat(getComputedStyle(link).lineHeight) * 1.5) out.push("the link takes two lines");
     if (card.left < 0 || card.right > innerWidth || card.top < 0 || card.bottom > innerHeight) out.push("the pop-up leaves the screen");
     for (const e of document.querySelectorAll(".calm-lay-ai *, .calm-lay-option")) {

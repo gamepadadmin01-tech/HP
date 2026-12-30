@@ -326,7 +326,8 @@ android {
         //      texts that stayed English translated into all 19 languages; the anti-dead zone is backed up.
         // Also: own newer settings are kept with Auto backup off, the feedback form takes every valid address, names a player
         // typed are never translated, and a PC with a new address is found after 0.7 s instead of 3.5 s (engine).
-        // 88 = 2.2.1, test copies only so far (2026-12-30): "Make with AI" in Create a layout; the new Instagram link.
+        // 88 = 2.2.1 (2026-12-30): "Make with AI" on Home; no layout name over the controller; short LT / RT drawn right; the new
+        //      Instagram link. Test copies of 30 Dec carry the same number: only the files in releases/ are the release.
         versionCode = 88
         versionName = "2.2.1"
 

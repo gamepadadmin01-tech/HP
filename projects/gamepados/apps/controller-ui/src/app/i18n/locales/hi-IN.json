@@ -384,8 +384,6 @@
  "Copy link": "लिंक कॉपी करें",
  "Copied": "कॉपी हो गया",
  "Ask it for the gamepad you want.": "उससे अपनी पसंद का गेमपैड माँगें।",
- "Copy example": "उदाहरण कॉपी करें",
- "Use GamepadOS to make a gamepad for a racing game with big pedals, and give me the code.": "GamepadOS से रेसिंग गेम के लिए बड़े पैडल वाला गेमपैड बनाओ और मुझे कोड दो।",
  "Type the code it gives you.": "उससे मिला कोड यहाँ डालें।",
  "Could not copy. Press and hold the text to copy it.": "कॉपी नहीं हो सका। कॉपी करने के लिए टेक्स्ट को दबाकर रखें।"
 }
