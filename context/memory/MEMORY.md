@@ -27,7 +27,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Video deliverables](feedback-video-deliverables.md) — 4K60 masters, readable one-action-at-a-time motion
 
 ## GamepadOS now
-- [Status + versions](project-gamepados-status.md) — 2.2.0 code 87 is live on the website and for Uptodown updates since 2026-12-28 (never upload 77-86) and public on Google Play since 28 Dec (seen on the public page); the Uptodown page still shows 2.1.3
+- [Status + versions](project-gamepados-status.md) — 2.2.1 code 88 built 30 Dec 2026, waits for phone test + upload; 2.2.0 code 87 is live on the website and for Uptodown updates since 2026-12-28 (never upload 77-86) and public on Google Play since 28 Dec (seen on the public page); the Uptodown page still shows 2.1.3
 - [Open items](project-open-items.md) — everything waiting on the owner or on Claude; release steps of 2.2.0 first
 - [Store pictures](project-store-pictures.md) — all 16 made by him in Astra and checked 27 Dec; upload set in the 2.2.0 release folder `store-images/3-UPLOAD`; not on Play yet
 - [Tester program](project-tester-program-2026-12.md) — out of GamepadOS since code 81; CamOS takes no new testers (test ends about 25 Dec)

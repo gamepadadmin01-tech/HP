@@ -31,4 +31,5 @@ CamOS releases are listed in `projects/camos/RELEASES.md` (CamOS has its own fol
 | 2026-12-22 | 2.2.0 | 81 | Built 2026-12-22, never uploaded - replaced by code 85 | `2026-12-22_GamepadOS-2.2.0_code81` | `gamepados-v2.2.0-code81` | `app-v2.2.0-code81` |
 | 2026-12-23 | 2.2.0 | 85 | Built 2026-12-23, never uploaded - replaced by code 86 | `2026-12-23_GamepadOS-2.2.0_code85` | `gamepados-v2.2.0-code85` | `app-v2.2.0-code85` |
 | 2026-12-24 | 2.2.0 | 86 | Built 2026-12-24, never uploaded (crashes when the app is left with a controller open) - replaced by code 87 | `2026-12-24_GamepadOS-2.2.0_code86` | `gamepados-v2.2.0-code86` | `app-v2.2.0-code86` |
-| 2026-12-25 | 2.2.0 | 87 | **Live on the website and as Uptodown update since 2026-12-28 14:08** (phone test passed); Google Play next (Internal testing first) | `2026-12-25_GamepadOS-2.2.0_code87` | `gamepados-v2.2.0-code87` | `app-v2.2.0-code87` |
+| 2026-12-25 | 2.2.0 | 87 | **Live since 2026-12-28**: website, Uptodown update and Google Play (public page checked). Its new store texts did not go live | `2026-12-25_GamepadOS-2.2.0_code87` | `gamepados-v2.2.0-code87` | `app-v2.2.0-code87` |
+| 2026-12-30 | 2.2.1 | 88 | Built 2026-12-30, waits for his phone test and upload | `2026-12-30_GamepadOS-2.2.1_code88` | `gamepados-v2.2.1-code88` | `app-v2.2.1-code88` |
