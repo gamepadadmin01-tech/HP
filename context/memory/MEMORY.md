@@ -51,6 +51,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Stuck gyro + wheel mode](reference-wheel-mode.md) — the two causes, the rule that counts turns, simulator; fixed in code 86, still in the live 2.1.3
 - [Play-time clock](reference-playtime-clock.md) — how free time is counted on phone + server, faults fixed 24 Dec, old versions keep the old answers, run the simulator before any change
 - [Google QR scanner](project-google-scanner-2026-12-23.md) — test copy for 2.2.1 (`-PgScan=1`), our camera as fallback; real scan not tried yet; Play bitmap notice is AdMob's
+- [AI-made gamepads (MCP)](project-ai-gamepads-mcp.md) — live since 30 Dec 2026, not announced; next: import code 5YQW7C on his phone, connect Claude/ChatGPT, then tell the player who asked
 - [Ideas parked](project-ideas-parked.md) — flag icon, wheel mode (promised), iOS, ad split, CamOS remote/Win10
 
 ## CamOS + company

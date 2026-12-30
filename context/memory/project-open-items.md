@@ -3,8 +3,12 @@ name: project-open-items
 description: "Everything waiting right now (as of 2026-12-26): first the 2.2.0 release steps (code 87 is ready, his play test, website push and upload next), then owner actions and Claude follow-ups. CamOS: closed test needs 12 testers × 14 days. Rewrite this file whenever an item is done or added."
 metadata:
   type: project
-  updated: 2026-12-28
+  updated: 2026-12-30
 ---
+
+**30 Dec: AI-made gamepads are live, not announced.** Next: he imports code 5YQW7C, connects Claude, then we answer the player ([[project-ai-gamepads-mcp]]).
+
+**Notification:** still says Google Play comes soon; the new text is ready in `notice-2.2.0-google-play-2026-12-translations.txt`, waits for his portal sign-in.
 
 **GamepadOS 2.2.0 release: code 87 (2026-12-25), built, checked and archived. Code 86 has a crash of mine: never upload or install it.**
 - **Instagram renamed to @anekbitlabs (27 Dec, told by the website chat):** link changed in `social.ts` for the next app build; code 87 still has the old, dead link. Rebuild before release only if he says so.
