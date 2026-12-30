@@ -1,0 +1,143 @@
+GamepadOS Home banner "YouTube channel" (Dec 2026) - 20 languages, translated by hand.
+Upload: Portal -> App control -> Home banners -> New banner -> 'Upload translations file'. Step 3, button: a website link:
+https://www.youtube.com/@AnekbitLabs?sub_confirmation=1
+
+# English (fills the English boxes)
+<en>
+Title: We are on YouTube
+Line: Subscribe and see our new apps and features in action.
+Button: Subscribe
+</en>
+
+# Chinese (Simplified)
+<zh-CN>
+Title: 我们在 YouTube 上
+Line: 订阅频道，看看我们的新应用和新功能。
+Button: 订阅
+</zh-CN>
+
+# Chinese (Traditional)
+<zh-TW>
+Title: 我們在 YouTube 上
+Line: 訂閱頻道，看看我們的新 App 和新功能。
+Button: 訂閱
+</zh-TW>
+
+# Japanese
+<ja-JP>
+Title: YouTube やってます
+Line: チャンネル登録して、新しいアプリや機能を動画でチェック。
+Button: チャンネル登録
+</ja-JP>
+
+# Korean
+<ko-KR>
+Title: YouTube에서 만나요
+Line: 구독하고 새로운 앱과 기능을 영상으로 확인하세요.
+Button: 구독
+</ko-KR>
+
+# Hindi
+<hi-IN>
+Title: हम YouTube पर हैं
+Line: सब्सक्राइब करें और नए ऐप्स व फ़ीचर्स के वीडियो देखें।
+Button: सब्सक्राइब करें
+</hi-IN>
+
+# Indonesian
+<id>
+Title: Kami ada di YouTube
+Line: Subscribe dan lihat aplikasi serta fitur baru kami beraksi.
+Button: Subscribe
+</id>
+
+# Vietnamese
+<vi>
+Title: Chúng tôi có trên YouTube
+Line: Đăng ký để xem ứng dụng và tính năng mới của chúng tôi.
+Button: Đăng ký
+</vi>
+
+# Thai
+<th>
+Title: เราอยู่บน YouTube แล้ว
+Line: ติดตามเพื่อชมแอปและฟีเจอร์ใหม่ของเรา
+Button: ติดตาม
+</th>
+
+# Russian
+<ru-RU>
+Title: Мы на YouTube
+Line: Подпишитесь и смотрите видео о новых приложениях и функциях.
+Button: Подписаться
+</ru-RU>
+
+# Ukrainian
+<uk>
+Title: Ми на YouTube
+Line: Підпишіться й дивіться відео про нові застосунки та функції.
+Button: Підписатися
+</uk>
+
+# Turkish
+<tr-TR>
+Title: YouTube'dayız
+Line: Abone ol, yeni uygulamalarımızı ve özelliklerimizi izle.
+Button: Abone ol
+</tr-TR>
+
+# German
+<de-DE>
+Title: Wir sind auf YouTube
+Line: Abonniere uns und sieh neue Apps und Funktionen im Video.
+Button: Abonnieren
+</de-DE>
+
+# French
+<fr-FR>
+Title: Nous sommes sur YouTube
+Line: Abonnez-vous pour voir nos nouvelles applis et fonctions en vidéo.
+Button: S'abonner
+</fr-FR>
+
+# Italian
+<it-IT>
+Title: Siamo su YouTube
+Line: Iscriviti e guarda le nostre nuove app e funzioni in azione.
+Button: Iscriviti
+</it-IT>
+
+# Polish
+<pl-PL>
+Title: Jesteśmy na YouTube
+Line: Subskrybuj i oglądaj nasze nowe aplikacje i funkcje w akcji.
+Button: Subskrybuj
+</pl-PL>
+
+# Spanish (Spain)
+<es-ES>
+Title: Estamos en YouTube
+Line: Suscríbete y mira nuestras nuevas apps y funciones en acción.
+Button: Suscribirse
+</es-ES>
+
+# Spanish (Latin America)
+<es-419>
+Title: Estamos en YouTube
+Line: Suscríbete y mira nuestras nuevas apps y funciones en acción.
+Button: Suscribirse
+</es-419>
+
+# Portuguese (Brazil)
+<pt-BR>
+Title: Estamos no YouTube
+Line: Inscreva-se e veja nossos novos apps e recursos em ação.
+Button: Inscrever-se
+</pt-BR>
+
+# Portuguese (Portugal)
+<pt-PT>
+Title: Estamos no YouTube
+Line: Subscreve e vê as nossas novas apps e funcionalidades em ação.
+Button: Subscrever
+</pt-PT>

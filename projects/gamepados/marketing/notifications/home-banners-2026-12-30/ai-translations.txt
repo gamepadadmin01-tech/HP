@@ -1,0 +1,143 @@
+GamepadOS Home banner "Make a gamepad with AI" (Dec 2026) - 20 languages, translated by hand.
+Upload: Portal -> App control -> Home banners -> New banner -> 'Upload translations file'. Step 3, button: a website link:
+https://www.gamepad.space/gamepados#ai
+
+# English (fills the English boxes)
+<en>
+Title: Make a gamepad with AI
+Line: Coming in the next version: describe it, get a code, play.
+Button: See how
+</en>
+
+# Chinese (Simplified)
+<zh-CN>
+Title: 用 AI 制作手柄
+Line: 下个版本推出：说出你的想法，拿到代码，马上玩。
+Button: 了解方法
+</zh-CN>
+
+# Chinese (Traditional)
+<zh-TW>
+Title: 用 AI 製作手把
+Line: 下個版本推出：說出你的想法，拿到代碼，馬上玩。
+Button: 了解方法
+</zh-TW>
+
+# Japanese
+<ja-JP>
+Title: AI でゲームパッドを作成
+Line: 次のバージョンで登場。希望を伝えてコードをもらい、すぐ遊べます。
+Button: 使い方を見る
+</ja-JP>
+
+# Korean
+<ko-KR>
+Title: AI로 게임패드 만들기
+Line: 다음 버전에 추가됩니다. 원하는 대로 설명하고 코드를 받아 플레이하세요.
+Button: 방법 보기
+</ko-KR>
+
+# Hindi
+<hi-IN>
+Title: AI से गेमपैड बनाएँ
+Line: अगले वर्शन में: बताएँ कैसा चाहिए, कोड पाएँ और खेलें।
+Button: तरीका देखें
+</hi-IN>
+
+# Indonesian
+<id>
+Title: Buat gamepad dengan AI
+Line: Hadir di versi berikutnya: jelaskan, dapatkan kode, main.
+Button: Lihat caranya
+</id>
+
+# Vietnamese
+<vi>
+Title: Tạo tay cầm bằng AI
+Line: Có trong phiên bản tới: mô tả, nhận mã và chơi.
+Button: Xem cách làm
+</vi>
+
+# Thai
+<th>
+Title: สร้างเกมแพดด้วย AI
+Line: มาในเวอร์ชันถัดไป: บอกแบบที่ต้องการ รับโค้ด แล้วเล่นเลย
+Button: ดูวิธีทำ
+</th>
+
+# Russian
+<ru-RU>
+Title: Геймпад с помощью ИИ
+Line: В следующей версии: опишите его, получите код и играйте.
+Button: Как это работает
+</ru-RU>
+
+# Ukrainian
+<uk>
+Title: Геймпад за допомогою ШІ
+Line: У наступній версії: опишіть його, отримайте код і грайте.
+Button: Як це працює
+</uk>
+
+# Turkish
+<tr-TR>
+Title: Yapay zekâ ile gamepad
+Line: Bir sonraki sürümde: tarif et, kodunu al, oyna.
+Button: Nasıl yapılır?
+</tr-TR>
+
+# German
+<de-DE>
+Title: Gamepad mit KI erstellen
+Line: In der nächsten Version: beschreiben, Code erhalten, spielen.
+Button: So geht's
+</de-DE>
+
+# French
+<fr-FR>
+Title: Une manette créée par l'IA
+Line: Dans la prochaine version : décrivez-la, recevez un code, jouez.
+Button: Voir comment
+</fr-FR>
+
+# Italian
+<it-IT>
+Title: Crea un gamepad con l'IA
+Line: Nella prossima versione: descrivilo, ricevi un codice e gioca.
+Button: Scopri come
+</it-IT>
+
+# Polish
+<pl-PL>
+Title: Stwórz gamepad z AI
+Line: W następnej wersji: opisz go, odbierz kod i graj.
+Button: Zobacz jak
+</pl-PL>
+
+# Spanish (Spain)
+<es-ES>
+Title: Crea un mando con IA
+Line: En la próxima versión: descríbelo, recibe un código y juega.
+Button: Ver cómo
+</es-ES>
+
+# Spanish (Latin America)
+<es-419>
+Title: Crea un control con IA
+Line: En la próxima versión: descríbelo, recibe un código y juega.
+Button: Ver cómo
+</es-419>
+
+# Portuguese (Brazil)
+<pt-BR>
+Title: Crie um controle com IA
+Line: Na próxima versão: descreva, receba um código e jogue.
+Button: Veja como
+</pt-BR>
+
+# Portuguese (Portugal)
+<pt-PT>
+Title: Cria um comando com IA
+Line: Na próxima versão: descreve-o, recebe um código e joga.
+Button: Ver como
+</pt-PT>

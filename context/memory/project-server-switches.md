@@ -37,4 +37,8 @@ the bottom of Home (owner chose bottom), native scroll-snap, glides every 6 s, n
 2.1.4+. Same change removed the Play build's Tester status button from Home (owner request); the notification
 "Tester status" button now opens the testers web page. Website commit fd90c44 (owner pushes), HP 6858de2.
 
+**Three banners ready 30 Dec 2026, not in the portal yet, wait for his yes:** AI gamepads (link /gamepados#ai), Loopi (link = trailer on YouTube, not
+the APK, because the Google Play version of GamepadOS shows banners too), YouTube subscribe. Pictures, words in 20 languages and a look:
+`projects/gamepados/marketing/notifications/home-banners-2026-12-30/`. When 2.2.1 is live, change "Coming in the next version" on the AI banner.
+
 Related: [[project-website-and-backend]], [[project-tester-program-2026-12]].

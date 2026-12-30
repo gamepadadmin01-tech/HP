@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8">
+<!-- Three pictures, 1280 x 400 each. The app writes the translated words over the left two thirds: no text in here. -->
+<style>
+  body { margin: 0; background: #000; }
+  .p { position: relative; width: 1280px; height: 400px; overflow: hidden; }
+  .warm { background: radial-gradient(520px 420px at 1040px 200px, rgba(255, 85, 0, .42), rgba(255, 85, 0, .1) 60%, transparent 75%), #1A1210; }
+  #loopi { background: linear-gradient(100deg, #6a4fb5, #5a62cf 50%, #7088ea 72%, #5667d8); }
+  #loopi div { position: absolute; left: 868px; top: 0; width: 412px; height: 400px;
+    background: url(../../../website/frontend/public/img/store/loopi-wide.webp) no-repeat; background-size: 960px 480px; background-position: -502px -26px;
+    -webkit-mask: linear-gradient(90deg, transparent 0, #000 34px); }
+  svg { position: absolute; }
+</style>
+<div class="p warm" id="ai"><svg style="left:846px;top:62px" width="620" height="276" viewBox="0 0 1280 570">
+  <rect x="4" y="4" width="1272" height="562" rx="60" fill="#251A17" stroke="rgba(255,255,255,.16)" stroke-width="5"/>
+  <g fill="rgba(255,104,38,.2)" stroke="#FF5500" stroke-width="9">
+    <circle cx="180" cy="390" r="140"/><circle cx="180" cy="390" r="66" fill="#FF5500"/><circle cx="110" cy="165" r="45"/><circle cx="250" cy="165" r="45"/>
+    <circle cx="530" cy="130" r="42"/><circle cx="640" cy="130" r="42"/><circle cx="750" cy="130" r="42"/>
+    <circle cx="455" cy="410" r="105"/><path d="M430 345h50v40h40v50h-40v40h-50v-40h-40v-50h40z" fill="#FF5500" stroke="none"/>
+    <circle cx="735" cy="321" r="50"/><circle cx="646" cy="410" r="50"/><circle cx="824" cy="410" r="50"/><circle cx="735" cy="499" r="50" fill="#FF5500"/>
+    <rect x="905" y="65" width="170" height="110" rx="34"/><rect x="1090" y="65" width="170" height="110" rx="34"/>
+    <rect x="905" y="195" width="170" height="350" rx="40"/><rect x="1090" y="195" width="170" height="350" rx="40"/>
+  </g></svg>
+  <svg style="left:1094px;top:218px" width="160" height="160" viewBox="0 0 100 100"><path d="M46 8c5 27 11 33 38 38-27 5-33 11-38 38-5-27-11-33-38-38 27-5 33-11 38-38z" fill="#FFF3EC" stroke="#1A1210" stroke-width="5" stroke-linejoin="round"/><path d="M82 62c2 11 5 14 16 16-11 2-14 5-16 16-2-11-5-14-16-16 11-2 14-5 16-16z" fill="#FFB38A"/></svg>
+</div>
+<div class="p" id="loopi"><div></div></div>
+<div class="p warm" id="youtube"><svg style="left:850px;top:70px" width="370" height="260" viewBox="0 0 370 260">
+  <rect x="6" y="6" width="358" height="248" rx="62" fill="#FF5500"/><path d="M146 78v104a8 8 0 0 0 12 7l90-52a8 8 0 0 0 0-14l-90-52a8 8 0 0 0-12 7z" fill="#fff"/></svg>
+  <svg style="left:1130px;top:226px" width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#FFF3EC" stroke="#1A1210" stroke-width="8"/><path d="M60 28c-13 0-21 9-21 23v14l-7 12h56l-7-12V51c0-14-8-23-21-23zM51 83a9 9 0 0 0 18 0z" fill="#1A1210"/></svg>
+</div>

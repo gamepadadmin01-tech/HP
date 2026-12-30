@@ -1,0 +1,143 @@
+GamepadOS Home banner "Loopi" (Dec 2026) - 20 languages, translated by hand.
+Upload: Portal -> App control -> Home banners -> New banner -> 'Upload translations file'. Step 3, button: a website link:
+https://youtube.com/shorts/5xPT9B5Hvr0
+
+# English (fills the English boxes)
+<en>
+Title: One more Reel? Meet Loopi
+Line: Our new app counts your Reels and Shorts, then gives you a break.
+Button: Watch the trailer
+</en>
+
+# Chinese (Simplified)
+<zh-CN>
+Title: 再刷一条？认识一下 Loopi
+Line: 我们的新应用会数你看的 Reels 和 Shorts，然后让你休息一下。
+Button: 观看预告片
+</zh-CN>
+
+# Chinese (Traditional)
+<zh-TW>
+Title: 再滑一支？認識 Loopi
+Line: 我們的新 App 會數你看的 Reels 和 Shorts，然後讓你休息一下。
+Button: 觀看預告片
+</zh-TW>
+
+# Japanese
+<ja-JP>
+Title: もう1本だけ？ Loopi 登場
+Line: リールとショートの本数を数えて、休憩を知らせる新アプリです。
+Button: 予告編を見る
+</ja-JP>
+
+# Korean
+<ko-KR>
+Title: 릴스 하나만 더? Loopi
+Line: 릴스와 쇼츠를 세어 주고 쉴 시간을 주는 새 앱입니다.
+Button: 예고편 보기
+</ko-KR>
+
+# Hindi
+<hi-IN>
+Title: एक और Reel? मिलिए Loopi से
+Line: हमारा नया ऐप Reels और Shorts गिनता है, फिर ब्रेक देता है।
+Button: ट्रेलर देखें
+</hi-IN>
+
+# Indonesian
+<id>
+Title: Satu Reel lagi? Ini Loopi
+Line: Aplikasi baru kami menghitung Reels dan Shorts, lalu mengajakmu istirahat.
+Button: Tonton trailer
+</id>
+
+# Vietnamese
+<vi>
+Title: Thêm một Reel? Có Loopi
+Line: Ứng dụng mới của chúng tôi đếm Reels và Shorts, rồi cho bạn nghỉ.
+Button: Xem trailer
+</vi>
+
+# Thai
+<th>
+Title: อีกคลิปเดียว? รู้จัก Loopi
+Line: แอปใหม่ของเรานับ Reels และ Shorts แล้วชวนคุณพัก
+Button: ดูตัวอย่าง
+</th>
+
+# Russian
+<ru-RU>
+Title: Ещё один Reel? Это Loopi
+Line: Наше новое приложение считает Reels и Shorts, а потом даёт отдых.
+Button: Смотреть трейлер
+</ru-RU>
+
+# Ukrainian
+<uk>
+Title: Ще один Reel? Це Loopi
+Line: Наш новий застосунок рахує Reels і Shorts, а потім дає перерву.
+Button: Дивитися трейлер
+</uk>
+
+# Turkish
+<tr-TR>
+Title: Bir Reel daha mı? Loopi
+Line: Yeni uygulamamız Reels ve Shorts videolarını sayar, sonra mola verdirir.
+Button: Fragmanı izle
+</tr-TR>
+
+# German
+<de-DE>
+Title: Noch ein Reel? Hier ist Loopi
+Line: Unsere neue App zählt Reels und Shorts und gönnt dir dann eine Pause.
+Button: Trailer ansehen
+</de-DE>
+
+# French
+<fr-FR>
+Title: Encore un Reel ? Voici Loopi
+Line: Notre nouvelle appli compte vos Reels et Shorts, puis fait une pause.
+Button: Voir la vidéo
+</fr-FR>
+
+# Italian
+<it-IT>
+Title: Un altro Reel? Ecco Loopi
+Line: La nostra nuova app conta Reel e Shorts, poi ti fa fare una pausa.
+Button: Guarda il trailer
+</it-IT>
+
+# Polish
+<pl-PL>
+Title: Jeszcze jeden Reel? Loopi
+Line: Nasza nowa aplikacja liczy Reels i Shorts, a potem robi ci przerwę.
+Button: Zobacz zwiastun
+</pl-PL>
+
+# Spanish (Spain)
+<es-ES>
+Title: ¿Otro Reel? Conoce Loopi
+Line: Nuestra nueva app cuenta tus Reels y Shorts y luego te da un descanso.
+Button: Ver el tráiler
+</es-ES>
+
+# Spanish (Latin America)
+<es-419>
+Title: ¿Otro Reel? Conoce Loopi
+Line: Nuestra nueva app cuenta tus Reels y Shorts y luego te da un descanso.
+Button: Ver el tráiler
+</es-419>
+
+# Portuguese (Brazil)
+<pt-BR>
+Title: Mais um Reel? Conheça o Loopi
+Line: Nosso novo app conta seus Reels e Shorts e depois te dá uma pausa.
+Button: Ver o trailer
+</pt-BR>
+
+# Portuguese (Portugal)
+<pt-PT>
+Title: Mais um Reel? Eis o Loopi
+Line: A nossa nova app conta os teus Reels e Shorts e depois dá-te uma pausa.
+Button: Ver o trailer
+</pt-PT>
