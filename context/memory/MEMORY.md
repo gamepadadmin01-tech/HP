@@ -41,7 +41,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Easier PC setup, plan](project-easier-pc-setup-plan.md) — 28 Dec, waits for his yes: say clearly a PC app is needed, get the link onto the PC, signing, maybe a Bluetooth mode without a PC app (untested)
 - [Promotion research 28 Dec](project-promotion-research-2026-12-28.md) — ratings first, then guides, app lists, helpful answers, small creators; no paid ads; he rejected video 01 as "no content"; nothing agreed yet
 - [Pack in GamepadOS 2.2.0](project-gpos-pack-plan-2026-12-14.md) — sell Pack in-app: one-time Play product gpos_pack (not subscription), UI + logic + test matrix, he tests 2026-12-14
-- [AI gamepad maker](project-ai-gamepad-maker.md) — `/mcp` live since 30 Dec (Portal 2.2.0), gives a code for Import from code; his phone + ChatGPT/Claude test open; not announced
+- [AI gamepad maker](project-ai-gamepad-maker.md) — `/mcp` live since 30 Dec (Portal 2.2.0), gives a code for Import from code; tested by him, on the GamepadOS page since Website 2.3.0
 - [Server switches](project-server-switches.md) — app-config, kill switch, OPEN_PLAY_UNTIL, 3-button notices, Home banners slider
 - [Signing keys](project-signing-keys.md) — original keystore recovered; SHA-1s; Google sign-in clients done
 - [PC server](project-pc-server.md) — OSapp Server (Rust): 2.4.2 live since 28 Dec (less lag on Wi-Fi, pairing key on every network); RULE: players get no log files, only test builds; unsigned → SAC blocks it ([what to buy](reference-code-signing-options.md): SSL.com or Certum in his own name; SignPath, Azure and the Store do not work for us)
@@ -63,7 +63,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 - [Names](project-company-and-naming.md) — Anekbit Labs, "OS account", "OSapp Server", domain pending
 
 ## Website
-- [Anekbit Store + multi-app portal](project-anekbit-store-plan.md) — Website 2.2.1 (with /plans) + Portal 2.2.0 (30 Dec) LIVE; Google asked on 28 Dec to index the new pages: check 31 Dec, compare clicks 11 and 25 Jan; previews on ports 3000 / 5173 read the live database (read-only login `preview_reader`)
+- [Anekbit Store + multi-app portal](project-anekbit-store-plan.md) — Website 2.3.0 (30 Dec, with /plans) + Portal 2.2.0 (30 Dec) LIVE; Google asked on 28 Dec to index the new pages: check 31 Dec, compare clicks 11 and 25 Jan; previews on ports 3000 / 5173 read the live database (read-only login `preview_reader`)
 - [Website + backend](project-website-and-backend.md) — Vercel + Railway + Supabase + Brevo; secret rotation still pending; "how many install, how many play" = `tools/player-check.sql`
 - [Anekbit website + portal](project-anekbit-site-and-portal-redesign.md) — LIVE 2026-12-15: site is Anekbit Labs (home = both apps + downloads, GamepadOS at /gamepados); Apple-style redesign of 2026-12-24 REJECTED by him and reverted (show one page first next time); portal clean-up; real PC install count from 15 Dec
 - [Navbar + speed fix](project-website-2026-12-08-navbar-and-speed.md) — lag was glass blur, not hosting; new pill navbar

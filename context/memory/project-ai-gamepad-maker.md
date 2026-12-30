@@ -12,7 +12,8 @@ updated: 2026-12-30
   pads a day (Setting row `mcpDailyPads`), 120 requests a minute per address. Errors are logged as `mcp/...`.
 - **No new app needed:** GamepadOS 2.2.0 (87) already has Create a layout > Import from code.
 - Checked live: all tools, a real save (test pad "AI Racing Test", code 5YQW7C), reading it the way the app does, sharing gives the same code.
-- **Still open:** import on his phone; connecting real ChatGPT and Claude. Not announced anywhere until he says so.
+- He tested it on 30 Dec: "it works". On the GamepadOS page (`/gamepados#ai`) since Website 2.3.0, 30 Dec 11:45. No social posts about it yet.
+- Claude's free plan allows one custom connector; ChatGPT has custom servers only on some plans.
 - Way back: files of `portal-v2.1.1` in a new commit (see `website/VERSIONS.md`).
 - Loopi 1.8.0 waits on website branch `loopi-1.8.0`, which started before this release: merge `main` into it before releasing it.
 

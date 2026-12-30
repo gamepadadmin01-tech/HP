@@ -32,4 +32,5 @@ list ([[reference-tester-accounts-list]]) from revenue.
 Related: [[reference-playtime-clock]], [[project-camos-status]], [[project-company-and-naming]].
 
 **The Pack gets dearer as we add apps** (owner, 30 Dec 2026: "price increases as new apps are developed"); owners never pay again. Text is in
-website branch `website-2.3.0` (`PACK_RISES` in `store/apps.mjs`), not live yet. He sets the prices. Open: the real US price on Google Play ($0.99 or $0.49).
+website branch main (`PACK_RISES` in `store/apps.mjs`), live since Website 2.3.0, 30 Dec. US price $0.99 on Play, confirmed by him 30 Dec.
+A price change must be made in Google Play and on our server + website the same day. No test purchase of `gpos_pack` recorded yet.
