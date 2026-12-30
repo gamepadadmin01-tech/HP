@@ -14,6 +14,8 @@ updated: 2026-12-30
 - Checked live: all tools, a real save (test pad "AI Racing Test", code 5YQW7C), reading it the way the app does, sharing gives the same code.
 - He tested it on 30 Dec: "it works". On the GamepadOS page (`/gamepados#ai`) since Website 2.3.0, 30 Dec 11:45. No social posts about it yet.
 - Claude's free plan allows one custom connector; ChatGPT has custom servers only on some plans.
+- **Design rules live (Portal 2.2.1, 30 Dec):** nothing under BACK / GYRO / CALIBRATE, gaps, equal sizes and rows, thumb reach; four examples. Website 2.3.1 shows
+  the new Racing example, code GVTCHE. App 2.2.1 (88) file is on the server, not activated yet.
 - Way back: files of `portal-v2.1.1` in a new commit (see `website/VERSIONS.md`).
 - Loopi 1.8.0 waits on website branch `loopi-1.8.0`, which started before this release: merge `main` into it before releasing it.
 
