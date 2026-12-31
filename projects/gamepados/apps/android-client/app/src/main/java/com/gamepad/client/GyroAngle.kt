@@ -8,6 +8,19 @@ internal object GyroAngle {
 }
 
 /**
+ * The two values for SensorManager.remapCoordinateSystem, for every way the screen can be turned. A phone's
+ * landscape is 90 or 270; many tablets are landscape by nature, so theirs is 0 or 180. With the phone's axes there, the stick
+ * stood fully to one side and tilt could not steer at all (found 2026-12-31).
+ */
+internal object ScreenAxes {
+    private const val X = 1; private const val Y = 2; private const val MINUS_X = 129; private const val MINUS_Y = 130   // SensorManager.AXIS_*
+    /** In a window that is taller than wide the page draws the pad a quarter turn round, so the pad's side is the next one. */
+    fun padRotation(display: Int, tall: Boolean) = if (tall) (display + 1) % 4 else display
+    fun x(rotation: Int) = when (rotation) { 1 -> Y; 2 -> MINUS_X; 3 -> MINUS_Y; else -> X }
+    fun y(rotation: Int) = when (rotation) { 1 -> MINUS_X; 2 -> MINUS_Y; 3 -> X; else -> Y }
+}
+
+/**
  * Wheel mode: how far the wheel is turned from its middle, over several turns. The sensor gives an angle, not which TURN
  * it is in, so turns are counted from reading to reading. One turn wrong = the car steers to one side with the phone held
  * straight, so counting begins only once the phone has been about straight, and begins again after anything that may have
@@ -67,16 +80,18 @@ internal class PutDown {
 internal class TableRest {
     private var flatSinceNs = -1L
     private var resting = false
+    private var first = true          // already flat at the very first reading = opened on a table: rests at once
 
     /** Every reading. [inPlaneSq] = the part of "up" that lies in the screen, squared (0 = flat). */
     fun resting(inPlaneSq: Float, ns: Long): Boolean {
         if (inPlaneSq < 0.0076f) {                                  // sin(5 deg) squared
             if (flatSinceNs < 0 || ns < flatSinceNs) flatSinceNs = ns
-            if (ns - flatSinceNs >= 1_000_000_000L) resting = true
+            if (first || ns - flatSinceNs >= 1_000_000_000L) resting = true
         } else {
             flatSinceNs = -1L
             if (inPlaneSq > 0.0194f) resting = false                // sin(8 deg) squared
         }
+        first = false
         return resting
     }
 }

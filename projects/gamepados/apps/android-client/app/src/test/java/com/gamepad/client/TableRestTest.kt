@@ -26,6 +26,12 @@ class TableRestTest {
         assertTrue(hold(30.0) { i -> if (i % 60 < 6) 4.0 else 1.3 }.second)      // every tap rocks it
     }
 
+    @Test fun openedOnATableRestsFromTheFirstReading() {
+        assertTrue(hold(2.0) { 1.3 }.second)
+        assertFalse(hold(1.0) { 30.0 }.first)                                      // picked up: steers at once
+        assertFalse(hold(0.9) { 1.3 }.first)                                       // put down again: a second, as before
+    }
+
     @Test fun rockingOnTheCameraDoesNotWakeIt() {
         hold(1.1) { 2.0 }
         assertTrue(hold(10.0) { i -> if (i % 40 < 10) 7.5 else 2.0 }.second)
@@ -43,7 +49,7 @@ class TableRestTest {
     }
 
     @Test fun aClockThatJumpsBackStartsAnew() {
-        hold(0.5) { 1.0 }; ns = 1_000_000_000L
+        hold(0.1) { 40.0 }; hold(0.5) { 1.0 }; ns = 1_000_000_000L
         assertFalse(hold(0.9) { 1.0 }.first)
         assertTrue(hold(0.5) { 1.0 }.first)
     }

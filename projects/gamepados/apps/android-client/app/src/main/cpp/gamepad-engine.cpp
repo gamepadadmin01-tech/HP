@@ -794,10 +794,13 @@ void* txThreadLoop(void* arg) {
     // bump above rather than replacing it: nice() decides WHO runs, ADPF influences
     // HOW FAST the core runs. No-op below API 33. 2 ms = the loop's own poll budget.
     adpf::start((int32_t)gettid(), 2000000LL);
+    int netPauseMs = 0;              // see the socket recovery below
+    uint64_t netSentBefore = 0;
 
     while (isRunning) {
         std::unique_lock<std::mutex> tx(txMutex);
         const uint64_t rawTimestamp = sendFrameLocked(true);
+        if (const uint64_t sent = packetCount.load(); sent != netSentBefore) { netPauseMs = 0; netSentBefore = sent; }
         if (socketBroken) {
             socketBroken = false;
             if (udpSocket != -1) close(udpSocket);
@@ -1077,6 +1080,10 @@ void* txThreadLoop(void* arg) {
 
         // Exponential backoff recovery state (UDP only — AOA has no socket to recover).
         if (!accessoryMode && udpSocket == -1 && isRunning) {
+            // No network at all: opening a socket always works then, and this ran about 500 times a second (battery, heat).
+            // The first time goes on at once; then a pause that grows to 100 ms, until a frame gets out again.
+            if (netPauseMs > 0) { struct timespec t = {0, netPauseMs * 1000000L}; nanosleep(&t, NULL); }
+            netPauseMs = std::min(netPauseMs + 20, 100);
             int backoff = 50; // ms
             while (isRunning && udpSocket == -1) {
                 int fresh = socket(AF_INET, SOCK_DGRAM, 0);

@@ -1,7 +1,7 @@
 """Release notes of GamepadOS 2.2.2 (31 Dec 2026) in 21 languages: the Samsung fix first, then the 2.2.1 notes
 (2.2.1 never went to Google Play, so its news is new there).
     python update-2.2.2.py <output folder>
-Google's limit is 500 characters; when a language is over it, the last line (LT and RT) is left out."""
+Google's limit is 500 characters; when a language is over it, the last lines are left out."""
 import os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); G = os.path.dirname(os.path.dirname(HERE))
 OLD = os.path.join(G, 'releases', '2026-12-30_GamepadOS-2.2.1_code88', 'UPLOAD-2.2.1', '1-GOOGLE-PLAY', '4-RELEASE-NOTES-21-languages.txt')
@@ -27,15 +27,39 @@ FIX = {
  'uk': 'Виправлено: на телефонах Samsung застосунок міг сам закриватися з відкритим геймпадом.',
  'vi': 'Đã sửa: trên điện thoại Samsung, ứng dụng có thể tự đóng khi đang mở tay cầm.',
 }
+FIX2 = {   # code 92
+ 'en-US': 'Fixed: tilt stays still when the phone lies on a table, and works properly on tablets.',
+ 'zh-CN': '已修复：手机平放在桌面上时体感保持不动，平板电脑上体感也能正常使用。',
+ 'zh-TW': '已修復：手機平放在桌面上時體感保持不動，平板電腦上體感也能正常使用。',
+ 'fr-FR': "Corrigé : l'inclinaison reste immobile quand le téléphone est posé à plat, et fonctionne bien sur tablette.",
+ 'de-DE': 'Behoben: Die Neigungssteuerung bleibt ruhig, wenn das Handy auf dem Tisch liegt, und funktioniert richtig auf Tablets.',
+ 'hi-IN': 'ठीक किया गया: फ़ोन मेज़ पर रखा हो तो टिल्ट स्थिर रहता है, और टैबलेट पर सही काम करता है।',
+ 'id': 'Diperbaiki: kemiringan tetap diam saat ponsel diletakkan di meja, dan berfungsi baik di tablet.',
+ 'it-IT': "Corretto: l'inclinazione resta ferma quando il telefono è sul tavolo e funziona bene sui tablet.",
+ 'ja-JP': '修正：スマホを机に置くと傾き操作が動かないようになり、タブレットでも正しく動作します。',
+ 'ko-KR': '수정됨: 휴대전화를 탁자에 놓으면 기울기 조작이 멈춰 있고, 태블릿에서도 제대로 작동합니다.',
+ 'pl-PL': 'Naprawiono: sterowanie przechyłem nie rusza się, gdy telefon leży na stole, i działa poprawnie na tabletach.',
+ 'pt-BR': 'Corrigido: a inclinação fica parada quando o celular está na mesa e funciona bem em tablets.',
+ 'pt-PT': 'Corrigido: a inclinação fica parada quando o telemóvel está na mesa e funciona bem em tablets.',
+ 'ru-RU': 'Исправлено: наклон не срабатывает, когда телефон лежит на столе, и правильно работает на планшетах.',
+ 'es-419': 'Corregido: la inclinación queda quieta cuando el celular está sobre la mesa y funciona bien en tablets.',
+ 'es-ES': 'Corregido: la inclinación se queda quieta con el móvil sobre la mesa y funciona bien en tabletas.',
+ 'th': 'แก้ไขแล้ว: การเอียงจะนิ่งเมื่อวางโทรศัพท์บนโต๊ะ และใช้งานบนแท็บเล็ตได้ถูกต้อง',
+ 'tr-TR': 'Düzeltildi: telefon masadayken eğim kontrolü sabit kalıyor ve tabletlerde düzgün çalışıyor.',
+ 'uk': 'Виправлено: нахил не спрацьовує, коли телефон лежить на столі, і правильно працює на планшетах.',
+ 'vi': 'Đã sửa: điều khiển nghiêng đứng yên khi đặt điện thoại trên bàn và hoạt động đúng trên máy tính bảng.',
+}
 raw = open(OLD, encoding='utf-8-sig').read().replace('\r\n', '\n')
 blocks = re.findall(r'<([\w-]+)>\n(.*?)\n</\1>', raw, re.S)
 assert len(blocks) == 21, len(blocks)
 out = []; short = []
 for code, body in blocks:
-    lines = ['• ' + FIX['en-US' if code == 'en-IN' else code]] + body.split('\n')
-    if len('\n'.join(lines)) > 500: lines.pop(); short.append(code)
+    k = 'en-US' if code == 'en-IN' else code
+    lines = ['• ' + FIX[k], '• ' + FIX2[k]] + body.split('\n'); full = len(lines)
+    while len('\n'.join(lines)) > 500: lines.pop()
+    if len(lines) < full: short.append(f'{code}-{full - len(lines)}')
     text = '\n'.join(lines); assert len(text) <= 500, (code, len(text))
     out.append(f'<{code}>\n{text}\n</{code}>')
 os.makedirs(sys.argv[1], exist_ok=True)
 open(os.path.join(sys.argv[1], '4-RELEASE-NOTES-21-languages.txt'), 'w', encoding='utf-8', newline='\n').write('\n'.join(out) + '\n')
-print(len(out), 'languages; without the LT/RT line:', short or 'none')
+print(len(out), 'languages; last lines left out:', short or 'none')

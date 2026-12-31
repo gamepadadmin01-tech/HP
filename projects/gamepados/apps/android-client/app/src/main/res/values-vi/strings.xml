@@ -5,4 +5,5 @@
     <string name="done">Xong</string>
     <string name="cancel">Hủy</string>
     <string name="camera_failed" formatted="true">Không khởi động được camera: %1$s</string>
+    <string name="no_webview">Android System WebView bị thiếu hoặc đang được cập nhật. Hãy cập nhật trong Google Play rồi mở lại GamepadOS.</string>
 </resources>

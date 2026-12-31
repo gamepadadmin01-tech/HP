@@ -186,12 +186,12 @@ reset(); globalThis.__session = null; globalThis.__store = {};
 const realNow = Date.now; let clock = realNow(); Date.now = () => clock;
 assert.equal(mod.adCooldownLeft(), 0, "ready at first");
 assert.equal(mod.watchAd(), true, "the first tap requests an ad");
-assert.ok(Math.abs(mod.adCooldownLeft() - 20_000) < 5, "and starts a 20 s wait at the request");
+assert.ok(Math.abs(mod.adCooldownLeft() - 10_000) < 5, "and starts a 10 s wait at the request");
 globalThis.__answer = () => ({ success: true, compensated: false });
 s = await tap(result({ kind: "nofill", code: "NO_FILL" }));
 assert.equal(mod.watchAd(), false, "a tap during the wait does nothing");
 clock += 20_001;
-assert.equal(mod.adCooldownLeft(), 0, "ready again after 20 s");
+assert.equal(mod.adCooldownLeft(), 0, "ready again after 10 s");
 assert.equal(mod.watchAd(), true);
 assert.ok(Math.abs(mod.adCooldownLeft() - 40_000) < 5, "after a failure the next wait is 40 s");
 s = await tap(result({ kind: "nofill", code: "NO_FILL" }));
@@ -201,9 +201,9 @@ s = await tap(JSON.stringify({ status: "rewarded", guest: true, network: "admob"
 clock += 30_000;                                   // the ad itself took 30 s: the wait is already over
 assert.equal(mod.adCooldownLeft(), 0, "after a watched ad the button is ready at once");
 mod.watchAd();
-assert.ok(Math.abs(mod.adCooldownLeft() - 20_000) < 5, "and a watched ad resets the wait to 20 s");
+assert.ok(Math.abs(mod.adCooldownLeft() - 10_000) < 5, "and a watched ad resets the wait to 10 s");
 // ── What the server's bank held before the ad is handed over with it (billing.ts compares with it later) ──
-reset(); globalThis.__session = { token: "t", user: { email: "a@b.c" } }; globalThis.__bank = 240; await tap(JSON.stringify({ status: "closed" })); clock += 120_000;
+reset(); globalThis.__session = { token: "t", user: { email: "a@b.c" } }; globalThis.__bank = 240; await tap(JSON.stringify({ status: "closed" })); clock += 110_000;
 assert.equal(mod.watchAd(), true); globalThis.__bank = 2040;                 // the server heard of the ad before it ended here
 s = await tap(JSON.stringify({ status: "rewarded", network: "admob" }));
 assert.equal(globalThis.__bankBefore, 240, "the number from the tap, not the one that has the ad already"); globalThis.__bank = 0;

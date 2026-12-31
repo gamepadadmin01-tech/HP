@@ -95,14 +95,14 @@ export function adCapReached(): boolean {
 // ─── The wait between ad requests (owner, 2026-12-20) ─────────────────────────
 //
 // One player tapped "Watch an ad" 7 times in 20 s; the ad network answered the rapid repeats with
-// "no ad", and that looked like AdMob was down. Now: at most one request every 20 s per phone. The
+// "no ad", and that looked like AdMob was down. Now: at most one request every 10 s per phone. The
 // clock starts at the REQUEST, whatever happens, and keeps running while the ad plays: an ad lasts about
 // 30 s, so after a watched ad the button is ready at once. After "no ad" the button greys out with a
-// countdown; each failure in a row makes the next wait longer (20 -> 40 -> 60 s), a watched ad resets it.
+// countdown; each failure in a row makes the next wait longer (10 -> 40 -> 60 s), a watched ad resets it.
 // Saved on the phone, so leaving the screen or reopening the app does not reset it.
 
 type Cooldown = { next: number; fails: number; at?: number };   // at = when the last ad was requested
-const COOLDOWN_MS = [20_000, 40_000, 60_000];
+const COOLDOWN_MS = [10_000, 40_000, 60_000];      // the first was 20 s until 2.2.2 (owner, 2026-12-31)
 
 function readCooldown(): Cooldown {
   const v = readJson<Cooldown | null>(KEYS.adCooldown, null);
@@ -125,7 +125,7 @@ export function adCooldownLeft(): number {
 
 /** How this request ended: a watched ad resets the wait; a failure makes the next one longer. */
 function noteAdOutcome(ok: boolean) {
-  // A watched ad: back to the plain 20 s from its request (already over after a ~30 s ad), even if failures
+  // A watched ad: back to the plain 10 s from its request (already over after a ~30 s ad), even if failures
   // before it had made this wait longer.
   if (ok) saveCooldown({ next: Math.min(cooldown.next, (cooldown.at ?? 0) + COOLDOWN_MS[0]), fails: 0, at: cooldown.at });
   else saveCooldown({ next: cooldown.next, fails: Math.min(cooldown.fails + 1, COOLDOWN_MS.length - 1), at: cooldown.at });

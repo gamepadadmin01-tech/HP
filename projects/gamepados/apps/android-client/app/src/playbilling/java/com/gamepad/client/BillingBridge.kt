@@ -189,7 +189,10 @@ open class BillingBridge(activity: MainActivity) : UpdaterBridge(activity) {
         connected {
             client.queryPurchasesAsync(
                 QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
-            ) { _, purchases -> purchases.forEach { report(it) } }
+            ) { _, purchases ->
+                // One that still waits for the bank is no answer to the plan tapped now; report() tells about it when it is paid.
+                purchases.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }.forEach { report(it) }
+            }
         }
     }
 

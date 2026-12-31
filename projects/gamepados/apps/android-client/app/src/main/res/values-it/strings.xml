@@ -5,4 +5,5 @@
     <string name="done">Fatto</string>
     <string name="cancel">Annulla</string>
     <string name="camera_failed" formatted="true">Impossibile avviare la fotocamera: %1$s</string>
+    <string name="no_webview">Android System WebView manca o è in aggiornamento. Aggiornalo su Google Play, poi riapri GamepadOS.</string>
 </resources>

@@ -167,6 +167,7 @@ open class AdsBridge(activity: MainActivity) : UpdaterBridgeBase(activity) {
             if (startProblem != null) { reportProblem(startProblem); return@start }
             unity.loadThen { loadProblem ->
                 if (loadProblem != null) { reportProblem(loadProblem); return@loadThen }
+                if (activity.controllerOpen) { report("failed", null); return@loadThen }   // late: never over a game
                 val signedIn = userId.isNotBlank()
                 unity.show { watched, problem ->
                     when {
@@ -236,7 +237,8 @@ open class AdsBridge(activity: MainActivity) : UpdaterBridgeBase(activity) {
                 override fun onAdLoaded(loaded: RewardedAd) {
                     loading = false
                     ad = loaded
-                    waitingUser?.let { u -> waitingUser = null; show(loaded, u) }
+                    // Came late, a controller is open by now: never over a game. It is kept for the next tap.
+                    waitingUser?.let { u -> waitingUser = null; if (activity.controllerOpen) report("failed", null) else show(loaded, u) }
                 }
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     loading = false

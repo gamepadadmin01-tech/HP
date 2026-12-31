@@ -5,4 +5,5 @@
     <string name="done">Listo</string>
     <string name="cancel">Cancelar</string>
     <string name="camera_failed" formatted="true">No se pudo iniciar la cámara: %1$s</string>
+    <string name="no_webview">Falta Android System WebView o se está actualizando. Actualízalo en Google Play y vuelve a abrir GamepadOS.</string>
 </resources>

@@ -719,6 +719,21 @@ usbWS.start(); // creates the worker only; does NOT open the WS until connect() 
 // Mirrored into the native engine through the setNativeGyroConfig payload (zx/zy).
 const GYRO_ZERO_KEY = "gp_gyro_zero";
 
+// Until 2.2.1 the tilt axes were a quarter turn out on tablets that are landscape by nature, and CALIBRATE made up for it by
+// saving 90 degrees as the middle. The axes are right since 2.2.2 (ScreenAxes in GyroAngle.kt), so such a saved middle is
+// turned back, once. Phones are left alone.
+(function turnBackOldTabletZero() {
+  try {
+    const o = window.screen.orientation;
+    if (!o || localStorage.getItem("gp_gyro_zero_axes")) return;
+    localStorage.setItem("gp_gyro_zero_axes", "2");
+    const landscapeByNature = o.type.startsWith("landscape") === (o.angle % 180 === 0);
+    const v = JSON.parse(localStorage.getItem(GYRO_ZERO_KEY) || "null");
+    if (landscapeByNature && typeof v?.x === "number" && Math.abs(v.x) > 45)
+      localStorage.setItem(GYRO_ZERO_KEY, JSON.stringify({ ...v, x: v.x < 0 ? v.x + 90 : v.x - 90 }));
+  } catch { /* no storage: nothing was saved either */ }
+})();
+
 function readGyroZero(): { x: number; y: number } {
   try {
     const raw = localStorage.getItem(GYRO_ZERO_KEY);
@@ -910,7 +925,8 @@ function useGyro(maxAngle: number = 45, deadzone: number = 0, onGyroChange?: () 
           if (dzDeg > 0 && indAbs < dzDeg) indMag = indAbs < 2 ? 0 : (dzDeg / sensDeg);
           else indMag = indAbs / sensDeg;
           indMag = Math.min(1, indMag);
-          targetBx = -(indDir * indMag);
+          // Idle = no tilt is sent, so the bar is empty too; it used to stand fully to one side on a table.
+          targetBx = nowIdle ? 0 : -(indDir * indMag);
           // 3D mode's look-dot needs the PITCH axis too (the tilt bar is X-only).
 
           if (onGyroChangeRef.current) onGyroChangeRef.current();
@@ -1530,6 +1546,7 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
     // F1 accelerator (held LT) dropped every minute. setGeometry now keeps held
     // fingers when the pad and matrix are unchanged, but sending less is still
     // the rule.
+    let sentMode = stickModeRef.current;      // as sent last on activation; another one would count as a new pad and let go of held fingers
     const geometryJson = (m: DOMMatrix) => {
       const exclusions = Array.from(document.querySelectorAll("[data-nx]")).map((el) => {
         const r = (el as HTMLElement).getBoundingClientRect();
@@ -1540,7 +1557,7 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
         dpr: window.devicePixelRatio || 1,
         exclusions,
         widgets: buildNativeGeometry(activePad),
-        stickMode: stickModeRef.current,
+        stickMode: sentMode,
         // Stick feel — the native engine applies these itself, so both paths
         // agree. Omitting them would leave the native path on its own defaults
         // while the JS path used the user's, which is exactly the drift that
@@ -1560,6 +1577,7 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
       const m = svg && svg.getScreenCTM();
       if (!m) return;
       try {
+        sentMode = stickModeRef.current;
         bridge.setNativeInputGeometry(geometryJson(m));
         // Visual override starts EMPTY so any stale JS held-state can't linger.
         lastVisKeyRef.current = "";
@@ -1575,8 +1593,21 @@ function ControllerScreen({ onBack, isActive: screenActive, activeMapping, custo
       if (usbWS.isOpen()) deactivate();
       else if (!nativeActiveRef.current) tryActivate();
     }, 500);
+    // Turned to the other landscape side: BACK moves by the width of the camera hole, so its protected area is sent again.
+    // Same pad and matrix, so held fingers stay held (NativeInputEngine.setGeometry).
+    let turned = 0;
+    const onTurn = () => {
+      clearTimeout(turned);
+      turned = window.setTimeout(() => {
+        const m = svgRef.current?.getScreenCTM();
+        if (!cancelled && nativeActiveRef.current && m) try { bridge.setNativeInputGeometry(geometryJson(m)); } catch {}
+      }, 350);
+    };
+    window.screen.orientation?.addEventListener?.("change", onTurn);
     return () => {
       cancelled = true;
+      clearTimeout(turned);
+      window.screen.orientation?.removeEventListener?.("change", onTurn);
       cancelAnimationFrame(raf1); cancelAnimationFrame(raf2);
       clearInterval(transportPoll);
       deactivate();

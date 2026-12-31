@@ -104,7 +104,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     private var rotationSensor: android.hardware.Sensor? = null
     private val fusionRotMatrix = FloatArray(9)
     private val fusionRemapped  = FloatArray(9)
-    private var viewRotation = android.view.Surface.ROTATION_90; private var rotationReadNs = 0L   // sensor thread only
+    private var viewRotation = android.view.Surface.ROTATION_90; private var rotationReadNs = 0L; private var rotationReadLast = -1   // sensor thread only
     // internal (not private): the PHASE 3 NativeInputEngine reads these directly on
     // its native gyro→payload path (same values the JS bridge poll exposes).
     @Volatile internal var fusedRollDeg = 0f   // roll = left/right steering (deg), 1€-filtered
@@ -551,7 +551,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
             val ifaces = java.net.NetworkInterface.getNetworkInterfaces() ?: return null
             for (el in ifaces) {
                 val n = el.name?.lowercase() ?: continue
-                if ((n.contains("rndis") || n.contains("usb")) && el.isUp) {
+                if ((n.contains("rndis") || n.contains("usb") || n.startsWith("ncm")) && el.isUp) {   // ncm0: newer Pixels
                     for (ia in el.interfaceAddresses) {
                         val a = ia.address
                         val b = ia.broadcast
@@ -771,6 +771,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         // position any dialog exactly over the still-visible area.
 
         prefs = getSharedPreferences("gamepad_prefs", Context.MODE_PRIVATE)
+        wheelLandscapeReverse = prefs.getBoolean("wheel_landscape_reverse", false)   // a phone mounted camera-right stays so
 
         cameraExecutor = Executors.newSingleThreadExecutor()
 
@@ -796,6 +797,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                     focusedView.clearFocus()
                     return
                 }
+                if (webView == null) { finish(); return }          // showNoWebView
                 webView?.evaluateJavascript("if (window.handleAndroidBack) { window.handleAndroidBack(); } else { AndroidBridge.exitApp(); }", null)
             }
         })
@@ -804,6 +806,24 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         
         // Fix for large-screen guard: apply letterboxing on cold launch, not just rotation
         applyLetterboxing(resources.configuration)
+    }
+
+    private fun showNoWebView() {
+        val box = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER; setPadding(64, 64, 64, 64)
+        }
+        box.addView(android.widget.TextView(this).apply {
+            text = getString(R.string.no_webview); textSize = 18f; gravity = android.view.Gravity.CENTER
+            setTextColor(Color.parseColor("#F5EDE8")); setPadding(0, 0, 0, 48)
+        })
+        box.addView(android.widget.Button(this).apply {
+            text = "Android System WebView"
+            setOnClickListener {
+                try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=com.google.android.webview"))) } catch (e: Exception) {}
+            }
+        }, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        gameContainer.addView(box, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        setContentView(gameContainer)
     }
 
     private fun setupHybridLayout() {
@@ -823,6 +843,11 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         }
         gameContainer.addView(previewView, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
 
+        // Android's web component can be missing, switched off, or in the middle of an update: say so instead of closing.
+        val made = try { android.webkit.WebView(this) } catch (t: Throwable) {
+            android.util.Log.e("GamepadOS", "no WebView", t); showNoWebView(); return
+        }
+
         // Only allow Chrome DevTools to attach to the WebView in debug builds.
         // In a signed release this would let anyone with adb invoke every
         // AndroidBridge method (connectToPC, exitApp, …) — so gate it off.
@@ -831,7 +856,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         }
 
         // 3. Transparent high-performance WebView to host our "Smart React Brain" on top
-        val webViewInstance = android.webkit.WebView(this).apply {
+        val webViewInstance = made.apply {
             setBackgroundColor(Color.parseColor("#1A1210"))   // see-through only while the camera is on (cameraBehindPage)
             // No setLayerType(HARDWARE) here (removed 2026-12-15): the window is already hardware-accelerated, and an
             // extra layer is an off-screen copy of the page that Android may drop while the app is behind the lock
@@ -1218,6 +1243,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                     runOnUiThread {
                         try {
                             wheelLandscapeReverse = !wheelLandscapeReverse
+                            prefs.edit().putBoolean("wheel_landscape_reverse", wheelLandscapeReverse).apply()
                             requestedOrientation = if (wheelLandscapeReverse)
                                 android.content.pm.ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
                             else
@@ -1450,7 +1476,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
                         if (interfaces != null) {
                             while (interfaces.hasMoreElements()) {
                                 val element = interfaces.nextElement()
-                                if (element.name.contains("rndis") || element.name.contains("usb")) {
+                                if (element.name.contains("rndis") || element.name.contains("usb") || element.name.startsWith("ncm")) {
                                     val addresses = element.inetAddresses
                                     while (addresses.hasMoreElements()) {
                                         val addr = addresses.nextElement()
@@ -1984,8 +2010,17 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         } else start()
     }
 
+    private var barsHidden = false
+
+    /** Android 10 and older bring the status bar back when the app is left and opened again: the clock stood on BACK. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && barsHidden && android.os.Build.VERSION.SDK_INT < 30) hideSystemUI()
+    }
+
     private fun hideSystemUI() {
         runOnUiThread {
+            barsHidden = true
             try {
                 val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
                 windowInsetsController.systemBarsBehavior =
@@ -1999,6 +2034,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
 
     private fun showSystemUI() {
         runOnUiThread {
+            barsHidden = false
             try {
                 val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
                 windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
@@ -2375,14 +2411,14 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         // either landscape orientation (app is SENSOR_LANDSCAPE → ROTATION_90 or _270).
         // Asked 20 times a second, not on all ~200 samples: it is a system lookup and only changes when the phone is flipped.
         if (event.timestamp - rotationReadNs > 50_000_000L || event.timestamp < rotationReadNs) {
-            viewRotation = currentDisplayRotation(); rotationReadNs = event.timestamp
+            val tall = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+            val now = ScreenAxes.padRotation(currentDisplayRotation(), tall)
+            // The two change one after the other while the screen turns: a new value counts when it was read twice.
+            if (now == rotationReadLast || rotationReadNs == 0L) viewRotation = now
+            rotationReadLast = now; rotationReadNs = event.timestamp
         }
         val rotation = viewRotation
-        val (axisX, axisY) = if (rotation == android.view.Surface.ROTATION_270)
-            android.hardware.SensorManager.AXIS_MINUS_Y to android.hardware.SensorManager.AXIS_X
-        else
-            android.hardware.SensorManager.AXIS_Y to android.hardware.SensorManager.AXIS_MINUS_X
-        android.hardware.SensorManager.remapCoordinateSystem(fusionRotMatrix, axisX, axisY, fusionRemapped)
+        android.hardware.SensorManager.remapCoordinateSystem(fusionRotMatrix, ScreenAxes.x(rotation), ScreenAxes.y(rotation), fusionRemapped)
 
         // World-up in the remapped view frame (3rd row). Level phone (screen vertical,
         // facing you) → up ≈ (0, 1, 0).

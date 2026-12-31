@@ -28,7 +28,7 @@ export function AdRewardButton({ onCredited, onSignIn }: { onCredited?: () => vo
   const session = useSyncExternalStore(onSessionChange, getSession, getSession);
   const cfg = useSyncExternalStore(onAppConfigChange, getAppConfig, getAppConfig);
   const words = ruleWords();
-  const wait = useAdCooldownSeconds();       // the 20 s wait between requests (rewardedAd.ts)
+  const wait = useAdCooldownSeconds();       // the 10 s wait between requests (rewardedAd.ts)
 
   // While ads are switched off nothing is preloaded: there is nothing to load.
   // Re-warmed each time the button is idle again, so a second ad in a row is instant too (players

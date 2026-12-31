@@ -120,14 +120,21 @@ function awaitResult(timeoutMs = 10 * 60 * 1000): Promise<NativeResult> {
 
 // ─── Razorpay ─────────────────────────────────────────────────────────────────
 
+let ordering = false;
+
 async function buyWithRazorpay(plan: api.CataloguePlan): Promise<PurchaseOutcome> {
   const session = getSession();
   if (!session) return failed("Sign in to buy a plan.");
 
+  // Until the sheet covers the screen the other plan can be tapped too: that opened two sheets, and both could be paid.
+  // Only this short time is guarded; a sheet that dies without an answer must not block the next try.
+  if (ordering) return failed("A purchase is already in progress.");
+  ordering = true;
   let order: api.RazorpayOrder;
   try {
     order = await api.createRazorpayOrder(session.token, plan.code, plan.currency);
   } catch (e) {
+    ordering = false;
     return failed(e instanceof ApiError ? e.message : "Could not start checkout.");
   }
 
@@ -145,6 +152,7 @@ async function buyWithRazorpay(plan: api.CataloguePlan): Promise<PurchaseOutcome
     prefillEmail: session.user.email,
     prefillName: session.user.displayName,
   });
+  setTimeout(() => { ordering = false; }, launched ? 1500 : 0);      // the sheet needs a moment to appear
   if (!launched) return failed("This build cannot take payments. Buy at gamepad.space instead.");
 
   const r = await awaitResult();

@@ -5,4 +5,5 @@
     <string name="done">เสร็จ</string>
     <string name="cancel">ยกเลิก</string>
     <string name="camera_failed" formatted="true">เปิดกล้องไม่ได้: %1$s</string>
+    <string name="no_webview">ไม่พบ Android System WebView หรือกำลังอัปเดตอยู่ โปรดอัปเดตใน Google Play แล้วเปิด GamepadOS อีกครั้ง</string>
 </resources>

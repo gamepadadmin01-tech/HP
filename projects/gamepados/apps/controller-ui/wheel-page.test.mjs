@@ -49,7 +49,7 @@ try {
   await turn(270); await set({ age: 900 }); await check(0, "a silent sensor steers nothing");
   await set({ age: 4, frame: 2 }); await turn(360); await check(0, "pop-up while turned, phone brought back straight one way");
   await turn(270); await turn(180); await set({ frame: 3 }); await turn(0); await check(0, "and the other way");
-  await turn(420); await check(420, "over a whole turn"); await set({ idle: true }); await sleep(1100); await set({ idle: false }); await turn(360); await check(0, "rested on a table while turned, then picked up straight");
+  await turn(420); await check(420, "over a whole turn"); await set({ idle: true }); await sleep(1100); await check(0, "resting on a table (IDLE): the bar is empty, as no tilt is sent"); await set({ idle: false }); await turn(360); await check(0, "rested on a table while turned, then picked up straight");
   assert.deepEqual(errors, []);
   console.log("PASS wheel mode on the page");
 } finally { await browser.close(); }
