@@ -47,9 +47,12 @@ def record(out, most):
             except Exception: pass
             stop.wait(.15)
     for f in (logs, sensor): threading.Thread(target=f, daemon=True).start()
+    sys.setswitchinterval(.0003)      # the pad loop must not wait for the adb readers (first run looked only every ~22 ms)
+    loops = []; prev = time.time(); saved = prev
+    keep = lambda: json.dump(dict(pads=pads, touches=list(touches), sides=list(sides), tilt=list(tilt), off=off, active=active, loops=sorted(loops)[::50]), open(out, "w"))
     s = Pad(); last = [None] * 4; t0 = time.time(); active = {"1": 0., "3": 0.}; tick = t0; moved = 0
     while time.time() - t0 < most:
-        now = time.time()
+        now = time.time(); loops.append(now - prev); prev = now
         for i in range(4):
             if get(i, ctypes.byref(s)) == 0 and s.n != last[i]:
                 if last[i] is not None: moved = now
@@ -59,9 +62,9 @@ def record(out, most):
             if now - moved < 1 and r in active: active[r] += now - tick
             tick = now
             if min(active.values()) >= 60: break
+        if now - saved > 30 and now - moved > 3 and pads: keep(); saved = now          # nothing is lost if this ends early
         time.sleep(.001)
-    stop.set(); off.append(clock()); time.sleep(.5)
-    json.dump(dict(pads=pads, touches=touches, sides=sides, tilt=tilt, off=off, active=active), open(out, "w"))
+    stop.set(); off.append(clock()); time.sleep(.5); keep()
     print("saved", out, {k: len(v) for k, v in dict(pads=pads, touches=touches, sides=sides, tilt=tilt).items()}, "seconds per side", active, "clock (wait, offset)", off)
 
 
@@ -72,11 +75,12 @@ def report(path):
         i = bisect.bisect(ts, t) - 1
         if i < 0 or t - ts[i] < 1.5 or (i + 1 < len(ts) and ts[i + 1] - t < 1.5): return None
         return sides[i][1]
-    pads = d["pads"]
+    pads = d["pads"]; lo = d.get("loops")
+    if lo: print(f"this script looked every {st.median(lo) * 1000:.1f} ms, slow (95 of 100) {pct(lo, .95) * 1000:.1f}: update gaps shorter than that cannot be seen")
     # a tilt reading: how far the phone is turned like a wheel, seen from the player (same maths as MainActivity.onSensorChanged)
     def roll(q, r):
         x, y, z, w = q; X, Y = 2 * (x * z - y * w), 2 * (y * z + x * w)                 # world-up on the phone's own axes
-        ux, uy = (Y, -X) if r == "1" else (-Y, X)
+        ux, uy = (-Y, X) if r == "1" else (Y, -X)
         return math.degrees(math.atan2(ux, uy)), math.hypot(ux, uy)
     for r, name in SIDE.items():
         p = [x for x in pads if side(x[0]) == r]
