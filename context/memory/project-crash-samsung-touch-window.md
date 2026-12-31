@@ -1,6 +1,6 @@
 ---
 name: project-crash-samsung-touch-window
-description: 2.2.0 and 2.2.1 crash on Samsung phones with a controller open (the fast-touch window); off switch and fix still to do, found 31 Dec 2026
+description: 2.2.0 and 2.2.1 crash on Samsung phones with a controller open (the fast-touch window); fixed in 2.2.2 code 89 (built 31 Dec 2026, not yet tried on a Samsung, not uploaded)
 metadata:
   type: project
   updated: 2026-12-31
@@ -13,6 +13,9 @@ Play Console 28-30 Dec, code 87: 56 crashes, about 10 users. 3 of the 4 reports 
 
 **Ratings:** two silent 1-star ratings on 28 and 29 Dec, a 3-star review on 30 Dec; Play rating 3.25 of 16. Link with the crash is likely, not proven.
 
-**How to apply:** do NOT upload code 88 to Google Play. (1) Server: `/api/app-config` must send `touchWindow: false` (2.2.0+ obey it; the server
-does not send it yet; website chat, needs his yes). (2) App: new version with the window off by default, tried on a Samsung.
+**State 31 Dec:** 2.2.2 (89) has the window off for every phone; files checked, upload set in `releases/2026-12-31_GamepadOS-2.2.2_code89/UPLOAD-2.2.2`.
+Server switch `touchWindow: false` in `/api/app-config` (2.2.0+ obey it): he said yes, website chat is doing it.
+Portal: Samsung banner On + pinned, AI / Loopi / YouTube banners Off (not deleted). After 2.2.2 is live: turn that round.
+
+**How to apply:** never upload code 88 to Google Play. Try every new touch or window idea on a Samsung first. `check-release.py` now fails if the window is back in.
 Back to touches on the main thread = slower let-go after a pause (59 instead of 4 ms), see [[project-latency-sweep-2026-12-23]].

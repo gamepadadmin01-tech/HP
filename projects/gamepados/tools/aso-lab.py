@@ -7,9 +7,9 @@
 
 Key: keys/applyra-api-key.txt (one line; the owner puts it there; never printed, never in git).
 It only reads and scores. It never adds or removes tracked apps or words, and nothing goes to Google Play.
-Limits of the API: 60 requests a minute, 10,000 a month. Paced at one per 1.1 s; stops at the budget.
+Limits of the API: 60 requests a minute, 10,000 a month. Paced at one per 1.1 s; stops at the budget. Scores run one at a time.
 Every answer is kept in docs/aso/lab/answers.jsonl, so a request is never paid twice."""
-import collections, itertools, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import collections, concurrent.futures, itertools, json, os, re, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
 G = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); HP = os.path.dirname(os.path.dirname(G))
 LAB = os.path.join(G, 'docs', 'aso', 'lab'); KEY = os.path.join(HP, 'keys', 'applyra-api-key.txt')
@@ -42,8 +42,11 @@ M = {
  'uk': ('UA', None, 'Gamepad: ', 'геймпад|джойстик|контролер|геймпад для пк|джойстик для пк|gamepad|кермо для пк|телефон джойстик'),
  'vi': ('VN', None, 'Gamepad: ', 'tay cầm|tay cầm chơi game|gamepad|joystick|tay cầm pc|tay cầm điện thoại|vô lăng|tay cầm giả lập'),
 }
-# Names of other companies and their machines, and words Google refuses in an app name: never in our texts.
-BLOCK = re.compile(r'\b(ps ?[1-5]|psp|playstation|play ?station|dual ?(shock|sense)|x ?box|xinput|nintendo|switch|wii|joy-?con|steam|sony|microsoft|logitech|razer|gamesir|ipega|8bitdo|mocute|flydigi|mantis|panda|octopus|geforce|luna|stadia|roblox|minecraft|fortnite|gta|fifa|efootball|pubg|free ?fire|bgmi|cod|samsung|xiaomi|redmi|poco|lg|sega|atari|ppsspp|dolphin|retroarch|citra|yuzu|monect|kinoconsole|moonlight|parsec|ferrari|forza|assetto|euro truck|free|best|top|new|#1|gratis|kostenlos|gratuit|ücretsiz|бесплатно|無料|무료|免费|免費|miễn phí|ฟรี|mod|apk|hack|tv|android tv|fire ?tv|roku|bluetooth|ble|ios|iphone|mac)\b', re.I)
+# Applyra's code for a language where it differs from Google Play's
+A = lambda lang: {'id': 'id-ID', 'th': 'th-TH', 'uk': 'uk-UA', 'vi': 'vi-VN'}.get(lang, lang)
+# Names of other companies and their machines, words Google refuses in an app name, and things our app does not do
+# (tester, mapper, games ...): never in our texts.
+BLOCK = re.compile(r'\b(ps ?[1-5]|psp|playstation|play ?station|dual ?(shock|sense)|x ?box|xinput|nintendo|switch|wii|joy-?con|steam|sony|microsoft|logitech|razer|gamesir|ipega|8bitdo|mocute|flydigi|mantis|panda|octopus|geforce|luna|stadia|roblox|minecraft|fortnite|gta|fifa|efootball|pubg|free ?fire|bgmi|cod|samsung|xiaomi|redmi|poco|lg|sega|atari|ppsspp|dolphin|retroarch|citra|yuzu|monect|kinoconsole|moonlight|parsec|ferrari|forza|assetto|euro truck|free|best|top|new|#1|gratis|kostenlos|gratuit|ücretsiz|бесплатно|無料|무료|免费|免費|miễn phí|ฟรี|mod|apk|hack|tv|android tv|fire ?tv|roku|bluetooth|ble|ios|iphone|mac|tester|test|mapper|mapping|remapper|key ?mapper|gps|netflix|makeover|receiver|emu|emulators?|browser|connector|fishstix|vibration|calibration|games|jogos|juegos|jeux|spiele|giochi|игры|ігри|oyunlar[ıi]?)\b', re.I)
 APPWORD = re.compile(r'game ?pad|joy ?(stick|pad|con)|controll?er|gyro|steering|manette|mando|volante|kumanda|oyun kolu|геймпад|джойстик|контрол|руль|гейм|手柄|手把|搖桿|摇杆|ゲームパッド|コントローラ|게임패드|컨트롤러|조이스틱|kontroler|\bpad\b|comando|จอย|tay cầm|गेमपैड|कंट्रोलर|जॉयस्टिक|stik', re.I)
 
 def load():
@@ -55,6 +58,9 @@ def load():
     return seen
 class Stop(Exception): pass
 seen, sent, budget, key, last = {}, 0, 9000, '', 0.0
+LOCK = threading.RLock()                                              # five markets at once share the pace, the budget and the file
+def answers():
+    with LOCK: return list(seen.items())
 
 def fake(method, path, body, q):
     """Made-up answers for the selftest, shaped like the documented ones."""
@@ -68,11 +74,12 @@ def call(method, path, body=None, q=None):
     global sent, last
     k = json.dumps([method, path, body, q], ensure_ascii=False, sort_keys=True)
     if k in seen: return seen[k]
-    if sent >= budget: raise Stop('the budget of this run is used')
     for attempt in range(6):
-        wait = 1.1 - (time.time() - last)
-        if wait > 0 and not TEST: time.sleep(wait)
-        last = time.time(); sent += 1
+        with LOCK:
+            if sent >= budget: raise Stop('the budget of this run is used')
+            wait = 1.1 - (time.time() - last)
+            if wait > 0 and not TEST: time.sleep(wait)
+            last = time.time(); sent += 1
         try:
             if TEST: d = fake(method, path, body, q)
             else:
@@ -87,22 +94,23 @@ def call(method, path, body=None, q=None):
             code = err.get('code', '')
             if e.code in (401, 402) or code in ('PLAN_REQUIRED', 'CONTACT_SUPPORT'): raise Stop(f'Applyra refused the key or the plan: {e.code} {code}')
             if 'QUOTA' in code: raise Stop('the monthly quota is used up: ' + code)
-            if e.code in (400, 404): d = None; break
+            if e.code in (400, 404): print(f'refused {e.code}: {str(err.get("error"))[:150]} {path} {q or ""}', flush=True); d = None; break
             time.sleep(min(120, max(int(e.headers.get('Retry-After') or 0), 5 * 2 ** attempt)))
         except (OSError, ValueError): time.sleep(5 * 2 ** attempt)     # no internet for a moment
     else: return None                                                    # not remembered: tried again next time
-    seen[k] = d
-    with open(CACHE, 'a', encoding='utf-8') as f: f.write(json.dumps({'k': k, 'd': d}, ensure_ascii=False) + '\n')
+    with LOCK, open(CACHE, 'a', encoding='utf-8') as f:
+        seen[k] = d
+        f.write(json.dumps({'k': k, 'd': d}, ensure_ascii=False) + '\n')
     return d
 
 def suggest(lang, prefix):
-    c = M[lang][0]; d = call('GET', '/autocomplete', q={'store': STORE, 'country': c, 'lang': lang, 'prefix': prefix[:60]})
+    c = M[lang][0]; d = call('GET', '/autocomplete', q={'store': STORE, 'country': c, 'lang': A(lang), 'prefix': prefix[:60]})
     return [s if isinstance(s, str) else s.get('keyword', '') for s in (d or {}).get('suggestions', [])]
 def inspect(lang, word):
-    return call('GET', '/keywords/inspect', q={'keyword': word, 'store': STORE, 'country': M[lang][0], 'lang': lang})
+    return call('GET', '/keywords/inspect', q={'keyword': word, 'store': STORE, 'country': M[lang][0], 'lang': A(lang)})
 def simulate(lang, title=None, subtitle=None, description=None):
     c, app, *_ = M[lang]
-    body = {'app_id': app} if app else {'store': STORE, 'country': c, 'lang': lang, 'context': {'rating': None, 'rating_count': 0, 'screenshots': 16, 'days_since_update': 1, 'language_count': 20}}
+    body = {'app_id': app} if app else {'store': STORE, 'country': c, 'lang': A(lang), 'context': {'rating': None, 'rating_count': 0, 'screenshots': 16, 'days_since_update': 1, 'language_count': 20}}
     for f, v in (('title', title), ('subtitle', subtitle), ('description', description)):
         if v: body[f] = v
     return call('POST', '/metadata/simulate', body=body)
@@ -138,9 +146,9 @@ def phase_words(lang, deep, most):
     for w in words[:most]: inspect(lang, w)
 def inspected(lang):
     out = {}
-    for k, d in seen.items():
+    for k, d in answers():
         m, p, b, q = json.loads(k)
-        if p == '/keywords/inspect' and q['lang'] == lang and d: out[q['keyword']] = d
+        if p == '/keywords/inspect' and q['lang'] == A(lang) and d: out[q['keyword']] = d
     return out
 def good(lang):
     return sorted(((w, d) for w, d in inspected(lang).items() if not BLOCK.search(w) and relevant(d)), key=lambda x: -worth(x[1]))
@@ -159,14 +167,16 @@ def phase_names(lang, most):
     for n in names[:most]: simulate(lang, title=n)
 
 def report():
+    with LOCK: write_report()
+def write_report():
     lines = ['# ASO lab: results', '', f'Made {time.strftime("%Y-%m-%d %H:%M")} from {len(seen)} Applyra answers. Points are Applyra\'s estimate of how well a text fits what people search, no promise of installs.', '']
     table = {}
     for lang in M:
         words, sims, base = good(lang), [], None
-        for k, d in seen.items():
+        for k, d in answers():
             m, p, b, q = json.loads(k)
             if p != '/metadata/simulate' or not d: continue
-            if (b.get('app_id') or b.get('lang')) != (M[lang][1] or lang): continue
+            if (b.get('app_id') or b.get('lang')) != (M[lang][1] or A(lang)): continue
             own = (b.get('title'), b.get('subtitle'), 'full text too' if b.get('description') else '')
             if not any(own): base = d['aso_health']['global']
             else: sims.append((d['aso_health']['global'], own, [x.get('text', x) if isinstance(x, dict) else x for x in d.get('lost_phrases') or []]))
@@ -190,10 +200,16 @@ def main():
     try:
         if what in ('run', 'selftest'):
             small = what == 'selftest'
-            for deep, words, names in ((6, 8, 5),) if small else ((60, 60, 90), (90, 110, 200)):       # first round for every market, then deeper
-                for lang in M:
-                    phase_words(lang, deep, words); phase_names(lang, names); report()
-                    print(f'{time.strftime("%H:%M")} {lang}: {sent} sent, {len(good(lang))} fitting words', flush=True)
+            # Applyra scores one draft at a time ("Too many simulations at once", seen 30 Dec): four workers collect words, this
+            # one thread scores the names of each market as soon as its words are there.
+            for deep, words, names in ((6, 8, 5),) if small else ((60, 60, 70), (90, 110, 200)):
+                with concurrent.futures.ThreadPoolExecutor(4) as pool:
+                    jobs = {pool.submit(phase_words, lang, deep, words): lang for lang in M}
+                    for job in concurrent.futures.as_completed(jobs):
+                        lang = jobs[job]
+                        try: job.result(); phase_names(lang, names)
+                        except Stop: pool.shutdown(wait=False, cancel_futures=True); raise
+                        report(); print(f'{time.strftime("%H:%M")} {lang}: {sent} sent, {len(good(lang))} fitting words', flush=True)
         elif what == 'names':
             for d in json.load(open(sys.argv[2], encoding='utf-8')): simulate(d['lang'], d.get('title'), d.get('subtitle'), d.get('description'))
     except Stop as e: print('stopped:', e, flush=True)
