@@ -6,7 +6,9 @@ metadata:
   updated: 2026-12-30
 ---
 
-**GamepadOS 2.2.1 (88) is built, checked and archived, NOT uploaded yet (30 Dec; he wants to release today).** Steps: `releases/2026-12-30_GamepadOS-2.2.1_code88/UPLOAD-2.2.1/START-HERE.txt`. AI rules live (Portal 2.2.1). First his phone test. When 2.2.1 is live: tell the website chat (AI banner + text). Store texts wait for the Applyra test (`tools/aso-lab.py`, started 30 Dec 14:40, results in `docs/aso/lab/`). New: Make with AI (shining button on Home), no layout name on the controller, short LT/RT drawn right, Instagram link. NOT in it: Google scanner, clearer PC setup, the small 2.2.1 faults listed below (late ad over a game and others).
+**GamepadOS 2.2.2 code 92 is ready (31 Dec 2026), NOT uploaded:** waits for his play test, a Samsung test and his word "works"; then Google Play 20 %, website + Uptodown after 24 h ([[project-crash-samsung-touch-window]]). 2.2.1 (88) is live on the website since 30 Dec, never upload it to Google Play. After 2.2.2 is live: Samsung banner Off, the others On, new notification.
+**Sign-ups are still 1 a day (30 and 31 Dec), before 8-21;** new phones on 31 Dec about a third of a normal day at 18:25 ([[project-signup-drop-2026-12-31]]).
+**Applyra test finished 31 Dec:** `docs/aso/lab/report.md`; our prepared texts are good, better names possible for es-419, hi, tr, ru, pt-BR; nothing published.
 
 **30 Dec: AI-made gamepads are live on the server, not announced; the button "Make with AI" on Home is in test copy 88 (2.2.1).** He tests the APK (copy buttons, code 5YQW7C) and connects Claude, then we answer the player ([[project-ai-gamepads-mcp]]).
 

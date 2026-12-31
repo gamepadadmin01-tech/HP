@@ -464,6 +464,9 @@ that brought them had been removed, and nobody had foreseen it. No version goes 
       stick stays in the middle and the pad says Idle; picked up, it steers at once. (`python tools/floor-tilt-sim.py`)
 - [ ] 📱 Both landscape sides feel equally fast: `python tools/phone-side-test.py`.
 - [ ] 📱 Leave and return (D5), then the crash records (D5).
+- [ ] 🤖📱 `tools/phone-tests/` (README there): 5-minute endurance, finger-to-packet of every control, both sides, 41 turns.
+- [ ] 🤖 Pages: all `*.test.mjs` (preview on 5187, not while a build runs: a rebuild reloads the page and tests fail for nothing), `random-taps.mjs 80 --pages=3`, also `--torn --from=` the live version.
+- [ ] 🤖 Android 9: BlueStacks on this PC with a side-by-side copy (`-PthemeTest=warm`): controller, Home and back (status bar gone?), turns.
 - [ ] 📱 Every button, both triggers, both sticks, tilt, touchpad, connected to a PC. The owner says "works" in chat;
       without that word nothing is uploaded or activated anywhere, the website included.
 - [ ] 👀 What did we REMOVE? Write down every pop-up, card, button or gift that is gone since the live version, and what it

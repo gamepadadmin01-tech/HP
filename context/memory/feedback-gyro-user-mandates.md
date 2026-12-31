@@ -13,7 +13,7 @@ Both set in July 2026. The controller screen has been left alone since (the flat
 reading moved more than 0.006), both on the native path and on the page; "Idle" is shown, and a setting can switch it off. The
 older gate "no touch for 1 s" is gone. Why it exists: a phone laid down with gyro on pegged the left stick, and with the Xbox
 Game Bar open that walked the PC volume to 100%.
-**On a table or the floor (his complaint 31 Dec 2026, fixed in 2.2.2 code 91, `TableRest`):** every tap woke the tilt, and lying flat the angle is chance, so the stick stood fully
+**On a table or the floor (his complaint 31 Dec 2026, fixed in 2.2.2 code 91 + 92: rests at once when opened there, bar empty, `TableRest`):** every tap woke the tilt, and lying flat the angle is chance, so the stick stood fully
 to one side, often in one landscape side only; same in 2.1.3. Now: within 5 degrees of flat for 1 s = rest, taps or not, until lifted past 8 degrees.
 Known weak spot, same in every version: 0.006 per reading (200 a second) is far more than a hand's tremor, so by the numbers a
 phone HELD within 20 degrees of flat (lap, or overhead in bed) and steered slowly also rests after 1 s. Not measured on a phone.
