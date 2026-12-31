@@ -330,7 +330,8 @@ android {
         //      Instagram link. Test copies of 30 Dec carry the same number: only the files in releases/ are the release.
         // 89 = 2.2.2 without the fast-touch window at all; never uploaded.
         // 90 = 2.2.2 (2026-12-31): the fast-touch window stays, but not on Samsung phones, where it crashed (TouchWindowRules.kt).
-        versionCode = 90
+        // 91 = 2.2.2 (2026-12-31): 90 plus tilt that rests on a table while the pad is tapped (TableRest in GyroAngle.kt).
+        versionCode = 91
         versionName = "2.2.2"
 
         // AdMob test IDs by default; the release build type swaps in the live ones (see top of file).

@@ -55,3 +55,28 @@ internal class PutDown {
         return up
     }
 }
+
+/**
+ * The phone lies on a table or the floor, so tilt must rest (owner, 2026-12-31: "instability in gyro, when placed on floor").
+ * Lying flat, left and right are chance: the camera bump decides. The older rule rests only after a second without ANY
+ * movement, and every tap on the pad shakes the phone, so while playing the stick stood fully to one side, in one landscape
+ * side or in both (tools/floor-tilt-sim.py). Here: within 5 degrees of flat for a second, shaken or not. It ends when the
+ * phone is lifted past 8 degrees; the gap keeps a phone that rocks on its camera from switching to and fro.
+ * A phone held in the hands further than 5 degrees from flat never gets here, so steering feels as before.
+ */
+internal class TableRest {
+    private var flatSinceNs = -1L
+    private var resting = false
+
+    /** Every reading. [inPlaneSq] = the part of "up" that lies in the screen, squared (0 = flat). */
+    fun resting(inPlaneSq: Float, ns: Long): Boolean {
+        if (inPlaneSq < 0.0076f) {                                  // sin(5 deg) squared
+            if (flatSinceNs < 0 || ns < flatSinceNs) flatSinceNs = ns
+            if (ns - flatSinceNs >= 1_000_000_000L) resting = true
+        } else {
+            flatSinceNs = -1L
+            if (inPlaneSq > 0.0194f) resting = false                // sin(8 deg) squared
+        }
+        return resting
+    }
+}

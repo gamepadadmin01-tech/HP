@@ -112,6 +112,7 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
     // Counts up, right after fusedRollDeg, whenever that angle started over (see onSensorChanged): WheelTravel's turns do too.
     @Volatile internal var rollFrame = 0
     private val putDown = PutDown()           // wheel mode: the phone was laid on a table, see the class
+    private val tableRest = TableRest()       // every mode: tilt rests on a table, also while the pad is tapped
     // When the newest sample REACHED us, by our own clock. Not event.timestamp: Android's own test lets a phone stamp its
     // samples up to 1 s wrong, and on such a phone every sample would look older than 250 ms = no tilt at all.
     @Volatile private var lastSensorEventNs = 0L
@@ -2424,12 +2425,13 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
 
         // Resting-flat detection — see the field docs. Uses the raw up-vector
         // (well-defined at every pose, unlike roll), gated by the user setting.
+        val onTable = tableRest.resting(ux * ux + uy * uy, event.timestamp)
         if (gyroIdleDetectEnabled) {
             val flat = kotlin.math.abs(uz) >= flatUz
             val moved = kotlin.math.abs(ux - prevUx) + kotlin.math.abs(uy - prevUy) +
                         kotlin.math.abs(uz - prevUz) > stillEps
             if (moved || !flat) stillSinceNs = event.timestamp
-            gyroRestingFlat = flat && (event.timestamp - stillSinceNs) >= idleNs
+            gyroRestingFlat = onTable || (flat && (event.timestamp - stillSinceNs) >= idleNs)
         } else {
             gyroRestingFlat = false
             stillSinceNs = event.timestamp
