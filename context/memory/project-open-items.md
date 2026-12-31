@@ -6,7 +6,7 @@ metadata:
   updated: 2026-12-30
 ---
 
-**GamepadOS 2.2.2 code 92 is ready (31 Dec 2026), NOT uploaded:** waits for his play test, a Samsung test and his word "works"; then Google Play 20 %, website + Uptodown after 24 h ([[project-crash-samsung-touch-window]]). 2.2.1 (88) is live on the website since 30 Dec, never upload it to Google Play. After 2.2.2 is live: Samsung banner Off, the others On, new notification.
+**GamepadOS 2.2.2 code 93 is ready (31 Dec 2026), NOT uploaded:** waits for his play test, a Samsung test and his word "works"; then Google Play 20 %, website + Uptodown after 24 h ([[project-crash-samsung-touch-window]]). 2.2.1 (88) is live on the website since 30 Dec, never upload it to Google Play. After 2.2.2 is live: Samsung banner Off, the others On, new notification.
 **Sign-ups are still 1 a day (30 and 31 Dec), before 8-21;** new phones on 31 Dec about a third of a normal day at 18:25 ([[project-signup-drop-2026-12-31]]).
 **Applyra test finished 31 Dec:** `docs/aso/lab/report.md`; our prepared texts are good, better names possible for es-419, hi, tr, ru, pt-BR; nothing published.
 

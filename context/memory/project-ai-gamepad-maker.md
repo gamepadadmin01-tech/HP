@@ -16,6 +16,7 @@ updated: 2026-12-30
 - Claude's free plan allows one custom connector; ChatGPT has custom servers only on some plans.
 - **Design rules live (Portal 2.2.1, 30 Dec):** nothing under BACK / GYRO / CALIBRATE, gaps, equal sizes and rows, thumb reach; four examples. Website 2.3.1 shows
   the new Racing example, code GVTCHE. App 2.2.1 (88) file is on the server, not activated yet.
+- **Stricter "standard gamepad" rules (31 Dec, his wish), patch ready, not live:** order LB/RB etc., mirrored pairs, home in the middle, plain names, complete gamepad first, `notIncluded` in the answer: `projects/gamepados/docs/ai-gamepads/mcp-standard-gamepad-rules-2026-12-31.patch`, handed to the website chat; needs his yes to go live.
 - Way back: files of `portal-v2.1.1` in a new commit (see `website/VERSIONS.md`).
 - Loopi 1.8.0 waits on website branch `loopi-1.8.0`, which started before this release: merge `main` into it before releasing it.
 
