@@ -701,8 +701,18 @@ class MainActivity : AppCompatActivity(), android.hardware.SensorEventListener {
         // app theme's bars are transparent (themes.xml Theme.App.Main).
         val splashScreen = installSplashScreen()
         splashScreen.setOnExitAnimationListener { provider ->
-            splashProvider = provider
-            if (uiReady) fadeOutSplash()
+            // Android 12+ shows the logo AGAIN when the app comes back and its last picture no longer fits (the phone was
+            // turned, dark mode changed). The page is ready then, so it goes at once. Until 2.2.2 this second one was never
+            // taken away: a brown, dead screen until the app was closed for good (found on a Galaxy A57, 2026-12-31).
+            if (splashFading) {
+                provider.remove()
+                WindowCompat.setDecorFitsSystemWindows(window, false)
+                if (barsHidden) hideSystemUI()
+            } else {
+                splashProvider?.remove()     // a second logo before the page was ready: the first must not stay behind
+                splashProvider = provider
+                if (uiReady) fadeOutSplash()
+            }
         }
         // Failsafe: if the JS side never signals (load failure), lift the splash anyway so the app never hangs on it.
         mainHandler.postDelayed({ uiReady = true; fadeOutSplash() }, 4000)
