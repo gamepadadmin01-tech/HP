@@ -1,8 +1,8 @@
-"""Check the three release files before they are archived or uploaded.   python tools/check-release.py 2.2.0 86
+"""Check the three release files before they are archived or uploaded.   python tools/check-release.py 2.2.0 86 [archive folder]
 
 Reads the finished files (Google Play AAB, website APK, Uptodown APK) in app/build/outputs, not the settings they were
 built with: version, signing key, the right app page in each, live ad ids only where they belong, no test build switched
-on, 16 KB native libraries. Prints one line per check; exit code 1 if anything is wrong.
+on, 16 KB native libraries. With an archive folder (releases/...) it reads the files there instead: do that right before an upload. Prints one line per check; exit code 1 if anything is wrong.
 """
 import glob, hashlib, os, re, struct, subprocess, sys, zipfile
 
@@ -19,6 +19,8 @@ FILES = {
     'uptodown': os.path.join(OUT, 'apk', 'uptodown', 'release', 'app-uptodown-release.apk'),
 }
 version, code = sys.argv[1], sys.argv[2]
+if len(sys.argv) > 3:
+    FILES = {k: glob.glob(os.path.join(sys.argv[3], f'*{k}*.{"aab" if k == "play" else "apk"}'))[0] for k in FILES}
 bad = 0
 
 def check(ok, what):
