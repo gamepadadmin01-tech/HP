@@ -1,0 +1,89 @@
+"""Compares the two landscape sides of a real phone while a PERSON holds it and taps the controller (owner, 31 Dec 2026: "i felt
+the latency gap in one landscape mode and not in other").
+
+    python tools/phone-side-test.py [seconds]          default 120
+
+Before: phone connected with adb over Wi-Fi, auto-rotate on, GamepadOS open with a CONTROLLER on screen.
+During: hold it as in a game and keep tapping buttons; change the side about every 25 seconds, so each side comes up twice.
+Per side it says: touch = from the finger to our app (Xiaomi phones log it), wifi = there and back between phone and router,
+signal in dBm. The script presses nothing and changes no setting. Test on the phone's own record: --self <logcat file>.
+"""
+import re, statistics as st, subprocess, sys, threading, time
+from datetime import datetime
+
+ADB = r"D:\AKHIL\HP\toolchain\android-sdk\platform-tools\adb.exe"; APP = "com.gamepad.client"
+SIDES = {"0": "upright", "1": "landscape, top of the phone LEFT", "2": "upside down", "3": "landscape, top of the phone RIGHT"}
+TOUCH = re.compile(r"^(\d\d-\d\d \d\d:\d\d:\d\d\.\d+).*ViewRootImpl windowName '(GamepadOS touch|com\.gamepad\.client[^']*)'.*action=(ACTION_\w+).*phoneEventTime=(\d+)")
+
+
+def delay(line):
+    """(wall time in s, window, ms from the finger to the app) from one log line, or None"""
+    m = TOUCH.search(line)
+    if not m or "MOVE" in m.group(3): return None
+    got = datetime.strptime(f"{datetime.now().year}-{m.group(1)}", "%Y-%m-%d %H:%M:%S.%f").timestamp()
+    return got, m.group(2).split("/")[0], got * 1000 - int(m.group(4))
+
+
+def words(v, unit="ms"):
+    if not v: return "nothing measured"
+    v = sorted(v); return f"typical {st.median(v):.1f}, slow (95 of 100) {v[min(len(v) - 1, int(len(v) * .95))]:.1f}, worst {v[-1]:.1f} {unit} ({len(v)})"
+
+
+if "--self" in sys.argv:
+    d = [x for x in map(delay, open(sys.argv[-1], encoding="utf-8", errors="replace")) if x]
+    for w in sorted({x[1] for x in d}): print(w, words([x[2] for x in d if x[1] == w]))
+    sys.exit()
+
+up = [l.split()[0] for l in subprocess.run([ADB, "devices"], capture_output=True, text=True).stdout.splitlines()[1:] if l.strip().endswith("device")]
+if not up: sys.exit("No phone connected.")
+base = [ADB, "-s", up[0], "shell"]
+sh = lambda c: subprocess.run(base + [c], capture_output=True, text=True, timeout=15, encoding="utf-8", errors="replace").stdout
+gate = re.search(r"via (\S+)", sh("ip route get 8.8.8.8")); gate = gate.group(1) if gate else "192.168.1.1"
+seconds = int(next((a for a in sys.argv[1:] if a.isdigit()), 120)); end = time.time() + seconds
+touches, pings, looks = [], [], []
+
+
+def follow(cmd, use):
+    p = subprocess.Popen(base + [cmd], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace")
+    threading.Timer(seconds + 1, p.kill).start()
+    for line in p.stdout: use(line)
+
+
+def on_ping(line):
+    m = re.search(r"icmp_seq=(\d+).*time=([\d.]+)", line)
+    if m: pings.append((time.time(), int(m.group(1)), float(m.group(2))))
+
+
+def on_log(line):
+    d = delay(line)
+    if d: touches.append(d)
+
+
+jobs = [threading.Thread(target=follow, args=("logcat -v time -T 1 -s MIUIInput:I", on_log), daemon=True),
+        threading.Thread(target=follow, args=(f"ping -i 0.2 {gate}", on_ping), daemon=True)]
+offset = time.time() - float(sh("date +%s.%N") or 0)                                      # PC clock minus phone clock
+for j in jobs: j.start()
+print(f"measuring {seconds} s against the router {gate}", flush=True)
+while time.time() < end:
+    out = sh("dumpsys window displays | grep -m1 -oE 'mCurrentRotation=ROTATION_[0-9]+'; cmd wifi status | grep -m1 -oE 'RSSI: -?[0-9]+'; dumpsys window windows | grep -m1 -o 'GamepadOS touch'")
+    r = re.search(r"ROTATION_(\d+)", out); s = re.search(r"RSSI: (-?\d+)", out)
+    if r: looks.append((time.time(), str(int(r.group(1)) // 90 if int(r.group(1)) > 3 else int(r.group(1))), int(s.group(1)) if s else None, "GamepadOS touch" in out))
+    time.sleep(.4)
+time.sleep(1.5)
+
+
+def side(t):
+    """The side at that moment; None within 1.5 s of a change"""
+    near = {r for w, r, *_ in looks if abs(w - t) < 1.5}
+    return near.pop() if len(near) == 1 else None
+
+
+for r in sorted({x[1] for x in looks}):
+    mine = [x for x in looks if x[1] == r]
+    if len(mine) < 8: continue
+    print(f"\n{SIDES[r]}: {len(mine)} looks, fast-touch window {'on' if sum(x[3] for x in mine) * 2 > len(mine) else 'OFF'}")
+    print("  touch :", words([d for t, w, d in touches if w == "GamepadOS touch" and side(t + offset) == r]))
+    p = [x for x in pings if side(x[0]) == r]; print("  wifi  :", words([x[2] for x in p]), f"| over 20 ms: {sum(x[2] > 20 for x in p)}")
+    sig = [x[2] for x in mine if x[2]]; print("  signal:", f"{st.mean(sig):.0f} dBm (weakest {min(sig)})" if sig else "not known")
+lost = (pings[-1][1] - pings[0][1] + 1 - len(pings)) if pings else 0
+print(f"\nwifi answers missing in all: {lost}")
