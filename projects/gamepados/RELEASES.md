@@ -33,4 +33,4 @@ CamOS releases are listed in `projects/camos/RELEASES.md` (CamOS has its own fol
 | 2026-12-24 | 2.2.0 | 86 | Built 2026-12-24, never uploaded (crashes when the app is left with a controller open) - replaced by code 87 | `2026-12-24_GamepadOS-2.2.0_code86` | `gamepados-v2.2.0-code86` | `app-v2.2.0-code86` |
 | 2026-12-25 | 2.2.0 | 87 | **Live since 2026-12-28**: website, Uptodown update and Google Play (public page checked). Its new store texts did not go live | `2026-12-25_GamepadOS-2.2.0_code87` | `gamepados-v2.2.0-code87` | `app-v2.2.0-code87` |
 | 2026-12-30 | 2.2.1 | 88 | Live on the website since 2026-12-30. **Crashes on Samsung (like 2.2.0): never upload to Google Play** | `2026-12-30_GamepadOS-2.2.1_code88` | `gamepados-v2.2.1-code88` | `app-v2.2.1-code88` |
-| 2026-12-31 | 2.2.2 | 89 | Built 2026-12-31 (Samsung crash fix), waits for phone test and upload | `2026-12-31_GamepadOS-2.2.2_code89` | `gamepados-v2.2.2-code89` | `app-v2.2.2-code89` |
+| 2026-12-31 | 2.2.2 | 89 | Built 2026-12-31, never uploaded - replaced by code 90 (keeps the fast touches on other phones) | `2026-12-31_GamepadOS-2.2.2_code89` | `gamepados-v2.2.2-code89` | `app-v2.2.2-code89` |

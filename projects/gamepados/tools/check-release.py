@@ -68,7 +68,8 @@ for name, path in FILES.items():
     tests = [t for t, there in (('tilt test', b'tilt.rec' in code_bytes), ('scanner test', b'codescanner' in everything),
                                 ('link test', any(b'linktest' in b.lower() for b in libs.values()))) if there]
     check(not tests, 'no test switches' + (f' (found: {", ".join(tests)})' if tests else ''))
-    check(b'GamepadOS touch' not in code_bytes, 'fast-touch window NOT in it (it crashed on Samsung in 2.2.0 and 2.2.1)')
+    check(b'GamepadOS touch' in code_bytes, 'fast-touch window in it')
+    check(b'touch-window-v1' in code_bytes and b'samsung' in code_bytes, 'fast-touch window kept off Samsung phones (it crashed there in 2.2.0 and 2.2.1)')
     check(any(n.endswith('baseline.prof') for n in names), 'start-up profile in it')
     low = {n: lowest_alignment(b) for n, b in libs.items() if '64' in n.split('/')[-2]}
     check(bool(low) and min(low.values()) >= 16384, f'{len(low)} 64-bit libraries, 16 KB pages')

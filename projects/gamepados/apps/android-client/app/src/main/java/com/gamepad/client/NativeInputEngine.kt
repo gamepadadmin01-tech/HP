@@ -224,16 +224,13 @@ class NativeInputEngine(private val activity: MainActivity) {
     private val touchThread = android.os.HandlerThread("touch", android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY).apply { start() }
     private val touchHandler = android.os.Handler(touchThread.looper)
     private val touchWindow = TouchWindow(activity, touchHandler, ::handleTouch)
-    // OFF since 2.2.2 (2026-12-31), for every phone. Samsung phones closed the app when the screen settings changed (turning the
-    // phone) while the window was up: they update every window of the app from the main thread, and this one belongs to
-    // another thread (CalledFromWrongThreadException, 56 crashes in two days of 2.2.0). Touches reach `overlay` on the main
-    // thread instead. Do not switch it on again without trying it on a Samsung.
-    private val touchWindowAllowed = false
+    private val touchWindowFits = TouchWindowRules.allowedHere(activity)   // never on Samsung: it crashed there (2.2.0, 2.2.1)
+    private var touchWindowAllowed = true      // the page can switch it off (app-config from the server)
 
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     private val showTouchWindow = Runnable {
         // Measuring only: "setprop log.tag.GPTouchMain DEBUG" keeps touches on the main thread, to compare.
-        if (active && !hostPaused && touchWindowAllowed &&
+        if (active && !hostPaused && touchWindowFits && touchWindowAllowed &&
             !android.util.Log.isLoggable("GPTouchMain", android.util.Log.DEBUG)) touchWindow.show()
     }
 
@@ -270,6 +267,7 @@ class NativeInputEngine(private val activity: MainActivity) {
      *  chip re-sent the geometry once a minute, and a held LT (an F1 accelerator) dropped each time. */
     fun setGeometry(json: String) {
         val o = JSONObject(json)
+        touchWindowAllowed = o.optBoolean("touchWindow", true)   // also for a pad that did not change
         val sig = buildString {
             append(o.optJSONArray("matrix")?.toString()); append('|')
             append(o.optJSONArray("widgets")?.toString()); append('|')

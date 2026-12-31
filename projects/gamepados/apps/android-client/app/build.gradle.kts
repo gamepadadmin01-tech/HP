@@ -328,8 +328,9 @@ android {
         // typed are never translated, and a PC with a new address is found after 0.7 s instead of 3.5 s (engine).
         // 88 = 2.2.1 (2026-12-30): "Make with AI" on Home; no layout name over the controller; short LT / RT drawn right; the new
         //      Instagram link. Test copies of 30 Dec carry the same number: only the files in releases/ are the release.
-        // 89 = 2.2.2 (2026-12-31): the fast-touch window is off, it crashed the app on Samsung phones (NativeInputEngine.kt).
-        versionCode = 89
+        // 89 = 2.2.2 without the fast-touch window at all; never uploaded.
+        // 90 = 2.2.2 (2026-12-31): the fast-touch window stays, but not on Samsung phones, where it crashed (TouchWindowRules.kt).
+        versionCode = 90
         versionName = "2.2.2"
 
         // AdMob test IDs by default; the release build type swaps in the live ones (see top of file).
