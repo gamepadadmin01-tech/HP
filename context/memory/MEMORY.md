@@ -20,7 +20,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 
 ## Product rules
 - [App motion rules](feedback-app-motion-rules.md) — controller open/close = 1.4.16 curtain; simplest motion; motion.ts pop-ups; no blur
-- [Gyro mandates](feedback-gyro-user-mandates.md) — tilt rests when the phone lies flat and still for 1 s; indicator top edge, no glow; don't change
+- [Gyro mandates](feedback-gyro-user-mandates.md) — tilt rests when flat and still for 1 s, and since code 91 on a table even while tapped; indicator top edge, no glow; don't change
 - [No reference-app names](feedback-no-reference-app-in-product.md) — never name the design reference in the product
 - [Prices stay tiny](feedback-pricing-users-dont-pay.md) — GamepadOS App only ₹29/$0.59, Pack ₹39/$0.99 (live 2026-12-23); never push higher
 - [CamOS raw camera](feedback-camos-raw-camera-default.md) — no picture-changing feature on by default
@@ -28,7 +28,7 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 
 ## GamepadOS now
 - [Sign-ups fell with 2.2.0](project-signup-drop-2026-12-31.md) — the "Sign in and join the beta" pop-up is gone (17% -> 8% or less of new phones); not a fault; new invitation waits for his decision
-- [CRASH on Samsung, open](project-crash-samsung-touch-window.md) — 2.2.0 + 2.2.1 crash with a controller open; fixed in 2.2.2 code 90 (built 31 Dec, fast touches stay except on Samsung; waits for POCO + Samsung test, then 20 % rollout); never upload 88 or 89
+- [CRASH on Samsung, open](project-crash-samsung-touch-window.md) — 2.2.0 + 2.2.1 crash with a controller open; fixed in 2.2.2 code 91 (built 31 Dec, fast touches stay except on Samsung, tilt rests on a table; waits for POCO + Samsung test, then 20 % rollout); never upload 88, 89, 90
 - [Status + versions](project-gamepados-status.md) — 2.2.1 code 88 built 30 Dec 2026, waits for phone test + upload; 2.2.0 code 87 is live on the website and for Uptodown updates since 2026-12-28 (never upload 77-86) and public on Google Play since 28 Dec (seen on the public page); the Uptodown page still shows 2.1.3
 - [Open items](project-open-items.md) — everything waiting on the owner or on Claude; release steps of 2.2.0 first
 - [Store pictures](project-store-pictures.md) — all 16 made by him in Astra and checked 27 Dec; upload set in the 2.2.0 release folder `store-images/3-UPLOAD`; not on Play yet
