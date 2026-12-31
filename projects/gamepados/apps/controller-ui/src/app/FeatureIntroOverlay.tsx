@@ -41,22 +41,20 @@ const RATED_KEY = "feature_rated_v2"; // bump the suffix to re-introduce in a fu
 // is where a lot of 1-star ratings came from. Now:
 //   * it never appears when the controller opens, only after the player CLOSES it themselves;
 //   * only after a real session (MIN_SESSION_MS), never after a forced exit (suppressIntroOnce);
-//   * the first ask comes after FIRST_SHOW_AT such sessions; after any ask at least REPEAT_INTERVAL more
+//   * the first ask comes after FIRST_ASK_MS of play in total; after any ask at least REPEAT_INTERVAL more
 //     sessions AND MIN_GAP_MS must pass; and never more than MAX_ASKS times in total.
 const SESSIONS_KEY = "intro2_sessions";   // real sessions that ended on the player's own choice
 const NEXT_KEY = "intro2_next";           // ask again once the count reaches this
 const ASKS_KEY = "intro2_asks";           // how many times the prompt has been shown
 const LAST_KEY = "intro2_last";           // when it was last shown (ms since 1970)
-const PLAY_MS_KEY = "intro2_play_ms";     // Google Play build: all the play time so far, across sessions (ms)
-// 2026-12-01 (owner, after the ratings review): the first ask came after 5 sessions of 5+ minutes, which most
-// players never reach, so Play showed no rating at all. Now 3 sessions of 3+ minutes. Everything else is unchanged.
-export const FIRST_SHOW_AT = 3;
+const PLAY_MS_KEY = "intro2_play_ms";     // all the play time so far, across sessions (ms)
 export const REPEAT_INTERVAL = 15;
 export const MIN_SESSION_MS = 3 * 60 * 1000;
 export const MIN_GAP_MS = 3 * 24 * 60 * 60 * 1000;
-/** Google Play build (owner's plan, 2026-12-07): the FIRST rating card comes after the first 20 minutes of play in
- *  total, across sessions (every session counts, short ones too). Later asks keep the pacing above. */
-export const PLAY_FIRST_ASK_MS = 20 * 60 * 1000;
+/** The FIRST ask, in every build, comes after 30 minutes of play in total, across sessions (owner, 2026-12-31; it was 20
+ *  minutes on Google Play and 3 short sessions elsewhere). Play = the controller open AND a PC answering: somebody whose
+ *  connection does not work is never asked. Later asks keep the pacing above. */
+export const FIRST_ASK_MS = 30 * 60 * 1000;
 export const MAX_ASKS = 3;
 /** Ratings below this need a written reason (4 and 5 stay one tap). */
 export const COMMENT_REQUIRED_BELOW = 4;
@@ -111,11 +109,29 @@ export function shouldShowIntro(s: { sessions: number; next: number; asks: numbe
 
 let openedAt = 0;
 let forcedExit = false;
+let playedMs = 0;            // this session, with a PC answering
+let lastTick = 0;
+let connectedNow = false;
 
 /** The controller just opened. Starts the session clock. Never shows anything. */
 export function noteControllerOpened(now: number = Date.now()): void {
-  openedAt = now;
+  openedAt = lastTick = now;
+  playedMs = 0;
+  connectedNow = false;
   forcedExit = false;
+}
+
+/** How often App tells whether a PC answers while the controller is open. */
+export const PLAY_TICK_MS = 5000;
+
+/** Every PLAY_TICK_MS while the controller is open. Saved each time, so an app that is swiped away loses nothing. */
+export function notePlayTick(connected: boolean, now: number = Date.now()): void {
+  if (!openedAt || introRated()) return;
+  // Both ends of the piece connected. A long gap (phone locked, app in the background) counts as one tick only.
+  const piece = connected && connectedNow ? Math.max(0, Math.min(now - lastTick, 2 * PLAY_TICK_MS)) : 0;
+  if (piece) { playedMs += piece; writeInt(PLAY_MS_KEY, readInt(PLAY_MS_KEY, 0) + piece); }
+  connectedNow = connected;
+  lastTick = now;
 }
 
 /** The app is about to send the player out by itself (out of play time): that exit must not ask. */
@@ -130,25 +146,18 @@ export function suppressIntroOnce(): void {
  */
 export function recordSessionEnd(now: number = Date.now()): boolean {
   if (introRated()) return false;
-  const forced = forcedExit;
-  const started = openedAt;
-  forcedExit = false;
-  openedAt = 0;
-  if (!started) return false;
-  const length = Math.max(0, now - started);
-  // Google Play build: every minute played counts toward the first card (even a short session, even one that ended
-  // because the time ran out), but a forced exit never asks.
-  let playTotal = 0;
-  if (__PLAY__) { playTotal = readInt(PLAY_MS_KEY, 0) + length; writeInt(PLAY_MS_KEY, playTotal); }
-  if (forced) return false;
-  const real = length >= MIN_SESSION_MS;
+  const forced = forcedExit, started = openedAt, connected = connectedNow, real = playedMs >= MIN_SESSION_MS;
+  forcedExit = connectedNow = false;
+  openedAt = playedMs = 0;
+  // Every connected minute counts toward the first ask (notePlayTick), but the asking itself needs a good moment: the
+  // player closed the controller, after a real session, with the PC still answering.
+  if (!started || forced || !connected) return false;
   const asks = readInt(ASKS_KEY, 0);
   let sessions = readInt(SESSIONS_KEY, 0);
   if (real) { sessions += 1; writeInt(SESSIONS_KEY, sessions); }
-  let show: boolean;
-  if (__PLAY__ && asks === 0) show = playTotal >= PLAY_FIRST_ASK_MS;
-  else if (!real) return false;
-  else show = shouldShowIntro({ sessions, next: readInt(NEXT_KEY, FIRST_SHOW_AT), asks, last: readInt(LAST_KEY, 0), now });
+  if (!real) return false;
+  const show = asks === 0 ? readInt(PLAY_MS_KEY, 0) >= FIRST_ASK_MS
+    : shouldShowIntro({ sessions, next: readInt(NEXT_KEY, sessions + REPEAT_INTERVAL), asks, last: readInt(LAST_KEY, 0), now });
   if (show) {
     writeInt(ASKS_KEY, asks + 1);
     writeInt(LAST_KEY, now);

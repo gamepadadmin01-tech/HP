@@ -1,0 +1,176 @@
+diff --git a/backend/mcp.js b/backend/mcp.js
+index cf86106..216d161 100644
+--- a/backend/mcp.js
++++ b/backend/mcp.js
+@@ -45,6 +45,12 @@ const SAME_ROW = SAME_SIZE.slice(1);
+ const THUMB_KINDS = new Set(['LS', 'RS', 'Hybrid', 'DPAD', 'ABXY', 'Touchpad']);
+ const THUMB_Y = [200, 470];
+ const ALMOST = 8; // two centres this close, but not equal, look like a mistake
++// As on every real gamepad (2026-12-31): who stands left of whom, and who stands above whom.
++const LEFT_OF = [['LB', 'RB'], ['LT', 'RT'], ['view', 'home'], ['home', 'menu'], ['view', 'menu'], ['Left stick', 'Right stick'], ['L-Mod', 'R-Mod'], ['LS', 'RS'], ['X', 'B'], ['X', 'Y'], ['A', 'B']];
++const MAY_LINE_UP = new Set(['X Y', 'A B']); // never the wrong way round, but one above the other is fine
++const MIRRORED = [['LB', 'RB'], ['LT', 'RT'], ['Left stick', 'Right stick']];
++const FULL_GAMEPAD = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'LS', 'RS', 'DPAD', 'Left stick', 'Right stick', 'view', 'menu'];
++const NAME = /^[\p{L}\p{M}\p{N} .,:;'’&+()!?#/_-]+$/u;
+ const INPUTS = { ABXY: ['A', 'B', 'X', 'Y'], Hybrid: ['LS', 'RS'], Touchpad: ['RS'] };
+ 
+ // Four finished gamepads, each drawn and looked at in the real app (2026-12-30). They pass every rule below.
+@@ -53,19 +59,19 @@ const box = (kind, x, y, width, height) => ({ kind, x, y, width, height });
+ const system = y => [circle('view', 530, y, 42), circle('home', 640, y, 42), circle('menu', 750, y, 42)];
+ const examples = [
+   {
+-    name: 'Racing', goodFor: 'racing and driving games',
++    name: 'Shooter', goodFor: 'the standard gamepad with every button. Start here for shooters, action, sport and open-world games, and whenever you are not sure',
+     buttons: [
+-      circle('Left stick', 110, 165, 45), circle('Right stick', 250, 165, 45), circle('LS', 180, 390, 140), ...system(130),
+-      circle('DPAD', 455, 410, 105), circle('ABXY', 735, 410, 125),
+-      box('LB', 990, 120, 170, 110), box('RB', 1175, 120, 170, 110), box('LT', 990, 370, 170, 350), box('RT', 1175, 370, 170, 350),
++      box('LT', 110, 130, 170, 120), box('LB', 300, 130, 170, 120), box('RB', 980, 130, 170, 120), box('RT', 1170, 130, 170, 120), ...system(130),
++      circle('LS', 165, 380, 135), circle('DPAD', 435, 440, 105), circle('Left stick', 420, 260, 45),
++      circle('RS', 845, 440, 105), circle('Right stick', 860, 260, 45), circle('ABXY', 1115, 380, 135),
+     ],
+   },
+   {
+-    name: 'Shooter', goodFor: 'shooters, action and open-world games, and every game that needs all buttons',
++    name: 'Racing', goodFor: 'racing and driving games',
+     buttons: [
+-      box('LT', 110, 130, 170, 120), box('LB', 300, 130, 170, 120), box('RB', 980, 130, 170, 120), box('RT', 1170, 130, 170, 120), ...system(130),
+-      circle('LS', 165, 380, 135), circle('DPAD', 435, 440, 105), circle('Left stick', 420, 260, 45),
+-      circle('RS', 845, 440, 105), circle('Right stick', 860, 260, 45), circle('ABXY', 1115, 380, 135),
++      circle('Left stick', 110, 165, 45), circle('Right stick', 250, 165, 45), circle('LS', 180, 390, 140), ...system(130),
++      circle('DPAD', 455, 410, 105), circle('ABXY', 735, 410, 125),
++      box('LB', 990, 120, 170, 110), box('RB', 1175, 120, 170, 110), box('LT', 990, 370, 170, 350), box('RT', 1175, 370, 170, 350),
+     ],
+   },
+   {
+@@ -88,7 +94,8 @@ const examples = [
+ const rules = {
+   howToWork: [
+     'Never start from an empty canvas. Copy the example that fits the game best, then change only what the player asked for.',
+-    'Leave out buttons the game does not need, and give the freed space to the important ones. Fewer, bigger buttons look and play better.',
++    'A gamepad must be able to play the whole game. Keep every button of the example unless the player asked to leave it out or the game surely never uses it. Never leave out menu: without it the player cannot pause.',
++    'If the player asks for fewer buttons, give the freed space to the important ones. create_gamepad answers with notIncluded: always tell the player what is missing and offer to add it.',
+     'Work out the free space around every control before you send it. create_gamepad refuses a layout that breaks a rule and lists everything to repair.',
+   ],
+   canvas: { width: WIDTH, height: HEIGHT, coordinates: 'Centres from the top left. Right increases x and down increases y.' },
+@@ -110,6 +117,10 @@ const rules = {
+     'Same y inside each group: LB RB, LT RT, view home menu, Left stick Right stick, L-Mod R-Mod.',
+     'Centres of LS, RS, Hybrid, DPAD, ABXY and Touchpad between y ' + THUMB_Y.join(' and ') + ', where thumbs reach.',
+     'Two centres may be on one line or clearly apart, never ' + (ALMOST - 1) + ' or less apart by accident.',
++    'As on a real gamepad, from left to right: LB RB, LT RT, view home menu, Left stick Right stick, L-Mod R-Mod, LS RS. X is left of B, Y is above A, X never right of Y, A never right of B. Only the arcade rows of the Fighting example (X Y RB LB above A B RT LT) are different.',
++    'LB RB, LT RT and Left stick Right stick: with one on each half of the screen they mirror each other, so their x values add up to ' + WIDTH + '.',
++    'home stands exactly in the middle between view and menu.',
++    'The name uses letters, numbers, spaces and simple punctuation. No emoji, no code.',
+     'With 6 or more controls, at least two on the left (x up to 520) and two on the right (x from 760).',
+     'Use each input once. ABXY includes A, B, X, Y. LS and RS are sticks. Left stick and Right stick are their clicks. Touchpad drives RS.',
+     'Use Hybrid, L-Mod and R-Mod together in place of LS and RS. Turbo is optional on buttons and triggers only.',
+@@ -117,6 +128,7 @@ const rules = {
+   style: [
+     'Mirror the two sides: a control at x on the left has its partner at 1280 - x on the right, with the same y and size.',
+     'The control used most is the biggest and sits where a thumb rests: about x 120–260 on the left, x 1020–1180 on the right, y 340–420.',
++    'It has to look like a gamepad you could buy: calm, even rows, nothing slanted, no fancy shapes. If a wish would make it messy, keep the clean layout and say why.',
+     'Prefer ABXY over four single buttons: it is always a perfect diamond.',
+     'Shoulder buttons in a row at the top, view, home and menu small in the middle. Leave calm empty space in the centre.',
+     'The app chooses colours and the glass look. Do not promise other colours, pictures or text on buttons.',
+@@ -142,7 +154,7 @@ const tools = {
+   create_gamepad: {
+     description: 'Check and share a GamepadOS layout. Start from the closest example of get_gamepad_rules and keep its spacing. If the layout is refused, repair every listed point and send it again. Anyone with the code can import it. Use a plain name without personal information. A changed copy gets a new code. Identical layouts reuse the code.',
+     schema: z.object({
+-      name: z.string().trim().min(1, 'Give the pad a name.').max(40, 'Use at most 40 characters.'),
++      name: z.string().trim().min(1, 'Give the pad a name.').max(40, 'Use at most 40 characters.').regex(NAME, 'Use letters, numbers, spaces and simple punctuation only. No emoji.'),
+       buttons: z.array(buttonSchema).min(1, 'Add at least one button.').max(MAX_BUTTONS, 'Use at most 24 buttons.'),
+     }).strict(),
+   },
+@@ -275,6 +287,24 @@ function buildPad({ name, buttons }, problems) {
+     const found = group.filter(kind => named.has(kind)).map(kind => named.get(kind));
+     if (new Set(found.map(a => a.y)).size > 1) problems.push(found.map(a => a.title + ' (y ' + a.y + ')').join(', ') + ' must have the same y.');
+   }
++  const both = ([a, b]) => named.has(a) && named.has(b) && [named.get(a), named.get(b)];
++  // The two rows of an arcade stick are the one exception: X Y RB LB above A B RT LT, all on the right half.
++  const arcade = [['X', 'Y', 'RB', 'LB'], ['A', 'B', 'RT', 'LT']].every(row =>
++    row.every((kind, i) => named.has(kind) && named.get(kind).x > (i ? named.get(row[i - 1]).x : WIDTH / 2)));
++  for (const pair of LEFT_OF) {
++    if (arcade && (pair[0] === 'LB' || pair[0] === 'LT')) continue;
++    const [a, b] = both(pair) || [];
++    if (a && (a.x > b.x || (a.x === b.x && !MAY_LINE_UP.has(pair.join(' '))))) problems.push(a.title + ' must stand left of ' + b.title + ', as on a real gamepad.');
++  }
++  const [y, a] = both(['Y', 'A']) || [];
++  if (y && y.y >= a.y) problems.push(y.title + ' must stand above ' + a.title + ', as on a real gamepad.');
++  for (const pair of MIRRORED) {
++    const [l, r] = both(pair) || [];
++    if (l && l.x < WIDTH / 2 && r.x > WIDTH / 2 && Math.abs(l.x + r.x - WIDTH) > EPSILON) problems.push(l.title + ' and ' + r.title + ' must mirror each other: x ' + l.x + ' needs x ' + (WIDTH - l.x) + ' on the other side.');
++  }
++  if (['view', 'home', 'menu'].every(kind => named.has(kind)) && Math.abs(named.get('view').x + named.get('menu').x - 2 * named.get('home').x) > EPSILON) {
++    problems.push(named.get('home').title + ' must stand exactly in the middle between view and menu.');
++  }
+   if (areas.length >= 6 && (areas.filter(a => a.x <= 520).length < 2 || areas.filter(a => a.x >= 760).length < 2)) {
+     problems.push('The gamepad is one-sided. Put at least two controls at x 520 or less and two at x 760 or more.');
+   }
+@@ -323,8 +353,14 @@ async function callTool({ name, arguments: args = {} }, { saveSharedPad, readSha
+     }
+     const { status, body } = await saveSharedPad(pad, { reserveDailySlot });
+     if (!body.success) return failure(status >= 500 ? serviceError : body.error);
++    const has = new Set(pad.buttons.flatMap(b => INPUTS[b.label] || [b.label]));
++    const notIncluded = FULL_GAMEPAD.filter(kind => !has.has(kind));
+     return result({
+       code: body.code,
++      notIncluded,
++      tellThePlayer: notIncluded.length
++        ? 'This gamepad has no ' + notIncluded.join(', ') + '. Say so in plain words and offer to add them.' + (has.has('menu') ? '' : ' Without menu the game cannot be paused.')
++        : 'This gamepad has every button of a standard gamepad.',
+       summary: pad.buttons.length + (pad.buttons.length === 1 ? ' control — ' : ' controls — ') + pad.buttons.map(b => b.label).join(', ') + '.',
+       importSteps: 'In GamepadOS, open Create a layout > Import from code, enter ' + body.code + ' and tap Import. Find the layout on Home.',
+     });
+diff --git a/backend/mcp.test.js b/backend/mcp.test.js
+index 9621a40..7a66366 100644
+--- a/backend/mcp.test.js
++++ b/backend/mcp.test.js
+@@ -141,22 +141,25 @@ async function main() {
+     const rules = await ok('get_gamepad_rules', {});
+     assert.equal(rules.canvas.width, 1280);
+     assert.equal(rules.canvas.height, 570);
+-    assert.deepEqual(rules.examples.map(e => e.name), ['Racing', 'Shooter', 'Fighting', 'Retro']);
++    assert.deepEqual(rules.examples.map(e => e.name), ['Shooter', 'Racing', 'Fighting', 'Retro']);
+     compareApp(rules);
+     assert.deepEqual(db.calls, []);
+     for (const { name, buttons } of rules.examples) await create({ name, buttons });
++    assert.deepEqual((await create({ name: 'Full', buttons: rules.examples[0].buttons })).notIncluded, [], 'the first example is a complete gamepad');
+ 
+     const A = { kind: 'A', x: 120, y: 200 };
+     const LT = { kind: 'LT', x: 470, y: 320, width: 150, height: 460, analogTrigger: false };
+     const RT = { ...LT, kind: 'RT', x: 680, analogTrigger: undefined };
+-    const pad = { name: '<b>Test</b> & "go"', buttons: [
+-      { ...A, turbo: true }, LT, { ...RT, turbo: true },
+-      { kind: 'Touchpad', x: 1030, y: 300 },
++    const pad = { name: "Test & Go! Größe 走る #1", buttons: [
++      { ...A, turbo: true }, { ...LT, x: 330 }, { ...RT, x: 950, turbo: true },
++      { kind: 'Touchpad', x: 640, y: 300 },
+     ] };
+     db.calls.length = 0;
+     const good = await create(pad);
+     assert.match(good.code, /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
+     assert.match(good.summary, /4 controls.*A, LT, RT, Touchpad/);
++    assert.deepEqual(good.notIncluded, ['B', 'X', 'Y', 'LB', 'RB', 'LS', 'DPAD', 'Left stick', 'Right stick', 'view', 'menu'], 'a Touchpad is the right stick');
++    assert.match(good.tellThePlayer, /no B, X.*cannot be paused/);
+     assert.match(good.importSteps, /Create a layout > Import from code/);
+     assert.ok(good.importSteps.includes(good.code));
+     assert.deepEqual(db.calls, ['contentHash', 'code', 'quota', 'create']);
+@@ -241,6 +244,18 @@ async function main() {
+     await invalid([face('LS', 200, 160, 120)], /between y 200 and 470/);
+     await invalid([face('LS', 200, 300, 120), face('ABXY', 1050, 305, 150)], /almost in line.*y 305 and 300/);
+     await invalid([face('A', 760, 300), face('B', 900, 300), face('X', 1040, 300), face('Y', 1180, 300), face('LB', 900, 450), face('RB', 1040, 450)], /one-sided/);
++    // Like a real gamepad (2026-12-31): order, mirror, system buttons, name.
++    for (const [l, r] of [['LB', 'RB'], ['LT', 'RT'], ['Left stick', 'Right stick'], ['LS', 'RS'], ['view', 'menu'], ['X', 'B'], ['X', 'Y'], ['A', 'B']]) {
++      const one = (kind, x) => (kind[1] === 'T' ? { kind, x, y: 300, width: 150, height: 200 } : { kind, x, y: 300, size: /S$/.test(kind) ? 110 : 45 });
++      await invalid([one(r, 300), one(l, 980)], new RegExp('"' + l + '" must stand left of #1 "' + r + '"'));
++    }
++    await invalid([face('Y', 900, 420), face('A', 900, 260)], /"Y" must stand above #2 "A"/);
++    await invalid([face('LB', 200, 150), face('RB', 1000, 150)], /mirror each other: x 200 needs x 1080/);
++    await create({ name: 'Both on one side', buttons: [face('LB', 900, 150), face('RB', 1100, 150)] });
++    await invalid([face('view', 500, 130, 42), face('home', 640, 130, 42), face('menu', 750, 130, 42)], /exactly in the middle/);
++    for (const name of ['🔥 Pro pad', '<b>Pad</b>', 'a\nb', 'x="1"', '{pad}']) await bad('create_gamepad', { name, buttons: [A] }, /name.*simple punctuation/);
++    db.calls.length = 0;
++    await bad('create_gamepad', { name: '🔥', buttons: [face('B', 100, 300), face('A', 100, 450)] }, /name/);
+     assert.deepEqual(db.calls, [], 'bad input never reaches the database');
+     await bad('get_gamepad', { code: 'ZZZZZZZZZZZZ' }, /No layout/);
+     await bad('get_gamepad', { code: '---' }, /Invalid code/);

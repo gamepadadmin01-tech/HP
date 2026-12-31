@@ -52,19 +52,32 @@ try {
       localStorage.clear();
       // one session: open, play `mins`, close. forced = the app threw the player out (out of play time).
       let clock = T0;
-      const session = (mins, forced = false) => { P.noteControllerOpened(clock); if (forced) P.suppressIntroOnce(); clock += mins * MIN; const asked = P.recordSessionEnd(clock); clock += 60 * 1000; return asked; };
+      // pc: is a PC answering (true / false), "lost" = until the last minute
+      const session = (mins, forced = false, pc = true) => {
+        P.noteControllerOpened(clock); if (forced) P.suppressIntroOnce();
+        const end = clock + mins * MIN;
+        for (P.notePlayTick(!!pc, clock); clock < end;) { clock += P.PLAY_TICK_MS; P.notePlayTick(pc === "lost" ? end - clock > MIN : pc, clock); }
+        const asked = P.recordSessionEnd(clock); clock += 60 * 1000; return asked;
+      };
+      const played = () => Math.round(Number(localStorage.getItem("intro2_play_ms")) / MIN);
       const res = {};
-      res.constants = [P.FIRST_SHOW_AT, P.REPEAT_INTERVAL, P.MAX_ASKS, P.MIN_SESSION_MS / MIN, P.MIN_GAP_MS / DAY, P.COMMENT_REQUIRED_BELOW, P.MIN_NOTE_CHARS];
+      res.constants = [P.FIRST_ASK_MS / MIN, P.REPEAT_INTERVAL, P.MAX_ASKS, P.MIN_SESSION_MS / MIN, P.MIN_GAP_MS / DAY, P.COMMENT_REQUIRED_BELOW, P.MIN_NOTE_CHARS];
       // opening alone never asks (there is no way to even ask on open: noteControllerOpened returns nothing)
       res.openReturns = P.noteControllerOpened(clock);
       // short sessions never count
-      res.shortSessions = Array.from({ length: 12 }, () => session(2)).some(Boolean);
-      // forced exits (out of time) never count, however long
+      res.noPc = Array.from({ length: 12 }, () => session(40, false, false)).some(Boolean); res.noPcMinutes = played();
+      P.noteControllerOpened(clock); P.notePlayTick(true, clock); clock += 8 * 60 * MIN; P.notePlayTick(true, clock); P.recordSessionEnd(clock); res.sleptMinutes = played();
+      localStorage.clear();
+      res.shortSessions = Array.from({ length: 20 }, () => session(2)).some(Boolean); res.shortMinutes = played();
+      // forced exits (out of time) never ask, however long
       res.forcedSessions = Array.from({ length: 12 }, () => session(40, true)).some(Boolean);
+      // the connection broke before the player gave up: not now, but the next good session asks
+      res.lost = session(40, false, "lost"); res.afterLost = session(5);
+      localStorage.clear();
       // a close with no open (should not happen) never counts
       res.closeWithoutOpen = P.recordSessionEnd(clock);
-      // real sessions: asks on the 3rd, not before (2.1.2: was the 5th)
-      const first = Array.from({ length: 3 }, () => session(20));
+      // 30 minutes in total: 10 + 10 + 9 is not enough, the next one is
+      const first = [session(10), session(10), session(9), session(4)];
       res.firstFive = first;
       // right after an ask: nothing for a long while (needs 15 more sessions AND 3 days)
       res.nextFourteenSameDay = Array.from({ length: 14 }, () => session(20)).some(Boolean);
@@ -85,12 +98,16 @@ try {
       res.afterRating = session(20);
       return res;
     });
-    assert.deepEqual(r.constants, [3, 15, 3, 3, 3, 4, 5], "the pacing numbers are the agreed ones");
+    assert.deepEqual(r.constants, [30, 15, 3, 3, 3, 4, 5], "the pacing numbers are the agreed ones");
     assert.equal(r.openReturns, undefined, "opening the controller cannot trigger the prompt");
     assert.equal(r.shortSessions, false, "a session under 3 minutes never counts");
     assert.equal(r.forcedSessions, false, "being thrown out for running out of play time never asks");
     assert.equal(r.closeWithoutOpen, false);
-    assert.deepEqual(r.firstFive, [false, false, true], "the first ask comes on the 3rd real session");
+    assert.deepEqual(r.firstFive, [false, false, false, true], "the first ask comes after 30 minutes of play in total");
+    assert.deepEqual([r.noPc, r.noPcMinutes], [false, 0], "hours with the controller open but no PC: never asked, nothing counted");
+    assert.equal(r.sleptMinutes, 0, "a phone asleep for 8 hours did not play");
+    assert.equal(r.shortMinutes, 40, "short sessions count as play, but the question waits for a real one");
+    assert.deepEqual([r.lost, r.afterLost], [false, true], "never when the connection just broke");
     assert.equal(r.nextFourteenSameDay, false, "no re-ask in the next 14 sessions");
     assert.equal(r.sixteenthButTooSoon, false, "15 more sessions are not enough without 3 days between asks");
     assert.equal(r.afterThreeDays, true, "15 sessions AND 3 days later: the second ask");

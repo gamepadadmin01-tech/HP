@@ -29,7 +29,7 @@ import { motion, AnimatePresence, useIsPresent, useReducedMotion } from "framer-
 import { View, BtnId, DashTab, GamepadPreset, CustomPad, CustomBtnDef, WidgetType, WidgetShape, WidgetAnchor } from "./types";
 import { CONTROLLER } from "./themeVariant";
 import { CustomPadEditor } from "./components/CustomPadEditor";
-import { FeatureIntroOverlay, recordSessionEnd, noteControllerOpened, suppressIntroOnce, introRated, askForRating } from "./FeatureIntroOverlay";
+import { FeatureIntroOverlay, recordSessionEnd, noteControllerOpened, notePlayTick, PLAY_TICK_MS, suppressIntroOnce, introRated, askForRating } from "./FeatureIntroOverlay";
 import { FEEDBACK_URL, initFeedbackSync, markFeedbackSent, withPhoneDetails } from "./feedback";
 import { preparePadSymbols } from "./padSymbols";
 import { stickFeel, stickResponse, installStickFeelToggle, STICK_DEADZONE, PAD_DEADZONE } from "./stickFeel";
@@ -3184,6 +3184,14 @@ export default function App() {
   // once a rating is submitted, so it unmounts and disposes its resources.
   const [showIntro, setShowIntro] = useState(false);
   const [rated, setRated] = useState(() => introRated());
+  // Play time for the rating pop-up: only while the controller is open and a PC answers.
+  useEffect(() => {
+    if (view !== "controller") return;
+    const tick = () => notePlayTick(!!readNetworkTelemetry()?.linkAlive);
+    tick();
+    const id = setInterval(tick, PLAY_TICK_MS);
+    return () => clearInterval(id);
+  }, [view]);
   // Settings → "Rate GamepadOS" on the builds that use our own rating popup (the Play build opens its Play page instead).
   useEffect(() => { const open = () => setShowIntro(true); window.addEventListener("gamepados:rate", open); return () => window.removeEventListener("gamepados:rate", open); }, []);
   // #4: if a prior session queued a rating while offline, sync it now / on reconnect.
@@ -3390,6 +3398,7 @@ export default function App() {
       // feature-intro rating prompt (no-op once rated).
       // Only when the player CLOSES the controller after a real session, and a moment after the curtain, never during it.
       // The Google Play build shows Google's rating card instead of our popup (askForRating).
+      if (target === "dashboard") notePlayTick(!!readNetworkTelemetry()?.linkAlive);
       if (target === "dashboard" && recordSessionEnd()) window.setTimeout(() => { if (viewRef.current === "dashboard") askForRating(() => setShowIntro(true)); }, 1200);
     } else {
       fromControllerRef.current = false;
