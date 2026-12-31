@@ -1,101 +1,101 @@
 GamepadOS Home banner about the Samsung crash (31 Dec 2026) - 20 languages, translated by hand. No picture, no button, app only, pinned.
 
 <en>
-Title: Samsung phones: we are fixing a crash
-Line: Versions 2.2.0 and 2.2.1 can close by themselves on Samsung. The fixed version is coming soon. Thank you for your patience.
+Title: Samsung: crash fix coming
+Line: 2.2.0 and 2.2.1 may close by themselves. Thank you for waiting!
 </en>
 
 <zh-CN>
-Title: 三星手机：我们正在修复闪退
-Line: 2.2.0 和 2.2.1 版在三星手机上可能会自动关闭。修复版即将推出，感谢你的耐心等待。
+Title: 三星手机：闪退修复即将推出
+Line: 2.2.0 和 2.2.1 可能会自动关闭。感谢你的耐心等待！
 </zh-CN>
 
 <zh-TW>
-Title: 三星手機：我們正在修復閃退
-Line: 2.2.0 和 2.2.1 版在三星手機上可能會自動關閉。修復版即將推出，感謝你的耐心等候。
+Title: 三星手機：閃退修復即將推出
+Line: 2.2.0 和 2.2.1 可能會自動關閉。感謝你的耐心等候！
 </zh-TW>
 
 <ja-JP>
-Title: Samsung製スマホ：強制終了を修正中です
-Line: バージョン 2.2.0 と 2.2.1 は Samsung 製スマホで勝手に終了することがあります。修正版をまもなく公開します。少しお待ちください。
+Title: Samsung：修正版を準備中
+Line: 2.2.0 と 2.2.1 は勝手に終了することがあります。少しお待ちください。
 </ja-JP>
 
 <ko-KR>
-Title: 삼성 휴대전화: 앱 종료 문제를 수정 중입니다
-Line: 2.2.0과 2.2.1 버전은 삼성 휴대전화에서 저절로 종료될 수 있습니다. 수정된 버전이 곧 나옵니다. 기다려 주셔서 감사합니다.
+Title: 삼성: 종료 오류 수정 예정
+Line: 2.2.0과 2.2.1은 저절로 종료될 수 있습니다. 조금만 기다려 주세요!
 </ko-KR>
 
 <hi-IN>
-Title: Samsung फ़ोन: हम क्रैश ठीक कर रहे हैं
-Line: वर्शन 2.2.0 और 2.2.1 Samsung पर अपने आप बंद हो सकते हैं। ठीक किया हुआ वर्शन जल्द आ रहा है। धैर्य के लिए धन्यवाद।
+Title: Samsung: सुधार जल्द आ रहा है
+Line: 2.2.0 और 2.2.1 अपने आप बंद हो सकते हैं। धैर्य के लिए धन्यवाद!
 </hi-IN>
 
 <fr-FR>
-Title: Téléphones Samsung : correction en cours
-Line: Les versions 2.2.0 et 2.2.1 peuvent se fermer toutes seules sur Samsung. La version corrigée arrive bientôt. Merci de votre patience.
+Title: Samsung : correctif en route
+Line: 2.2.0 et 2.2.1 peuvent se fermer seules. Merci de patienter !
 </fr-FR>
 
 <de-DE>
-Title: Samsung-Handys: Wir beheben einen Absturz
-Line: Die Versionen 2.2.0 und 2.2.1 können sich auf Samsung von selbst schließen. Die korrigierte Version kommt bald. Danke für deine Geduld.
+Title: Samsung: Update kommt bald
+Line: 2.2.0 und 2.2.1 können sich selbst schließen. Danke fürs Warten!
 </de-DE>
 
 <it-IT>
-Title: Telefoni Samsung: stiamo correggendo un errore
-Line: Le versioni 2.2.0 e 2.2.1 possono chiudersi da sole su Samsung. La versione corretta arriva presto. Grazie per la pazienza.
+Title: Samsung: correzione in arrivo
+Line: 2.2.0 e 2.2.1 possono chiudersi da sole. Grazie per la pazienza!
 </it-IT>
 
 <es-ES>
-Title: Móviles Samsung: estamos corrigiendo un fallo
-Line: Las versiones 2.2.0 y 2.2.1 pueden cerrarse solas en Samsung. La versión corregida llegará pronto. Gracias por tu paciencia.
+Title: Samsung: arreglo en camino
+Line: 2.2.0 y 2.2.1 pueden cerrarse solas. ¡Gracias por tu paciencia!
 </es-ES>
 
 <es-419>
-Title: Celulares Samsung: estamos corrigiendo un error
-Line: Las versiones 2.2.0 y 2.2.1 pueden cerrarse solas en Samsung. La versión corregida llegará pronto. Gracias por tu paciencia.
+Title: Samsung: arreglo en camino
+Line: 2.2.0 y 2.2.1 pueden cerrarse solas. ¡Gracias por tu paciencia!
 </es-419>
 
 <pt-BR>
-Title: Celulares Samsung: estamos corrigindo uma falha
-Line: As versões 2.2.0 e 2.2.1 podem fechar sozinhas em aparelhos Samsung. A versão corrigida chega em breve. Obrigado pela paciência.
+Title: Samsung: correção a caminho
+Line: 2.2.0 e 2.2.1 podem fechar sozinhas. Obrigado pela paciência!
 </pt-BR>
 
 <pt-PT>
-Title: Telemóveis Samsung: estamos a corrigir uma falha
-Line: As versões 2.2.0 e 2.2.1 podem fechar sozinhas em telemóveis Samsung. A versão corrigida chega em breve. Obrigado pela paciência.
+Title: Samsung: correção a caminho
+Line: 2.2.0 e 2.2.1 podem fechar sozinhas. Obrigado pela paciência!
 </pt-PT>
 
 <pl-PL>
-Title: Telefony Samsung: naprawiamy błąd
-Line: Wersje 2.2.0 i 2.2.1 mogą same się zamykać na telefonach Samsung. Poprawiona wersja już wkrótce. Dziękujemy za cierpliwość.
+Title: Samsung: poprawka w drodze
+Line: 2.2.0 i 2.2.1 mogą same się zamykać. Dziękujemy za cierpliwość!
 </pl-PL>
 
 <ru-RU>
-Title: Телефоны Samsung: исправляем сбой
-Line: Версии 2.2.0 и 2.2.1 могут сами закрываться на Samsung. Исправленная версия скоро выйдет. Спасибо за терпение.
+Title: Samsung: готовим исправление
+Line: 2.2.0 и 2.2.1 могут сами закрываться. Спасибо за терпение!
 </ru-RU>
 
 <uk>
-Title: Телефони Samsung: виправляємо збій
-Line: Версії 2.2.0 і 2.2.1 можуть самі закриватися на Samsung. Виправлена версія скоро вийде. Дякуємо за терпіння.
+Title: Samsung: готуємо виправлення
+Line: 2.2.0 і 2.2.1 можуть самі закриватися. Дякуємо за терпіння!
 </uk>
 
 <tr-TR>
-Title: Samsung telefonlar: bir çökmeyi düzeltiyoruz
-Line: 2.2.0 ve 2.2.1 sürümleri Samsung telefonlarda kendiliğinden kapanabiliyor. Düzeltilmiş sürüm yakında geliyor. Sabrın için teşekkürler.
+Title: Samsung: düzeltme yolda
+Line: 2.2.0 ve 2.2.1 kendiliğinden kapanabilir. Sabrın için teşekkürler!
 </tr-TR>
 
 <id>
-Title: Ponsel Samsung: kami sedang memperbaiki crash
-Line: Versi 2.2.0 dan 2.2.1 bisa tertutup sendiri di Samsung. Versi yang sudah diperbaiki segera hadir. Terima kasih atas kesabaran Anda.
+Title: Samsung: perbaikan segera
+Line: 2.2.0 dan 2.2.1 bisa tertutup sendiri. Terima kasih sudah sabar!
 </id>
 
 <th>
-Title: โทรศัพท์ Samsung: เรากำลังแก้ไขแอปปิดเอง
-Line: เวอร์ชัน 2.2.0 และ 2.2.1 อาจปิดเองบน Samsung เวอร์ชันที่แก้ไขแล้วจะมาเร็ว ๆ นี้ ขอบคุณที่รอ
+Title: Samsung: กำลังแก้ไขแอปปิดเอง
+Line: 2.2.0 และ 2.2.1 อาจปิดเองได้ ขอบคุณที่รอ!
 </th>
 
 <vi>
-Title: Điện thoại Samsung: đang sửa lỗi tự đóng
-Line: Phiên bản 2.2.0 và 2.2.1 có thể tự đóng trên Samsung. Bản đã sửa sẽ sớm ra mắt. Cảm ơn bạn đã kiên nhẫn chờ.
+Title: Samsung: sắp có bản sửa lỗi
+Line: 2.2.0 và 2.2.1 có thể tự đóng. Cảm ơn bạn đã kiên nhẫn chờ!
 </vi>
