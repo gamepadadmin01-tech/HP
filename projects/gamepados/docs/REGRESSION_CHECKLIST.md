@@ -460,6 +460,8 @@ that brought them had been removed, and nobody had foreseen it. No version goes 
 - [ ] 📱 Turn the phone, on the owner's phone: `python tools/phone-turn-test.py` while turning it. PASSED.
 - [ ] 📱 The same on a **SAMSUNG** (a friend's, or Samsung Remote Test Lab): controller open for 3 seconds, turn it to the
       other landscape side and back 10 times, dark mode on and off. The app must stay open.
+- [ ] 📱 **Turn it behind the app** (Android 12 or newer, Samsung lab too): app open, Back, turn the phone twice, open it again; and once
+      started while the phone sleeps. The page must be there, never an empty brown screen (found 2026-12-31, was in 2.2.1 too).
 - [ ] 📱 Tilt on, phone flat on the floor, tap buttons for 20 seconds, then the same turned to the other landscape side: the
       stick stays in the middle and the pad says Idle; picked up, it steers at once. (`python tools/floor-tilt-sim.py`)
 - [ ] 📱 Both landscape sides feel equally fast: `python tools/phone-side-test.py`.

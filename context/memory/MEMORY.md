@@ -28,8 +28,8 @@ Standing rules, folder map, build paths and scars are in `D:\AKHIL\HP\CLAUDE.md`
 
 ## GamepadOS now
 - [Sign-ups fell with 2.2.0](project-signup-drop-2026-12-31.md) — the "Sign in and join the beta" pop-up is gone (17% -> 8% or less of new phones); not a fault; new invitation waits for his decision
-- [CRASH on Samsung, open](project-crash-samsung-touch-window.md) — 2.2.0 + 2.2.1 crash with a controller open; fixed in 2.2.2 code 93 (31 Dec, stress-tested on his POCO; waits for his PC play test + a real Samsung + "works", then 20 % rollout); never upload 88-92
-- [Status + versions](project-gamepados-status.md) — 2.2.2 code 93 ready 31 Dec 2026, not uploaded; 2.2.1 code 88 live on the website, 2.2.0 code 87 on Google Play since 28 Dec (never upload 77-86, 88-92); the Uptodown page still shows 2.1.3
+- [CRASH on Samsung, open](project-crash-samsung-touch-window.md) — 2.2.0 + 2.2.1 crash with a controller open; fixed in 2.2.2 code 94 (31 Dec, crash shown on a real Galaxy with 2.2.1 and gone; also an empty-screen fault; waits for his PC play test + "works", then 20 % rollout); never upload 88-93
+- [Status + versions](project-gamepados-status.md) — 2.2.2 code 94 ready 31 Dec 2026, not uploaded; 2.2.1 code 88 live on the website, 2.2.0 code 87 on Google Play since 28 Dec (never upload 77-86, 88-93); the Uptodown page still shows 2.1.3
 - [Open items](project-open-items.md) — everything waiting on the owner or on Claude; release steps of 2.2.0 first
 - [Store pictures](project-store-pictures.md) — all 16 made by him in Astra and checked 27 Dec; upload set in the 2.2.0 release folder `store-images/3-UPLOAD`; not on Play yet
 - [Tester program](project-tester-program-2026-12.md) — out of GamepadOS since code 81; CamOS takes no new testers (test ends about 25 Dec)
