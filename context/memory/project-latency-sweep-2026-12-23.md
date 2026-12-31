@@ -16,7 +16,7 @@ metadata:
 - The button's own vibration starts after the packet is out. Game rumble goes straight from the send thread to the motor (`RumbleMath.kt`); the page used to fetch it every 33 ms.
 - Real old bug, proven on code 84 and fixed: leaving the app (HOME, a call) while holding a button left it **pressed on the PC**.
 - USB debugging sends a change at once; Wi-Fi <-> cable waits 0.7 s so the PC keeps the same player; no ad network start while a controller is open.
-- **Off switch:** app-config `touchWindow: false` (the server does not send it yet) gives the old way back; `setprop log.tag.GPTouchMain DEBUG` on one phone, to compare.
+- **Off switch:** app-config `touchWindow: false` (the server sends it since 31 Dec 2026, Samsung crash) gives the old way back; `setprop log.tag.GPTouchMain DEBUG` on one phone, to compare.
 
 **Measured on his POCO, test touch -> packet out, ms (typical / 95 of 100 / worst), code 84 -> 85:**
 | | press | let-go |
