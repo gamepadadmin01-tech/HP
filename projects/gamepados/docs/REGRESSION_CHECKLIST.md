@@ -450,6 +450,32 @@ the phone's crash records, where it stood since the day before.
 - [ ] 🤖 `node back-and-bad-answers.test.mjs`: Back closes every pop-up, and a server hiccup neither signs the player out
       nor crashes a page.
 
+### D6. 🚨 The release sequence (added 2026-12-31, owner: "we got to add new tests to our test sequence")
+2.2.0 and 2.2.1 closed on Samsung phones when the screen changed with a controller open: 56 crashes, about 10 players, two
+1-star ratings. It was tried on one phone brand only and went to everybody at once. Sign-ups also fell, because a pop-up
+that brought them had been removed, and nobody had foreseen it. No version goes out before every line is ticked.
+
+**Before the upload**
+- [ ] 🤖 `gradle testDirectDebugUnitTest`: 0 failed. `python tools/check-release.py <version> <code>`: ALL GOOD.
+- [ ] 📱 Turn the phone, on the owner's phone: `python tools/phone-turn-test.py` while turning it. PASSED.
+- [ ] 📱 The same on a **SAMSUNG** (a friend's, or Samsung Remote Test Lab): controller open for 3 seconds, turn it to the
+      other landscape side and back 10 times, dark mode on and off. The app must stay open.
+- [ ] 📱 Leave and return (D5), then the crash records (D5).
+- [ ] 📱 Every button, both triggers, both sticks, tilt, touchpad, connected to a PC. The owner says "works" in chat;
+      without that word nothing is uploaded or activated anywhere, the website included.
+- [ ] 👀 What did we REMOVE? Write down every pop-up, card, button or gift that is gone since the live version, and what it
+      did for sign-ups and sales. The owner decides knowing that.
+
+**The upload**
+- [ ] Google Play: staged rollout, 20 % first. Website and Uptodown only after 24 hours without a new crash there.
+
+**After it is live: day 1, day 2, day 7**
+- [ ] Play Console > Crashes and ANRs, filter on the new version: any crash with 2 or more users stops the rollout.
+      (Google's numbers are up to a day late.)
+- [ ] New ratings and reviews; support tickets.
+- [ ] New phones, sign-ups, sales against the week before (`tools/player-check.sql` and the portal). A fall of a third
+      needs an explanation, not a guess.
+
 ---
 
 # E. Environment gotchas that waste time
