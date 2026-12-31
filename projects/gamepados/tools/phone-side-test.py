@@ -6,7 +6,7 @@ the latency gap in one landscape mode and not in other").
 Before: phone connected with adb over Wi-Fi, auto-rotate on, GamepadOS open with a CONTROLLER on screen.
 During: hold it as in a game and keep tapping buttons and moving both sticks, connected to the PC; change the side about every 25 seconds, so each side comes up twice.
 Per side it says: touch = from the finger to our app (Xiaomi phones log it), wifi = there and back between phone and router,
-signal in dBm. The script presses nothing and changes no setting. Test on the phone's own record: --self <logcat file>.
+signal in dBm, resent = frames the radio had to repeat (keep it to 240 s: the phone remembers 4 minutes). The script presses nothing and changes no setting. Test on the phone's own record: --self <logcat file>.
 """
 import re, statistics as st, subprocess, sys, threading, time
 from datetime import datetime
@@ -80,6 +80,16 @@ while time.time() < end:
 time.sleep(1.5)
 
 
+def radio():
+    """[(time, frames sent, frames sent again)] since boot, one every 3 s: the phone's own record of its last 4 minutes"""
+    boot = time.time() - float(sh("cat /proc/uptime").split()[0])
+    rows = re.findall(r"timestamp_ms=(\d+),rssi=-?\d+,link_speed_mbps=\d+,total_tx_success=(\d+),total_tx_retries=(\d+)", sh("dumpsys wifi"))
+    return sorted({(boot + int(t) / 1000, int(n), int(again)) for t, n, again in rows})
+
+
+air = radio()
+
+
 def side(t):
     """The side at that moment; None within 1.5 s of a change"""
     near = {(r, pad) for w, r, s, pad, hz in looks if abs(w - t) < 1.5}          # only while a controller is open
@@ -90,10 +100,12 @@ for r in sorted({x[1] for x in looks}):
     mine = [x for x in looks if x[1] == r and x[3]]
     if len(mine) < 8: continue
     print(f"\n{SIDES[r]}: {len(mine)} looks with a controller open, screen {' / '.join(sorted({str(x[4]) for x in mine if x[4]})) or '?'} Hz")
-    print("  touch :", words([d for t, w, d in touches if w == "GamepadOS touch" and side(t + offset) == r]))
+    print("  touch :", words([d for t, w, d in touches if w in ("GamepadOS touch", APP) and side(t + offset) == r]))
     at = [ms for w, ms in reports if side(w) == r]; gaps = [b - a for a, b in zip(at, at[1:]) if 0 < b - a < 40]     # longer = finger up
     print("  panel :", words(gaps, "ms between two reports of a moving finger"))
     p = list({x[1]: x for x in pings if side(x[0]) == r}.values()); print("  wifi  :", words([x[2] for x in p]), f"| over 20 ms: {sum(x[2] > 20 for x in p)}")
+    air_side = [(b[1] - a[1], b[2] - a[2]) for a, b in zip(air, air[1:]) if side(a[0]) == side(b[0]) == r]; n = sum(x[0] for x in air_side)
+    print("  resent:", f"{100 * sum(x[1] for x in air_side) / n:.0f} % of {n} frames had to be sent again" if n > 0 else "not known")
     sig = [x[2] for x in mine if x[2]]; print("  signal:", f"{st.mean(sig):.0f} dBm (weakest {min(sig)})" if sig else "not known")
 got = {x[1] for x in pings}
 print(f"\nwifi answers missing in all: {max(got) - min(got) + 1 - len(got) if got else 'all'}")
