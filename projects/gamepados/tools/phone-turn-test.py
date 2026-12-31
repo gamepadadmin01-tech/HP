@@ -33,6 +33,17 @@ def look():
     return re.search(r"P=(\d*)", out).group(1), (turn.group(1) or turn.group(2)) if turn else "", "GamepadOS touch" in out
 
 
+def why():
+    """Why the app ended last, as Android remembers it: (closed by the person, words)"""
+    out = sh(f"dumpsys activity exit-info {APP}")
+    for part in out.split("ApplicationExitInfo #")[1:]:
+        if f"process={APP} " not in part: continue                      # the web page's helper process, not the app
+        text = re.search(r"reason=\d+ \([^)]*\)", part), re.search(r"description=(.*?) state=", part)
+        words = " ".join(m.group(m.lastindex or 0) for m in text if m)
+        return bool(re.search(r"SwipeUpClean|remove task|USER REQUESTED", words)), words
+    return False, "no record"
+
+
 maker = sh("getprop ro.product.manufacturer").strip(); model = sh("getprop ro.product.model").strip()
 code = re.search(r"versionCode=(\d+)", sh(f"dumpsys package {APP} | grep -m1 versionCode"))
 seconds = int(sys.argv[1]) if len(sys.argv) > 1 else 60
@@ -42,7 +53,11 @@ print(f"{maker} {model}, code {code.group(1) if code else '?'}: {seconds} s, sta
 turns = deaths = 0; seen = window; end = time.time() + seconds
 while time.time() < end:
     now, side, there = look()
-    if now != pid: deaths += 1; print(f"  the app died ({pid} -> {now or 'gone'})", flush=True); pid = now
+    if now != pid:
+        if pid:                                                          # it ended; coming back is not a second death
+            mine, words = why(); deaths += not mine
+            print(f"  the app {'was closed by hand' if mine else 'DIED'}: {words}", flush=True)
+        pid = now
     if side and turn and side != turn: turns += 1
     turn = side or turn; seen |= there
     time.sleep(.3)
