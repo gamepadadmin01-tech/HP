@@ -55,8 +55,11 @@ left after that come from the radio link, not our code.
    22-23 ms with every frame answered, 18 at 30 ms, 10-11 at 45-60 ms, 9 at 100 ms, 8-9 with no answers. Changed in server **2.4.3** (`ACK_EVERY` 100 ms; rumble repeats paced to the phone's pulse, 45-90 ms; start, stronger
    hit and stop at once; UDP only, USB debugging unchanged). Which part of the PC holds the frames is NOT known (Lenovo FBNetFilter, IDMWFP, Realtek driver, URO were only suspects) and nothing on his PC was changed.
    Open: his F1 play with the 2.4.3 test copy, turning the phone left/right (`play-log.py rotations.txt`, rotation from logcat), then the release. Other players' PCs: not measured. Steady game rumble still causes some bundling.
-   Our Wi-Fi tuning is not the cause: with the app awake on the phone, 100 ms answers gave 23 ms without tuning, 8-9 with streaming mode (one run, two rounds). Next: `inside-pc.ps1` (Windows' pktmon, needs his
-   admin click) shows at which stage in the PC the packets wait.
+   Our Wi-Fi tuning is not the cause: with the app awake on the phone, 100 ms answers gave 23 ms without tuning, 8-9 with streaming mode (one run, two rounds).
+   **WHERE (pktmon, 1 Jan 11:32, `inside-pc.ps1` + `inside-pc.py`): the bundles are already there when the Realtek driver (rtwlane601.sys) hands the packets to Windows; from there to tcpip at most 0.15 ms.**
+   So Lenovo's filter, IDM and URO are NOT the cause: don't try them. Left: card, its driver, or the router's sending to this PC. Later runs the same day: streaming mode on/off no difference; pings every 4-10 ms next to the
+   stream don't prevent it; answering every frame or every 100 ms was sometimes different (10:15, 11:34), sometimes not (11:32, 11:41). The slow state drifts by itself, so ACK pacing is at most a small help.
+   Weak point of `reply-pace.py`: the shell sender has no clock, so its arrival gaps can also come from the phone; the router's UDP time is the cleaner number.
    Tools: `tools/phone-tests/who-holds-the-packets`.
 
 **Fixed in our code:** 1 copy per change instead of 3 (code 80; the copies never rescued a frame on any network and caused piles), finger moves sent at

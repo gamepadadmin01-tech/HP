@@ -4,7 +4,8 @@ First 1 s of each stretch is not counted. late = how much later than the quickes
 import socket, struct, subprocess, sys, threading, time
 RN, PH, SER = int(sys.argv[1]), sys.argv[2], sys.argv[3]; P = sys.argv[4:] or ['-1', '0', '30', '100']
 # A pace may end in s (streaming mode on), b (background scan off) or sb: what our server sets while a phone is connected. Put back at the end.
-TUNE = [x.lstrip('-0123456789.') for x in P]; P = [float(x.rstrip('sb')) for x in P]; R = '192.168.1.1'; now = time.perf_counter; L = 6
+# i / I: pings to the router next to it, one every ~10 ms / one after the other (~4 ms).
+TUNE = [x.lstrip('-0123456789.') for x in P]; P = [float(x.rstrip('sbiI')) for x in P]; R = '192.168.1.1'; now = time.perf_counter; L = 6
 ADB = r'D:\AKHIL\HP\toolchain\android-sdk\platform-tools\adb.exe'; S = RN * len(P) * L
 me = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); me.connect((R, 9)); PC = me.getsockname()[0]
 r = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); r.bind((PC, 47799)); r.settimeout(.5)
@@ -43,7 +44,15 @@ def tune():
         if w != last: last = w; setw(3, int('s' in w)); setw(2, int('b' not in w))
         time.sleep(.05)
     setw(3, 0); setw(2, 1)
-T = [threading.Thread(target=f) for f in (rx, dns, tune)]; [t.start() for t in T]; [t.join() for t in T]; p.terminate()
+
+def pings():
+    X = C.WinDLL('iphlpapi'); X.IcmpCreateFile.restype = C.c_void_p; h = C.c_void_p(X.IcmpCreateFile()); b = C.create_string_buffer(256); ip = C.c_uint32(struct.unpack('<I', socket.inet_aton(R))[0])
+    while now() < end:
+        w = TUNE[int((now() - t0) / L) % len(P)]; a = now()
+        if 'i' not in w and 'I' not in w: time.sleep(.02); continue
+        X.IcmpSendEcho(h, ip, b'x', 1, None, b, 256, 100)
+        if 'i' in w: time.sleep(max(0, .01 - (now() - a)))
+T = [threading.Thread(target=f) for f in (rx, dns, tune, pings)]; [t.start() for t in T]; [t.join() for t in T]; p.terminate()
 subprocess.run([ADB, '-s', SER, 'shell', 'pkill -f "nc -u -p 47798"'], stdin=subprocess.DEVNULL)
 for i, g in enumerate(P):
     G, D, Cn, tr = [], [], 0, []
