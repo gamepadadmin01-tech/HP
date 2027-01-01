@@ -7,7 +7,7 @@ metadata:
 ---
 
 ## Now
-- **2.4.3 in work (1 Jan 2027), not released:** answers a phone at most every 100 ms and paces rumble repeats; that was the cause of the lag that comes and goes ([[project-wireless-latency-research]], point 6). All tests pass
+- **2.4.3 in work (1 Jan 2027), not released:** answers a phone at most every 100 ms and paces rumble repeats; one trigger of the lag that comes and goes, but the real app is STILL slow with it, so not a fix yet ([[project-wireless-latency-research]], point 6). All tests pass
   (248 unit tests in both builds, network tests); the test exe is 2.4.3, the old one kept as `GamepadServer-LINKTEST-2.4.2-old.exe`. Waits for his F1 play, then installer + website + Go Live with his yes.
 - **Live for players: 2.4.2 since 2026-12-28 14:16.** Before it: 2.3.0. **Next: 2.4.2** (built 2026-12-25). It takes the place of 2.4.1 and 2.4.0, which were never activated. No wire
   change, so it need not wait for app 2.2.0.
