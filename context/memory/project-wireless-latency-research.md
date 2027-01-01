@@ -65,7 +65,8 @@ left after that come from the radio link, not our code.
    at home that morning 10 of 11 slow). Like the link tests of 21 Dec (home 71 % single arrivals, hotspot 99 %). So: home router -> this PC, or the pair router + card. PCIe power setting: not touched, on hold.
    **His own play on the hotspot, 12:05-12:08, phone really turned: LEFT 0 of 13 slow, RIGHT 0 of 12** (left had pauses of 133 and 247 ms; whether he felt lag: not answered).
    Recorder now built into the 2.4.3 test copy (sha f2e93f34950c): PLAY lines with lateness, pad changes, network and PC load. **Most earlier tests ran without the game; PC load during F1 is a possible second cause.**
-   Open: his long plays at home and on the hotspot, read with `play-report.py`; PC on a cable to the router.
+   **His 30-minute F1 play on the hotspot, 1 Jan 12:28-12:59, server 2.4.3: 0 of 355 stretches slow, late typical 1.6 / p95 3.3 ms, PC 33 % busy.** A few single pauses up to 0.54 s. Whether he felt lag: asked.
+   Open: the same at home, read with `play-report.py`; PC on a cable to the router.
    Weak point of `reply-pace.py`: the shell sender has no clock, so its arrival gaps can also come from the phone; the router's UDP time is the cleaner number.
    Tools: `tools/phone-tests/who-holds-the-packets`.
 
