@@ -54,6 +54,17 @@ const MAX_WAITING: usize = 8;
 /// The older rule for phones without a usable clock: a silence in this band means "it moved", not "it's mid-game".
 pub const MIGRATE_MIN_QUIET: Duration = Duration::from_millis(500);
 pub const MIGRATE_MAX_QUIET: Duration = Duration::from_millis(3500);
+/// Over UDP a phone is answered at most this often (2.4.3). Measured 1 Jan 2027 on a laptop with a Realtek RTL8852BE, phone
+/// sending ~170 frames a second: with an answer to EVERY frame the PC handed the frames over in bundles every ~23 ms, for
+/// seconds to minutes; with one per 100 ms, or none, every ~9 ms (tools/phone-tests/who-holds-the-packets/reply-pace.py). Every 30 ms
+/// still does it half the time. The phone needs one per 1.5 s (encryption watchdog) and per 2.5 s ("connected").
+pub const ACK_EVERY: Duration = Duration::from_millis(100);
+/// A hit this much stronger than the last one sent does not wait (the phone uses the same step).
+const RUMBLE_STRONGER: u8 = 32;
+/// Steady rumble is repeated just before the phone's pulse for it ends (20 to 100 ms, longer when stronger), at most every 45 ms.
+fn rumble_repeat(strong: u8) -> Duration {
+    Duration::from_millis((10 + u64::from(strong) * 80 / 255).max(45))
+}
 
 /// Every UDP frame carries the phone's own clock: nanoseconds since that phone started, the same clock on Wi-Fi and
 /// on a cable. No two phones show the same value, so it tells whether a new address is a phone we know.
@@ -121,6 +132,9 @@ pub struct Session {
     pub last_seen: Instant,
     pub last_report: Option<Report>,
     pub last_rmb_sent: (u8, u8),
+    /// When the last rumble frame and the last ACK went out over UDP (see `ACK_EVERY`).
+    pub last_rmb_at: Option<Instant>,
+    pub last_ack_at: Option<Instant>,
     /// Latest force-feedback values received from the game for this pad.
     pub rumble: (u8, u8),
     pub is_neutral: bool,
@@ -220,16 +234,30 @@ impl Session {
         self.last_report = None;
     }
 
-    /// Whether to emit an RMB frame this packet, per `server.py`: send while
-    /// either motor is non-zero, plus one final zero frame to stop the motor.
-    pub fn should_send_rmb(&mut self) -> Option<(u8, u8)> {
-        let (l, s) = self.rumble;
-        if (l != 0 || s != 0) || self.last_rmb_sent != (0, 0) {
-            self.last_rmb_sent = (l, s);
-            Some((l, s))
-        } else {
-            None
+    /// Whether to emit an RMB frame this packet: while either motor is non-zero, plus one final zero frame to stop it.
+    /// `paced` (UDP, 2.4.3): a start, a clearly stronger hit and the stop go out at once; the repeats that keep a
+    /// steady rumble alive wait `rumble_repeat` (see `ACK_EVERY` for why).
+    pub fn should_send_rmb(&mut self, now: Instant, paced: bool) -> Option<(u8, u8)> {
+        let (strong, was) = (self.rumble.0.max(self.rumble.1), self.last_rmb_sent.0.max(self.last_rmb_sent.1));
+        if strong == 0 && was == 0 {
+            return None;
         }
+        let repeat = strong != 0 && was != 0 && strong <= was.saturating_add(RUMBLE_STRONGER);
+        if paced && repeat && self.last_rmb_at.is_some_and(|t| now.saturating_duration_since(t) < rumble_repeat(strong)) {
+            return None;
+        }
+        self.last_rmb_sent = self.rumble;
+        self.last_rmb_at = Some(now);
+        Some(self.rumble)
+    }
+
+    /// Whether this phone's newest frame is answered now (UDP only). The first frame of a connection always is.
+    pub fn ack_due(&mut self, now: Instant) -> bool {
+        if self.last_ack_at.is_some_and(|t| now.saturating_duration_since(t) < ACK_EVERY) {
+            return false;
+        }
+        self.last_ack_at = Some(now);
+        true
     }
 
     /// Clear dedup + mark neutral (used by the anti-stuck reset).
@@ -450,6 +478,8 @@ impl SessionManager {
                 last_seen: now,
                 last_report: None,
                 last_rmb_sent: (0, 0),
+                last_rmb_at: None,
+                last_ack_at: None,
                 rumble: (0, 0),
                 is_neutral: true,
                 allow_guide: true,
@@ -929,14 +959,14 @@ mod tests {
         let mut m = SessionManager::new();
         let t = Instant::now();
         let s = m.plain("10.0.0.1", addr(1), t).unwrap();
-        assert_eq!(s.should_send_rmb(), None, "idle motors send nothing");
+        assert_eq!(s.should_send_rmb(t, false), None, "idle motors send nothing");
 
         s.rumble = (200, 50);
-        assert_eq!(s.should_send_rmb(), Some((200, 50)));
-        assert_eq!(s.should_send_rmb(), Some((200, 50)), "sustains while active");
+        assert_eq!(s.should_send_rmb(t, false), Some((200, 50)));
+        assert_eq!(s.should_send_rmb(t, false), Some((200, 50)), "sustains while active");
 
         s.rumble = (0, 0);
-        assert_eq!(s.should_send_rmb(), Some((0, 0)), "one final zero to stop");
-        assert_eq!(s.should_send_rmb(), None, "then silence");
+        assert_eq!(s.should_send_rmb(t, false), Some((0, 0)), "one final zero to stop");
+        assert_eq!(s.should_send_rmb(t, false), None, "then silence");
     }
 }

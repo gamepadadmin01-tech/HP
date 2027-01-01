@@ -1,0 +1,39 @@
+"""Does how often the PC answers make the PC hold packets? Phone streams ~170/s by shell tools; the answer pace changes every 6 s, in turn, in one run.
+python reply-pace.py <rounds> <phone ip> <adb serial> [pace ...]   pace = least ms between answers, 0 = every packet, -1 = none. 4 paces x 2 rounds = 48 s.
+First 1 s of each stretch is not counted. late = how much later than the quickest the phone's packets come in bundles, seen as the gap between bundles."""
+import socket, struct, subprocess, sys, threading, time
+RN, PH, SER = int(sys.argv[1]), sys.argv[2], sys.argv[3]; P = [float(x) for x in sys.argv[4:]] or [-1, 0, 30, 100]; R = '192.168.1.1'; now = time.perf_counter; L = 6
+ADB = r'D:\AKHIL\HP\toolchain\android-sdk\platform-tools\adb.exe'; S = RN * len(P) * L
+me = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); me.connect((R, 9)); PC = me.getsockname()[0]
+r = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); r.bind((PC, 47799)); r.settimeout(.5)
+cmd = f'(for i in 1 2 3 4 5; do (e=$(($(date +%s)+{S+4})); while [ $(date +%s) -lt $e ]; do for j in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do echo x; sleep 0.008; done; done) & done; wait) | nc -u -p 47798 {PC} 47799'
+p = subprocess.Popen([ADB, '-s', SER, 'shell', cmd], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.5)
+t0 = now(); end = t0 + S; A = []; Q = []; n = 0
+q = lambda v, x: sorted(v)[int(x * (len(v) - 1))] if v else float('nan')
+def rx():
+    last = k = 0
+    while now() < end:
+        try: d, w = r.recvfrom(2000)
+        except OSError: r.sendto(b'k', (PH, 47798)); continue
+        t = now(); A.append(t - t0); g = P[int((t - t0) / L) % len(P)]
+        if t - k > 1: k = t; r.sendto(b'k', (PH, 47798))          # once a second in every pace: keeps the firewall open
+        if g >= 0 and (t - last) * 1000 >= g: last = t; r.sendto(b'x' * 20, w)
+def dns():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(.3); n = 0
+    while now() < end:
+        n += 1; a = now(); s.sendto(struct.pack('>H', n) + bytes([1,0,0,1,0,0,0,0,0,0]) + b'\x06google\x03com\0\0\1\0\1', (R, 53))
+        try:
+            while s.recv(900)[:2] != struct.pack('>H', n): pass
+            Q.append((a - t0, (now() - a) * 1000))
+        except OSError: pass
+        time.sleep(.017)
+r.sendto(b'k', (PH, 47798)); T = [threading.Thread(target=f) for f in (rx, dns)]; [t.start() for t in T]; [t.join() for t in T]; p.terminate()
+subprocess.run([ADB, '-s', SER, 'shell', 'pkill -f "nc -u -p 47798"'], stdin=subprocess.DEVNULL)
+for i, g in enumerate(P):
+    G, D, C, tr = [], [], 0, []
+    for c in range(RN):
+        a = (c * len(P) + i) * L + 1; b = a + L - 1; x = [t for t in A if a <= t < b]; d = [y for t, y in Q if a <= t < b]; C += len(x); D += d; tr.append('%.0f' % q(d, .5))
+        z = [x[0]] if x else []
+        for u, v in zip(x, x[1:]):
+            if v - u > .003: G.append((v - z[-1]) * 1000); z.append(v)
+    print('answers %-12s phone %3.0f/s | gap between arrivals typical %4.1f p95 %4.1f ms, %.1f packets each | UDP to router %4.1f p95 %4.1f (rounds %s)' % ({-1: 'none', 0: 'every packet'}.get(g, 'every %d ms' % g), C / RN / (L - 1), q(G, .5), q(G, .95), C / max(1, len(G)), q(D, .5), q(D, .95), ' '.join(tr)))

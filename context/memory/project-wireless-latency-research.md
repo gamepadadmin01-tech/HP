@@ -49,8 +49,10 @@ left after that come from the radio link, not our code.
    packets waiting; in the good blocks 100-170 times with 1-1.5. The sign to look for in server.log: `batches drained: avg` of 2.5 or more while `ok=` rises by 100+ a second.
    Handed to the PC server chat on 1 Jan. **Measured 1 Jan ~10:00 without phone and server:** in slow seconds UDP 24 ms, ping at the same pace 3.6, UDP inside the PC 0.1 (`pc-lanes.py`); rare without a phone stream
    (2-4 s a minute or none). Socket options do not escape it: six kinds of socket were released together (`pc-sockets.py`). So only UDP is held, inside the PC, for all programs.
-   Suspects, NOT proven: Lenovo's gaming net filter `FBNetFilter` (FBNetFlt.sys 4.0.1.10, loaded although Network Boost is off), Internet Download Manager's `IDMWFP`, Windows UDP Receive Offload.
-   Each change needs his yes. Turning the phone: not settled, to be tested with him and the test server (rotation from logcat).
+   **TRIGGER FOUND 1 Jan ~10:15: our server's answer (ACK) to EVERY frame.** `reply-pace.py`, paces alternated in one run, phone at ~170/s by shell tools, two runs in other orders: gap between arrivals typical
+   22-23 ms with every frame answered, 18 at 30 ms, 10-11 at 45-60 ms, 9 at 100 ms, 8-9 with no answers. Repaired in server **2.4.3** (`ACK_EVERY` 100 ms; rumble repeats paced to the phone's pulse, 45-90 ms; start, stronger
+   hit and stop at once; UDP only, USB debugging unchanged). Which part of the PC holds the frames is NOT known (Lenovo FBNetFilter, IDMWFP, Realtek driver, URO were only suspects) and nothing on his PC was changed.
+   Open: his F1 play with the 2.4.3 test copy, turning the phone left/right (`play-log.py rotations.txt`, rotation from logcat), then the release. Other players' PCs: not measured. Steady game rumble still causes some bundling.
    Tools: `tools/phone-tests/who-holds-the-packets`.
 
 **Fixed in our code:** 1 copy per change instead of 3 (code 80; the copies never rescued a frame on any network and caused piles), finger moves sent at

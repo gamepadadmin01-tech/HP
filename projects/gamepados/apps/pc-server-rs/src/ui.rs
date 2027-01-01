@@ -1458,10 +1458,7 @@ impl App {
 /// What's new in THIS build, shown by the footer's "What's new" link. Plain words, 3–4 short lines.
 /// Rewrite it with every version bump (Cargo.toml, build.rs, http.rs, installer .iss).
 const WHATS_NEW: &[&str] = &[
-    "Less lag on Wi-Fi, steadier connection",
-    "Finer, smoother sticks with GamepadOS 2.2.0",
-    "Keeps your player number on a new network",
-    "Faster vibration with USB debugging",
+    "Fixed: lag on Wi-Fi that came and went while playing",
 ];
 
 /// Where "the first-time tip was dismissed" is remembered (next to the pairing key).

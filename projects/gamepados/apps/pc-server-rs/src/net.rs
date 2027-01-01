@@ -675,7 +675,7 @@ impl<S: PadSink> Server<S> {
 
         // ── rumble, BEFORE the ordering check (matches server.py) ────────────
         sess.rumble = self.sink.rumble(slot);
-        if let Some((l, s)) = sess.should_send_rmb() {
+        if let Some((l, s)) = sess.should_send_rmb(now, hold) {
             out.rmb = Some(rmb_frame(l, s));
         }
 
@@ -760,8 +760,9 @@ impl<S: PadSink> Server<S> {
         // back to cleartext. So: ACK only frames that decrypted (or passed the
         // cleartext checks), and never send anything for a frame that failed to
         // open. Changing either breaks that fallback.
-        // The link test's two "answer less often" variants may skip some (linktest.rs); outside a test, never.
-        if self.linktest.ack_due(&ip, now) {
+        // Over UDP at most one every 100 ms (session.rs, `ACK_EVERY`). A link test paces them itself (linktest.rs).
+        let due = if testing { self.linktest.ack_due(&ip, now) } else { !hold || sess.ack_due(now) };
+        if due {
             out.ack = Some(ack_frame(newest.ts));
         }
         out
@@ -867,6 +868,7 @@ pub fn session_key(addr: &SocketAddr) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
     use crate::wire::Packet;
 
     fn pkt(ts: u64, buttons: u16, token: u32) -> Vec<u8> {
@@ -961,8 +963,8 @@ mod tests {
         assert_eq!((s.sink.writes, s.pad_writes), (1, 1), "refused, so not counted");
         assert_eq!(s.sink.last.map(|p| p.buttons), Some(0x0001), "the pad still shows the button");
         s.sink.fail_write = false;
-        let r = s.handle_frame(&pkt(3, 0, 0xABCD_1234), a, t0 + ms(110));
-        assert!(r.ack.is_some());
+        s.handle_frame(&pkt(3, 0, 0xABCD_1234), a, t0 + ms(110));
+        assert_eq!(s.packets_ok, 3);
         assert_eq!(s.sink.last.map(|p| p.buttons), Some(0), "nothing changed on the phone, and still written");
         s.handle_frame(&pkt(4, 0, 0xABCD_1234), a, t0 + ms(120));
         assert_eq!((s.sink.writes, s.pad_writes), (2, 2), "once accepted, not again");
@@ -1003,8 +1005,57 @@ mod tests {
         s.handle_frame(&pkt(1, 0x0001, 0xABCD_1234), a, now);
         s.handle_frame(&pkt(2, 0x0001, 0xABCD_1234), a, now); // same inputs, newer ts
         assert_eq!(s.sink.writes, 1, "unchanged report must not re-write the pad");
-        let r = s.handle_frame(&pkt(3, 0x0001, 0xABCD_1234), a, now);
+        let r = s.handle_frame(&pkt(3, 0x0001, 0xABCD_1234), a, now + Duration::from_millis(100));
         assert!(r.ack.is_some(), "deduped frames are still ACKed (keeps RTT/liveness alive)");
+    }
+
+    /// The cause of "laggy, then fine again" (1 Jan 2027): an answer to every frame.
+    #[test]
+    fn a_stream_is_answered_ten_times_a_second_and_every_frame_still_reaches_the_pad() {
+        let mut s = server();
+        let (a, b) = (from("192.168.1.55"), from("192.168.1.56"));
+        let t0 = Instant::now();
+        let (mut acks, mut longest, mut last) = (0, 0, 0);
+        for ms in (0..3000u64).step_by(5) {
+            let now = t0 + Duration::from_millis(ms);
+            let ts = 1_000_000_000 + ms * 1_000_000;
+            let r = s.handle_frame(&pkt(ts, (ms / 5 % 2) as u16, 0xABCD_1234), a, now);
+            if ms == 0 {
+                assert!(r.ack.is_some(), "the first frame is answered at once: it is how a phone finds the PC");
+            }
+            if let Some(x) = r.ack {
+                assert_eq!(x[3..11], ts.to_le_bytes(), "it names the newest frame, so the phone's delay number stays true");
+                acks += 1;
+                longest = longest.max(ms - last);
+                last = ms;
+            }
+            if ms == 1000 {
+                assert!(s.handle_frame(&pkt(77, 0, 0xABCD_1234), b, now).ack.is_some(), "a second phone has its own pace");
+            }
+        }
+        assert_eq!((acks, longest), (30, 100));
+        assert_eq!(s.packets_ok, 601);
+    }
+
+    #[test]
+    fn rumble_repeats_are_paced_but_start_stronger_and_stop_are_not() {
+        let mut s = server();
+        let a = from("192.168.1.55");
+        let t0 = Instant::now();
+        let mut ts = 0;
+        let mut at = |s: &mut Server<NullSink>, ms: u64, v: (u8, u8)| {
+            ts += 1;
+            s.sink.rumble_value = v;
+            s.handle_frame(&pkt(ts, 0, 0xABCD_1234), a, t0 + Duration::from_millis(ms)).rmb
+        };
+        assert!(at(&mut s, 0, (40, 0)).is_some(), "start");
+        assert!(at(&mut s, 5, (40, 0)).is_none(), "repeat too early");
+        assert!(at(&mut s, 10, (255, 0)).is_some(), "a crash over a humming engine");
+        assert!(at(&mut s, 90, (255, 0)).is_none());
+        assert!(at(&mut s, 110, (255, 0)).is_some(), "repeated before the phone's pulse has ended");
+        assert_eq!(at(&mut s, 115, (0, 0)), Some(rmb_frame(0, 0)), "stop");
+        assert!(at(&mut s, 120, (0, 0)).is_none());
+        assert!(at(&mut s, 125, (40, 0)).is_some(), "the next start does not wait either");
     }
 
     #[test]
@@ -1246,7 +1297,8 @@ mod tests {
         s.handle_frame(&frame(2, 0, 0), a, t0 + ms(5));
         assert_eq!(s.sink.last.unwrap().buttons, 0x0010, "still held at 5 ms");
         assert_eq!(s.held_releases, 1);
-        assert!(s.handle_frame(&frame(3, 0, 0), a, t0 + ms(12)).ack.is_some());
+        s.handle_frame(&frame(3, 0, 0), a, t0 + ms(12));
+        assert_eq!(s.packets_ok, 3);
         assert_eq!(s.sink.last.unwrap().buttons, 0x0010, "still held at 12 ms");
         s.flush_due(t0 + ms(20));
         assert_eq!(s.sink.last.unwrap().buttons, 0, "released at 20 ms");

@@ -51,6 +51,9 @@ use std::time::Duration;
 /// never meant to be. Patch-level because nothing about the wire protocol,
 /// pairing format or UI changed.
 ///
+/// **2.4.3** — lag that came and went on Wi-Fi: an answer to every frame made PCs hand over the phone's frames in
+/// bundles every ~23 ms (session.rs, `ACK_EVERY`).
+///
 /// **2.4.2** — the faults a full check of 2.4.1 found (2.4.1 was never activated). (1) Every device on a real network
 /// needs the pairing key (`net::needs_no_key`). Before, the PC's own network was the one it had when the server
 /// started: after a change of network anybody on the new one could play without the key. (2) The QR follows a change
@@ -139,7 +142,7 @@ use std::time::Duration;
 /// the same number. One definition now feeds both; they cannot drift.
 macro_rules! app_version {
     () => {
-        "2.4.2"
+        "2.4.3"
     };
 }
 

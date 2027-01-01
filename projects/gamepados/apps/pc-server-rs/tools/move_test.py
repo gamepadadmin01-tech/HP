@@ -180,7 +180,7 @@ def main():
         n = pads()
         t = Cable(a.port).play(1.0, before_each=lambda: A.sock("127.0.0.2").sendto(frame(A.clock()), ("127.0.0.1", a.port)))
         check("C gets its own pad after 0.2 s", t is not None and 0.15 < t < 0.4 and once("+usb:"), t)
-        check("A is still there", A.send("127.0.0.2") and pads() == n + 1)
+        check("A is still there", A.play("127.0.0.2", 0.15) is not None and pads() == n + 1)   # one answer per 100 ms since 2.4.3
     finally:
         srv.terminate()
         # The server's adb goes on without it, and a second adb can keep the phone away from the normal one.

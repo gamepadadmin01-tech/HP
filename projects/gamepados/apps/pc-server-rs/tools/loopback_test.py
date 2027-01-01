@@ -127,8 +127,11 @@ def main():
             echoed_burst.append(struct.unpack("<Q", r[3:11])[0])
     # main.rs drains to newest per peer, matching server.py. Dropping queued
     # older input is deliberate; the final frame must still be acknowledged.
-    check("newest burst frame ACKed", ts + 299 in echoed_burst,
-          "%d replies" % len(echoed_burst))
+    # Since 2.4.3 at most one answer per 100 ms, so the next frame after the burst is the one that must be answered.
+    check("a burst gets few answers", 1 <= len(echoed_burst) <= 4, "%d replies" % len(echoed_burst))
+    send(ts + 300)
+    after = [struct.unpack("<Q", r[3:11])[0] for r in recv_all() if r[:3] == b"ACK"]
+    check("the frame after the burst is ACKed", after == [ts + 300], repr(after))
     check("burst echoes are unique and in order",
           bool(echoed_burst) and echoed_burst == sorted(set(echoed_burst))
           and all(ts + 100 <= t <= ts + 299 for t in echoed_burst))
