@@ -43,6 +43,9 @@ left after that come from the radio link, not our code.
    PC-phone stay 5 ms, so pings never show it. Same for every kind of UDP (priority mark or not, 20-200 bytes, no checksum, a sender outside our app). His F1 play of 31 Dec had the same 22-24 ms steps in the virtual
    pad with the real server, so our streaming mode does not prevent it. Card: Realtek RTL8852BE, driver 6001.15.123.354 (13 Oct 2025), Windows UDP Receive Offload on, Leisure Power Save Low. Cause inside the PC NOT known yet.
    To try, one at a time, each needs his yes: UDP Receive Offload off (`netsh int udp set global uro=disabled`, admin, back with `enabled`), another driver, Leisure Power Save off. Other players' PCs: not known.
+   **Shown with the real server too (found 1 Jan in the log of his play on 28 Dec, server 2.4.2, streaming mode on):** in 42 of 58 active 5-second blocks the server woke only 42-47 times a second and found 4-7
+   packets waiting; in the good blocks 100-170 times with 1-1.5. The sign to look for in server.log: `batches drained: avg` of 2.5 or more while `ok=` rises by 100+ a second.
+   Handed to the PC server chat on 1 Jan. Next: `pc-lanes.py 60` (UDP, ping, TCP and the PC itself at the same pace; needs his yes, no phone), then one change at a time.
    Tools: `tools/phone-tests/who-holds-the-packets`.
 
 **Fixed in our code:** 1 copy per change instead of 3 (code 80; the copies never rescued a frame on any network and caused piles), finger moves sent at
