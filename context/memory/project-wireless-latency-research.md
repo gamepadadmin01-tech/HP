@@ -38,6 +38,13 @@ left after that come from the radio link, not our code.
 4. **2.4 GHz:** holds of ~100 ms about once a second for every way of sending. Use 5 GHz or USB tethering (0 pauses in 35 min).
 5. ~0.5 s freezes (13 Dec, about 1 per 10 min, only while the phone sends slowly): frames held after the phone sent them, router answers normal.
 
+6. **His PC hands over incoming UDP in bundles every ~25.6 ms, at times (1 Jan 2027, proven at home Wi-Fi).** It flips between fast (trip ~4 ms) and slow (~14 ms typical, 24-26 ms p95) by itself, for seconds to
+   a minute, on either landscape side: this is "lag, I turn the phone and it is gone". In slow moments UDP between PC and ROUTER takes 24.7 ms (p95 31), the phone's own UDP to the router stays 5 ms (p95 9), pings
+   PC-phone stay 5 ms, so pings never show it. Same for every kind of UDP (priority mark or not, 20-200 bytes, no checksum, a sender outside our app). His F1 play of 31 Dec had the same 22-24 ms steps in the virtual
+   pad with the real server, so our streaming mode does not prevent it. Card: Realtek RTL8852BE, driver 6001.15.123.354 (13 Oct 2025), Windows UDP Receive Offload on, Leisure Power Save Low. Cause inside the PC NOT known yet.
+   To try, one at a time, each needs his yes: UDP Receive Offload off (`netsh int udp set global uro=disabled`, admin, back with `enabled`), another driver, Leisure Power Save off. Other players' PCs: not known.
+   Tools: `tools/phone-tests/who-holds-the-packets`.
+
 **Fixed in our code:** 1 copy per change instead of 3 (code 80; the copies never rescued a frame on any network and caused piles), finger moves sent at
 once (code 80), touches on their own thread + send at once (code 84/85), old tilt never repeated (12 Dec).
 
