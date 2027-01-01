@@ -61,6 +61,9 @@ left after that come from the radio link, not our code.
    **WHERE (pktmon, 1 Jan 11:32, `inside-pc.ps1` + `inside-pc.py`): the bundles are already there when the Realtek driver (rtwlane601.sys) hands the packets to Windows; from there to tcpip at most 0.15 ms.**
    So Lenovo's filter, IDM and URO are NOT the cause: don't try them. Left: card, its driver, or the router's sending to this PC. Later runs the same day: streaming mode on/off no difference; pings every 4-10 ms next to the
    stream don't prevent it; answering every frame or every 100 ms was sometimes different (10:15, 11:34), sometimes not (11:32, 11:41). The slow state drifts by itself, so ACK pacing is at most a small help.
+   **Same PC, card, phone, app 2.2.2 and server 2.4.3 on the phone's 5 GHz hotspot (ch 149), 1 Jan 11:55: 0 of 13 blocks slow, 1.09 waiting, longest gap 19 ms** (`sides-run.py 4 24`, phone by USB cable, camera left only;
+   at home that morning 10 of 11 slow). Like the link tests of 21 Dec (home 71 % single arrivals, hotspot 99 %). So: home router -> this PC, or the pair router + card. PCIe power setting: not touched, on hold.
+   Open: home again with the same tool; PC on a cable to the router; turning to the right by hand.
    Weak point of `reply-pace.py`: the shell sender has no clock, so its arrival gaps can also come from the phone; the router's UDP time is the cleaner number.
    Tools: `tools/phone-tests/who-holds-the-packets`.
 
