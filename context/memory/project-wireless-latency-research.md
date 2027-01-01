@@ -47,7 +47,10 @@ left after that come from the radio link, not our code.
    To try, one at a time, each needs his yes: UDP Receive Offload off (`netsh int udp set global uro=disabled`, admin, back with `enabled`), another driver, Leisure Power Save off. Other players' PCs: not known.
    **Shown with the real server too (found 1 Jan in the log of his play on 28 Dec, server 2.4.2, streaming mode on):** in 42 of 58 active 5-second blocks the server woke only 42-47 times a second and found 4-7
    packets waiting; in the good blocks 100-170 times with 1-1.5. The sign to look for in server.log: `batches drained: avg` of 2.5 or more while `ok=` rises by 100+ a second.
-   Handed to the PC server chat on 1 Jan. Next: `pc-lanes.py 60` (UDP, ping, TCP and the PC itself at the same pace; needs his yes, no phone), then one change at a time.
+   Handed to the PC server chat on 1 Jan. **Measured 1 Jan ~10:00 without phone and server:** in slow seconds UDP 24 ms, ping at the same pace 3.6, UDP inside the PC 0.1 (`pc-lanes.py`); rare without a phone stream
+   (2-4 s a minute or none). Socket options do not escape it: six kinds of socket were released together (`pc-sockets.py`). So only UDP is held, inside the PC, for all programs.
+   Suspects, NOT proven: Lenovo's gaming net filter `FBNetFilter` (FBNetFlt.sys 4.0.1.10, loaded although Network Boost is off), Internet Download Manager's `IDMWFP`, Windows UDP Receive Offload.
+   Each change needs his yes. Turning the phone: not settled, to be tested with him and the test server (rotation from logcat).
    Tools: `tools/phone-tests/who-holds-the-packets`.
 
 **Fixed in our code:** 1 copy per change instead of 3 (code 80; the copies never rescued a frame on any network and caused piles), finger moves sent at
