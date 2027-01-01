@@ -748,6 +748,7 @@ impl<S: PadSink> Server<S> {
         if write && !testing {
             if self.sink.write(slot, &c.pkt, allow_guide) {
                 self.pad_writes += 1;
+                self.recorder.pad_written();
             } else {
                 sess.not_written();
             }

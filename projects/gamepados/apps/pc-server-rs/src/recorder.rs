@@ -23,6 +23,9 @@
 //! The reading of each stall is written next to the numbers, with the Wi-Fi signal and link speed of the PC's
 //! card (sampled by a background thread every 5 s — never on the receive thread).
 //!
+//! Since 2.4.3 also one **PLAY** line every 5 s while a phone is being used (about 60 KB for half an hour), so a long play
+//! can be read afterwards without anyone watching: tools/phone-tests/play-report.py puts the phone's side next to it.
+//!
 //! Cost on the receive thread: a handful of integer operations per frame; one short line only on a stall (at most
 //! one per second) and once a minute. The file is written by a thread of its own.
 
@@ -36,6 +39,9 @@ const MAX_FILE: u64 = 2_000_000;
 /// The "normal" trip time is the lowest seen in the last `WINDOWS * WINDOW` (a minute).
 const WINDOW: Duration = Duration::from_secs(10);
 const WINDOWS: usize = 6;
+/// One PLAY line covers this long, and is written only when at least this many frames a second came (30 = nobody touches it).
+const PLAY: Duration = Duration::from_secs(5);
+const PLAY_MIN_PER_S: u64 = 45;
 
 /// What one stalled second looks like, worked out from the three numbers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -301,8 +307,61 @@ struct Bucket {
     biggest_pile: u64,
 }
 
+/// What one PLAY line is made of.
+#[derive(Default)]
+struct Play {
+    frames: u64,
+    piles: u64,
+    biggest: u64,
+    gap_ms: u64,
+    pads: u64,
+    /// How late each pile was, in 0.1 ms.
+    late: Vec<u32>,
+}
+
+impl Play {
+    fn line(&mut self, secs: f64, load: Option<u32>, link: &str) -> Option<String> {
+        if self.piles == 0 || (self.frames as f64) < PLAY_MIN_PER_S as f64 * secs {
+            return None;
+        }
+        self.late.sort_unstable();
+        let n = self.late.len();
+        let at = |q: f64| f64::from(self.late.get(((n as f64 * q) as usize).min(n.saturating_sub(1))).copied().unwrap_or(0)) / 10.0;
+        let waiting = self.frames as f64 / self.piles as f64;
+        Some(format!(
+            "PLAY    {:>3.0} frames/s | waiting {:.2} max {} | late typical {:.1} p95 {:.1} ms | longest gap {} ms | pad {:.0}/s | PC busy {}% | {}{}",
+            self.frames as f64 / secs, waiting, self.biggest, at(0.5), at(0.95), self.gap_ms, self.pads as f64 / secs,
+            load.map_or("?".into(), |l| l.to_string()), link, if waiting >= 2.5 { " | SLOW" } else { "" }
+        ))
+    }
+}
+
+/// How busy the whole processor was since the last call, in percent.
+#[cfg(windows)]
+fn pc_busy(last: &mut (u64, u64)) -> Option<u32> {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetSystemTimes(idle: *mut u64, kernel: *mut u64, user: *mut u64) -> i32;
+    }
+    let (mut idle, mut kernel, mut user) = (0u64, 0u64, 0u64);
+    if unsafe { GetSystemTimes(&mut idle, &mut kernel, &mut user) } == 0 {
+        return None;
+    }
+    let all = kernel + user; // the kernel time includes the idle time
+    let (d_idle, d_all) = (idle.saturating_sub(last.0), all.saturating_sub(last.1));
+    *last = (idle, all);
+    (d_all > 0).then(|| (100 - (d_idle * 100 / d_all).min(100)) as u32)
+}
+#[cfg(not(windows))]
+fn pc_busy(_: &mut (u64, u64)) -> Option<u32> {
+    None
+}
+
 pub struct Recorder {
     on: bool,
+    play: Play,
+    play_started: Instant,
+    busy: (u64, u64),
     t0: Instant,
     /// The phone this is following (a second phone resets the baselines).
     ip: String,
@@ -325,6 +384,9 @@ impl Recorder {
         let now = Instant::now();
         Recorder {
             on: false,
+            play: Play::default(),
+            play_started: now,
+            busy: (0, 0),
             t0: now,
             ip: String::new(),
             second: 0,
@@ -349,8 +411,8 @@ impl Recorder {
         start_link_sampler();
         probe::start();
         write_line(&format!(
-            "---- connection recorder started (OSapp Server {}) ---- a line is written for every second with a gap or delay of {STALL_MS} ms or more",
-            env!("CARGO_PKG_VERSION")
+            "---- connection recorder started (OSapp Server {}) {} ---- a line is written for every second with a gap or delay of {STALL_MS} ms or more",
+            env!("CARGO_PKG_VERSION"), crate::camera::stream::now_text()
         ));
     }
 
@@ -394,6 +456,20 @@ impl Recorder {
         b.phone_gap_ms = b.phone_gap_ms.max(phone_gap_ms.unwrap_or(0));
         b.delay_above_ms = b.delay_above_ms.max(above_ms);
         b.biggest_pile = b.biggest_pile.max(pile);
+
+        let p = &mut self.play;
+        p.frames += pile;
+        p.piles += 1;
+        p.biggest = p.biggest.max(pile);
+        p.gap_ms = p.gap_ms.max(arrival_gap_ms.unwrap_or(0));
+        if p.late.len() < 4096 && (0..10_000_000_000).contains(&above_ns) {
+            p.late.push((above_ns / 100_000) as u32);
+        }
+    }
+
+    /// The game's gamepad changed.
+    pub fn pad_written(&mut self) {
+        self.play.pads += 1;
     }
 
     /// Close the current second if it has ended, writing a line when it was a stall.
@@ -428,6 +504,15 @@ impl Recorder {
             return;
         }
         self.roll_second(now);
+        let span = now.duration_since(self.play_started);
+        if span >= PLAY {
+            self.play_started = now;
+            let load = pc_busy(&mut self.busy);
+            if let Some(line) = self.play.line(span.as_secs_f64(), load, &format!("{} AP {:08x}", link_text(), current_link().map_or(0, |l| l.bssid))) {
+                write_line(&line);
+            }
+            self.play = Play::default();
+        }
         if now.duration_since(self.minute_started) >= Duration::from_secs(60) {
             self.minute_started = now;
             if self.min_frames > 0 {
@@ -453,6 +538,18 @@ impl Default for Recorder {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_play_line_says_slow_only_when_frames_wait() {
+        let mut p = Play { frames: 1000, piles: 950, biggest: 3, gap_ms: 19, pads: 900, late: (0..900).map(|i| i % 100).collect() };
+        let l = p.line(5.0, Some(97), "Wi-Fi 87%").unwrap();
+        assert!(l.starts_with("PLAY    200 frames/s | waiting 1.05 max 3 | late typical 5.0 p95 9.5 ms | longest gap 19 ms | pad 180/s | PC busy 97% | Wi-Fi 87%"), "{l}");
+        assert!(!l.contains("SLOW"));
+        let mut p = Play { frames: 1000, piles: 220, ..Default::default() };
+        assert!(p.line(5.0, None, "").unwrap().ends_with("SLOW"));
+        let mut p = Play { frames: 150, piles: 150, ..Default::default() };
+        assert!(p.line(5.0, None, "").is_none(), "nobody touches the phone: no line");
+    }
 
     #[test]
     fn a_silent_phone_is_the_phones_fault() {

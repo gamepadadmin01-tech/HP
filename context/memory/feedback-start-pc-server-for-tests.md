@@ -16,5 +16,8 @@ very frustrated. The cause is fixed since 2.4.1 (the server no longer keeps a pi
 **When he asks Claude to start it** (done 2026-12-25, worked): close the normal server with `CloseMainWindow()`, then `Start-Process explorer.exe '"<path of the test exe>"'`,
 never the exe directly. Explorer is then its parent, so it survives closing Claude and writes its log. The test server has no adb: Wi-Fi and USB tethering only.
 
+**Don't ask him to play on a signal (2027-01-01):** F1 takes his whole laptop, he can't start it when Claude says so. The test server records every play by itself (PLAY lines every 5 s in
+`connection-record.log`); he plays half an hour or more when he wants, tells Claude when the phone is on the cable, then `python tools/phone-tests/play-report.py <minutes>` adds the phone's side (left/right). Run nothing during his play.
+
 **How to apply:** the normal server never writes a log since 2.4.1 (owner's rule), so a test with the normal server records nothing by design.
 Related: [[project-pc-server]], [[project-wireless-latency-research]].
