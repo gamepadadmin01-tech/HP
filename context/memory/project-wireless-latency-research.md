@@ -42,6 +42,8 @@ left after that come from the radio link, not our code.
    a minute, on either landscape side: this is "lag, I turn the phone and it is gone". In slow moments UDP between PC and ROUTER takes 24.7 ms (p95 31), the phone's own UDP to the router stays 5 ms (p95 9), pings
    PC-phone stay 5 ms, so pings never show it. Same for every kind of UDP (priority mark or not, 20-200 bytes, no checksum, a sender outside our app). His F1 play of 31 Dec had the same 22-24 ms steps in the virtual
    pad with the real server, so our streaming mode does not prevent it. Card: Realtek RTL8852BE, driver 6001.15.123.354 (13 Oct 2025), Windows UDP Receive Offload on, Leisure Power Save Low. Cause inside the PC NOT known yet.
+   He insists it appears only on TURNING the phone from camera left to right. Not proven either way: the automatic test turned the picture (ROTATE), not the phone. In his F1 recording it began on the LEFT 3 s after play
+   started and did not change at the turn. Lead: fast for the first seconds, slow once the stream runs steadily. Handed to the PC server chat on 1 Jan with both points; solved only when he feels it himself in F1.
    To try, one at a time, each needs his yes: UDP Receive Offload off (`netsh int udp set global uro=disabled`, admin, back with `enabled`), another driver, Leisure Power Save off. Other players' PCs: not known.
    **Shown with the real server too (found 1 Jan in the log of his play on 28 Dec, server 2.4.2, streaming mode on):** in 42 of 58 active 5-second blocks the server woke only 42-47 times a second and found 4-7
    packets waiting; in the good blocks 100-170 times with 1-1.5. The sign to look for in server.log: `batches drained: avg` of 2.5 or more while `ok=` rises by 100+ a second.
